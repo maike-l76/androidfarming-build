@@ -1,0 +1,894 @@
+package app.androidfarming;
+
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.PopupMenu;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import app.androidfarming.Dialogs;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+
+/* loaded from: classes.dex */
+public class MainActivity extends BaseActivity {
+    static final int REQ_PIN_REMOVE = 91;
+    private Account pendingRemove;
+    private TextView addButton;
+    private ImageButton backButton;
+    private View bottomBar;
+    private TextView emptyBody;
+    private TextView emptyTitle;
+    private View emptyView;
+    private ImageButton linkIcon;
+    private LinearLayout list;
+    private int markedCount;
+    private boolean opening;
+    private String parentId;
+    private LinearLayout selectBar;
+    private TextView selectCount;
+    private boolean selecting;
+    private AccountStore store;
+    private TextView subtitleView;
+    private LinearLayout tabBar;
+    private TextView titleView;
+    private ImageButton usersIcon;
+    private List<Account> headerAll = new ArrayList();
+    private final HashMap<String, Integer> counts = new HashMap<>();
+    private ImageButton[] headerIcons = new ImageButton[3];
+    private boolean animateTiles = true;
+    private String tab = "accounts";
+    private final TextView[] tabViews = new TextView[3];
+    private boolean addVisible = true;
+    private final LinkedHashSet<String> selected = new LinkedHashSet<>();
+
+    @Override // app.androidfarming.BaseActivity, android.app.Activity
+    public /* bridge */ /* synthetic */ void onPause() {
+        super.onPause();
+    }
+
+    @Override // app.androidfarming.BaseActivity, android.app.Activity
+    public /* bridge */ /* synthetic */ void setContentView(View view) {
+        super.setContentView(view);
+    }
+
+    private void floatAllPages() {
+        ArrayList arrayList = new ArrayList();
+        for (Account account : this.store.all()) {
+            if (account.isPage() && this.parentId.equals(account.parentId)) {
+                arrayList.add(account);
+            }
+        }
+        if (!arrayList.isEmpty()) {
+            if (!Popups.canDraw(this)) {
+                Popups.askPermission(this);
+                return;
+            }
+            Account find = this.store.find(this.parentId);
+            int[] startRun = Popups.startRun(this, "all:" + this.parentId, find == null ? "All pages" : find.name + " - all pages", null, this.parentId, arrayList);
+            if (startRun[0] == 0) {
+                Ui.toast(this, R.string.popup_signin_first);
+            } else {
+                Toast.makeText(this, "Floating " + startRun[0] + " pages, " + Popups.maxFloats(this) + " at a time. Closing one opens the next.", 1).show();
+            }
+        }
+    }
+
+    private void newPage() {
+        String str;
+        Account find = this.store.find(this.parentId);
+        if (find != null && (str = find.userId) != null) {
+            Account createPage = this.store.createPage(find, str, "New page");
+            if (createPage == null) {
+                Ui.toast(this, R.string.account_limit);
+            } else {
+                open(createPage);
+            }
+        }
+    }
+
+    @Override // app.androidfarming.BaseActivity
+    public void styleSystemBars() {
+        super.styleSystemBars();
+    }
+
+    @Override // app.androidfarming.BaseActivity, android.app.Activity
+    public void onCreate(Bundle bundle) {
+        super.onCreate(bundle);
+        this.store = AccountStore.get(this);
+        String tab = Prefs.tab(this);
+        if (!"pages".equals(tab)) {
+            tab = "accounts";
+        }
+        this.tab = tab;
+        setContentView(buildUi());
+        if (bundle == null) {
+            getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.MainActivity.1
+                @Override // java.lang.Runnable
+                public void run() {
+                    if (!MainActivity.this.isFinishing()) {
+                        Perms.promptIfNeeded(MainActivity.this);
+                    }
+                }
+            }, 600L);
+        }
+    }
+
+    @Override // app.androidfarming.BaseActivity, android.app.Activity
+    public void onResume() {
+        super.onResume();
+        this.opening = false;
+        refresh();
+    }
+
+    private ImageButton plainIcon(int i, int i2, View.OnClickListener onClickListener) {
+        ImageButton iconButton = Ui.iconButton(this, i, i2, R.color.text);
+        iconButton.setOnClickListener(onClickListener);
+        return iconButton;
+    }
+
+    private View buildUi() {
+        FrameLayout frameLayout = new FrameLayout(this);
+        frameLayout.setBackgroundColor(Ui.color(this, R.color.bg));
+        LinearLayout linearLayout = new LinearLayout(this);
+        linearLayout.setOrientation(1);
+        LinearLayout linearLayout2 = new LinearLayout(this);
+        linearLayout2.setOrientation(0);
+        linearLayout2.setGravity(16);
+        linearLayout2.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 8.0f), 0);
+        this.backButton = plainIcon(R.drawable.ic_back, R.string.back, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.2
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                MainActivity.this.exitAccount();
+            }
+        });
+        this.backButton.setVisibility(8);
+        linearLayout2.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        LinearLayout linearLayout3 = new LinearLayout(this);
+        linearLayout3.setOrientation(1);
+        linearLayout3.setGravity(16);
+        TextView text = Ui.text(this, getString(R.string.app_name), 22.0f, R.color.text, true);
+        text.setTypeface(Typeface.create("sans-serif-medium", 1));
+        text.setSingleLine(true);
+        text.setEllipsize(TextUtils.TruncateAt.END);
+        this.titleView = text;
+        linearLayout3.addView(text);
+        this.subtitleView = Ui.text(this, "", 13.0f, R.color.muted, false);
+        this.subtitleView.setSingleLine(true);
+        linearLayout3.addView(this.subtitleView);
+        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        this.usersIcon = plainIcon(R.drawable.ic_users, R.string.page_control_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.3
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) PageControlActivity.class));
+            }
+        });
+        ImageButton plainIcon = plainIcon(R.drawable.ic_link, R.string.links_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.4
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                Intent intent = new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class);
+                if (MainActivity.this.parentId != null) {
+                    intent.putExtra("main_id", MainActivity.this.parentId);
+                }
+                MainActivity.this.startActivity(intent);
+            }
+        });
+        this.linkIcon = plainIcon;
+        linearLayout2.addView(plainIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        linearLayout2.addView(plainIcon(R.drawable.ic_settings, R.string.settings, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.5
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) SettingsActivity.class));
+            }
+        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 64.0f)));
+        linearLayout.addView(Ui.divider(this));
+        linearLayout.addView(buildTabs(), new LinearLayout.LayoutParams(-1, -2));
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
+        scrollView.setVerticalScrollBarEnabled(false);
+        scrollView.setOverScrollMode(2);
+        LinearLayout linearLayout4 = new LinearLayout(this);
+        linearLayout4.setOrientation(1);
+        linearLayout4.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 12.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 96.0f));
+        scrollView.addView(linearLayout4, new FrameLayout.LayoutParams(-1, -2));
+        this.list = new LinearLayout(this);
+        this.list.setOrientation(1);
+        linearLayout4.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
+        this.emptyView = buildEmpty();
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams.topMargin = Ui.dp(this, 64.0f);
+        linearLayout4.addView(this.emptyView, layoutParams);
+        linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout frameLayout2 = new FrameLayout(this);
+        frameLayout2.setBackgroundColor(Ui.color(this, R.color.bg));
+        frameLayout2.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 12.0f));
+        this.addButton = Ui.primaryButton(this, "", R.color.primary);
+        this.addButton.setTextSize(15.0f);
+        this.addButton.setTypeface(Typeface.create("sans-serif-medium", 1));
+        this.addButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.6
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                MainActivity.this.onAdd();
+            }
+        });
+        frameLayout2.addView(this.addButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44.0f)));
+        frameLayout.addView(frameLayout2, new FrameLayout.LayoutParams(-1, -2, 80));
+        this.bottomBar = frameLayout2;
+        this.selectBar = new LinearLayout(this);
+        this.selectBar.setOrientation(0);
+        this.selectBar.setGravity(16);
+        this.selectBar.setPadding(Ui.dp(this, 6.0f), Ui.dp(this, 6.0f), Ui.dp(this, 6.0f), Ui.dp(this, 6.0f));
+        this.selectBar.setBackground(Ui.card(this, 30.0f));
+        this.selectBar.setElevation(Ui.dp(this, 4.0f));
+        this.selectBar.setVisibility(8);
+        TextView textButton = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
+        textButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.7
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                MainActivity.this.exitSelection();
+            }
+        });
+        this.selectBar.addView(textButton);
+        this.selectCount = Ui.primaryButton(this, "", R.color.primary);
+        this.selectCount.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.8
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                MainActivity.this.openSelected();
+            }
+        });
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
+        layoutParams2.leftMargin = Ui.dp(this, 6.0f);
+        this.selectBar.addView(this.selectCount, layoutParams2);
+        FrameLayout.LayoutParams layoutParams3 = new FrameLayout.LayoutParams(-2, -2, 81);
+        layoutParams3.bottomMargin = Ui.dp(this, 20.0f);
+        frameLayout.addView(this.selectBar, layoutParams3);
+        return frameLayout;
+    }
+
+    private View buildTabs() {
+        this.tabBar = new LinearLayout(this);
+        this.tabBar.setOrientation(0);
+        this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
+        String[] strArr = {"accounts", "pages", "links"};
+        String[] strArr2 = {"Accounts", "Pages", "Work Place"};
+        for (int i = 0; i < 3; i++) {
+            final String str = strArr[i];
+            TextView text = Ui.text(this, strArr2[i], 14.0f, R.color.muted, true);
+            text.setGravity(17);
+            text.setTypeface(Typeface.create("sans-serif-medium", 1));
+            text.setClickable(true);
+            text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
+                @Override // android.view.View.OnClickListener
+                public void onClick(View view) {
+                    if (!"links".equals(str)) {
+                        if (!MainActivity.this.tab.equals(str)) {
+                            MainActivity.this.tab = str;
+                            Prefs.setTab(MainActivity.this, str);
+                            MainActivity.this.animateTiles = true;
+                            MainActivity.this.exitSelectionQuiet();
+                            MainActivity.this.refresh();
+                            return;
+                        }
+                        return;
+                    }
+                    MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class));
+                }
+            });
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 36.0f), 1.0f);
+            if (i > 0) {
+                layoutParams.leftMargin = Ui.dp(this, 8.0f);
+            }
+            this.tabViews[i] = text;
+            this.tabBar.addView(text, layoutParams);
+        }
+        return this.tabBar;
+    }
+
+    private void styleTabs() {
+        String[] strArr = {"accounts", "pages", "links"};
+        for (int i = 0; i < 3; i++) {
+            boolean equals = this.tab.equals(strArr[i]);
+            this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
+            this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 18.0f)));
+        }
+    }
+
+    private View buildSection(final Account account, int i) {
+        LinearLayout linearLayout = new LinearLayout(this);
+        linearLayout.setOrientation(0);
+        linearLayout.setGravity(16);
+        linearLayout.setClickable(true);
+        linearLayout.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), Ui.dp(this, 4.0f), Ui.dp(this, 2.0f));
+        linearLayout.addView(CardUi.label(this, account.name, 14.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        linearLayout.addView(CardUi.label(this, i + (i == 1 ? " page" : " pages"), 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(-2, -2));
+        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.10
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                if (!MainActivity.this.selecting) {
+                    MainActivity.this.enterAccount(account);
+                }
+            }
+        });
+        return linearLayout;
+    }
+
+    private List<View> buildGrouped(List<Account> list, List<Account> list2) {
+        ArrayList arrayList = new ArrayList();
+        int i = 0;
+        for (Account account : list) {
+            if (!account.isPage()) {
+                ArrayList arrayList2 = new ArrayList();
+                for (Account account2 : list) {
+                    if (account2.isPage() && account.id.equals(account2.parentId)) {
+                        arrayList2.add(account2);
+                    }
+                }
+                if (!arrayList2.isEmpty()) {
+                    arrayList.add(buildSection(account, arrayList2.size()));
+                    Iterator it = arrayList2.iterator();
+                    int i2 = i;
+                    while (it.hasNext()) {
+                        arrayList.add(buildCard((Account) it.next(), list2));
+                        i2++;
+                    }
+                    i = i2;
+                }
+            }
+        }
+        this.markedCount = i;
+        return arrayList;
+    }
+
+    private View buildEmpty() {
+        LinearLayout linearLayout = new LinearLayout(this);
+        linearLayout.setOrientation(1);
+        linearLayout.setGravity(1);
+        FrameLayout frameLayout = new FrameLayout(this);
+        frameLayout.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 40.0f)));
+        frameLayout.addView(Ui.icon(this, R.drawable.ic_users, 32, R.color.primary_text), new FrameLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f), 17));
+        linearLayout.addView(frameLayout, new LinearLayout.LayoutParams(Ui.dp(this, 72.0f), Ui.dp(this, 72.0f)));
+        this.emptyTitle = Ui.text(this, "", 20.0f, R.color.text, true);
+        this.emptyTitle.setTypeface(Typeface.create("sans-serif-medium", 1));
+        this.emptyTitle.setGravity(17);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
+        layoutParams.topMargin = Ui.dp(this, 16.0f);
+        linearLayout.addView(this.emptyTitle, layoutParams);
+        this.emptyBody = Ui.text(this, "", 16.0f, R.color.muted, true);
+        this.emptyBody.setGravity(17);
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams2.topMargin = Ui.dp(this, 8.0f);
+        layoutParams2.leftMargin = Ui.dp(this, 16.0f);
+        layoutParams2.rightMargin = Ui.dp(this, 16.0f);
+        linearLayout.addView(this.emptyBody, layoutParams2);
+        return linearLayout;
+    }
+
+    public void refresh() {
+        for (Account account : this.store.all()) {
+            if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
+                    && (account.isPage() || this.store.pageCountOf(account.id) == 0)) {
+                this.store.remove(account.id);
+            }
+        }
+        List<Account> all = this.store.all();
+        this.counts.clear();
+        for (Account account2 : all) {
+            if (account2.isPage() && account2.parentId != null) {
+                Integer num = this.counts.get(account2.parentId);
+                this.counts.put(account2.parentId, Integer.valueOf(num == null ? 1 : num.intValue() + 1));
+            }
+        }
+        List<Account> ordered = ordered(all);
+        this.list.removeAllViews();
+        this.selected.retainAll(idsOf(ordered));
+        ArrayList arrayList = new ArrayList();
+        Account byId = this.parentId == null ? null : AccountStore.byId(all, this.parentId);
+        if (this.parentId != null && byId == null) {
+            this.parentId = null;
+        }
+        if (byId == null) {
+            for (Account account3 : ordered) {
+                if (!account3.isPage() || AccountStore.byId(all, account3.parentId) == null) {
+                    arrayList.add(account3);
+                }
+            }
+        } else {
+            arrayList.add(byId);
+            for (Account account4 : ordered) {
+                if (account4.isPage() && byId.id.equals(account4.parentId)) {
+                    arrayList.add(account4);
+                }
+            }
+        }
+        this.headerAll = all;
+        updateHeader(byId, arrayList.size());
+        if (byId != null) {
+            arrayList.remove(0);
+        }
+        if (!Perms.allGranted(this)) {
+            this.list.addView(buildPermBanner());
+        }
+        ArrayList arrayList2 = new ArrayList();
+        boolean z = byId == null && this.tab.equals("pages");
+        this.tabBar.setVisibility(byId == null ? 0 : 8);
+        styleTabs();
+        if (z) {
+            arrayList2.addAll(buildGrouped(ordered, ordered));
+            this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
+        } else {
+            Iterator it = arrayList.iterator();
+            while (it.hasNext()) {
+                arrayList2.add(buildCard((Account) it.next(), ordered));
+            }
+        }
+        if (arrayList2.isEmpty()) {
+            this.selecting = false;
+        }
+        if (z) {
+            this.emptyTitle.setText("No pages yet");
+            this.emptyBody.setText("Pages you add inside an account appear here, grouped by account.");
+        } else {
+            this.emptyTitle.setText(R.string.empty_title);
+            this.emptyBody.setText(R.string.empty_body);
+        }
+        this.emptyView.setVisibility(arrayList2.isEmpty() ? 0 : 8);
+        placeTiles(arrayList2);
+        TextView textView = this.addButton;
+        this.addVisible = true;
+        if (this.parentId != null) {
+            textView.setText("New page");
+        } else if (this.tab.equals("pages")) {
+            this.addVisible = false;
+        } else {
+            textView.setText(R.string.add_account);
+        }
+        updateSelectUi();
+        Browsers.warmLatest(this, ordered);
+    }
+
+    private List<Account> ordered(List<Account> list) {
+        ArrayList arrayList = new ArrayList();
+        for (Account account : list) {
+            if (!account.isPage()) {
+                arrayList.add(account);
+                for (Account account2 : list) {
+                    if (account2.isPage() && account.id.equals(account2.parentId)) {
+                        arrayList.add(account2);
+                    }
+                }
+            }
+        }
+        for (Account account3 : list) {
+            if (!arrayList.contains(account3)) {
+                arrayList.add(account3);
+            }
+        }
+        return arrayList;
+    }
+
+    private void placeTiles(List<View> list) {
+        int i = 0;
+        for (View view : list) {
+            float floatValue = view.getTag() instanceof Float ? ((Float) view.getTag()).floatValue() : 1.0f;
+            view.setAlpha(floatValue);
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+            layoutParams.bottomMargin = Ui.dp(this, 14.0f);
+            this.list.addView(view, layoutParams);
+            if (this.animateTiles) {
+                view.setAlpha(0.0f);
+                view.setTranslationY(Ui.dp(this, 10.0f));
+                view.animate().alpha(floatValue).translationY(0.0f).setStartDelay(Math.min(i, 8) * 30).setDuration(220L).start();
+            }
+            i++;
+        }
+        this.animateTiles = false;
+    }
+
+    public int pageCount(Account account) {
+        Integer num = this.counts.get(account.id);
+        if (num == null) {
+            return 0;
+        }
+        return num.intValue();
+    }
+
+    public void enterAccount(Account account) {
+        this.parentId = account.id;
+        this.animateTiles = true;
+        refresh();
+    }
+
+    public void exitAccount() {
+        this.parentId = null;
+        this.animateTiles = true;
+        exitSelectionQuiet();
+        refresh();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void exitSelectionQuiet() {
+        this.selecting = false;
+        this.selected.clear();
+    }
+
+    private void updateHeader(Account account, int i) {
+        int i2;
+        String str;
+        int i3 = 0;
+        if (account == null) {
+            this.titleView.setText(R.string.app_name);
+            this.backButton.setVisibility(8);
+            this.usersIcon.setVisibility(0);
+            this.linkIcon.setVisibility(8);
+            Iterator<Account> it = this.headerAll.iterator();
+            while (true) {
+                i2 = i3;
+                if (!it.hasNext()) {
+                    break;
+                } else {
+                    i3 = !it.next().isPage() ? i2 + 1 : i2;
+                }
+            }
+            TextView textView = this.subtitleView;
+            if (i2 == 0) {
+                str = "No accounts yet";
+            } else {
+                str = i2 + (i2 == 1 ? " account" : " accounts");
+            }
+            textView.setText(str);
+            return;
+        }
+        this.titleView.setText(account.name);
+        this.backButton.setVisibility(0);
+        this.usersIcon.setVisibility(8);
+        this.linkIcon.setVisibility(8);
+        int max = Math.max(0, i - 1);
+        this.subtitleView.setText(max + (max == 1 ? " page" : " pages"));
+    }
+
+    private View buildPermBanner() {
+        LinearLayout linearLayout = new LinearLayout(this);
+        linearLayout.setOrientation(0);
+        linearLayout.setGravity(16);
+        linearLayout.setClickable(true);
+        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
+        linearLayout.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 18.0f)), 18.0f));
+        linearLayout.addView(Ui.icon(this, R.drawable.ic_float, 24, R.color.primary_text), new LinearLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f)));
+        LinearLayout linearLayout2 = new LinearLayout(this);
+        linearLayout2.setOrientation(1);
+        linearLayout2.addView(CardUi.label(this, "Set up floating windows", 16.0f, R.color.text, true));
+        linearLayout2.addView(CardUi.label(this, "Tap to allow the permissions they need", 14.0f, R.color.muted, false));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        layoutParams.leftMargin = Ui.dp(this, 12.0f);
+        linearLayout.addView(linearLayout2, layoutParams);
+        linearLayout.addView(Ui.icon(this, R.drawable.ic_forward, 20, R.color.primary_text), new LinearLayout.LayoutParams(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f)));
+        linearLayout.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.11
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                Perms.promptIfNeeded(MainActivity.this);
+            }
+        });
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams2.bottomMargin = Ui.dp(this, 14.0f);
+        linearLayout.setLayoutParams(layoutParams2);
+        return linearLayout;
+    }
+
+    private List<String> idsOf(List<Account> list) {
+        ArrayList arrayList = new ArrayList();
+        Iterator<Account> it = list.iterator();
+        while (it.hasNext()) {
+            arrayList.add(it.next().id);
+        }
+        return arrayList;
+    }
+
+    private void updateSelectUi() {
+        this.bottomBar.setVisibility((this.selecting || !this.addVisible) ? 8 : 0);
+        this.selectBar.setVisibility(this.selecting ? 0 : 8);
+        this.selectCount.setText(getString(R.string.popup_open_n, new Object[]{Integer.valueOf(this.selected.size())}));
+        this.selectCount.setEnabled(this.selected.isEmpty() ? false : true);
+        this.selectCount.setAlpha(this.selected.isEmpty() ? 0.5f : 1.0f);
+    }
+
+    private View buildCheck(boolean z) {
+        FrameLayout frameLayout = new FrameLayout(this);
+        FrameLayout frameLayout2 = new FrameLayout(this);
+        int color = Ui.color(this, R.color.primary);
+        GradientDrawable shape = Ui.shape(z ? color : 0, Ui.dp(this, 12.0f));
+        int dp = Ui.dp(this, 2.0f);
+        if (!z) {
+            color = Ui.color(this, R.color.muted);
+        }
+        shape.setStroke(dp, color);
+        frameLayout2.setBackground(shape);
+        if (z) {
+            frameLayout2.addView(Ui.icon(this, R.drawable.ic_check, 16, R.color.on_primary), new FrameLayout.LayoutParams(Ui.dp(this, 16.0f), Ui.dp(this, 16.0f), 17));
+        }
+        frameLayout.addView(frameLayout2, new FrameLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f), 17));
+        frameLayout.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+        return frameLayout;
+    }
+
+    private LinearLayout boxTop(View view, View view2) {
+        LinearLayout linearLayout = new LinearLayout(this);
+        linearLayout.setOrientation(0);
+        linearLayout.setGravity(16);
+        linearLayout.addView(view, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        linearLayout.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1.0f));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f));
+        layoutParams.rightMargin = -Ui.dp(this, 10.0f);
+        layoutParams.topMargin = -Ui.dp(this, 4.0f);
+        linearLayout.addView(view2, layoutParams);
+        return linearLayout;
+    }
+
+    private LinearLayout box() {
+        LinearLayout linearLayout = new LinearLayout(this);
+        linearLayout.setOrientation(1);
+        linearLayout.setClickable(true);
+        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
+        linearLayout.setBackground(Ui.ripple(this, Ui.card(this, 20.0f), 20.0f));
+        linearLayout.setElevation(Ui.dp(this, 2.0f));
+        return linearLayout;
+    }
+
+    private TextView oneLine(String str, int i, int i2, boolean z) {
+        TextView text = Ui.text(this, str, i, i2, z);
+        text.setSingleLine(true);
+        text.setEllipsize(TextUtils.TruncateAt.END);
+        return text;
+    }
+
+    private String pageLabel(Account account, List<Account> list) {
+        for (Account account2 : list) {
+            if (account2.id.equals(account.parentId)) {
+                return getString(R.string.tag_page_of, new Object[]{account2.name});
+            }
+        }
+        return getString(R.string.tag_page);
+    }
+
+    private View buildCard(final Account account, List<Account> list) {
+        View check;
+        boolean z;
+        Account byId;
+        final boolean z2 = account.plat() == Platform.FACEBOOK;
+        boolean z3 = this.selecting && this.selected.contains(account.id);
+        if (!this.selecting) {
+            final ImageButton iconButton = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.muted);
+            iconButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.12
+                @Override // android.view.View.OnClickListener
+                public void onClick(View view) {
+                    MainActivity.this.showMenu(iconButton, account);
+                }
+            });
+            check = iconButton;
+        } else {
+            check = z2 ? CardUi.check(this, z3) : new View(this);
+        }
+        boolean signedIn = account.signedIn();
+        String string = getString(signedIn ? R.string.status_signed_in : R.string.sign_in_needed);
+        String str = null;
+        if (!account.isPage()) {
+            int pageCount = pageCount(account);
+            str = pageCount + (pageCount == 1 ? " page" : " pages");
+        }
+        String str2 = account.isPage() ? "Page ID: " : "ID: ";
+        String str3 = account.isPage() ? account.pageId : account.userId;
+        if (str3 == null || str3.length() == 0) {
+            str3 = "—";
+        }
+        String str4 = account.name;
+        if (!account.isPage()) {
+            z = false;
+        } else if (this.parentId != null || (byId = AccountStore.byId(list, account.parentId)) == null) {
+            z = true;
+        } else {
+            str4 = byId.name;
+            z = true;
+        }
+        LinearLayout build = CardUi.build(this, account, str4, str2, str3, signedIn, string, str, check, z3, z, false);
+        if (this.selecting && !z2) {
+            build.setTag(Float.valueOf(0.4f));
+        }
+        build.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.13
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                if (!MainActivity.this.selecting) {
+                    if (MainActivity.this.parentId == null && !account.isPage() && MainActivity.this.pageCount(account) > 0) {
+                        MainActivity.this.enterAccount(account);
+                        return;
+                    } else {
+                        MainActivity.this.open(account);
+                        return;
+                    }
+                }
+                if (z2) {
+                    MainActivity.this.toggleSelected(account);
+                }
+            }
+        });
+        return build;
+    }
+
+    public void showMenu(View view, final Account account) {
+        PopupMenu popupMenu = new PopupMenu(this, view);
+        Menu menu = popupMenu.getMenu();
+        if (account.plat() == Platform.FACEBOOK) {
+            MenuItem add = menu.add(0, 3, 0, R.string.menu_popup);
+            add.setCheckable(true);
+            add.setChecked(Popups.slotOf(this, account.id) != 0);
+            menu.add(0, 4, 1, R.string.menu_select);
+        }
+        menu.add(0, 1, 2, R.string.menu_rename);
+        menu.add(0, 2, 3, R.string.menu_remove);
+        popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.MainActivity.14
+            @Override // android.widget.PopupMenu.OnMenuItemClickListener
+            public boolean onMenuItemClick(MenuItem menuItem) {
+                if (menuItem.getItemId() == 3) {
+                    MainActivity.this.togglePopup(account);
+                } else if (menuItem.getItemId() == 4) {
+                    MainActivity.this.selecting = true;
+                    MainActivity.this.selected.clear();
+                    MainActivity.this.selected.add(account.id);
+                    MainActivity.this.refresh();
+                } else if (menuItem.getItemId() == 1) {
+                    Dialogs.rename(MainActivity.this, account, false, new Runnable() { // from class: app.androidfarming.MainActivity.14.1
+                        @Override // java.lang.Runnable
+                        public void run() {
+                            MainActivity.this.refresh();
+                        }
+                    });
+                } else {
+                    Dialogs.confirmRemove(MainActivity.this, account, new Runnable() { // from class: app.androidfarming.MainActivity.14.2
+                        @Override // java.lang.Runnable
+                        public void run() {
+                            // Asks for the app PIN only when the user has set one.
+                            if (!AppLock.enabled(MainActivity.this)) {
+                                MainActivity.this.store.remove(account.id);
+                                MainActivity.this.refresh();
+                                return;
+                            }
+                            MainActivity.this.pendingRemove = account;
+                            try {
+                                MainActivity.this.startActivityForResult(AppLock.pinIntent(MainActivity.this), MainActivity.REQ_PIN_REMOVE);
+                            } catch (Exception e) {
+                                MainActivity.this.pendingRemove = null;
+                            }
+                        }
+                    });
+                }
+                return true;
+            }
+        });
+        popupMenu.show();
+    }
+
+    @Override // android.app.Activity
+    protected void onActivityResult(int i, int i2, Intent intent) {
+        super.onActivityResult(i, i2, intent);
+        if (i == REQ_PIN_REMOVE) {
+            Account account = this.pendingRemove;
+            this.pendingRemove = null;
+            if (i2 == -1 && account != null) {
+                this.store.remove(account.id);
+                refresh();
+            }
+        }
+    }
+
+    public void togglePopup(Account account) {
+        if (Popups.slotOf(this, account.id) != 0) {
+            Popups.close(this, account.id);
+            return;
+        }
+        ArrayList arrayList = new ArrayList();
+        arrayList.add(account);
+        openPopups(arrayList);
+    }
+
+    public void toggleSelected(Account account) {
+        if (!this.selected.remove(account.id)) {
+            this.selected.add(account.id);
+        }
+        refresh();
+    }
+
+    public void exitSelection() {
+        this.selecting = false;
+        this.selected.clear();
+        refresh();
+    }
+
+    public void openSelected() {
+        ArrayList arrayList = new ArrayList();
+        Iterator<String> it = this.selected.iterator();
+        while (it.hasNext()) {
+            Account find = this.store.find(it.next());
+            if (find != null) {
+                arrayList.add(find);
+            }
+        }
+        if (!arrayList.isEmpty()) {
+            openPopups(arrayList);
+            exitSelection();
+        }
+    }
+
+    private void openPopups(List<Account> list) {
+        openPopups(list, "selection", "Selected pages");
+    }
+
+    private void openPopups(final List<Account> list, final String str, final String str2) {
+        if (!Popups.supported()) {
+            Ui.toast(this, R.string.popup_old_android);
+        } else if (!Popups.canDraw(this)) {
+            Ui.toast(this, R.string.popup_need_permission);
+            Popups.askPermission(this);
+        } else {
+            Dialogs.floatCount(this, list.size(), new Dialogs.CountCallback() { // from class: app.androidfarming.MainActivity.15
+                @Override // app.androidfarming.Dialogs.CountCallback
+                public void onCount(int i) {
+                    int[] startRun = Popups.startRun(MainActivity.this, str, str2, null, MainActivity.this.parentId, list);
+                    if (startRun[0] == 0) {
+                        Ui.toast(MainActivity.this, R.string.popup_signin_first);
+                    } else if (startRun[0] > i) {
+                        Toast.makeText(MainActivity.this, "Floating " + startRun[0] + " pages, " + i + " at a time. Closing one opens the next.", 1).show();
+                    }
+                }
+            });
+        }
+    }
+
+    @Override // android.app.Activity
+    public void onBackPressed() {
+        if (this.selecting) {
+            exitSelection();
+        } else if (this.parentId != null) {
+            exitAccount();
+        } else {
+            moveTaskToBack(true);
+        }
+    }
+
+    public void onAdd() {
+        if (this.parentId != null || !this.tab.equals("pages")) {
+            if (this.parentId != null) {
+                newPage();
+            } else {
+                addAccount(Platform.FACEBOOK);
+            }
+        }
+    }
+
+    public void addAccount(Platform platform) {
+        Account create = this.store.create(this, platform.id);
+        if (create == null) {
+            Ui.toast(this, R.string.account_limit);
+        } else {
+            open(create);
+        }
+    }
+
+    public void open(Account account) {
+        if (!this.opening) {
+            this.opening = true;
+            Browsers.open(this, account);
+        }
+    }
+}

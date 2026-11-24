@@ -1,0 +1,118 @@
+package app.androidfarming;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/* loaded from: classes.dex */
+final class CardUi {
+    private CardUi() {
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static TextView label(Context context, CharSequence charSequence, float f, int i, boolean z) {
+        TextView text = Ui.text(context, charSequence, f, i, true);
+        text.setTypeface(Typeface.create("sans-serif-medium", z ? 1 : 0));
+        text.setSingleLine(true);
+        text.setEllipsize(TextUtils.TruncateAt.END);
+        return text;
+    }
+
+    private static int tint(int i, int i2) {
+        return (16777215 & i) | (i2 << 24);
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static View check(Context context, boolean z) {
+        FrameLayout frameLayout = new FrameLayout(context);
+        FrameLayout frameLayout2 = new FrameLayout(context);
+        int color = Ui.color(context, R.color.primary);
+        GradientDrawable shape = Ui.shape(z ? color : 0, Ui.dp(context, 14.0f));
+        int dp = Ui.dp(context, 2.0f);
+        if (!z) {
+            color = Ui.color(context, R.color.muted);
+        }
+        shape.setStroke(dp, color);
+        frameLayout2.setBackground(shape);
+        if (z) {
+            frameLayout2.addView(Ui.icon(context, R.drawable.ic_check, 18, R.color.on_primary), new FrameLayout.LayoutParams(Ui.dp(context, 18.0f), Ui.dp(context, 18.0f), 17));
+        }
+        frameLayout.addView(frameLayout2, new FrameLayout.LayoutParams(Ui.dp(context, 28.0f), Ui.dp(context, 28.0f), 17));
+        return frameLayout;
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static LinearLayout build(Context context, Account account, String str, String str2, boolean z, String str3, String str4, View view, boolean z2) {
+        return build(context, account, account.name, str, str2, z, str3, str4, view, z2, false, false);
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static LinearLayout build(Context context, Account account, String str, String str2, String str3, boolean z, String str4, String str5, View view, boolean z2, boolean z3, boolean z4) {
+        LinearLayout linearLayout = new LinearLayout(context);
+        linearLayout.setOrientation(0);
+        linearLayout.setGravity(16);
+        linearLayout.setClickable(true);
+        linearLayout.setMinimumHeight(Ui.dp(context, 64.0f));
+        linearLayout.setPadding(Ui.dp(context, 12.0f), Ui.dp(context, 10.0f), Ui.dp(context, 4.0f), Ui.dp(context, 10.0f));
+        if (z2) {
+            GradientDrawable shape = Ui.shape(Ui.color(context, R.color.primary_soft), Ui.dp(context, 10.0f));
+            shape.setStroke(Ui.dp(context, 2.0f), Ui.color(context, R.color.primary));
+            linearLayout.setBackground(Ui.ripple(context, shape, 10.0f));
+        } else {
+            linearLayout.setBackground(Ui.ripple(context, Ui.card(context, 10.0f), 10.0f));
+        }
+        linearLayout.setElevation(0.0f);
+        AvatarView avatarView = new AvatarView(context);
+        avatarView.bind(account.id, account.name, null);
+        linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(context, 40.0f), Ui.dp(context, 40.0f)));
+        LinearLayout linearLayout2 = new LinearLayout(context);
+        linearLayout2.setOrientation(1);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        layoutParams.leftMargin = Ui.dp(context, 12.0f);
+        linearLayout.addView(linearLayout2, layoutParams);
+        LinearLayout linearLayout3 = new LinearLayout(context);
+        linearLayout3.setOrientation(0);
+        linearLayout3.setGravity(16);
+        linearLayout3.addView(label(context, str, 16.0f, R.color.text, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        if (z4) {
+            TextView label = label(context, "★", 15.0f, R.color.primary, true);
+            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
+            layoutParams2.leftMargin = Ui.dp(context, 6.0f);
+            linearLayout3.addView(label, layoutParams2);
+        }
+        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout linearLayout4 = new LinearLayout(context);
+        linearLayout4.setOrientation(0);
+        linearLayout4.setGravity(16);
+        TextView label2 = label(context, str4, 13.0f, z ? R.color.success : R.color.warn, false);
+        label2.setEllipsize(null);
+        if (z3) {
+            linearLayout4.addView(label(context, str2 + str3, 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+            LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, -2);
+            layoutParams3.leftMargin = Ui.dp(context, 10.0f);
+            linearLayout4.addView(label2, layoutParams3);
+        } else {
+            linearLayout4.addView(label2);
+            linearLayout4.addView(label(context, "  ·  " + (str5 != null ? str5 + "  ·  " : "") + str2 + str3, 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        }
+        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams4.topMargin = Ui.dp(context, 2.0f);
+        linearLayout2.addView(linearLayout4, layoutParams4);
+        if (view != null) {
+            if ((view instanceof ImageView) && !(view instanceof ImageButton)) {
+                view.setPadding(Ui.dp(context, 10.0f), Ui.dp(context, 10.0f), Ui.dp(context, 10.0f), Ui.dp(context, 10.0f));
+            }
+            LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(Ui.dp(context, 40.0f), Ui.dp(context, 40.0f));
+            layoutParams5.leftMargin = Ui.dp(context, 2.0f);
+            linearLayout.addView(view, layoutParams5);
+        }
+        return linearLayout;
+    }
+}

@@ -1,0 +1,209 @@
+package app.androidfarming;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import javax.crypto.Cipher;
+import javax.crypto.SecretKey;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Manual backup file (.swbk): every account and page with its saved login, locked with the
+ * app PIN (AES-256-GCM, key from PBKDF2-SHA256). The file is test-opened before it is handed
+ * back, so a backup that cannot be restored is never written.
+ */
+final class Backup {
+    /** Password of backups made by older versions (they used a fixed built-in password). */
+    static final String LEGACY_KEY = "switchly.backup.v3";
+    /** Key used when the user has no app PIN: such a backup is not password protected. */
+    static final String NO_PASSWORD = "switchly.nopass.v1";
+    private static final int IV = 12;
+    private static final int SALT = 16;
+    private static final int MAX_ENTRIES = 50000;
+    private static final int ROUNDS = 600000;
+    private static final int ROUNDS_V1 = 150000;
+    /** Current format: "SWBK4". The JSON is gzip-compressed before it is encrypted (much smaller). */
+    private static final byte[] MAGIC = {83, 87, 66, 75, 52}; // "SWBK4"
+
+    /** What a backup holds. */
+    static final class Data {
+        final List<Account> accounts = new ArrayList<>();
+        final Set<String> marked = new HashSet<>();
+    }
+
+    private Backup() {
+    }
+
+    public static byte[] create(List<Account> list, Set<String> marked, String pin) throws GeneralSecurityException, JSONException {
+        JSONArray accounts = new JSONArray();
+        for (Account account : list) {
+            if (!account.isEmpty()) {
+                accounts.put(account.toJson());
+            }
+        }
+        if (accounts.length() == 0) {
+            throw new GeneralSecurityException("nothing to back up");
+        }
+        JSONArray marks = new JSONArray();
+        if (marked != null) {
+            for (String id : marked) {
+                marks.put(id);
+            }
+        }
+        JSONObject root = new JSONObject();
+        root.put("v", 3);
+        root.put("created", System.currentTimeMillis());
+        root.put("accounts", accounts);
+        root.put("marked", marks);
+        SecureRandom random = new SecureRandom();
+        byte[] salt = new byte[SALT];
+        byte[] iv = new byte[IV];
+        random.nextBytes(salt);
+        random.nextBytes(iv);
+        byte[] header = new byte[MAGIC.length + SALT + IV];
+        System.arraycopy(MAGIC, 0, header, 0, MAGIC.length);
+        System.arraycopy(salt, 0, header, MAGIC.length, SALT);
+        System.arraycopy(iv, 0, header, MAGIC.length + SALT, IV);
+        // PBKDF2 with 600k rounds is slow: derive the key once and reuse it for the self-check.
+        SecretKey aesKey = key(pin, salt, ROUNDS);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, aesKey, new GCMParameterSpec(128, iv));
+        cipher.updateAAD(header); // the header is authenticated too
+        byte[] body = cipher.doFinal(gzip(root.toString().getBytes(StandardCharsets.UTF_8)));
+        byte[] out = new byte[header.length + body.length];
+        System.arraycopy(header, 0, out, 0, header.length);
+        System.arraycopy(body, 0, out, header.length, body.length);
+        // Prove the file restores: open it again and compare what comes back.
+        Data check = openWith(out, pin, aesKey);
+        if (check.accounts.size() != accounts.length()) {
+            throw new GeneralSecurityException("backup self-check failed");
+        }
+        return out;
+    }
+
+    public static Data open(byte[] file, String pin) throws GeneralSecurityException, JSONException {
+        return openWith(file, pin, null);
+    }
+
+    /** @param preKey key already derived from pin and this file's salt, or null to derive it. */
+    private static Data openWith(byte[] file, String pin, SecretKey preKey) throws GeneralSecurityException, JSONException {
+        if (file == null || file.length < MAGIC.length + SALT + IV + SALT) {
+            throw new GeneralSecurityException("not a backup");
+        }
+        for (int i = 0; i < MAGIC.length - 1; i++) {
+            if (file[i] != MAGIC[i]) {
+                throw new GeneralSecurityException("not a backup");
+            }
+        }
+        byte version = file[MAGIC.length - 1];
+        int rounds;
+        boolean aad = false;
+        boolean compressed = false;
+        if (version == '4') {
+            rounds = ROUNDS;
+            aad = true;
+            compressed = true;
+        } else if (version == '3') {
+            rounds = ROUNDS;
+            aad = true;
+        } else if (version == '2') {
+            rounds = ROUNDS;
+        } else if (version == '1') {
+            rounds = ROUNDS_V1;
+        } else {
+            throw new GeneralSecurityException("not a backup");
+        }
+        byte[] salt = new byte[SALT];
+        byte[] iv = new byte[IV];
+        System.arraycopy(file, MAGIC.length, salt, 0, SALT);
+        System.arraycopy(file, MAGIC.length + SALT, iv, 0, IV);
+        int start = MAGIC.length + SALT + IV;
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        SecretKey aesKey = preKey != null ? preKey : key(pin, salt, rounds);
+        cipher.init(Cipher.DECRYPT_MODE, aesKey, new GCMParameterSpec(128, iv));
+        if (aad) {
+            cipher.updateAAD(file, 0, start);
+        }
+        byte[] plain = cipher.doFinal(file, start, file.length - start);
+        if (compressed) {
+            plain = gunzip(plain);
+        }
+        JSONObject root = new JSONObject(new String(plain, StandardCharsets.UTF_8));
+        JSONArray accounts = root.getJSONArray("accounts");
+        if (accounts.length() > MAX_ENTRIES) {
+            throw new GeneralSecurityException("too many accounts");
+        }
+        Data data = new Data();
+        HashSet<String> seen = new HashSet<>();
+        for (int i = 0; i < accounts.length(); i++) {
+            Account account = Account.fromJson(accounts.getJSONObject(i));
+            if (account.id.length() > 0 && account.id.length() <= 40 && Platform.known(account.platform) && seen.add(account.id)) {
+                data.accounts.add(account);
+            }
+        }
+        JSONArray marks = root.optJSONArray("marked");
+        if (marks != null) {
+            for (int i = 0; i < marks.length(); i++) {
+                String id = marks.optString(i);
+                if (id.length() > 0 && seen.contains(id)) {
+                    data.marked.add(id);
+                }
+            }
+        }
+        return data;
+    }
+
+    private static byte[] gzip(byte[] data) throws GeneralSecurityException {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            GZIPOutputStream gz = new GZIPOutputStream(out);
+            try {
+                gz.write(data);
+            } finally {
+                gz.close();
+            }
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new GeneralSecurityException("compress failed", e);
+        }
+    }
+
+    private static byte[] gunzip(byte[] data) throws GeneralSecurityException {
+        try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(data))) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            long total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 20L * 1024 * 1024) { // a real backup is far smaller than this
+                    throw new GeneralSecurityException("backup too large");
+                }
+                out.write(buf, 0, n);
+            }
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new GeneralSecurityException("not a backup", e);
+        }
+    }
+
+    private static SecretKey key(String pin, byte[] salt, int rounds) throws GeneralSecurityException {
+        return new SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(new PBEKeySpec(pin.toCharArray(), salt, rounds, 256)).getEncoded(), "AES");
+    }
+}

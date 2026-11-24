@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.androidfarming'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.androidfarming'
+        minSdk 28
+        targetSdk 34
+        versionCode 11
+        versionName '1.9.1'
+    }
+
+    // Fixed signing key (same SHA-1 on every build), so new builds install over the old app
+    // without losing its data.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+            storeType 'pkcs12'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // Google sign-in for the team Drive backup. The only third-party library.
+    implementation 'com.google.android.gms:play-services-auth:21.2.0'
+}

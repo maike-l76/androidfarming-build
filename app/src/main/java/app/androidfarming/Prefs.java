@@ -1,0 +1,131 @@
+package app.androidfarming;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+
+/* loaded from: classes.dex */
+final class Prefs {
+    private static final String DATA_SAVER = "data_saver";
+    private static final String DESKTOP_MODE = "desktop_mode";
+    private static final String FILE = "settings";
+    private static final String FLOAT_MAX = "float_max";
+    private static final String LANG = "lang";
+    private static final String MARKED = "marked_pages";
+    private static final String POP_H = "popup_h_dp";
+    private static final String POP_W = "popup_w_dp";
+    private static final String PRELOAD_MAX = "preload_max";
+    private static final String SECURE = "secure_screen";
+    private static final String TAB = "home_tab";
+    private static final String TOUR_SEEN = "tour_seen";
+
+    private Prefs() {
+    }
+
+    private static SharedPreferences sp(Context context) {
+        return context.getSharedPreferences(FILE, 4);
+    }
+
+    public static String lang(Context context) {
+        return "en";
+    }
+
+    public static void setLang(Context context, String str) {
+        sp(context).edit().putString(LANG, str).apply();
+    }
+
+    public static boolean dataSaver(Context context) {
+        return sp(context).getBoolean(DATA_SAVER, false);
+    }
+
+    public static void setDataSaver(Context context, boolean z) {
+        sp(context).edit().putBoolean(DATA_SAVER, z).apply();
+    }
+
+    public static boolean desktopMode(Context context) {
+        return sp(context).getBoolean(DESKTOP_MODE, false);
+    }
+
+    public static void setDesktopMode(Context context, boolean z) {
+        sp(context).edit().putBoolean(DESKTOP_MODE, z).commit();
+    }
+
+    public static boolean tourSeen(Context context) {
+        return sp(context).getBoolean(TOUR_SEEN, false);
+    }
+
+    public static void setTourSeen(Context context, boolean z) {
+        sp(context).edit().putBoolean(TOUR_SEEN, z).apply();
+    }
+
+    public static boolean secureScreen(Context context) {
+        return sp(context).getBoolean(SECURE, true);
+    }
+
+    public static void setSecureScreen(Context context, boolean z) {
+        sp(context).edit().putBoolean(SECURE, z).apply();
+    }
+
+    public static int popupW(Context context) {
+        return sp(context).getInt(POP_W, 0);
+    }
+
+    public static int popupH(Context context) {
+        return sp(context).getInt(POP_H, 0);
+    }
+
+    public static void setPopupSize(Context context, int i, int i2) {
+        sp(context).edit().putInt(POP_W, i).putInt(POP_H, i2).apply();
+    }
+
+    public static String tab(Context context) {
+        return sp(context).getString(TAB, "all");
+    }
+
+    public static void setTab(Context context, String str) {
+        sp(context).edit().putString(TAB, str).apply();
+    }
+
+    public static int floatMax(Context context) {
+        return Math.max(1, Math.min(16, sp(context).getInt(FLOAT_MAX, 5)));
+    }
+
+    public static int preloadMax(Context context) {
+        return Math.max(0, Math.min(15, sp(context).getInt(PRELOAD_MAX, 5)));
+    }
+
+    public static void setPreloadMax(Context context, int i) {
+        sp(context).edit().putInt(PRELOAD_MAX, Math.max(0, Math.min(15, i))).commit();
+    }
+
+    public static void setFloatMax(Context context, int i) {
+        sp(context).edit().putInt(FLOAT_MAX, Math.max(1, Math.min(16, i))).commit();
+    }
+
+    public static Set<String> marked(Context context) {
+        return new HashSet(sp(context).getStringSet(MARKED, new HashSet()));
+    }
+
+    public static boolean isMarked(Context context, String str) {
+        return str != null && sp(context).getStringSet(MARKED, new HashSet()).contains(str);
+    }
+
+    public static void setMarked(Context context, String str, boolean z) {
+        Set<String> marked = marked(context);
+        if (z) {
+            marked.add(str);
+        } else {
+            marked.remove(str);
+        }
+        sp(context).edit().putStringSet(MARKED, marked).commit();
+    }
+
+    public static void retainMarked(Context context, Collection<String> collection) {
+        Set<String> marked = marked(context);
+        if (marked.retainAll(collection)) {
+            sp(context).edit().putStringSet(MARKED, marked).commit();
+        }
+    }
+}

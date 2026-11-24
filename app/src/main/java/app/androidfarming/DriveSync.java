@@ -1,0 +1,347 @@
+package app.androidfarming;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import com.google.android.gms.auth.GoogleAuthUtil;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.Scope;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Team backup to Google Drive. The encrypted .swbk backup (see Backup) is stored in one shared
+ * folder of the team's Google account. Only the encrypted file is uploaded; session cookies stay
+ * inside it, locked with the team passphrase, which is never sent to Drive.
+ */
+final class DriveSync {
+    static final String SCOPE_DRIVE = "https://www.googleapis.com/auth/drive.file";
+    private static final String TOKEN_SCOPE = "oauth2:" + SCOPE_DRIVE;
+    private static final String FOLDER_NAME = "AndroidFarming Backup";
+    private static final String FILE_NAME = "androidfarming-team.swbk";
+    private static final String PREFS = "drive_sync";
+    private static final String KEY_PASS = "pass";
+    private static final String KEY_HASH = "last_hash";
+    private static final String KEY_AUTO = "auto";
+    private static final long DEBOUNCE_MS = 20000L;
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile Context appCtx;
+
+    private static final Runnable UPLOAD_TASK = new Runnable() {
+        @Override
+        public void run() {
+            final Context c = appCtx;
+            if (c == null) {
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        uploadIfChanged(c);
+                    } catch (Exception ignored) {
+                        // Retried on the next change; the local data is never touched.
+                    }
+                }
+            }).start();
+        }
+    };
+
+    private DriveSync() {
+    }
+
+    static GoogleSignInClient client(Context c) {
+        GoogleSignInOptions options = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestEmail()
+                .requestScopes(new Scope(SCOPE_DRIVE))
+                .build();
+        return GoogleSignIn.getClient(c, options);
+    }
+
+    /** The signed-in team account, or null when not connected to Drive yet. */
+    static GoogleSignInAccount signedIn(Context c) {
+        GoogleSignInAccount account = GoogleSignIn.getLastSignedInAccount(c);
+        if (account == null || !GoogleSignIn.hasPermissions(account, new Scope(SCOPE_DRIVE))) {
+            return null;
+        }
+        return account;
+    }
+
+    static boolean hasPassphrase(Context c) {
+        return passphrase(c) != null;
+    }
+
+    static void savePassphrase(Context c, String passphrase) {
+        prefs(c).edit().putString(KEY_PASS, SecureStore.protect(passphrase)).apply();
+    }
+
+    static String passphrase(Context c) {
+        String stored = prefs(c).getString(KEY_PASS, null);
+        return stored == null ? null : SecureStore.unprotect(stored);
+    }
+
+    private static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences(PREFS, 0);
+    }
+
+    /** Automatic backup is on unless the user switches it off. Manual backup always works. */
+    static boolean autoBackup(Context c) {
+        return prefs(c).getBoolean(KEY_AUTO, true);
+    }
+
+    static void setAutoBackup(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_AUTO, on).apply();
+    }
+
+    /** Called after every change to the account data. Uploads once changes settle down. */
+    static void onChanged(Context c) {
+        if (signedIn(c) == null || !hasPassphrase(c) || !autoBackup(c)) {
+            return;
+        }
+        appCtx = c.getApplicationContext();
+        MAIN.removeCallbacks(UPLOAD_TASK);
+        MAIN.postDelayed(UPLOAD_TASK, DEBOUNCE_MS);
+    }
+
+    /** Manual upload: always uploads. Blocking: call off the UI thread. */
+    static void upload(Context c) throws Exception {
+        uploadInternal(c, true);
+    }
+
+    /** Automatic upload: skips the upload when the account data has not changed. */
+    static void uploadIfChanged(Context c) throws Exception {
+        uploadInternal(c, false);
+    }
+
+    private static void uploadInternal(Context c, boolean force) throws Exception {
+        GoogleSignInAccount account = signedIn(c);
+        String pass = passphrase(c);
+        if (account == null || pass == null) {
+            throw new IllegalStateException("Drive is not set up");
+        }
+        String hash = fingerprint(c);
+        if (!force && hash.equals(prefs(c).getString(KEY_HASH, null))) {
+            return;
+        }
+        String token = token(c, account);
+        byte[] data = Backup.create(AccountStore.get(c).all(), Prefs.marked(c), pass);
+        String folder = folderId(token, true);
+        String fileId = fileId(token, folder);
+        if (fileId != null) {
+            send("POST", "https://www.googleapis.com/upload/drive/v3/files/" + fileId + "?uploadType=media",
+                    token, "application/octet-stream", "PATCH", data);
+        } else {
+            String boundary = "afbackup" + System.currentTimeMillis();
+            JSONObject meta = new JSONObject()
+                    .put("name", FILE_NAME)
+                    .put("parents", new JSONArray().put(folder));
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            body.write(("--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
+                    + meta + "\r\n--" + boundary + "\r\nContent-Type: application/octet-stream\r\n\r\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            body.write(data);
+            body.write(("\r\n--" + boundary + "--").getBytes(StandardCharsets.UTF_8));
+            send("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+                    token, "multipart/related; boundary=" + boundary, null, body.toByteArray());
+        }
+        prefs(c).edit().putString(KEY_HASH, hash).apply();
+    }
+
+    /** SHA-256 of the account data (plain JSON, never stored or sent). Changes only when data changes. */
+    private static String fingerprint(Context c) throws Exception {
+        JSONArray accounts = new JSONArray();
+        for (Account account : AccountStore.get(c).all()) {
+            if (!account.isEmpty()) {
+                accounts.put(account.toJson());
+            }
+        }
+        StringBuilder text = new StringBuilder(accounts.toString());
+        for (String id : new java.util.TreeSet<>(Prefs.marked(c))) {
+            text.append('|').append(id);
+        }
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(text.toString().getBytes(StandardCharsets.UTF_8));
+        return android.util.Base64.encodeToString(digest, android.util.Base64.NO_WRAP);
+    }
+
+    /** Thrown when the team passphrase does not open the Drive backup. */
+    static final class WrongPassphrase extends Exception {
+        WrongPassphrase() {
+            super("wrong passphrase");
+        }
+    }
+
+    interface Progress {
+        void step(String text);
+    }
+
+    /**
+     * Connects this device: checks the team passphrase against the Drive backup, then loads all
+     * accounts. The first device creates the backup. Blocking: call off the UI thread.
+     * Returns {accounts loaded, 1 if the backup was created here, else 0}.
+     */
+    static int[] connectAndLoad(Context c, String pass, Progress progress) throws Exception {
+        GoogleSignInAccount account = signedIn(c);
+        if (account == null) {
+            throw new IllegalStateException("Not signed in");
+        }
+        progress.step("Connecting to Google Drive...");
+        String token = token(c, account);
+        String folder = folderId(token, false);
+        String fileId = folder == null ? null : fileId(token, folder);
+        if (fileId == null) {
+            progress.step("Creating the backup...");
+            savePassphrase(c, pass);
+            uploadInternal(c, true);
+            return new int[]{0, 1};
+        }
+        progress.step("Download backup...");
+        byte[] file = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media",
+                token, null, null, null);
+        progress.step("Checking the passphrase...");
+        Backup.Data data;
+        try {
+            data = Backup.open(file, pass);
+        } catch (java.security.GeneralSecurityException | JSONException e) {
+            throw new WrongPassphrase();
+        }
+        savePassphrase(c, pass);
+        progress.step("Restoring " + data.accounts.size() + " accounts...");
+        int[] imported = data.accounts.isEmpty()
+                ? new int[]{0, 0}
+                : AccountStore.get(c).importAccounts(data.accounts);
+        for (Account item : data.accounts) {
+            if (data.marked.contains(item.id) && AccountStore.get(c).find(item.id) != null) {
+                Prefs.setMarked(c, item.id, true);
+            }
+        }
+        return new int[]{imported[0], 0};
+    }
+
+    static String email(Context c) {
+        GoogleSignInAccount account = GoogleSignIn.getLastSignedInAccount(c);
+        return account == null || account.getEmail() == null ? "" : account.getEmail();
+    }
+
+    static void forgetPassphrase(Context c) {
+        prefs(c).edit().remove(KEY_PASS).apply();
+    }
+
+    private static String token(Context c, GoogleSignInAccount account) throws Exception {
+        android.accounts.Account androidAccount = account.getAccount();
+        String token = GoogleAuthUtil.getToken(c, androidAccount, TOKEN_SCOPE);
+        // A cached token can be expired. Check it once and, if Google rejects it, drop it and ask
+        // for a new one, so backup and restore do not fail until the app is restarted.
+        HttpURLConnection con = (HttpURLConnection) new URL("https://www.googleapis.com/drive/v3/about?fields=kind").openConnection();
+        try {
+            con.setConnectTimeout(20000);
+            con.setReadTimeout(30000);
+            con.setRequestProperty("Authorization", "Bearer " + token);
+            if (con.getResponseCode() == 401) {
+                GoogleAuthUtil.clearToken(c, token);
+                token = GoogleAuthUtil.getToken(c, androidAccount, TOKEN_SCOPE);
+            }
+        } finally {
+            con.disconnect();
+        }
+        return token;
+    }
+
+    private static String folderId(String token, boolean create) throws Exception {
+        String query = "name='" + FOLDER_NAME + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+        String id = firstId(token, query);
+        if (id != null || !create) {
+            return id;
+        }
+        JSONObject meta = new JSONObject()
+                .put("name", FOLDER_NAME)
+                .put("mimeType", "application/vnd.google-apps.folder");
+        byte[] reply = send("POST", "https://www.googleapis.com/drive/v3/files?fields=id", token,
+                "application/json; charset=UTF-8", null, meta.toString().getBytes(StandardCharsets.UTF_8));
+        return new JSONObject(new String(reply, StandardCharsets.UTF_8)).getString("id");
+    }
+
+    private static String fileId(String token, String folder) throws Exception {
+        String query = "name='" + FILE_NAME + "' and '" + folder + "' in parents and trashed=false";
+        return firstId(token, query);
+    }
+
+    private static String firstId(String token, String query) throws Exception {
+        String url = "https://www.googleapis.com/drive/v3/files?fields=files(id)&q="
+                + URLEncoder.encode(query, "UTF-8");
+        byte[] reply = send("GET", url, token, null, null, null);
+        JSONArray files = new JSONObject(new String(reply, StandardCharsets.UTF_8)).getJSONArray("files");
+        return files.length() == 0 ? null : files.getJSONObject(0).getString("id");
+    }
+
+    /**
+     * One HTTP call. HttpURLConnection cannot send PATCH, so a PATCH is sent as POST with the
+     * standard override header, which Google APIs accept.
+     */
+    private static byte[] send(String method, String url, String token, String contentType,
+                               String override, byte[] body) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        con.setConnectTimeout(20000);
+        con.setReadTimeout(60000);
+        con.setRequestMethod(override != null ? "POST" : method);
+        if (override != null) {
+            con.setRequestProperty("X-HTTP-Method-Override", override);
+        }
+        con.setRequestProperty("Authorization", "Bearer " + token);
+        if (contentType != null) {
+            con.setRequestProperty("Content-Type", contentType);
+        }
+        if (body != null) {
+            con.setDoOutput(true);
+            OutputStream out = con.getOutputStream();
+            try {
+                out.write(body);
+            } finally {
+                out.close();
+            }
+        }
+        int code = con.getResponseCode();
+        InputStream in = code < 400 ? con.getInputStream() : con.getErrorStream();
+        byte[] reply = readAll(in);
+        if (code >= 400) {
+            throw new IOException("Drive " + code + ": " + new String(reply, StandardCharsets.UTF_8));
+        }
+        return reply;
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        if (in == null) {
+            return new byte[0];
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+        } finally {
+            in.close();
+        }
+        return out.toByteArray();
+    }
+
+    static Intent signInIntent(Context c) {
+        return client(c).getSignInIntent();
+    }
+}

@@ -1,0 +1,333 @@
+package app.androidfarming;
+
+import android.content.Context;
+import android.util.Log;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.channels.FileLock;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/* JADX INFO: Access modifiers changed from: package-private */
+/* loaded from: classes.dex */
+public final class RunStore {
+    private static final Object MONITOR = new Object();
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    /* loaded from: classes.dex */
+    public interface Edit {
+        boolean apply(List<Run> list);
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    /* loaded from: classes.dex */
+    public static final class Run {
+        String linkId;
+        String mainId;
+        int skipped;
+        long started;
+        String title;
+        String url;
+        final List<String> ids = new ArrayList();
+        final Set<String> opened = new LinkedHashSet();
+
+        Run() {
+        }
+
+        /* JADX INFO: Access modifiers changed from: package-private */
+        public int total() {
+            return this.ids.size();
+        }
+
+        /* JADX INFO: Access modifiers changed from: package-private */
+        public int openedCount() {
+            int i = 0;
+            Iterator<String> it = this.ids.iterator();
+            while (true) {
+                int i2 = i;
+                if (it.hasNext()) {
+                    i = this.opened.contains(it.next()) ? i2 + 1 : i2;
+                } else {
+                    return i2;
+                }
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: package-private */
+        public int waiting() {
+            return total() - openedCount();
+        }
+    }
+
+    private RunStore() {
+    }
+
+    private static File dataFile(Context context) {
+        return new File(context.getFilesDir(), "link_runs.json");
+    }
+
+    private static File tmpFile(Context context) {
+        return new File(context.getFilesDir(), "link_runs.tmp");
+    }
+
+    private static File lockFile(Context context) {
+        return new File(context.getFilesDir(), "link_runs.lock");
+    }
+
+    private static List<Run> read(Context context) {
+        ArrayList arrayList = new ArrayList();
+        File dataFile = dataFile(context);
+        if (dataFile.exists()) {
+            try {
+                FileInputStream fileInputStream = new FileInputStream(dataFile);
+                ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+                byte[] bArr = new byte[4096];
+                while (true) {
+                    int read = fileInputStream.read(bArr);
+                    if (read <= 0) {
+                        break;
+                    }
+                    byteArrayOutputStream.write(bArr, 0, read);
+                }
+                fileInputStream.close();
+                JSONArray jSONArray = new JSONObject(new String(byteArrayOutputStream.toByteArray(), StandardCharsets.UTF_8)).getJSONArray("runs");
+                for (int i = 0; i < jSONArray.length(); i++) {
+                    JSONObject jSONObject = jSONArray.getJSONObject(i);
+                    Run run = new Run();
+                    run.linkId = jSONObject.getString("link");
+                    run.title = jSONObject.optString("title", "");
+                    run.url = jSONObject.isNull("url") ? null : jSONObject.optString("url", null);
+                    run.mainId = jSONObject.isNull("main") ? null : jSONObject.optString("main", null);
+                    run.started = jSONObject.optLong("started", 0L);
+                    run.skipped = jSONObject.optInt("skipped", 0);
+                    JSONArray optJSONArray = jSONObject.optJSONArray("ids");
+                    for (int i2 = 0; optJSONArray != null && i2 < optJSONArray.length(); i2++) {
+                        run.ids.add(optJSONArray.getString(i2));
+                    }
+                    JSONArray optJSONArray2 = jSONObject.optJSONArray("opened");
+                    for (int i3 = 0; optJSONArray2 != null && i3 < optJSONArray2.length(); i3++) {
+                        run.opened.add(optJSONArray2.getString(i3));
+                    }
+                    arrayList.add(run);
+                }
+            } catch (Throwable th) {
+                Log.e("RunStore", "read failed", th);
+            }
+        }
+        return arrayList;
+    }
+
+    private static void write(Context context, List<Run> list) throws Exception {
+        JSONArray jSONArray = new JSONArray();
+        for (Run run : list) {
+            JSONObject jSONObject = new JSONObject();
+            jSONObject.put("link", run.linkId);
+            jSONObject.put("title", run.title == null ? "" : run.title);
+            jSONObject.put("url", run.url == null ? JSONObject.NULL : run.url);
+            jSONObject.put("main", run.mainId == null ? JSONObject.NULL : run.mainId);
+            jSONObject.put("started", run.started);
+            jSONObject.put("skipped", run.skipped);
+            jSONObject.put("ids", new JSONArray((Collection) run.ids));
+            jSONObject.put("opened", new JSONArray((Collection) run.opened));
+            jSONArray.put(jSONObject);
+        }
+        JSONObject jSONObject2 = new JSONObject();
+        jSONObject2.put("runs", jSONArray);
+        FileOutputStream fileOutputStream = new FileOutputStream(tmpFile(context));
+        try {
+            fileOutputStream.write(jSONObject2.toString().getBytes(StandardCharsets.UTF_8));
+            fileOutputStream.getFD().sync();
+            fileOutputStream.close();
+            if (!tmpFile(context).renameTo(dataFile(context))) {
+                throw new IOException("rename failed");
+            }
+        } catch (Throwable th) {
+            fileOutputStream.close();
+            throw th;
+        }
+    }
+
+    private static void edit(Context context, Edit edit) {
+        synchronized (MONITOR) {
+            RandomAccessFile raf = null;
+            FileLock lock = null;
+            try {
+                raf = new RandomAccessFile(lockFile(context), "rw");
+                lock = raf.getChannel().lock();
+                List<Run> data = read(context);
+                if (edit.apply(data)) {
+                    write(context, data);
+                }
+            } catch (Throwable th) {
+                Log.e("RunStore", "edit failed", th);
+            } finally {
+                if (lock != null) {
+                    try {
+                        lock.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+                if (raf != null) {
+                    try {
+                        raf.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+            }
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static List<Run> all(Context context) {
+        return read(context);
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static Run find(Context context, String str) {
+        for (Run run : read(context)) {
+            if (run.linkId.equals(str)) {
+                return run;
+            }
+        }
+        return null;
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static void start(Context context, final String str, final String str2, final String str3, final String str4, final List<String> list, final int i) {
+        edit(context, new Edit() { // from class: app.androidfarming.RunStore.1
+            @Override // app.androidfarming.RunStore.Edit
+            public boolean apply(List<Run> list2) {
+                for (int size = list2.size() - 1; size >= 0; size--) {
+                    if (list2.get(size).linkId.equals(str)) {
+                        list2.remove(size);
+                    }
+                }
+                Run run = new Run();
+                run.linkId = str;
+                run.title = str2;
+                run.url = str3;
+                run.mainId = str4;
+                run.started = System.currentTimeMillis();
+                run.skipped = i;
+                run.ids.addAll(list);
+                list2.add(run);
+                return true;
+            }
+        });
+    }
+
+    static void markOpened(Context context, final String str, final String str2, final String str3, final String str4, final String str5) {
+        edit(context, new Edit() { // from class: app.androidfarming.RunStore.2
+            @Override // app.androidfarming.RunStore.Edit
+            public boolean apply(List<Run> list) {
+                Run run = null;
+                for (Run run2 : list) {
+                    if (!run2.linkId.equals(str)) {
+                        run2 = run;
+                    }
+                    run = run2;
+                }
+                if (run == null) {
+                    run = new Run();
+                    run.linkId = str;
+                    run.title = str2;
+                    run.url = str3;
+                    run.mainId = str4;
+                    run.started = System.currentTimeMillis();
+                    list.add(run);
+                }
+                if (!run.ids.contains(str5)) {
+                    run.ids.add(str5);
+                }
+                return run.opened.add(str5);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static List<String[]> claim(Context context, final int i, final Set<String> set) {
+        final ArrayList arrayList = new ArrayList();
+        edit(context, new Edit() { // from class: app.androidfarming.RunStore.3
+            @Override // app.androidfarming.RunStore.Edit
+            public boolean apply(List<Run> list) {
+                boolean z = false;
+                for (Run run : list) {
+                    int i2 = 0;
+                    boolean z2 = z;
+                    while (i2 < run.ids.size() && arrayList.size() < i) {
+                        String str = run.ids.get(i2);
+                        if (!run.opened.contains(str)) {
+                            if (set.contains(str)) {
+                                run.opened.add(str);
+                                arrayList.add(new String[]{run.linkId, run.url, str});
+                            } else {
+                                run.ids.remove(i2);
+                                run.skipped++;
+                                i2--;
+                            }
+                            z2 = true;
+                        }
+                        i2++;
+                    }
+                    z = z2;
+                }
+                return z;
+            }
+        });
+        return arrayList;
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static void stopWaiting(Context context, final String str) {
+        edit(context, new Edit() { // from class: app.androidfarming.RunStore.4
+            @Override // app.androidfarming.RunStore.Edit
+            public boolean apply(List<Run> list) {
+                for (Run run : list) {
+                    if (run.linkId.equals(str)) {
+                        for (int size = run.ids.size() - 1; size >= 0; size--) {
+                            if (!run.opened.contains(run.ids.get(size))) {
+                                run.ids.remove(size);
+                            }
+                        }
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static void remove(Context context, final String str) {
+        edit(context, new Edit() { // from class: app.androidfarming.RunStore.5
+            @Override // app.androidfarming.RunStore.Edit
+            public boolean apply(List<Run> list) {
+                boolean z;
+                boolean z2 = false;
+                int size = list.size() - 1;
+                while (size >= 0) {
+                    if (list.get(size).linkId.equals(str)) {
+                        list.remove(size);
+                        z = true;
+                    } else {
+                        z = z2;
+                    }
+                    size--;
+                    z2 = z;
+                }
+                return z2;
+            }
+        });
+    }
+}

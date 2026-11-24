@@ -1,0 +1,394 @@
+package app.androidfarming;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.DialogInterface;
+import android.text.InputFilter;
+import android.text.TextUtils;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.List;
+
+/* loaded from: classes.dex */
+final class Dialogs {
+
+    /* loaded from: classes.dex */
+    interface CountCallback {
+        void onCount(int i);
+    }
+
+    /* loaded from: classes.dex */
+    /* loaded from: classes.dex */
+    interface PlatformCallback {
+        void onPlatform(Platform platform);
+    }
+
+    private Dialogs() {
+    }
+
+    private static LinearLayout box(Activity activity) {
+        LinearLayout linearLayout = new LinearLayout(activity);
+        linearLayout.setOrientation(1);
+        int dp = Ui.dp(activity, 24.0f);
+        linearLayout.setPadding(dp, dp, dp, Ui.dp(activity, 12.0f));
+        return linearLayout;
+    }
+
+    private static LinearLayout buttonRow(Activity activity) {
+        LinearLayout linearLayout = new LinearLayout(activity);
+        linearLayout.setOrientation(0);
+        linearLayout.setGravity(8388629);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams.topMargin = Ui.dp(activity, 16.0f);
+        linearLayout.setLayoutParams(layoutParams);
+        return linearLayout;
+    }
+
+    public static void rename(Activity activity, final Account account, final boolean z, final Runnable runnable) {
+        final AccountStore accountStore = AccountStore.get(activity);
+        LinearLayout box = box(activity);
+        box.addView(Ui.text(activity, activity.getString(z ? R.string.name_new_title : R.string.rename_title), 19.0f, R.color.text, true));
+        final EditText editText = new EditText(activity);
+        editText.setText(account.name);
+        editText.setHint(R.string.name_hint);
+        editText.setSingleLine(true);
+        editText.setInputType(16385);
+        editText.setImeOptions(6);
+        editText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});
+        editText.setTextSize(16.0f);
+        editText.setTextColor(Ui.color(activity, R.color.text));
+        editText.setHintTextColor(Ui.color(activity, R.color.muted));
+        int dp = Ui.dp(activity, 14.0f);
+        editText.setPadding(dp, Ui.dp(activity, 12.0f), dp, Ui.dp(activity, 12.0f));
+        editText.setBackground(Ui.card(activity, 14.0f));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams.topMargin = Ui.dp(activity, 16.0f);
+        box.addView(editText, layoutParams);
+        LinearLayout buttonRow = buttonRow(activity);
+        TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
+        TextView primaryButton = Ui.primaryButton(activity, activity.getString(R.string.save), R.color.primary);
+        buttonRow.addView(textButton);
+        buttonRow.addView(primaryButton);
+        box.addView(buttonRow);
+        final Dialog modal = Ui.modal(activity, box);
+        final Runnable runnable2 = new Runnable() { // from class: app.androidfarming.Dialogs.1
+            @Override // java.lang.Runnable
+            public void run() {
+                String trim = editText.getText().toString().trim();
+                if (trim.length() > 0) {
+                    account.name = trim;
+                }
+                account.named = true;
+                accountStore.rename(account.id, account.name);
+                modal.dismiss();
+            }
+        };
+        primaryButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.2
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                runnable2.run();
+            }
+        });
+        textButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.3
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                modal.cancel();
+            }
+        });
+        editText.setOnEditorActionListener(new TextView.OnEditorActionListener() { // from class: app.androidfarming.Dialogs.4
+            @Override // android.widget.TextView.OnEditorActionListener
+            public boolean onEditorAction(TextView textView, int i, KeyEvent keyEvent) {
+                runnable2.run();
+                return true;
+            }
+        });
+        modal.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: app.androidfarming.Dialogs.5
+            @Override // android.content.DialogInterface.OnDismissListener
+            public void onDismiss(DialogInterface dialogInterface) {
+                if (z && !account.named) {
+                    account.named = true;
+                    accountStore.markNamed(account.id);
+                }
+                if (runnable != null) {
+                    runnable.run();
+                }
+            }
+        });
+        if (modal.getWindow() != null) {
+            modal.getWindow().setSoftInputMode(4);
+        }
+        modal.show();
+        editText.requestFocus();
+        editText.selectAll();
+    }
+
+    public static void confirmRemove(Activity activity, Account account, final Runnable runnable) {
+        LinearLayout box = box(activity);
+        box.addView(Ui.text(activity, activity.getString(R.string.remove_title), 19.0f, R.color.text, true));
+        String bodyText = activity.getString(R.string.remove_body, new Object[]{account.name});
+        if (!account.isPage()) {
+            int pages = AccountStore.get(activity).pageCountOf(account.id);
+            if (pages > 0) {
+                bodyText += "\n\n" + pages + (pages == 1 ? " page" : " pages") + " of this account will be removed too.";
+            }
+        }
+        TextView text = Ui.text(activity, bodyText, 15.0f, R.color.muted, false);
+        text.setLineSpacing(0.0f, 1.2f);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams.topMargin = Ui.dp(activity, 10.0f);
+        box.addView(text, layoutParams);
+        LinearLayout buttonRow = buttonRow(activity);
+        TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
+        TextView primaryButton = Ui.primaryButton(activity, activity.getString(R.string.remove), R.color.danger);
+        buttonRow.addView(textButton);
+        buttonRow.addView(primaryButton);
+        box.addView(buttonRow);
+        final Dialog modal = Ui.modal(activity, box);
+        textButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.6
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                modal.dismiss();
+            }
+        });
+        primaryButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.7
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                modal.dismiss();
+                runnable.run();
+            }
+        });
+        modal.show();
+    }
+
+    /** Simple title + text + Cancel/OK dialog. */
+    public static void confirm(Activity activity, int titleRes, String body, int okRes, final Runnable ok) {
+        LinearLayout box = box(activity);
+        box.addView(Ui.text(activity, activity.getString(titleRes), 19.0f, R.color.text, true));
+        TextView text = Ui.text(activity, body, 15.0f, R.color.muted, false);
+        text.setLineSpacing(0.0f, 1.2f);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams.topMargin = Ui.dp(activity, 10.0f);
+        box.addView(text, layoutParams);
+        LinearLayout buttonRow = buttonRow(activity);
+        TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
+        TextView primaryButton = Ui.primaryButton(activity, activity.getString(okRes), R.color.primary);
+        buttonRow.addView(textButton);
+        buttonRow.addView(primaryButton);
+        box.addView(buttonRow);
+        final Dialog modal = Ui.modal(activity, box);
+        textButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                modal.dismiss();
+            }
+        });
+        primaryButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                modal.dismiss();
+                ok.run();
+            }
+        });
+        modal.show();
+    }
+
+
+    public static void language(final Activity activity, final Runnable runnable) {
+        LinearLayout box = box(activity);
+        char c = 1;
+        box.addView(Ui.text(activity, activity.getString(R.string.choose_language), 19.0f, R.color.text, true));
+        final Dialog[] dialogArr = new Dialog[1];
+        final String lang = Prefs.lang(activity);
+        String[][] strArr = {new String[]{"bn", "বাংলা"}, new String[]{"en", "English"}};
+        int i = 2;
+        for (int i2 = 0; i2 < i; i2++) {
+            final String[] strArr2 = strArr[i2];
+            LinearLayout linearLayout = new LinearLayout(activity);
+            linearLayout.setOrientation(0);
+            linearLayout.setGravity(16);
+            linearLayout.setPadding(Ui.dp(activity, 14.0f), 0, Ui.dp(activity, 10.0f), 0);
+            linearLayout.setBackground(Ui.ripple(activity, null, 14.0f));
+            linearLayout.addView(Ui.text(activity, strArr2[c], 17.0f, R.color.text, strArr2[0].equals(lang)), new LinearLayout.LayoutParams(0, -2, 1.0f));
+            if (strArr2[0].equals(lang)) {
+                linearLayout.addView(Ui.icon(activity, R.drawable.ic_check, 22, R.color.primary_text));
+            }
+            linearLayout.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.8
+                @Override // android.view.View.OnClickListener
+                public void onClick(View view) {
+                    dialogArr[0].dismiss();
+                    if (!strArr2[0].equals(lang)) {
+                        LocaleHelper.change(activity, strArr2[0]);
+                        runnable.run();
+                    }
+                }
+            });
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, Ui.dp(activity, 52.0f));
+            layoutParams.topMargin = Ui.dp(activity, 6.0f);
+            box.addView(linearLayout, layoutParams);
+            c = 1;
+            i = 2;
+        }
+        dialogArr[0] = Ui.modal(activity, box);
+        dialogArr[0].show();
+    }
+
+    public static void pickPlatform(Activity activity, final PlatformCallback platformCallback) {
+        LinearLayout box = box(activity);
+        int i = 1;
+        box.addView(Ui.text(activity, activity.getString(R.string.pick_platform_title), 19.0f, R.color.text, true));
+        int i2 = 0;
+        View text = Ui.text(activity, activity.getString(R.string.pick_platform_sub), 13.0f, R.color.muted, false);
+        int i3 = -2;
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
+        layoutParams.topMargin = Ui.dp(activity, 4.0f);
+        box.addView(text, layoutParams);
+        final Dialog[] dialogArr = new Dialog[1];
+        List<Platform> all = Platform.all();
+        LinearLayout linearLayout = null;
+        for (int i4 = 0; i4 < all.size(); i4++) {
+            final Platform platform = all.get(i4);
+            if (i4 % 2 == 0) {
+                linearLayout = new LinearLayout(activity);
+                linearLayout.setOrientation(i2);
+                LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, i3);
+                layoutParams2.topMargin = Ui.dp(activity, 10.0f);
+                box.addView(linearLayout, layoutParams2);
+            }
+            LinearLayout linearLayout2 = new LinearLayout(activity);
+            linearLayout2.setOrientation(i2);
+            linearLayout2.setGravity(16);
+            linearLayout2.setClickable(true);
+            linearLayout2.setPadding(Ui.dp(activity, 10.0f), Ui.dp(activity, 10.0f), Ui.dp(activity, 10.0f), Ui.dp(activity, 10.0f));
+            linearLayout2.setBackground(Ui.ripple(activity, Ui.card(activity, 16.0f), 16.0f));
+            TextView text2 = Ui.text(activity, platform.initial(), 16.0f, R.color.text, true);
+            text2.setTextColor(-1);
+            text2.setGravity(17);
+            text2.setBackground(Ui.shape(platform.color, Ui.dp(activity, 20.0f)));
+            linearLayout2.addView(text2, new LinearLayout.LayoutParams(Ui.dp(activity, 36.0f), Ui.dp(activity, 36.0f)));
+            TextView text3 = Ui.text(activity, platform.name, 14.0f, R.color.text, true);
+            text3.setSingleLine(true);
+            text3.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            layoutParams3.leftMargin = Ui.dp(activity, 10.0f);
+            linearLayout2.addView(text3, layoutParams3);
+            linearLayout2.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.9
+                @Override // android.view.View.OnClickListener
+                public void onClick(View view) {
+                    dialogArr[0].dismiss();
+                    platformCallback.onPlatform(platform);
+                }
+            });
+            LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            if (i4 % 2 == 0) {
+                layoutParams4.rightMargin = Ui.dp(activity, 5.0f);
+            } else {
+                layoutParams4.leftMargin = Ui.dp(activity, 5.0f);
+            }
+            linearLayout.addView(linearLayout2, layoutParams4);
+            i2 = 0;
+            i3 = -2;
+            i = 1;
+        }
+        if (all.size() % 2 == i) {
+            LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(i2, i, 1.0f);
+            layoutParams5.leftMargin = Ui.dp(activity, 5.0f);
+            linearLayout.addView(new View(activity), layoutParams5);
+        }
+        TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
+        LinearLayout buttonRow = buttonRow(activity);
+        buttonRow.addView(textButton);
+        box.addView(buttonRow);
+        dialogArr[i2] = Ui.modal(activity, box);
+        textButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.10
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                dialogArr[0].cancel();
+            }
+        });
+        dialogArr[i2].show();
+    }
+
+    private static EditText field(Activity activity, String str, int i) {
+        EditText editText = new EditText(activity);
+        editText.setHint(str);
+        editText.setSingleLine(true);
+        editText.setInputType(i);
+        editText.setTextSize(16.0f);
+        editText.setTextColor(Ui.color(activity, R.color.text));
+        editText.setHintTextColor(Ui.color(activity, R.color.muted));
+        int dp = Ui.dp(activity, 14.0f);
+        editText.setPadding(dp, Ui.dp(activity, 12.0f), dp, Ui.dp(activity, 12.0f));
+        editText.setBackground(Ui.card(activity, 14.0f));
+        return editText;
+    }
+
+    public static void floatCount(final Activity activity, int i, final CountCallback countCallback) {
+        LinearLayout box = box(activity);
+        box.addView(Ui.text(activity, "Floating pages", 19.0f, R.color.text, true));
+        View text = Ui.text(activity, (i > 0 ? i + " pages to float. " : "") + "Type how many float at the same time (1-16). Closing one opens the next.", 14.0f, R.color.muted, false);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams.topMargin = Ui.dp(activity, 8.0f);
+        box.addView(text, layoutParams);
+        final EditText field = field(activity, "1-16", 2);
+        field.setText(String.valueOf(Prefs.floatMax(activity)));
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2)});
+        field.setImeOptions(6);
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams2.topMargin = Ui.dp(activity, 14.0f);
+        box.addView(field, layoutParams2);
+        LinearLayout buttonRow = buttonRow(activity);
+        TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
+        TextView primaryButton = Ui.primaryButton(activity, "Start", R.color.primary);
+        buttonRow.addView(textButton);
+        buttonRow.addView(primaryButton);
+        box.addView(buttonRow);
+        final Dialog modal = Ui.modal(activity, box);
+        final Runnable runnable = new Runnable() { // from class: app.androidfarming.Dialogs.13
+            @Override // java.lang.Runnable
+            public void run() {
+                int i2;
+                try {
+                    i2 = Integer.parseInt(field.getText().toString().trim());
+                } catch (Exception e) {
+                    i2 = 0;
+                }
+                if (i2 < 1 || i2 > 16) {
+                    Toast.makeText(activity, "Enter a number from 1 to 16", 0).show();
+                    return;
+                }
+                Prefs.setFloatMax(activity, i2);
+                modal.dismiss();
+                countCallback.onCount(i2);
+            }
+        };
+        primaryButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.14
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                runnable.run();
+            }
+        });
+        textButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.15
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                modal.cancel();
+            }
+        });
+        field.setOnEditorActionListener(new TextView.OnEditorActionListener() { // from class: app.androidfarming.Dialogs.16
+            @Override // android.widget.TextView.OnEditorActionListener
+            public boolean onEditorAction(TextView textView, int i2, KeyEvent keyEvent) {
+                runnable.run();
+                return true;
+            }
+        });
+        if (modal.getWindow() != null) {
+            modal.getWindow().setSoftInputMode(4);
+        }
+        modal.show();
+        field.requestFocus();
+        field.selectAll();
+    }
+}
