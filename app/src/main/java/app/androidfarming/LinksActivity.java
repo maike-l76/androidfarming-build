@@ -113,20 +113,24 @@ public class LinksActivity extends BaseActivity {
     }
 
     public void updateStatus() {
-        Set<String> floatingOwners = Popups.floatingOwners(this);
-        HashMap hashMap = new HashMap();
-        for (RunStore.Run run : RunStore.all(this)) {
-            hashMap.put(run.linkId, run);
-        }
-        for (Map.Entry<String, TextView> entry : this.statusViews.entrySet()) {
-            RunStore.Run run2 = (RunStore.Run) hashMap.get(entry.getKey());
-            if (run2 == null || run2.total() == 0) {
-                entry.getValue().setVisibility(8);
-            } else {
-                entry.getValue().setText(statusText(run2, floatingOwners));
-                entry.getValue().setVisibility(0);
+        BgWork.run(() -> {
+            Set<String> floatingOwners = Popups.floatingOwners(this);
+            HashMap<String, RunStore.Run> hashMap = new HashMap<>();
+            for (RunStore.Run run : RunStore.all(this)) {
+                hashMap.put(run.linkId, run);
             }
-        }
+            ticker.post(() -> {
+                for (Map.Entry<String, TextView> entry : this.statusViews.entrySet()) {
+                    RunStore.Run run2 = hashMap.get(entry.getKey());
+                    if (run2 == null || run2.total() == 0) {
+                        entry.getValue().setVisibility(8);
+                    } else {
+                        entry.getValue().setText(statusText(run2, floatingOwners));
+                        entry.getValue().setVisibility(0);
+                    }
+                }
+            });
+        });
     }
 
     private View buildUi() {
