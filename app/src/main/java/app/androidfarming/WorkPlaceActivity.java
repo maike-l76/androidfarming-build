@@ -92,12 +92,7 @@ public class WorkPlaceActivity extends BaseActivity {
             params.bottomMargin = Ui.dp(this, 10.0f);
             View card = card(place, LinkStore.countIn(links, place.id));
             // Cards glide in one after another; only the first few are animated to keep long lists light.
-            if (index < 8) {
-                card.setAlpha(0.0f);
-                card.setTranslationY(Ui.dp(this, 14.0f));
-                card.animate().alpha(1.0f).translationY(0.0f).setStartDelay(index * 45L)
-                        .setDuration(260L).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-            }
+            Ui.enter(card, index);
             this.list.addView(card, params);
             index++;
         }

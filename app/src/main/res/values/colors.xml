@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#ffffffff</color>
+    <color name="bg">#fff5f7fb</color>
     <color name="chip">#fff1f5f9</color>
     <color name="danger">#ffdc2626</color>
     <color name="muted">#ff64748b</color>
