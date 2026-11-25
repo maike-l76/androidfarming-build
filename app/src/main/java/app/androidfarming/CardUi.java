@@ -91,7 +91,7 @@ final class CardUi {
         LinearLayout linearLayout4 = new LinearLayout(context);
         linearLayout4.setOrientation(0);
         linearLayout4.setGravity(16);
-        TextView label2 = label(context, str4, 13.0f, z ? R.color.success : R.color.danger, false);
+        TextView label2 = label(context, str4, 13.0f, z ? R.color.success : R.color.warn, false);
         label2.setEllipsize(null);
         if (z3) {
             linearLayout4.addView(label(context, str2 + str3, 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));

@@ -16,7 +16,10 @@ import javax.crypto.spec.PBEKeySpec;
 final class AppLock {
     private static final String FILE = "switchly_lock";
     static final long GRACE_MS = 60000;
+    /** PIN length used when none was chosen (and by PINs made before the length could be chosen). */
     static final int PIN_LEN = 6;
+    /** The lengths a user can choose from. */
+    static final int[] LENGTHS = {4, 6};
 
     private AppLock() {
     }
@@ -28,6 +31,12 @@ final class AppLock {
     /* JADX INFO: Access modifiers changed from: package-private */
     public static boolean enabled(Context context) {
         return sp(context).getBoolean("on", false) && sp(context).getString("pin", null) != null;
+    }
+
+    /** Length (4 or 6) of the saved PIN. */
+    static int pinLength(Context context) {
+        int len = sp(context).getInt("len", PIN_LEN);
+        return len == 4 ? 4 : PIN_LEN;
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
@@ -66,7 +75,7 @@ final class AppLock {
         try {
             byte[] bArr = new byte[16];
             new SecureRandom().nextBytes(bArr);
-            sp(context).edit().putString("pin", SecureStore.protect(Base64.encodeToString(bArr, 2) + ":" + Base64.encodeToString(hash(str, bArr), 2))).putBoolean("on", true).putInt("fails", 0).putLong("until", 0L).apply();
+            sp(context).edit().putString("pin", SecureStore.protect(Base64.encodeToString(bArr, 2) + ":" + Base64.encodeToString(hash(str, bArr), 2))).putBoolean("on", true).putInt("len", str.length() == 4 ? 4 : PIN_LEN).putInt("fails", 0).putLong("until", 0L).apply();
         } catch (Exception e) {
         }
     }

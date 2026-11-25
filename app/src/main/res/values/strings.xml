@@ -127,7 +127,14 @@
     <string name="webview_missing">WebView is not available on this device</string>
     <string name="menu_authenticator">Authenticator</string>
     <string name="auth_title">Authenticator</string>
-    <string name="auth_empty">No codes yet. Tap + to add the secret key of an account.</string>
+    <string name="auth_empty_title">No codes yet</string>
+    <string name="auth_empty">Add the secret key of an account to get its 6-digit login codes here.</string>
+    <string name="auth_tip">Tap a code to copy it \u00b7 Long-press to delete</string>
+    <string name="auth_account_removed">Account removed \u2014 the code still works</string>
+    <string name="auth_account_signed_out">Account needs to sign in \u2014 the code still works</string>
+    <string name="auth_remove_entry">Remove from list</string>
+    <string name="auth_add_for">For %s</string>
+    <string name="auth_preview">Code: %s</string>
     <string name="auth_add">Add code</string>
     <string name="auth_add_title">Add authenticator</string>
     <string name="auth_label_hint">Name (for example Gmail)</string>
@@ -136,7 +143,7 @@
     <string name="auth_invalid">The secret key is not valid</string>
     <string name="auth_full">The list is full</string>
     <string name="auth_save_failed">Could not save the code</string>
-    <string name="auth_copied">Code copied</string>
+    <string name="auth_copied">Copied</string>
     <string name="auth_delete_title">Delete this code?</string>
     <string name="auth_delete_body">“%s” will be removed from this phone and from the next backup.</string>
 </resources>

@@ -3,6 +3,7 @@ package app.androidfarming;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -70,6 +71,27 @@ abstract class BaseActivity extends Activity {
             getWindow().setFlags(8192, 8192);
         }
         styleSystemBars();
+        transition(true);
+    }
+
+    /** A short slide-and-fade when a screen opens or closes. The splash screen has its own animation. */
+    private void transition(boolean open) {
+        if (this instanceof SplashActivity) {
+            return;
+        }
+        int enter = open ? R.anim.screen_in : R.anim.screen_hold;
+        int exit = open ? R.anim.screen_hold : R.anim.screen_out;
+        if (Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(open ? OVERRIDE_TRANSITION_OPEN : OVERRIDE_TRANSITION_CLOSE, enter, exit);
+        } else {
+            overridePendingTransition(enter, exit);
+        }
+    }
+
+    @Override // android.app.Activity
+    public void finish() {
+        super.finish();
+        transition(false);
     }
 
     @Override // android.app.Activity

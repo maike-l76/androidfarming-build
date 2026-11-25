@@ -59,6 +59,7 @@ public abstract class BrowserActivity extends BaseActivity {
     private static final int REQ_FILE = 71;
     private static final int REQ_MEDIA = 72;
     private static final int REQ_STORAGE = 73;
+    private static final int REQ_PIN_AUTH = 74;
     private String accountId;
     private AvatarView chipAvatar;
     private TextView chipName;
@@ -837,11 +838,12 @@ public abstract class BrowserActivity extends BaseActivity {
     public void showMenu() {
         PopupMenu popupMenu = new PopupMenu(this, this.moreBtn);
         Menu menu = popupMenu.getMenu();
-        menu.add(0, 13, 0, R.string.menu_page_session);
-        menu.add(0, 1, 1, R.string.switch_account);
-        menu.add(0, 6, 2, R.string.menu_rename);
-        menu.add(0, 7, 3, R.string.menu_settings);
-        menu.add(0, 8, 4, R.string.menu_remove);
+        menu.add(0, 14, 0, R.string.menu_authenticator);
+        menu.add(0, 13, 1, R.string.menu_page_session);
+        menu.add(0, 1, 2, R.string.switch_account);
+        menu.add(0, 6, 3, R.string.menu_rename);
+        menu.add(0, 7, 4, R.string.menu_settings);
+        menu.add(0, 8, 5, R.string.menu_remove);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.BrowserActivity.11
             /* JADX WARN: Can't fix incorrect switch cases order, some code will duplicate */
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
@@ -894,11 +896,27 @@ public abstract class BrowserActivity extends BaseActivity {
                     case 13:
                         BrowserActivity.this.openPageSession();
                         break;
+                    case 14:
+                        BrowserActivity.this.openAuthenticator();
+                        break;
                 }
                 return true;
             }
         });
         popupMenu.show();
+    }
+
+    /** Opens the codes screen for this account. The app PIN is asked first when one is set. */
+    private void openAuthenticator() {
+        if (!AppLock.enabled(this)) {
+            startActivity(AuthenticatorActivity.intentFor(this, this.accountId, this.accountName));
+            return;
+        }
+        try {
+            startActivityForResult(AppLock.pinIntent(this), REQ_PIN_AUTH);
+        } catch (Exception e) {
+            Ui.toast(this, R.string.auth_save_failed);
+        }
     }
 
     public String currentUrl() {
@@ -1248,6 +1266,12 @@ public abstract class BrowserActivity extends BaseActivity {
 
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
+        if (i == REQ_PIN_AUTH) {
+            if (i2 == -1) {
+                startActivity(AuthenticatorActivity.intentFor(this, this.accountId, this.accountName));
+            }
+            return;
+        }
         if (i == REQ_FILE) {
             if (this.fileCallback != null) {
                 this.fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(i2, intent));

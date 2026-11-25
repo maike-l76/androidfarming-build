@@ -745,8 +745,12 @@ public class MainActivity extends BaseActivity {
             public boolean onMenuItemClick(MenuItem menuItem) {
                 if (menuItem.getItemId() == 5) {
                     // Codes are shown only after the app PIN (or biometric) is approved.
-                    MainActivity.this.pendingAuth = account;
-                    MainActivity.this.startActivityForResult(AppLock.pinIntent(MainActivity.this), MainActivity.REQ_PIN_AUTH);
+                    if (!AppLock.enabled(MainActivity.this)) {
+                        MainActivity.this.startActivity(AuthenticatorActivity.intentFor(MainActivity.this, account.id, account.name));
+                    } else {
+                        MainActivity.this.pendingAuth = account;
+                        MainActivity.this.startActivityForResult(AppLock.pinIntent(MainActivity.this), MainActivity.REQ_PIN_AUTH);
+                    }
                 } else if (menuItem.getItemId() == 3) {
                     MainActivity.this.togglePopup(account);
                 } else if (menuItem.getItemId() == 4) {

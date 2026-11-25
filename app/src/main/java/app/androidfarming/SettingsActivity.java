@@ -123,7 +123,7 @@ public class SettingsActivity extends BaseActivity {
         }));
         if (enabled) {
             group2.addView(Ui.divider(this));
-            group2.addView(row("Change PIN", null, null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.6
+            group2.addView(row("Change PIN", AppLock.pinLength(this) + "-digit PIN \u00b7 you can switch between 4 and 6 digits", null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.6
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
                     Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
