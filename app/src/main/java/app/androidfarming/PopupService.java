@@ -67,13 +67,7 @@ public abstract class PopupService extends Service {
     private String desktopUa;
     private boolean hold;
     private long lastCapture;
-    /** Full-screen layer behind the floating window: blurs (Android 12+) or dims (older) what is underneath. */
-    private View scrim;
-    private WindowManager.LayoutParams scrimParams;
-    private boolean scrimShown;
-    private ValueAnimator scrimAnim;
     private ValueAnimator openAnim;
-    private static final int BLUR_DP = 28;
     private LoadingView loader;
     private String mobileUa;
     private ProgressLine progress;
@@ -543,7 +537,6 @@ public abstract class PopupService extends Service {
                     this.winParams.width = this.bubbleParams.width;
                     this.winParams.height = this.bubbleParams.height;
                     this.winParams.alpha = 0.0f;
-                    showScrim();
                 }
                 this.wm.addView(this.window, this.winParams);
                 this.windowShown = true;
@@ -551,97 +544,11 @@ public abstract class PopupService extends Service {
                     animateOpen(toX, toY, toW, toH);
                 }
             } catch (Throwable th) {
-                removeScrim();
                 Ui.toast(this.ui, R.string.popup_need_permission);
                 return false;
             }
         }
         return true;
-    }
-
-    /**
-     * Fades the blur layer for t from 0 (none) to 1 (full). The blur radius is set once when the
-     * layer is created and never changed afterwards: changing it every frame made Android drop
-     * the blur after the first frames, so only the layer's alpha moves.
-     */
-    private void setScrimStrength(float t) {
-        if (this.scrimParams == null) {
-            return;
-        }
-        this.scrimParams.alpha = t;
-        if (this.scrimShown && this.scrim != null) {
-            try {
-                this.wm.updateViewLayout(this.scrim, this.scrimParams);
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    /** Puts the blur layer under the floating window. The open animation drives its strength. */
-    private void showScrim() {
-        try {
-            if (this.scrimAnim != null) {
-                this.scrimAnim.cancel();
-            }
-            if (this.scrim == null) {
-                this.scrim = new View(this.ui);
-                // A near-invisible colour keeps the layer "drawn", so the system keeps blurring behind it.
-                this.scrim.setBackgroundColor(0x01000000);
-                int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | (Build.VERSION.SDK_INT >= 31 ? WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-                                : WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-                this.scrimParams = new WindowManager.LayoutParams(-1, -1, overlayType(), flags, PixelFormat.TRANSLUCENT);
-                if (Build.VERSION.SDK_INT >= 31) {
-                    this.scrimParams.setBlurBehindRadius(Math.round(Ui.dp(this.ui, BLUR_DP)));
-                } else {
-                    this.scrimParams.dimAmount = 0.45f;
-                }
-            }
-            setScrimStrength(0.0f);
-            if (!this.scrimShown) {
-                this.wm.addView(this.scrim, this.scrimParams);
-                this.scrimShown = true;
-            }
-        } catch (Throwable ignored) {
-            this.scrimShown = false;
-        }
-    }
-
-    /** Fades the blur out and removes the layer. */
-    private void hideScrim() {
-        if (!this.scrimShown) {
-            return;
-        }
-        if (this.scrimAnim != null) {
-            this.scrimAnim.cancel();
-        }
-        this.scrimAnim = ValueAnimator.ofFloat(1.0f, 0.0f);
-        this.scrimAnim.setDuration(180L);
-        this.scrimAnim.setInterpolator(new DecelerateInterpolator());
-        this.scrimAnim.addUpdateListener(a -> setScrimStrength((Float) a.getAnimatedValue()));
-        this.scrimAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(android.animation.Animator animation) {
-                removeScrim();
-            }
-        });
-        this.scrimAnim.start();
-    }
-
-    private void removeScrim() {
-        if (this.scrimAnim != null) {
-            this.scrimAnim.cancel();
-            this.scrimAnim = null;
-        }
-        if (this.scrimShown && this.scrim != null) {
-            try {
-                this.wm.removeView(this.scrim);
-            } catch (Throwable ignored) {
-            }
-        }
-        this.scrimShown = false;
     }
 
     /** Grows the window from the floating button's rectangle to its final place and size. */
@@ -663,7 +570,6 @@ public abstract class PopupService extends Service {
             this.winParams.width = Math.max(1, Math.round(fromW + (toW - fromW) * t));
             this.winParams.height = Math.max(1, Math.round(fromH + (toH - fromH) * t));
             this.winParams.alpha = Math.min(1.0f, t * 2.5f);
-            setScrimStrength(t);
             if (this.windowShown && this.window != null) {
                 try {
                     this.wm.updateViewLayout(this.window, this.winParams);
@@ -710,7 +616,6 @@ public abstract class PopupService extends Service {
         if (this.openAnim != null) {
             this.openAnim.cancel();
         }
-        hideScrim();
         if (this.windowShown) {
             try {
                 this.wm.removeView(this.window);
@@ -733,7 +638,6 @@ public abstract class PopupService extends Service {
         if (this.openAnim != null) {
             this.openAnim.cancel();
         }
-        removeScrim();
         if (this.windowShown) {
             try {
                 this.wm.removeView(this.window);
@@ -1004,21 +908,31 @@ public abstract class PopupService extends Service {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void updateStats() {
-        int i = 0;
-        if (this.titleView != null && this.runId != null) {
+        final TextView view = this.titleView;
+        final String id = this.runId;
+        if (view == null || id == null) {
+            return;
+        }
+        BgWork.run(() -> {
+            String text = null;
             try {
-                RunStore.Run find = RunStore.find(this, this.runId);
+                RunStore.Run find = RunStore.find(this, id);
                 if (find != null) {
-                    int max = Math.max(0, getSharedPreferences("target_run", 4).getInt("start_" + this.runId, 1));
+                    int max = Math.max(0, getSharedPreferences("target_run", 4).getInt("start_" + id, 1));
                     Set<String> floatingOwners = Popups.floatingOwners(this);
+                    int i = 0;
                     for (String str : find.ids) {
                         i = (find.opened.contains(str) && floatingOwners.contains(str)) ? i + 1 : i;
                     }
-                    this.titleView.setText("Start " + max + " - " + (Math.max(0, find.openedCount() - i) + max));
+                    text = "Start " + max + " - " + (Math.max(0, find.openedCount() - i) + max);
                 }
             } catch (Throwable th) {
             }
-        }
+            if (text != null) {
+                final String result = text;
+                handler.post(() -> view.setText(result));
+            }
+        });
     }
 
     public void showUrl(String str) {
