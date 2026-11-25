@@ -500,11 +500,7 @@ public class SettingsActivity extends BaseActivity {
 
     /** Verifies the passphrase against Drive and loads the data, showing each step. */
     private void runDriveConnect(final String pass) {
-        final android.app.ProgressDialog dialog = new android.app.ProgressDialog(this);
-        dialog.setTitle("Google Drive");
-        dialog.setMessage("Connecting...");
-        dialog.setCancelable(false);
-        dialog.show();
+        final Ui.Busy dialog = new Ui.Busy(this, "Google Drive", "Connecting...");
         new Thread(new Runnable() {
             @Override
             public void run() {
