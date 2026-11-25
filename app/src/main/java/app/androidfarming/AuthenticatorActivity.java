@@ -69,14 +69,14 @@ public class AuthenticatorActivity extends BaseActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         handler.removeCallbacks(tick);
         handler.post(tick);
     }
 
     @Override
-    protected void onPause() {
+    public void onPause() {
         handler.removeCallbacks(tick);
         super.onPause();
     }
