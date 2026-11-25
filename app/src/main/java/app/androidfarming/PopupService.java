@@ -1,15 +1,19 @@
 package app.androidfarming;
 
+import android.animation.ValueAnimator;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.view.animation.DecelerateInterpolator;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.view.ContextThemeWrapper;
@@ -63,6 +67,13 @@ public abstract class PopupService extends Service {
     private String desktopUa;
     private boolean hold;
     private long lastCapture;
+    /** Full-screen layer behind the floating window: blurs (Android 12+) or dims (older) what is underneath. */
+    private View scrim;
+    private WindowManager.LayoutParams scrimParams;
+    private boolean scrimShown;
+    private ValueAnimator scrimAnim;
+    private ValueAnimator openAnim;
+    private static final int BLUR_DP = 28;
     private LoadingView loader;
     private String mobileUa;
     private ProgressLine progress;
@@ -342,8 +353,9 @@ public abstract class PopupService extends Service {
         this.content.addView(imageView, layoutParams2);
         this.window.addView(this.content, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         int slot = slot() - 1;
-        int min = Math.min(Math.round(screen.widthPixels * 0.9f), Ui.dp(this.ui, 460.0f));
-        int round = Math.round(screen.heightPixels * 0.58f);
+        // Regular size: a comfortable phone-sized window, same as the "regular" preset below.
+        int min = Math.min(Math.round(screen.widthPixels * 0.84f), Ui.dp(this.ui, 400.0f));
+        int round = Math.round(screen.heightPixels * 0.56f);
         int popupW = Prefs.popupW(this);
         int popupH = Prefs.popupH(this);
         if (popupW > 0 && popupH > 0) {
@@ -445,16 +457,16 @@ public abstract class PopupService extends Service {
             if (i == 0) {
                 f = 0.68f;
             } else {
-                f = i == 1 ? 0.9f : 1.0f;
+                f = i == 1 ? 0.84f : 1.0f;
             }
             if (i == 0) {
                 f2 = 0.36f;
             } else {
-                f2 = i == 1 ? 0.58f : 0.86f;
+                f2 = i == 1 ? 0.56f : 0.86f;
             }
             int round = Math.round(f * screen.widthPixels);
             int round2 = Math.round(f2 * screen.heightPixels);
-            this.winParams.width = Math.max(minWidth(), Math.min(i == 1 ? Math.min(round, Ui.dp(this.ui, 460.0f)) : round, screen.widthPixels));
+            this.winParams.width = Math.max(minWidth(), Math.min(i == 1 ? Math.min(round, Ui.dp(this.ui, 400.0f)) : round, screen.widthPixels));
             this.winParams.height = Math.max(minHeight(), Math.min(round2, screen.heightPixels));
             this.winParams.x = Math.max(0, Math.min(this.winParams.x, screen.widthPixels - this.winParams.width));
             this.winParams.y = Math.max(0, Math.min(this.winParams.y, screen.heightPixels - this.winParams.height));
@@ -495,18 +507,160 @@ public abstract class PopupService extends Service {
         }
         if (!this.windowShown && this.window != null) {
             try {
+                boolean animate = !this.hold && this.bubbleParams != null;
+                int toX = this.winParams.x;
+                int toY = this.winParams.y;
+                int toW = this.winParams.width;
+                int toH = this.winParams.height;
                 if (this.hold) {
                     this.winParams.alpha = 0.0f;
                     this.winParams.flags |= 16;
                 }
+                if (animate) {
+                    // Start on the floating button and grow out of it to the window's own place.
+                    this.winParams.x = this.bubbleParams.x;
+                    this.winParams.y = this.bubbleParams.y;
+                    this.winParams.width = this.bubbleParams.width;
+                    this.winParams.height = this.bubbleParams.height;
+                    this.winParams.alpha = 0.0f;
+                    showScrim();
+                }
                 this.wm.addView(this.window, this.winParams);
                 this.windowShown = true;
+                if (animate) {
+                    animateOpen(toX, toY, toW, toH);
+                }
             } catch (Throwable th) {
+                removeScrim();
                 Ui.toast(this.ui, R.string.popup_need_permission);
                 return false;
             }
         }
         return true;
+    }
+
+    /** Blur strength for t from 0 (none) to 1 (full). Android 12+ blurs; older versions dim. */
+    private void setScrimStrength(float t) {
+        if (this.scrimParams == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            this.scrimParams.setBlurBehindRadius(Math.round(Ui.dp(this.ui, BLUR_DP) * t));
+        } else {
+            this.scrimParams.dimAmount = 0.45f * t;
+        }
+        if (this.scrimShown && this.scrim != null) {
+            try {
+                this.wm.updateViewLayout(this.scrim, this.scrimParams);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** Puts the blur layer under the floating window. The open animation drives its strength. */
+    private void showScrim() {
+        try {
+            if (this.scrimAnim != null) {
+                this.scrimAnim.cancel();
+            }
+            if (this.scrim == null) {
+                this.scrim = new View(this.ui);
+                int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | (Build.VERSION.SDK_INT >= 31 ? WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                                : WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                this.scrimParams = new WindowManager.LayoutParams(-1, -1, overlayType(), flags, PixelFormat.TRANSLUCENT);
+            }
+            setScrimStrength(0.0f);
+            if (!this.scrimShown) {
+                this.wm.addView(this.scrim, this.scrimParams);
+                this.scrimShown = true;
+            }
+        } catch (Throwable ignored) {
+            this.scrimShown = false;
+        }
+    }
+
+    /** Fades the blur out and removes the layer. */
+    private void hideScrim() {
+        if (!this.scrimShown) {
+            return;
+        }
+        if (this.scrimAnim != null) {
+            this.scrimAnim.cancel();
+        }
+        this.scrimAnim = ValueAnimator.ofFloat(1.0f, 0.0f);
+        this.scrimAnim.setDuration(180L);
+        this.scrimAnim.setInterpolator(new DecelerateInterpolator());
+        this.scrimAnim.addUpdateListener(a -> setScrimStrength((Float) a.getAnimatedValue()));
+        this.scrimAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                removeScrim();
+            }
+        });
+        this.scrimAnim.start();
+    }
+
+    private void removeScrim() {
+        if (this.scrimAnim != null) {
+            this.scrimAnim.cancel();
+            this.scrimAnim = null;
+        }
+        if (this.scrimShown && this.scrim != null) {
+            try {
+                this.wm.removeView(this.scrim);
+            } catch (Throwable ignored) {
+            }
+        }
+        this.scrimShown = false;
+    }
+
+    /** Grows the window from the floating button's rectangle to its final place and size. */
+    private void animateOpen(final int toX, final int toY, final int toW, final int toH) {
+        if (this.openAnim != null) {
+            this.openAnim.cancel();
+        }
+        final int fromX = this.winParams.x;
+        final int fromY = this.winParams.y;
+        final int fromW = this.winParams.width;
+        final int fromH = this.winParams.height;
+        this.openAnim = ValueAnimator.ofFloat(0.0f, 1.0f);
+        this.openAnim.setDuration(320L);
+        this.openAnim.setInterpolator(new DecelerateInterpolator(1.6f));
+        this.openAnim.addUpdateListener(a -> {
+            float t = (Float) a.getAnimatedValue();
+            this.winParams.x = Math.round(fromX + (toX - fromX) * t);
+            this.winParams.y = Math.round(fromY + (toY - fromY) * t);
+            this.winParams.width = Math.max(1, Math.round(fromW + (toW - fromW) * t));
+            this.winParams.height = Math.max(1, Math.round(fromH + (toH - fromH) * t));
+            this.winParams.alpha = Math.min(1.0f, t * 2.5f);
+            setScrimStrength(t);
+            if (this.windowShown && this.window != null) {
+                try {
+                    this.wm.updateViewLayout(this.window, this.winParams);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        this.openAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                winParams.x = toX;
+                winParams.y = toY;
+                winParams.width = toW;
+                winParams.height = toH;
+                winParams.alpha = 1.0f;
+                if (windowShown && window != null) {
+                    try {
+                        wm.updateViewLayout(window, winParams);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        });
+        this.openAnim.start();
     }
 
     private void unhide() {
@@ -526,6 +680,10 @@ public abstract class PopupService extends Service {
     }
 
     public void minimize() {
+        if (this.openAnim != null) {
+            this.openAnim.cancel();
+        }
+        hideScrim();
         if (this.windowShown) {
             try {
                 this.wm.removeView(this.window);
@@ -545,6 +703,10 @@ public abstract class PopupService extends Service {
 
     private void closeViews() {
         this.handler.removeCallbacks(this.statsTick);
+        if (this.openAnim != null) {
+            this.openAnim.cancel();
+        }
+        removeScrim();
         if (this.windowShown) {
             try {
                 this.wm.removeView(this.window);
