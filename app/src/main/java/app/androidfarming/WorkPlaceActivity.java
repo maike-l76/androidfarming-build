@@ -141,6 +141,14 @@ public class WorkPlaceActivity extends BaseActivity {
             }
         }));
         box.addView(Ui.divider(this));
+        box.addView(option("Open each page with its own link", "Every signed-in page gets one of this Work Place's links, each in its own window", new Runnable() {
+            @Override
+            public void run() {
+                holder[0].dismiss();
+                runEachLinkInOwnWindow(place);
+            }
+        }));
+        box.addView(Ui.divider(this));
         box.addView(option("Rename", "Change the name of this Work Place", new Runnable() {
             @Override
             public void run() {
@@ -177,6 +185,48 @@ public class WorkPlaceActivity extends BaseActivity {
             }
         });
         return row;
+    }
+
+    /**
+     * Spreads the signed-in pages over this Work Place's links (page 1 gets link 1, page 2 link 2, ...
+     * then back to link 1). Each link runs as its own queue, so every floating window shows its own link.
+     */
+    private void runEachLinkInOwnWindow(WorkPlaceStore.WorkPlace place) {
+        final List<SavedLink> links = LinkStore.inPlace(LinkStore.get(this).all(), place.id);
+        if (links.isEmpty()) {
+            say("Add a target link to this Work Place first");
+            return;
+        }
+        List<Account> pages = new java.util.ArrayList<>();
+        for (Account account : AccountStore.get(this).all()) {
+            if (account.plat() == Platform.FACEBOOK && account.isPage() && account.signedIn()) {
+                pages.add(account);
+            }
+        }
+        if (pages.isEmpty()) {
+            say("No signed-in pages to open");
+            return;
+        }
+        List<List<Account>> groups = new java.util.ArrayList<>();
+        for (int j = 0; j < links.size(); j++) {
+            groups.add(new java.util.ArrayList<Account>());
+        }
+        for (int i = 0; i < pages.size(); i++) {
+            groups.get(i % links.size()).add(pages.get(i));
+        }
+        int started = 0;
+        for (int j = 0; j < links.size(); j++) {
+            if (groups.get(j).isEmpty()) {
+                continue;
+            }
+            SavedLink link = links.get(j);
+            started += Popups.startRun(this, link.id, link.display(), link.url, null, groups.get(j))[0];
+        }
+        if (started == 0) {
+            say("Sign in to the pages first");
+        } else {
+            say(started + " pages queued, " + Popups.maxFloats(this) + " windows at a time");
+        }
     }
 
     private void openTargetLinks(WorkPlaceStore.WorkPlace place) {
