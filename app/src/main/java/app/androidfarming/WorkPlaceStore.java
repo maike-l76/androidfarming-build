@@ -195,7 +195,53 @@ final class WorkPlaceStore {
         }
     }
 
+    /** Replaces every Work Place (used to put back a safety copy after a failed restore). */
+    static boolean replaceAll(Context c, List<WorkPlace> incoming) {
+        synchronized (LOCK) {
+            List<WorkPlace> list = new ArrayList<>();
+            for (WorkPlace place : incoming) {
+                if (find(list, place.id) == null && place.id != null && place.id.length() > 0) {
+                    list.add(place);
+                }
+            }
+            if (find(list, DEFAULT_ID) == null) {
+                list.add(0, defaultPlace());
+            }
+            return save(c, list);
+        }
+    }
+
+    /** Adds Work Places from a backup that are not here yet. Returns how many were added. */
+    static int importAll(Context c, List<WorkPlace> incoming) {
+        synchronized (LOCK) {
+            List<WorkPlace> list = write0(c);
+            if (list == null) {
+                return 0;
+            }
+            int added = 0;
+            for (WorkPlace place : incoming) {
+                if (place.id == null || place.id.length() == 0 || place.id.length() > 40 || clean(place.name) == null) {
+                    continue;
+                }
+                if (find(list, place.id) != null || list.size() >= MAX) {
+                    continue;
+                }
+                list.add(place);
+                added++;
+            }
+            return added > 0 && save(c, list) ? added : 0;
+        }
+    }
+
     private static boolean save(Context c, List<WorkPlace> list) {
+        boolean ok = saveFile(c, list);
+        if (ok) {
+            DriveSync.onChanged(c); // Work Places are part of the Drive backup
+        }
+        return ok;
+    }
+
+    private static boolean saveFile(Context c, List<WorkPlace> list) {
         try {
             JSONArray array = new JSONArray();
             for (WorkPlace place : list) {

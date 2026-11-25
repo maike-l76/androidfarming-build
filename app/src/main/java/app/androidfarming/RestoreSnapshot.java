@@ -39,10 +39,12 @@ final class RestoreSnapshot {
             marks.put(id);
         }
         JSONObject root = new JSONObject()
-                .put("v", 1)
+                .put("v", 2)
                 .put("created", System.currentTimeMillis())
                 .put("accounts", accounts)
-                .put("marked", marks);
+                .put("marked", marks)
+                .put("workPlaces", Backup.workPlacesJson(c))
+                .put("links", Backup.linksJson(c));
         String sealed = SecureStore.protect(root.toString());
 
         File dir = new File(c.getFilesDir(), DIR);
@@ -84,6 +86,27 @@ final class RestoreSnapshot {
                 list.add(Account.fromJson(accounts.getJSONObject(i)));
             }
             AccountStore.get(c).replaceAll(list);
+            JSONArray places = root.optJSONArray("workPlaces");
+            if (places != null) {
+                List<WorkPlaceStore.WorkPlace> restored = new ArrayList<>();
+                for (int i = 0; i < places.length(); i++) {
+                    JSONObject o = places.getJSONObject(i);
+                    WorkPlaceStore.WorkPlace place = new WorkPlaceStore.WorkPlace();
+                    place.id = o.optString("id");
+                    place.name = o.optString("name");
+                    place.created = o.optLong("created");
+                    restored.add(place);
+                }
+                WorkPlaceStore.replaceAll(c, restored);
+            }
+            JSONArray savedLinks = root.optJSONArray("links");
+            if (savedLinks != null) {
+                List<SavedLink> links = new ArrayList<>();
+                for (int i = 0; i < savedLinks.length(); i++) {
+                    links.add(SavedLink.fromJson(savedLinks.getJSONObject(i)));
+                }
+                LinkStore.get(c).replaceAll(links);
+            }
             JSONArray marks = root.optJSONArray("marked");
             List<String> ids = new ArrayList<>();
             if (marks != null) {

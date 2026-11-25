@@ -86,10 +86,20 @@ public class WorkPlaceActivity extends BaseActivity {
     private void refresh() {
         this.list.removeAllViews();
         List<SavedLink> links = LinkStore.get(this).all();
+        int index = 0;
         for (final WorkPlaceStore.WorkPlace place : WorkPlaceStore.all(this)) {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
             params.bottomMargin = Ui.dp(this, 10.0f);
-            this.list.addView(card(place, LinkStore.countIn(links, place.id)), params);
+            View card = card(place, LinkStore.countIn(links, place.id));
+            // Cards glide in one after another; only the first few are animated to keep long lists light.
+            if (index < 8) {
+                card.setAlpha(0.0f);
+                card.setTranslationY(Ui.dp(this, 14.0f));
+                card.animate().alpha(1.0f).translationY(0.0f).setStartDelay(index * 45L)
+                        .setDuration(260L).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            }
+            this.list.addView(card, params);
+            index++;
         }
     }
 
@@ -102,7 +112,11 @@ public class WorkPlaceActivity extends BaseActivity {
         row.addView(Ui.text(this, place.name, 17.0f, R.color.text, true));
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-2, -2);
         subParams.topMargin = Ui.dp(this, 3.0f);
-        row.addView(Ui.text(this, count + " target link" + (count == 1 ? "" : "s"), 13.0f, R.color.muted, false), subParams);
+        String detail = count + " target link" + (count == 1 ? "" : "s");
+        if (place.created > 0) {
+            detail += "  ·  created " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(place.created));
+        }
+        row.addView(Ui.text(this, detail, 13.0f, R.color.muted, false), subParams);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -135,7 +149,7 @@ public class WorkPlaceActivity extends BaseActivity {
             }
         }));
         box.addView(Ui.divider(this));
-        box.addView(option("Delete", "Remove this Work Place. Its links must be removed first", new Runnable() {
+        box.addView(option("Delete", "Remove this Work Place and its target links", new Runnable() {
             @Override
             public void run() {
                 holder[0].dismiss();
@@ -236,21 +250,53 @@ public class WorkPlaceActivity extends BaseActivity {
         field.requestFocus();
     }
 
-    private void confirmDelete(WorkPlaceStore.WorkPlace place) {
+    private void confirmDelete(final WorkPlaceStore.WorkPlace place) {
         if (WorkPlaceStore.DEFAULT_ID.equals(place.id)) {
             say("The first Work Place cannot be deleted");
             return;
         }
-        int count = LinkStore.countIn(LinkStore.get(this).all(), place.id);
-        if (count > 0) {
-            say("Remove its " + count + " target link(s) first");
-            return;
-        }
-        if (WorkPlaceStore.remove(this, place.id)) {
-            refresh();
-        } else {
-            say("Could not delete. Try again");
-        }
+        final int count = LinkStore.countIn(LinkStore.get(this).all(), place.id);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(1);
+        box.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
+        box.addView(Ui.text(this, "Delete \u201c" + place.name + "\u201d?", 19.0f, R.color.text, true));
+        LinearLayout.LayoutParams msgParams = new LinearLayout.LayoutParams(-1, -2);
+        msgParams.topMargin = Ui.dp(this, 8.0f);
+        box.addView(Ui.text(this, count == 0
+                ? "This Work Place has no links."
+                : "Its " + count + " target link" + (count == 1 ? "" : "s") + " will be deleted too.", 14.0f, R.color.muted, false), msgParams);
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(0);
+        buttons.setGravity(Gravity.END);
+        final TextView cancel = Ui.textButton(this, "Cancel", R.color.muted);
+        final TextView delete = Ui.primaryButton(this, "Delete", R.color.danger);
+        buttons.addView(cancel);
+        buttons.addView(delete);
+        LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(-1, -2);
+        buttonsParams.topMargin = Ui.dp(this, 14.0f);
+        box.addView(buttons, buttonsParams);
+        final Dialog modal = Ui.modal(this, box);
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                modal.dismiss();
+            }
+        });
+        delete.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (count > 0) {
+                    LinkStore.get(WorkPlaceActivity.this).removeIn(place.id);
+                }
+                modal.dismiss();
+                if (WorkPlaceStore.remove(WorkPlaceActivity.this, place.id)) {
+                    refresh();
+                } else {
+                    say("Could not delete. Try again");
+                }
+            }
+        });
+        modal.show();
     }
 
     private void say(String text) {
