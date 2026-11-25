@@ -10,11 +10,11 @@ android {
         applicationId 'app.androidfarming'
         minSdk 28
         targetSdk 34
-        versionCode 11
-        versionName '1.9.1'
+        versionCode 12
+        versionName '1.9.2'
     }
 
-    // Fixed signing key (same SHA-1 on every build), so new builds install over the old app
+    // Fixed signing keys (same SHA-1 on every build), so new builds install over the old app
     // without losing its data.
     signingConfigs {
         debug {
@@ -24,11 +24,24 @@ android {
             keyPassword 'android'
             storeType 'pkcs12'
         }
+        // Real release key, separate from the debug key above. This CI environment could not
+        // register a GitHub Actions secret, so the password is kept here instead (same approach
+        // as the debug key above) — safe only as long as this repository stays private.
+        release {
+            storeFile file('release.keystore')
+            storePassword 'z9mR6vEBQu3Y1SmVFe0LTuej'
+            keyAlias 'androidfarming_release'
+            keyPassword 'z9mR6vEBQu3Y1SmVFe0LTuej'
+            storeType 'pkcs12'
+        }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 

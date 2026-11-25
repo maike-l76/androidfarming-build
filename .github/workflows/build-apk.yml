@@ -26,18 +26,28 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 
+      - name: Build release APK (signed, shrunk, obfuscated)
+        run: gradle assembleRelease --stacktrace
+
       - uses: actions/upload-artifact@v4
         with:
-          name: AndroidFarming-1.9.1-debug-apk
+          name: AndroidFarming-1.9.2-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Publish APK to dist branch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AndroidFarming-1.9.2-release-apk
+          path: app/build/outputs/apk/release/*.apk
+
+      - name: Publish APKs to dist branch
         run: |
-          mkdir -p /tmp/out && cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/AndroidFarming-1.9.1.apk
+          mkdir -p /tmp/out
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/AndroidFarming-1.9.2-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/AndroidFarming-1.9.2.apk
           git config user.name "build" && git config user.email "build@example.com"
           git checkout --orphan dist
           git rm -rf . -q
-          cp /tmp/out/AndroidFarming-1.9.1.apk .
-          git add AndroidFarming-1.9.1.apk
-          git commit -qm "APK 1.9.1"
+          cp /tmp/out/AndroidFarming-1.9.2-debug.apk /tmp/out/AndroidFarming-1.9.2.apk .
+          git add AndroidFarming-1.9.2-debug.apk AndroidFarming-1.9.2.apk
+          git commit -qm "APK 1.9.2 (debug + release)"
           git push -f origin dist
