@@ -21,6 +21,19 @@ final class Ui {
     static final int MATCH = -1;
     static final int WRAP = -2;
 
+    // Design tokens (dp / sp). Mirrored in res/values/dimens.xml.
+    static final float SPACE_S = 8f;
+    static final float SPACE_M = 12f;
+    static final float SPACE_L = 16f;
+    static final float RADIUS_S = 10f;
+    static final float RADIUS_M = 14f;
+    static final float RADIUS_L = 20f;
+    static final float TOUCH_MIN = 44f;
+    static final float TEXT_CAPTION = 12f;
+    static final float TEXT_BODY = 14f;
+    static final float TEXT_TITLE = 17f;
+    static final float TEXT_HEADLINE = 20f;
+
     private Ui() {
     }
 
@@ -144,12 +157,12 @@ final class Ui {
         TextView text = text(context, charSequence, 14.0f, z ? R.color.primary_text : R.color.on_primary, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, 40.0f));
-        text.setPadding(dp(context, 18.0f), dp(context, 8.0f), dp(context, 18.0f), dp(context, 8.0f));
+        text.setMinHeight(dp(context, TOUCH_MIN));
+        text.setPadding(dp(context, 18.0f), dp(context, SPACE_S), dp(context, 18.0f), dp(context, SPACE_S));
         if (z) {
             i = R.color.primary_light;
         }
-        text.setBackground(ripple(context, shape(color(context, i), dp(context, 10.0f)), 10.0f));
+        text.setBackground(ripple(context, shape(color(context, i), dp(context, RADIUS_S)), RADIUS_S));
         text.setElevation(0.0f);
         pressFeedback(text);
         return text;
@@ -200,8 +213,74 @@ final class Ui {
         Toast.makeText(context, i, 0).show();
     }
 
+    /** A loading row: a small spinner in the app colour with a message beside it. */
+    public static LinearLayout loading(Context context, CharSequence message) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(0);
+        row.setGravity(16);
+        android.widget.ProgressBar spinner = new android.widget.ProgressBar(context);
+        spinner.setIndeterminate(true);
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(color(context, R.color.primary)));
+        row.addView(spinner, new LinearLayout.LayoutParams(dp(context, 24.0f), dp(context, 24.0f)));
+        TextView text = text(context, message, TEXT_BODY, R.color.text, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        lp.leftMargin = dp(context, SPACE_M);
+        row.addView(text, lp);
+        return row;
+    }
+
+    /** Busy dialog: a spinner with a message that can be changed while work runs. */
+    static final class Busy {
+        private final Dialog dialog;
+        private final TextView message;
+
+        Busy(Context context, CharSequence title, CharSequence text) {
+            LinearLayout box = new LinearLayout(context);
+            box.setOrientation(1);
+            box.setPadding(dp(context, 20.0f), dp(context, 20.0f), dp(context, 20.0f), dp(context, 20.0f));
+            box.addView(text(context, title, TEXT_TITLE, R.color.text, true));
+            LinearLayout row = loading(context, text);
+            this.message = (TextView) row.getChildAt(1);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP, WRAP);
+            lp.topMargin = dp(context, SPACE_L);
+            box.addView(row, lp);
+            this.dialog = modal(context, box);
+            this.dialog.setCancelable(false);
+            this.dialog.show();
+        }
+
+        void setMessage(CharSequence text) {
+            this.message.setText(text);
+        }
+
+        void dismiss() {
+            if (this.dialog.isShowing()) {
+                this.dialog.dismiss();
+            }
+        }
+    }
+
+    /** Placeholder bars that pulse softly while content is still loading. */
+    public static LinearLayout skeleton(Context context, int lines) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(1);
+        for (int i = 0; i < lines; i++) {
+            View bar = new View(context);
+            bar.setBackground(shape(color(context, R.color.chip), dp(context, RADIUS_S)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(i == 0 ? MATCH : dp(context, 180.0f), dp(context, 14.0f));
+            lp.topMargin = dp(context, i == 0 ? 0.0f : SPACE_M);
+            box.addView(bar, lp);
+        }
+        android.animation.ObjectAnimator pulse = android.animation.ObjectAnimator.ofFloat(box, View.ALPHA, 0.45f, 1.0f);
+        pulse.setDuration(900L);
+        pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        pulse.start();
+        return box;
+    }
+
     public static Dialog modal(Context context, View view) {
-        view.setBackground(shape(color(context, R.color.surface), dp(context, 16.0f)));
+        view.setBackground(shape(color(context, R.color.surface), dp(context, RADIUS_L)));
         Dialog dialog = new Dialog(context, R.style.CenterDialog);
         dialog.setContentView(view);
         Window window = dialog.getWindow();

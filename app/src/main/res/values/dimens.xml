@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Design tokens: change a value here and every screen that uses it follows. -->
+<resources>
+    <!-- Spacing (dp) -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_m">12dp</dimen>
+    <dimen name="space_l">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+    <!-- Corner radius (dp) -->
+    <dimen name="radius_s">10dp</dimen>
+    <dimen name="radius_m">14dp</dimen>
+    <dimen name="radius_l">20dp</dimen>
+    <!-- Touch target height (dp) -->
+    <dimen name="touch_min">44dp</dimen>
+    <!-- Type scale (sp) -->
+    <dimen name="text_caption">12sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_title">17sp</dimen>
+    <dimen name="text_headline">20sp</dimen>
+</resources>
