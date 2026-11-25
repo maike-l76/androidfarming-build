@@ -23,31 +23,24 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
-
+      # Only the release build is produced: one signed, shrunk, obfuscated APK — no separate
+      # debug APK, so there is only ever a single file to install.
       - name: Build release APK (signed, shrunk, obfuscated)
         run: gradle assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AndroidFarming-1.9.2-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AndroidFarming-1.9.2-release-apk
+          name: AndroidFarming-1.9.3-apk
           path: app/build/outputs/apk/release/*.apk
 
-      - name: Publish APKs to dist branch
+      - name: Publish APK to dist branch
         run: |
           mkdir -p /tmp/out
-          cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/AndroidFarming-1.9.2-debug.apk
-          cp app/build/outputs/apk/release/app-release.apk /tmp/out/AndroidFarming-1.9.2.apk
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/AndroidFarming-1.9.3.apk
           git config user.name "build" && git config user.email "build@example.com"
           git checkout --orphan dist
           git rm -rf . -q
-          cp /tmp/out/AndroidFarming-1.9.2-debug.apk /tmp/out/AndroidFarming-1.9.2.apk .
-          git add AndroidFarming-1.9.2-debug.apk AndroidFarming-1.9.2.apk
-          git commit -qm "APK 1.9.2 (debug + release)"
+          cp /tmp/out/AndroidFarming-1.9.3.apk .
+          git add AndroidFarming-1.9.3.apk
+          git commit -qm "APK 1.9.3"
           git push -f origin dist
