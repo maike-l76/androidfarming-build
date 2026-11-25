@@ -19,6 +19,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -139,7 +140,7 @@ final class DriveSync {
             return;
         }
         String token = token(c, account);
-        byte[] data = Backup.create(AccountStore.get(c).all(), Prefs.marked(c), pass);
+        byte[] data = Backup.create(AccountStore.get(c).all(), Prefs.marked(c), Backup.settingsOf(c), pass);
         String folder = folderId(token, true);
         String fileId = fileId(token, folder);
         if (fileId != null) {
@@ -174,6 +175,8 @@ final class DriveSync {
         for (String id : new java.util.TreeSet<>(Prefs.marked(c))) {
             text.append('|').append(id);
         }
+        // Settings are part of the backup, so a changed setting also triggers an upload.
+        text.append('|').append(Backup.settingsOf(c).toString());
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(text.toString().getBytes(StandardCharsets.UTF_8));
         return android.util.Base64.encodeToString(digest, android.util.Base64.NO_WRAP);
@@ -217,20 +220,92 @@ final class DriveSync {
         Backup.Data data;
         try {
             data = Backup.open(file, pass);
+        } catch (javax.crypto.AEADBadTagException e) {
+            throw new WrongPassphrase(); // the key does not open the file
         } catch (java.security.GeneralSecurityException | JSONException e) {
-            throw new WrongPassphrase();
+            // Opened with the passphrase but the content is damaged or incomplete: say so, do not blame the passphrase.
+            throw new IllegalStateException("The backup file is damaged or incomplete: " + e.getMessage(), e);
         }
         savePassphrase(c, pass);
-        progress.step("Restoring " + data.accounts.size() + " accounts...");
-        int[] imported = data.accounts.isEmpty()
-                ? new int[]{0, 0}
-                : AccountStore.get(c).importAccounts(data.accounts);
-        for (Account item : data.accounts) {
-            if (data.marked.contains(item.id) && AccountStore.get(c).find(item.id) != null) {
-                Prefs.setMarked(c, item.id, true);
+        progress.step("Saving a safety copy of this device...");
+        // Nothing is changed until the safety copy is written and checked. If the restore fails
+        // after this point, the copy is put back, so the device never keeps a half-restored state.
+        RestoreSnapshot.save(c);
+        int[] imported;
+        int signedIn = 0;
+        try {
+            progress.step("Restoring " + data.accounts.size() + " accounts...");
+            imported = data.accounts.isEmpty()
+                    ? new int[]{0, 0}
+                    : AccountStore.get(c).importAccounts(data.accounts);
+            // Every account in the file must be either restored or refused as invalid.
+            if (imported[0] + imported[1] != data.accounts.size()) {
+                throw new IllegalStateException("restore count mismatch");
+            }
+            // Read the list back from disk: every valid account of the file must really be stored.
+            List<Account> now = AccountStore.get(c).all();
+            int missing = 0;
+            for (Account item : data.accounts) {
+                if (item.id == null || item.id.isEmpty() || item.id.length() > 40 || !Platform.known(item.platform)) {
+                    continue; // refused as invalid, already counted above
+                }
+                Account found = match(now, item);
+                if (found == null) {
+                    missing++;
+                    continue;
+                }
+                if (data.marked.contains(item.id)) {
+                    Prefs.setMarked(c, found.id, true); // the id this phone uses may differ from the backup's
+                }
+                if (item.signedIn()) {
+                    signedIn++;
+                }
+            }
+            if (missing > 0) {
+                throw new IllegalStateException(missing + " accounts were not stored");
+            }
+            applySettings(c, data.settings);
+        } catch (Exception e) {
+            RestoreSnapshot.restoreLatest(c);
+            throw e;
+        }
+        return new int[]{imported[0], 0, signedIn};
+    }
+
+    /** The stored account that is this backup entry: same id, or the same login/page on this phone. */
+    private static Account match(List<Account> stored, Account item) {
+        for (Account a : stored) {
+            if (a.id.equals(item.id)) {
+                return a;
             }
         }
-        return new int[]{imported[0], 0};
+        if (item.userId == null && item.pageId == null) {
+            return null;
+        }
+        for (Account a : stored) {
+            if (java.util.Objects.equals(a.userId, item.userId)
+                    && java.util.Objects.equals(a.pageId, item.pageId)
+                    && a.platform.equals(item.platform)) {
+                return a;
+            }
+        }
+        return null;
+    }
+
+    /** Applies the settings saved in the backup. A backup from an older version has none, so nothing changes. */
+    private static void applySettings(Context c, org.json.JSONObject s) {
+        if (s == null) {
+            return;
+        }
+        Prefs.setDesktopMode(c, s.optBoolean("desktop", Prefs.desktopMode(c)));
+        Prefs.setDataSaver(c, s.optBoolean("dataSaver", Prefs.dataSaver(c)));
+        int w = s.optInt("popupW", 0);
+        int h = s.optInt("popupH", 0);
+        if (w > 0 && h > 0) {
+            Prefs.setPopupSize(c, w, h);
+        }
+        Prefs.setFloatMax(c, s.optInt("floatMax", Prefs.floatMax(c)));
+        Prefs.setPreloadMax(c, s.optInt("preloadMax", Prefs.preloadMax(c)));
     }
 
     static String email(Context c) {

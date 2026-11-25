@@ -527,7 +527,8 @@ public class SettingsActivity extends BaseActivity {
                     wrong = false;
                     message = result[1] == 1
                             ? "Google Drive connected. Backup created from this device."
-                            : "Google Drive connected. " + result[0] + " accounts loaded.";
+                            : "Google Drive connected. " + result[0] + " accounts restored, "
+                              + result[2] + " still signed in.";
                 } catch (DriveSync.WrongPassphrase e) {
                     DriveSync.forgetPassphrase(SettingsActivity.this);
                     SettingsActivity.this.ui.post(new Runnable() {

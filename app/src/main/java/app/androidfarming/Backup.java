@@ -1,10 +1,12 @@
 package app.androidfarming;
 
+import android.content.Context;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import java.security.SecureRandom;
@@ -23,9 +25,16 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Manual backup file (.swbk): every account and page with its saved login, locked with the
- * app PIN (AES-256-GCM, key from PBKDF2-SHA256). The file is test-opened before it is handed
- * back, so a backup that cannot be restored is never written.
+ * Backup file (.swbk): every account and page with its saved login and the app settings, locked
+ * with the app PIN (AES-256-GCM, key from PBKDF2-SHA256).
+ *
+ * Layout of the decrypted, decompressed content (format 4 and later):
+ *   envelope = {"format":"swbk","v":4,"sha256":<hash of payload>,"payload":"<inner JSON>"}
+ *   inner    = {"v":4,"created":..,"accountCount":N,"accounts":[..],"marked":[..],"settings":{..}}
+ * The SHA-256 is checked before the inner JSON is read, and the account count must match, so a
+ * file that is only partly there is refused instead of being restored half-way.
+ * Files made by older versions (no envelope, no settings) are still accepted.
+ * The file is test-opened before it is handed back, so a backup that cannot be restored is never written.
  */
 final class Backup {
     /** Password of backups made by older versions (they used a fixed built-in password). */
@@ -37,19 +46,37 @@ final class Backup {
     private static final int MAX_ENTRIES = 50000;
     private static final int ROUNDS = 600000;
     private static final int ROUNDS_V1 = 150000;
-    /** Current format: "SWBK4". The JSON is gzip-compressed before it is encrypted (much smaller). */
+    private static final int FORMAT = 4;
+    /** Current container: "SWBK4". The JSON is gzip-compressed before it is encrypted (much smaller). */
     private static final byte[] MAGIC = {83, 87, 66, 75, 52}; // "SWBK4"
 
     /** What a backup holds. */
     static final class Data {
         final List<Account> accounts = new ArrayList<>();
         final Set<String> marked = new HashSet<>();
+        /** App settings saved with the backup, or null for backups made before settings were included. */
+        JSONObject settings;
     }
 
     private Backup() {
     }
 
+    /** The app settings that travel with a backup (not secrets: sizes, modes and limits only). */
+    static JSONObject settingsOf(Context c) throws JSONException {
+        return new JSONObject()
+                .put("desktop", Prefs.desktopMode(c))
+                .put("dataSaver", Prefs.dataSaver(c))
+                .put("popupW", Prefs.popupW(c))
+                .put("popupH", Prefs.popupH(c))
+                .put("floatMax", Prefs.floatMax(c))
+                .put("preloadMax", Prefs.preloadMax(c));
+    }
+
     public static byte[] create(List<Account> list, Set<String> marked, String pin) throws GeneralSecurityException, JSONException {
+        return create(list, marked, null, pin);
+    }
+
+    public static byte[] create(List<Account> list, Set<String> marked, JSONObject settings, String pin) throws GeneralSecurityException, JSONException {
         JSONArray accounts = new JSONArray();
         for (Account account : list) {
             if (!account.isEmpty()) {
@@ -65,11 +92,20 @@ final class Backup {
                 marks.put(id);
             }
         }
-        JSONObject root = new JSONObject();
-        root.put("v", 3);
-        root.put("created", System.currentTimeMillis());
-        root.put("accounts", accounts);
-        root.put("marked", marks);
+        JSONObject inner = new JSONObject();
+        inner.put("v", FORMAT);
+        inner.put("created", System.currentTimeMillis());
+        inner.put("accountCount", accounts.length());
+        inner.put("accounts", accounts);
+        inner.put("marked", marks);
+        inner.put("settings", settings != null ? settings : new JSONObject());
+        String payload = inner.toString();
+        JSONObject envelope = new JSONObject();
+        envelope.put("format", "swbk");
+        envelope.put("v", FORMAT);
+        envelope.put("sha256", sha256Hex(payload));
+        envelope.put("payload", payload);
+
         SecureRandom random = new SecureRandom();
         byte[] salt = new byte[SALT];
         byte[] iv = new byte[IV];
@@ -84,7 +120,7 @@ final class Backup {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, aesKey, new GCMParameterSpec(128, iv));
         cipher.updateAAD(header); // the header is authenticated too
-        byte[] body = cipher.doFinal(gzip(root.toString().getBytes(StandardCharsets.UTF_8)));
+        byte[] body = cipher.doFinal(gzip(envelope.toString().getBytes(StandardCharsets.UTF_8)));
         byte[] out = new byte[header.length + body.length];
         System.arraycopy(header, 0, out, 0, header.length);
         System.arraycopy(body, 0, out, header.length, body.length);
@@ -144,9 +180,21 @@ final class Backup {
             plain = gunzip(plain);
         }
         JSONObject root = new JSONObject(new String(plain, StandardCharsets.UTF_8));
+        if (root.has("payload")) {
+            // Format 4+: the inner JSON must match the hash stored next to it.
+            String payload = root.getString("payload");
+            if (!root.optString("sha256", "").equals(sha256Hex(payload))) {
+                throw new GeneralSecurityException("integrity check failed");
+            }
+            root = new JSONObject(payload);
+        }
         JSONArray accounts = root.getJSONArray("accounts");
         if (accounts.length() > MAX_ENTRIES) {
             throw new GeneralSecurityException("too many accounts");
+        }
+        int declared = root.optInt("accountCount", -1);
+        if (declared >= 0 && declared != accounts.length()) {
+            throw new GeneralSecurityException("incomplete backup");
         }
         Data data = new Data();
         HashSet<String> seen = new HashSet<>();
@@ -165,7 +213,17 @@ final class Backup {
                 }
             }
         }
+        data.settings = root.optJSONObject("settings");
         return data;
+    }
+
+    private static String sha256Hex(String text) throws GeneralSecurityException {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+        StringBuilder hex = new StringBuilder(digest.length * 2);
+        for (byte b : digest) {
+            hex.append(String.format("%02x", b & 0xff));
+        }
+        return hex.toString();
     }
 
     private static byte[] gzip(byte[] data) throws GeneralSecurityException {

@@ -665,6 +665,18 @@ public final class AccountStore {
         return iArr;
     }
 
+    /** Replaces the whole account list in one write. Used to put a safety copy back after a failed restore. */
+    public void replaceAll(final List<Account> list) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> current) {
+                current.clear();
+                current.addAll(list);
+                return true;
+            }
+        });
+    }
+
     File avatarFile(String str) {
         return new File(this.f0app.getFilesDir(), "avatar_" + str + ".png");
     }
