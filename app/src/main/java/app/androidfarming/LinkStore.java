@@ -29,6 +29,7 @@ public final class LinkStore {
     private final File dataFile;
     private final File lockFile;
     private final File tmpFile;
+    private final Context app;
 
     /* loaded from: classes.dex */
     public interface Edit {
@@ -47,6 +48,7 @@ public final class LinkStore {
     }
 
     private LinkStore(Context context) {
+        this.app = context.getApplicationContext();
         File filesDir = context.getFilesDir();
         this.dataFile = new File(filesDir, "links_v1.json");
         this.tmpFile = new File(filesDir, "links_v1.tmp");
@@ -206,6 +208,7 @@ public final class LinkStore {
                 List<SavedLink> data = read();
                 if (data != null && edit.apply(data)) {
                     write(data);
+                    DriveSync.onChanged(this.app); // saved links are part of the Drive backup
                 }
             } catch (Throwable th) {
                 Log.e("LinkStore", "Could not update saved links", th);
@@ -267,6 +270,60 @@ public final class LinkStore {
                     }
                 }
                 return false;
+            }
+        });
+    }
+
+    /** Replaces every saved link (used to put back a safety copy after a failed restore). */
+    public void replaceAll(final List<SavedLink> incoming) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<SavedLink> list) {
+                list.clear();
+                list.addAll(incoming);
+                return true;
+            }
+        });
+    }
+
+    /**
+     * Adds links from a backup. Links already saved here (same id, or same address in the same
+     * Work Place) are kept as they are. Returns how many were added.
+     */
+    public int importAll(final List<SavedLink> incoming) {
+        final int[] added = new int[1];
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<SavedLink> list) {
+                for (SavedLink link : incoming) {
+                    if (link.id == null || link.id.isEmpty() || link.url == null || link.url.isEmpty()) {
+                        continue;
+                    }
+                    boolean exists = false;
+                    for (SavedLink existing : list) {
+                        if (existing.id.equals(link.id) || (existing.url.equals(link.url) && existing.workPlace.equals(link.workPlace))) {
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (exists || countIn(list, link.workPlace) >= LinkStore.MAX) {
+                        continue;
+                    }
+                    list.add(link);
+                    added[0]++;
+                }
+                return added[0] > 0;
+            }
+        });
+        return added[0];
+    }
+
+    /** Removes every link of one Work Place. Returns nothing; the list is saved once. */
+    public void removeIn(final String place) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<SavedLink> list) {
+                return list.removeIf(link -> place.equals(link.workPlace));
             }
         });
     }

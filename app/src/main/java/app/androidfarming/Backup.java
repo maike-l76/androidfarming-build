@@ -56,6 +56,9 @@ final class Backup {
         final Set<String> marked = new HashSet<>();
         /** App settings saved with the backup, or null for backups made before settings were included. */
         JSONObject settings;
+        /** Work Places and target links, or null for backups made before they were included. */
+        JSONArray workPlaces;
+        JSONArray links;
     }
 
     private Backup() {
@@ -72,11 +75,29 @@ final class Backup {
                 .put("preloadMax", Prefs.preloadMax(c));
     }
 
-    public static byte[] create(List<Account> list, Set<String> marked, String pin) throws GeneralSecurityException, JSONException {
-        return create(list, marked, null, pin);
+    /** Work Places and their target links, as JSON, for a backup. */
+    static JSONArray workPlacesJson(Context c) throws JSONException {
+        JSONArray array = new JSONArray();
+        for (WorkPlaceStore.WorkPlace place : WorkPlaceStore.all(c)) {
+            array.put(new JSONObject().put("id", place.id).put("name", place.name).put("created", place.created));
+        }
+        return array;
     }
 
-    public static byte[] create(List<Account> list, Set<String> marked, JSONObject settings, String pin) throws GeneralSecurityException, JSONException {
+    static JSONArray linksJson(Context c) throws JSONException {
+        JSONArray array = new JSONArray();
+        for (SavedLink link : LinkStore.get(c).all()) {
+            array.put(link.toJson());
+        }
+        return array;
+    }
+
+    public static byte[] create(List<Account> list, Set<String> marked, String pin) throws GeneralSecurityException, JSONException {
+        return create(list, marked, null, null, pin);
+    }
+
+    /** @param extras optional {"workPlaces": [...], "links": [...]} saved next to the accounts. */
+    public static byte[] create(List<Account> list, Set<String> marked, JSONObject settings, JSONObject extras, String pin) throws GeneralSecurityException, JSONException {
         JSONArray accounts = new JSONArray();
         for (Account account : list) {
             if (!account.isEmpty()) {
@@ -99,6 +120,10 @@ final class Backup {
         inner.put("accounts", accounts);
         inner.put("marked", marks);
         inner.put("settings", settings != null ? settings : new JSONObject());
+        if (extras != null) {
+            inner.put("workPlaces", extras.optJSONArray("workPlaces") != null ? extras.getJSONArray("workPlaces") : new JSONArray());
+            inner.put("links", extras.optJSONArray("links") != null ? extras.getJSONArray("links") : new JSONArray());
+        }
         String payload = inner.toString();
         JSONObject envelope = new JSONObject();
         envelope.put("format", "swbk");
@@ -214,6 +239,8 @@ final class Backup {
             }
         }
         data.settings = root.optJSONObject("settings");
+        data.workPlaces = root.optJSONArray("workPlaces");
+        data.links = root.optJSONArray("links");
         return data;
     }
 

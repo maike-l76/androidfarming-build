@@ -140,7 +140,7 @@ final class DriveSync {
             return;
         }
         String token = token(c, account);
-        byte[] data = Backup.create(AccountStore.get(c).all(), Prefs.marked(c), Backup.settingsOf(c), pass);
+        byte[] data = Backup.create(AccountStore.get(c).all(), Prefs.marked(c), Backup.settingsOf(c), extrasOf(c), pass);
         String folder = folderId(token, true);
         String fileId = fileId(token, folder);
         if (fileId != null) {
@@ -175,8 +175,9 @@ final class DriveSync {
         for (String id : new java.util.TreeSet<>(Prefs.marked(c))) {
             text.append('|').append(id);
         }
-        // Settings are part of the backup, so a changed setting also triggers an upload.
+        // Settings, Work Places and links are part of the backup, so a change to any of them also triggers an upload.
         text.append('|').append(Backup.settingsOf(c).toString());
+        text.append('|').append(extrasOf(c).toString());
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(text.toString().getBytes(StandardCharsets.UTF_8));
         return android.util.Base64.encodeToString(digest, android.util.Base64.NO_WRAP);
@@ -211,7 +212,7 @@ final class DriveSync {
             progress.step("Creating the backup...");
             savePassphrase(c, pass);
             uploadInternal(c, true);
-            return new int[]{0, 1};
+            return new int[]{0, 1, 0, 0, 0};
         }
         progress.step("Download backup...");
         byte[] file = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media",
@@ -233,6 +234,8 @@ final class DriveSync {
         RestoreSnapshot.save(c);
         int[] imported;
         int signedIn = 0;
+        int placesAdded = 0;
+        int linksAdded = 0;
         try {
             progress.step("Restoring " + data.accounts.size() + " accounts...");
             imported = data.accounts.isEmpty()
@@ -265,11 +268,38 @@ final class DriveSync {
                 throw new IllegalStateException(missing + " accounts were not stored");
             }
             applySettings(c, data.settings);
+            // Work Places first, so that the restored links find their place.
+            if (data.workPlaces != null) {
+                List<WorkPlaceStore.WorkPlace> places = new java.util.ArrayList<>();
+                for (int i = 0; i < data.workPlaces.length(); i++) {
+                    org.json.JSONObject o = data.workPlaces.getJSONObject(i);
+                    WorkPlaceStore.WorkPlace place = new WorkPlaceStore.WorkPlace();
+                    place.id = o.optString("id");
+                    place.name = o.optString("name");
+                    place.created = o.optLong("created");
+                    places.add(place);
+                }
+                placesAdded = WorkPlaceStore.importAll(c, places);
+            }
+            if (data.links != null) {
+                List<SavedLink> links = new java.util.ArrayList<>();
+                for (int i = 0; i < data.links.length(); i++) {
+                    links.add(SavedLink.fromJson(data.links.getJSONObject(i)));
+                }
+                linksAdded = LinkStore.get(c).importAll(links);
+            }
         } catch (Exception e) {
             RestoreSnapshot.restoreLatest(c);
             throw e;
         }
-        return new int[]{imported[0], 0, signedIn};
+        return new int[]{imported[0], 0, signedIn, placesAdded, linksAdded};
+    }
+
+    /** Work Places and target links, saved next to the accounts. */
+    private static JSONObject extrasOf(Context c) throws Exception {
+        return new JSONObject()
+                .put("workPlaces", Backup.workPlacesJson(c))
+                .put("links", Backup.linksJson(c));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */
