@@ -89,7 +89,22 @@ final class Prefs {
     }
 
     public static int floatMax(Context context) {
-        return Math.max(1, Math.min(16, sp(context).getInt(FLOAT_MAX, 5)));
+        if (!sp(context).contains(FLOAT_MAX)) {
+            return defaultFloatMax(context);
+        }
+        return Math.max(1, Math.min(16, sp(context).getInt(FLOAT_MAX, 3)));
+    }
+
+    /** Bigger screens get more floating windows by default. The user can always change it. */
+    static int defaultFloatMax(Context context) {
+        int smallestWidthDp = context.getResources().getConfiguration().smallestScreenWidthDp;
+        if (smallestWidthDp >= 840) {
+            return 10; // tablet
+        }
+        if (smallestWidthDp >= 600) {
+            return 6; // large tablet or landscape phone
+        }
+        return 3; // phone
     }
 
     public static int preloadMax(Context context) {

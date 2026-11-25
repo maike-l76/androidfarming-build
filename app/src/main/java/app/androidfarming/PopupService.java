@@ -366,9 +366,26 @@ public abstract class PopupService extends Service {
         int max2 = Math.max(minHeight(), Math.min(round, screen.heightPixels));
         this.winParams = new WindowManager.LayoutParams(max, max2, overlayType(), 16777248, -3);
         this.winParams.gravity = 8388659;
-        this.winParams.x = Math.max(0, (screen.widthPixels - max) / 2);
-        this.winParams.y = Math.max(0, (screen.heightPixels - max2) / 2);
         this.winParams.softInputMode = 32;
+        centerWindow();
+    }
+
+    /** Puts the window exactly in the middle of the visible screen (between status bar and navigation bar). */
+    private void centerWindow() {
+        if (this.winParams == null) {
+            return;
+        }
+        DisplayMetrics s = screen();
+        int top = systemBar("status_bar_height");
+        int bottom = systemBar("navigation_bar_height");
+        int availH = s.heightPixels - top - bottom;
+        this.winParams.x = Math.max(0, (s.widthPixels - this.winParams.width) / 2);
+        this.winParams.y = Math.max(0, top + (availH - this.winParams.height) / 2);
+    }
+
+    private int systemBar(String name) {
+        int id = getResources().getIdentifier(name, "dimen", "android");
+        return id > 0 ? getResources().getDimensionPixelSize(id) : 0;
     }
 
     private void buildBubble() {
@@ -508,6 +525,9 @@ public abstract class PopupService extends Service {
         if (!this.windowShown && this.window != null) {
             try {
                 boolean animate = !this.hold && this.bubbleParams != null;
+                if (!this.hold) {
+                    centerWindow();
+                }
                 int toX = this.winParams.x;
                 int toY = this.winParams.y;
                 int toW = this.winParams.width;
@@ -539,16 +559,16 @@ public abstract class PopupService extends Service {
         return true;
     }
 
-    /** Blur strength for t from 0 (none) to 1 (full). Android 12+ blurs; older versions dim. */
+    /**
+     * Fades the blur layer for t from 0 (none) to 1 (full). The blur radius is set once when the
+     * layer is created and never changed afterwards: changing it every frame made Android drop
+     * the blur after the first frames, so only the layer's alpha moves.
+     */
     private void setScrimStrength(float t) {
         if (this.scrimParams == null) {
             return;
         }
-        if (Build.VERSION.SDK_INT >= 31) {
-            this.scrimParams.setBlurBehindRadius(Math.round(Ui.dp(this.ui, BLUR_DP) * t));
-        } else {
-            this.scrimParams.dimAmount = 0.45f * t;
-        }
+        this.scrimParams.alpha = t;
         if (this.scrimShown && this.scrim != null) {
             try {
                 this.wm.updateViewLayout(this.scrim, this.scrimParams);
@@ -565,12 +585,19 @@ public abstract class PopupService extends Service {
             }
             if (this.scrim == null) {
                 this.scrim = new View(this.ui);
+                // A near-invisible colour keeps the layer "drawn", so the system keeps blurring behind it.
+                this.scrim.setBackgroundColor(0x01000000);
                 int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | (Build.VERSION.SDK_INT >= 31 ? WindowManager.LayoutParams.FLAG_BLUR_BEHIND
                                 : WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                 this.scrimParams = new WindowManager.LayoutParams(-1, -1, overlayType(), flags, PixelFormat.TRANSLUCENT);
+                if (Build.VERSION.SDK_INT >= 31) {
+                    this.scrimParams.setBlurBehindRadius(Math.round(Ui.dp(this.ui, BLUR_DP)));
+                } else {
+                    this.scrimParams.dimAmount = 0.45f;
+                }
             }
             setScrimStrength(0.0f);
             if (!this.scrimShown) {
