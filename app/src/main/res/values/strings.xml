@@ -125,4 +125,18 @@
     <string name="try_again">Try again</string>
     <string name="version">Version %s</string>
     <string name="webview_missing">WebView is not available on this device</string>
+    <string name="menu_authenticator">Authenticator</string>
+    <string name="auth_title">Authenticator</string>
+    <string name="auth_empty">No codes yet. Tap + to add the secret key of an account.</string>
+    <string name="auth_add">Add code</string>
+    <string name="auth_add_title">Add authenticator</string>
+    <string name="auth_label_hint">Name (for example Gmail)</string>
+    <string name="auth_secret_hint">Secret key</string>
+    <string name="auth_no_name">No name</string>
+    <string name="auth_invalid">The secret key is not valid</string>
+    <string name="auth_full">The list is full</string>
+    <string name="auth_save_failed">Could not save the code</string>
+    <string name="auth_copied">Code copied</string>
+    <string name="auth_delete_title">Delete this code?</string>
+    <string name="auth_delete_body">“%s” will be removed from this phone and from the next backup.</string>
 </resources>

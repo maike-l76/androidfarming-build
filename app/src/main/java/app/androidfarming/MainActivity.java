@@ -25,6 +25,8 @@ import java.util.List;
 /* loaded from: classes.dex */
 public class MainActivity extends BaseActivity {
     static final int REQ_PIN_REMOVE = 91;
+    static final int REQ_PIN_AUTH = 92;
+    private Account pendingAuth;
     private Account pendingRemove;
     private TextView addButton;
     private ImageButton backButton;
@@ -382,6 +384,7 @@ public class MainActivity extends BaseActivity {
             if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
                     && (account.isPage() || this.store.pageCountOf(account.id) == 0)) {
                 this.store.remove(account.id);
+                AuthStore.removeForAccount(this, account.id);
             }
         }
         List<Account> all = this.store.all();
@@ -735,12 +738,17 @@ public class MainActivity extends BaseActivity {
             add.setChecked(Popups.slotOf(this, account.id) != 0);
             menu.add(0, 4, 1, R.string.menu_select);
         }
-        menu.add(0, 1, 2, R.string.menu_rename);
-        menu.add(0, 2, 3, R.string.menu_remove);
+        menu.add(0, 5, 2, R.string.menu_authenticator);
+        menu.add(0, 1, 3, R.string.menu_rename);
+        menu.add(0, 2, 4, R.string.menu_remove);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.MainActivity.14
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
             public boolean onMenuItemClick(MenuItem menuItem) {
-                if (menuItem.getItemId() == 3) {
+                if (menuItem.getItemId() == 5) {
+                    // Codes are shown only after the app PIN (or biometric) is approved.
+                    MainActivity.this.pendingAuth = account;
+                    MainActivity.this.startActivityForResult(AppLock.pinIntent(MainActivity.this), MainActivity.REQ_PIN_AUTH);
+                } else if (menuItem.getItemId() == 3) {
                     MainActivity.this.togglePopup(account);
                 } else if (menuItem.getItemId() == 4) {
                     MainActivity.this.selecting = true;
@@ -761,6 +769,7 @@ public class MainActivity extends BaseActivity {
                             // Asks for the app PIN only when the user has set one.
                             if (!AppLock.enabled(MainActivity.this)) {
                                 MainActivity.this.store.remove(account.id);
+                                AuthStore.removeForAccount(MainActivity.this, account.id);
                                 MainActivity.this.refresh();
                                 return;
                             }
@@ -782,11 +791,19 @@ public class MainActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
         super.onActivityResult(i, i2, intent);
+        if (i == REQ_PIN_AUTH) {
+            Account account = this.pendingAuth;
+            this.pendingAuth = null;
+            if (i2 == -1 && account != null) {
+                startActivity(AuthenticatorActivity.intentFor(this, account.id, account.name));
+            }
+        }
         if (i == REQ_PIN_REMOVE) {
             Account account = this.pendingRemove;
             this.pendingRemove = null;
             if (i2 == -1 && account != null) {
                 this.store.remove(account.id);
+                AuthStore.removeForAccount(this, account.id);
                 refresh();
             }
         }

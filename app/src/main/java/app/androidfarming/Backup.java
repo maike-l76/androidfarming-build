@@ -59,6 +59,8 @@ final class Backup {
         /** Work Places and target links, or null for backups made before they were included. */
         JSONArray workPlaces;
         JSONArray links;
+        /** Authenticator entries (label, account, secret), or null for backups made before they existed. */
+        JSONArray authenticator;
     }
 
     private Backup() {
@@ -123,6 +125,7 @@ final class Backup {
         if (extras != null) {
             inner.put("workPlaces", extras.optJSONArray("workPlaces") != null ? extras.getJSONArray("workPlaces") : new JSONArray());
             inner.put("links", extras.optJSONArray("links") != null ? extras.getJSONArray("links") : new JSONArray());
+            inner.put("authenticator", extras.optJSONArray("authenticator") != null ? extras.getJSONArray("authenticator") : new JSONArray());
         }
         String payload = inner.toString();
         JSONObject envelope = new JSONObject();
@@ -241,6 +244,7 @@ final class Backup {
         data.settings = root.optJSONObject("settings");
         data.workPlaces = root.optJSONArray("workPlaces");
         data.links = root.optJSONArray("links");
+        data.authenticator = root.optJSONArray("authenticator");
         return data;
     }
 

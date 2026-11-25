@@ -288,6 +288,7 @@ final class DriveSync {
                 }
                 linksAdded = LinkStore.get(c).importAll(links);
             }
+            AuthStore.restoreFromBackup(c, data.authenticator);
         } catch (Exception e) {
             RestoreSnapshot.restoreLatest(c);
             throw e;
@@ -299,7 +300,8 @@ final class DriveSync {
     private static JSONObject extrasOf(Context c) throws Exception {
         return new JSONObject()
                 .put("workPlaces", Backup.workPlacesJson(c))
-                .put("links", Backup.linksJson(c));
+                .put("links", Backup.linksJson(c))
+                .put("authenticator", AuthStore.toBackupJson(c));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */
