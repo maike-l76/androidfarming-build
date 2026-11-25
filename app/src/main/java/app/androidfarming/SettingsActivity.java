@@ -399,7 +399,13 @@ public class SettingsActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
         super.onActivityResult(i, i2, intent);
-        if (i == REQ_DRIVE_SIGN_IN && i2 == RESULT_OK) {
+        if (i == REQ_DRIVE_SIGN_IN) {
+            // BUG FIX: this used to run only when i2 == RESULT_OK. The Google account picker
+            // finishes with RESULT_CANCELED (not RESULT_OK) whenever sign-in itself fails after
+            // an account is picked — wrong/missing SHA-1 on the OAuth client, no network, the
+            // account not added as a test user, etc. With the old check, that failure was
+            // thrown away right here and the user saw nothing happen at all. Now every outcome
+            // reaches onDriveSignIn(), which already knows how to report a real failure.
             onDriveSignIn(intent);
         }
     }
@@ -472,7 +478,13 @@ public class SettingsActivity extends BaseActivity {
             com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(intent)
                     .getResult(com.google.android.gms.common.api.ApiException.class);
         } catch (com.google.android.gms.common.api.ApiException e) {
-            driveToast("Google sign-in failed, code " + e.getStatusCode());
+            // The user closing the account picker without picking anything is not an error.
+            if (e.getStatusCode() == com.google.android.gms.common.api.CommonStatusCodes.CANCELED) {
+                return;
+            }
+            String code = com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes.getStatusCodeString(e.getStatusCode());
+            driveToast("Google sign-in failed (" + code + ", code " + e.getStatusCode()
+                    + "). The app's signing certificate (SHA-1) may not be registered for this Google account — see Settings.");
             return;
         } catch (Exception e) {
             driveToast("Google sign-in failed: " + e.getMessage());
