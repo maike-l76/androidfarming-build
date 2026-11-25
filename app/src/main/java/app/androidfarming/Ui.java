@@ -102,7 +102,41 @@ final class Ui {
         imageButton.setPadding(dp, dp, dp, dp);
         imageButton.setBackground(ripple(context, null, 22.0f));
         imageButton.setLayoutParams(new LinearLayout.LayoutParams(dp(context, 44.0f), dp(context, 44.0f)));
+        pressFeedback(imageButton);
         return imageButton;
+    }
+
+    /** A small squeeze when the finger goes down, springing back on release. Clicks still work. */
+    public static void pressFeedback(final View view) {
+        view.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90L).start();
+                        break;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(180L)
+                                .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f)).start();
+                        break;
+                    default:
+                        break;
+                }
+                return false;
+            }
+        });
+    }
+
+    /** Entrance: the view rises and fades in; later items start a little after earlier ones. Long lists stay light. */
+    public static void enter(View view, int index) {
+        if (index >= 8) {
+            return;
+        }
+        view.setAlpha(0.0f);
+        view.setTranslationY(dp(view.getContext(), 14.0f));
+        view.animate().alpha(1.0f).translationY(0.0f).setStartDelay(index * 45L).setDuration(260L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     public static TextView primaryButton(Context context, CharSequence charSequence, int i) {
@@ -117,6 +151,7 @@ final class Ui {
         }
         text.setBackground(ripple(context, shape(color(context, i), dp(context, 10.0f)), 10.0f));
         text.setElevation(0.0f);
+        pressFeedback(text);
         return text;
     }
 
