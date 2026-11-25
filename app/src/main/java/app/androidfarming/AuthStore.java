@@ -97,19 +97,6 @@ final class AuthStore {
         write(context, kept);
     }
 
-    /** Removes every entry of an account, used when the account itself is removed. */
-    static synchronized void removeForAccount(Context context, String accountId) {
-        JSONArray array = readArray(context);
-        JSONArray kept = new JSONArray();
-        for (int i = 0; i < array.length(); i++) {
-            JSONObject item = array.optJSONObject(i);
-            if (item != null && !accountId.equals(item.optString("accountId"))) {
-                kept.put(item);
-            }
-        }
-        write(context, kept);
-    }
-
     /** Entries as they go into a backup: plain secrets, inside the encrypted backup file only. */
     static JSONArray toBackupJson(Context context) throws JSONException {
         JSONArray out = new JSONArray();

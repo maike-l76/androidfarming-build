@@ -1054,7 +1054,6 @@ public abstract class BrowserActivity extends BaseActivity {
                 public void run() {
                     BrowserActivity.this.sessionReady = false;
                     BrowserActivity.this.store.remove(find.id);
-                    AuthStore.removeForAccount(BrowserActivity.this, find.id);
                     SessionManager.clearOwner(BrowserActivity.this, "acc" + BrowserActivity.this.slot());
                     SessionManager.restore(null, new Runnable() { // from class: app.androidfarming.BrowserActivity.14.1
                         @Override // java.lang.Runnable

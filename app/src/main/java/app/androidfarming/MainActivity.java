@@ -384,7 +384,6 @@ public class MainActivity extends BaseActivity {
             if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
                     && (account.isPage() || this.store.pageCountOf(account.id) == 0)) {
                 this.store.remove(account.id);
-                AuthStore.removeForAccount(this, account.id);
             }
         }
         List<Account> all = this.store.all();
@@ -769,7 +768,6 @@ public class MainActivity extends BaseActivity {
                             // Asks for the app PIN only when the user has set one.
                             if (!AppLock.enabled(MainActivity.this)) {
                                 MainActivity.this.store.remove(account.id);
-                                AuthStore.removeForAccount(MainActivity.this, account.id);
                                 MainActivity.this.refresh();
                                 return;
                             }
@@ -803,7 +801,6 @@ public class MainActivity extends BaseActivity {
             this.pendingRemove = null;
             if (i2 == -1 && account != null) {
                 this.store.remove(account.id);
-                AuthStore.removeForAccount(this, account.id);
                 refresh();
             }
         }
