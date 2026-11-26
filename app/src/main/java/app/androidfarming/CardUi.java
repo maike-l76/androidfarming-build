@@ -27,11 +27,15 @@ final class CardUi {
 
     /** Adds a small line under the card's text column (used for "Last login"). The card is built by build(). */
     static void addFooter(Context context, LinearLayout card, String text) {
+        addFooter(context, card, text, R.color.muted);
+    }
+
+    static void addFooter(Context context, LinearLayout card, String text, int colorRes) {
         if (card.getChildCount() < 2 || !(card.getChildAt(1) instanceof LinearLayout)) {
             return;
         }
         LinearLayout column = (LinearLayout) card.getChildAt(1);
-        TextView footer = label(context, text, 12.0f, R.color.muted, false);
+        TextView footer = label(context, text, 12.0f, colorRes, false);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = Ui.dp(context, 2.0f);
         column.addView(footer, params);
