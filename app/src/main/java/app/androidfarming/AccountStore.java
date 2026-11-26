@@ -393,8 +393,11 @@ public final class AccountStore {
         edit(new Edit() { // from class: app.androidfarming.AccountStore.2
             @Override // app.androidfarming.AccountStore.Edit
             public boolean apply(List<Account> list) {
+                // A fresh session on the plain login (str is the account's own user id) must always
+                // create a new tab, never hand back the last one opened.
+                boolean plainSession = str.equals(account.userId);
                 for (Account account2 : list) {
-                    if (str.equals(account2.pageId) && str3.equals(account2.parentId)) {
+                    if (!plainSession && str.equals(account2.pageId) && str3.equals(account2.parentId)) {
                         accountArr[0] = account2;
                         return false;
                     }
@@ -403,7 +406,8 @@ public final class AccountStore {
                 account3.id = UUID.randomUUID().toString().substring(0, 8);
                 account3.created = System.currentTimeMillis();
                 account3.lastUsed = account3.created;
-                account3.named = true;
+                // A plain-login session stays unnamed: the page id and name are filled in once the page is seen.
+                account3.named = !plainSession;
                 account3.slot = AccountStore.freeSlot(list);
                 account3.platform = Platform.FACEBOOK.id;
                 account3.desktop = account.desktop;
@@ -487,7 +491,7 @@ public final class AccountStore {
                 }
                 AccountStore.shareLogin(list, byId);
                 // A page the user renamed keeps its identity: never swap its page id behind the user's back.
-                if (byId.named || !byId.isPage() || (str4 = byId.cookies) == null || (value = SessionManager.value(str4, "i_user")) == null || !value.matches("\\d{5,}") || value.equals(byId.pageId) || value.equals(byId.userId)) {
+                if ((byId.named && !isPlaceholder(byId)) || !byId.isPage() || (str4 = byId.cookies) == null || (value = SessionManager.value(str4, "i_user")) == null || !value.matches("\\d{5,}") || value.equals(byId.pageId) || value.equals(byId.userId) || pageExists(list, byId, value)) {
                     return true;
                 }
                 byId.pageId = value;
@@ -594,6 +598,66 @@ public final class AccountStore {
                 return true;
             }
         });
+    }
+
+    /**
+     * A page session that was opened on the plain login still carries the login's own id.
+     * Once the page itself is detected, it takes its real id and name. Returns false (no change)
+     * when another page already has that id under the same parent, so duplicates are not made.
+     */
+    public boolean adoptPage(final String str, final String pageId, final String name) {
+        final boolean[] changed = new boolean[1];
+        edit(new Edit() { // from class: app.androidfarming.AccountStore.8
+            @Override // app.androidfarming.AccountStore.Edit
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, str);
+                if (byId == null || !byId.isPage() || pageId == null || pageId.equals(byId.userId)) {
+                    return false;
+                }
+                for (Account other : list) {
+                    if (other != byId && pageId.equals(other.pageId) && java.util.Objects.equals(byId.parentId, other.parentId)) {
+                        return false;
+                    }
+                }
+                String candidate = name;
+                int n = 2;
+                while (nameTakenByOther(list, candidate, byId)) {
+                    candidate = name + " " + n;
+                    n++;
+                }
+                byId.pageId = pageId;
+                byId.name = candidate;
+                byId.named = true;
+                byId.cookies = SessionManager.withPage(byId.cookies, pageId);
+                changed[0] = true;
+                return true;
+            }
+        });
+        return changed[0];
+    }
+
+    /** A page session still on the plain login's own id (not yet matched to a real page). */
+    static boolean isPlaceholder(Account account) {
+        return account.isPage() && account.userId != null && account.userId.equals(account.pageId);
+    }
+
+    /** True when another page with this id already sits under the same parent. */
+    private static boolean pageExists(List<Account> list, Account self, String pageId) {
+        for (Account other : list) {
+            if (other != self && pageId.equals(other.pageId) && java.util.Objects.equals(self.parentId, other.parentId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean nameTakenByOther(List<Account> list, String str, Account self) {
+        for (Account other : list) {
+            if (other != self && str.equals(other.name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void markNamed(String str) {

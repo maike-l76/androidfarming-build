@@ -54,7 +54,7 @@ public class MainActivity extends BaseActivity {
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[4];
+    private final TextView[] tabViews = new TextView[3];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -280,9 +280,9 @@ public class MainActivity extends BaseActivity {
         this.tabBar = new LinearLayout(this);
         this.tabBar.setOrientation(0);
         this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        String[] strArr = {"accounts", "pages", "links", "browser"};
-        String[] strArr2 = {"Accounts", "Pages", "Work Place", "Browser"};
-        for (int i = 0; i < 4; i++) {
+        String[] strArr = {"accounts", "pages", "links"};
+        String[] strArr2 = {"Accounts", "Pages", "Work Place"};
+        for (int i = 0; i < 3; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
             text.setSingleLine(true);
@@ -292,10 +292,6 @@ public class MainActivity extends BaseActivity {
             text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
-                    if ("browser".equals(str)) {
-                        MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) BrowserTabActivity.class));
-                        return;
-                    }
                     if (!"links".equals(str)) {
                         if (!MainActivity.this.tab.equals(str)) {
                             MainActivity.this.tab = str;
@@ -321,8 +317,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"accounts", "pages", "links", "browser"};
-        for (int i = 0; i < 4; i++) {
+        String[] strArr = {"accounts", "pages", "links"};
+        for (int i = 0; i < 3; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 18.0f)));
@@ -436,11 +432,11 @@ public class MainActivity extends BaseActivity {
                     arrayList.add(account3);
                 }
             }
-            // Most recently logged-in account first
+            // Oldest "last page added" at the top, newest at the bottom (display only, stored data unchanged)
             java.util.Collections.sort(arrayList, new java.util.Comparator<Account>() {
                 @Override
                 public int compare(Account a, Account b) {
-                    return Long.compare(b.lastUsed, a.lastUsed);
+                    return Long.compare(activityKey(a, all), activityKey(b, all));
                 }
             });
         } else {
@@ -518,15 +514,36 @@ public class MainActivity extends BaseActivity {
     }
 
     /** The page most recently added under this account, or null when it has none. */
-    private Account newestPage(Account parent, List<Account> list) {
-        Account newest = null;
-        for (Account candidate : list) {
-            if (candidate.isPage() && parent.id.equals(candidate.parentId)
-                    && (newest == null || candidate.created > newest.created)) {
-                newest = candidate;
+    /**
+     * Sort key for the Accounts tab: the same time the card shows ("Last page added").
+     * Accounts without pages use their creation time, so they stay at the top.
+     */
+    private long activityKey(Account account, List<Account> all) {
+        long added = newestPageAdded(account, all);
+        return added > 0 ? added : account.created;
+    }
+
+    /** When a page was last added inside this account (0 if it has none). Opening a page does not count. */
+    private long newestPageAdded(Account account, List<Account> list) {
+        long latest = 0L;
+        for (Account other : list) {
+            if (other.isPage() && account.id.equals(other.parentId) && other.created > latest) {
+                latest = other.created;
             }
         }
-        return newest;
+        return latest;
+    }
+
+    /** Under 12 hours: normal. 12 to 24 hours: yellow. Over 24 hours: red. */
+    private static int pageAgeColor(long added) {
+        long age = System.currentTimeMillis() - added;
+        if (age < 12L * 3600000L) {
+            return R.color.muted;
+        }
+        if (age < 24L * 3600000L) {
+            return R.color.login_hint;
+        }
+        return R.color.danger;
     }
 
     /** Cards sink slightly while pressed and spring back on release. Clicks still go through unchanged. */
@@ -775,13 +792,13 @@ public class MainActivity extends BaseActivity {
         }
         LinearLayout build = CardUi.build(this, account, str4, str2, str3, signedIn, string, str, check, z3, z, false);
         // Last login gets its own line so a long pages/ID line can never cut it off
-        CardUi.addFooter(this, build, getString(R.string.card_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)));
         if (!account.isPage()) {
-            Account newestPage = newestPage(account, list);
-            if (newestPage != null) {
-                String pageName = newestPage.name == null || newestPage.name.length() == 0 ? "Page" : newestPage.name;
-                CardUi.addFooter(this, build, "Last page added: " + pageName);
+            long added = newestPageAdded(account, list);
+            if (added > 0) {
+                CardUi.addFooter(this, build, getString(R.string.card_page_added, Dialogs.lastLoginAgo(this, added)), pageAgeColor(added));
             }
+        } else {
+            CardUi.addFooter(this, build, getString(R.string.card_page_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)), R.color.muted);
         }
         if (this.selecting && !z2) {
             build.setTag(Float.valueOf(0.4f));

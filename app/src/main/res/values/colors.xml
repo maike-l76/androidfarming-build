@@ -3,6 +3,7 @@
     <color name="bg">#fff5f7fb</color>
     <color name="chip">#fff1f5f9</color>
     <color name="danger">#ffdc2626</color>
+    <color name="login_hint">#ffeab308</color>
     <color name="muted">#ff64748b</color>
     <color name="on_primary">#ffffffff</color>
     <color name="outline">#ffe2e8f0</color>
