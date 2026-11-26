@@ -432,11 +432,11 @@ public class MainActivity extends BaseActivity {
                     arrayList.add(account3);
                 }
             }
-            // Most recently logged-in account first
+            // Least recently used at the top, most recently used at the bottom (display only, stored data unchanged)
             java.util.Collections.sort(arrayList, new java.util.Comparator<Account>() {
                 @Override
                 public int compare(Account a, Account b) {
-                    return Long.compare(b.lastUsed, a.lastUsed);
+                    return Long.compare(activityKey(a, all), activityKey(b, all));
                 }
             });
         } else {
@@ -514,6 +514,17 @@ public class MainActivity extends BaseActivity {
     }
 
     /** The page most recently added under this account, or null when it has none. */
+    /** Latest activity of an account: its own open/add time, or any of its pages being opened or added. */
+    private static long activityKey(Account account, List<Account> all) {
+        long key = Math.max(account.lastUsed, account.created);
+        for (Account other : all) {
+            if (other.isPage() && account.id.equals(other.parentId)) {
+                key = Math.max(key, Math.max(other.lastUsed, other.created));
+            }
+        }
+        return key;
+    }
+
     /** When a page was last added inside this account (0 if it has none). Opening a page does not count. */
     private long newestPageAdded(Account account, List<Account> list) {
         long latest = 0L;
