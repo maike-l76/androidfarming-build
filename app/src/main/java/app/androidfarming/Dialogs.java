@@ -138,6 +138,27 @@ final class Dialogs {
         return new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH).format(new Date(time));
     }
 
+    /** How long ago: "just now", "5 min ago", "3 hr ago", "5 days ago". "Never" when not used yet. */
+    public static String lastLoginAgo(Activity activity, long time) {
+        if (time <= 0) {
+            return activity.getString(R.string.credentials_never);
+        }
+        long diff = Math.max(0L, System.currentTimeMillis() - time);
+        long minutes = diff / 60000L;
+        long hours = diff / 3600000L;
+        long days = diff / 86400000L;
+        if (minutes < 1) {
+            return activity.getString(R.string.ago_now);
+        }
+        if (minutes < 60) {
+            return activity.getString(R.string.ago_min, minutes);
+        }
+        if (hours < 24) {
+            return activity.getString(R.string.ago_hr, hours);
+        }
+        return days == 1 ? activity.getString(R.string.ago_day_one) : activity.getString(R.string.ago_days, days);
+    }
+
     /** A single-line text field styled like the rest of the dialogs. */
     private static EditText plainField(Activity activity, String value, int hintRes, int inputType) {
         EditText field = new EditText(activity);

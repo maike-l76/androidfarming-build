@@ -738,7 +738,7 @@ public class MainActivity extends BaseActivity {
         }
         LinearLayout build = CardUi.build(this, account, str4, str2, str3, signedIn, string, str, check, z3, z, false);
         // Last login gets its own line so a long pages/ID line can never cut it off
-        CardUi.addFooter(this, build, getString(R.string.card_last_used, Dialogs.lastUsedText(this, account.lastUsed)));
+        CardUi.addFooter(this, build, getString(R.string.card_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)));
         if (this.selecting && !z2) {
             build.setTag(Float.valueOf(0.4f));
         }

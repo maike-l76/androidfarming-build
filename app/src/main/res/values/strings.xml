@@ -71,6 +71,11 @@
     <string name="credentials_last_used">Last login</string>
     <string name="credentials_never">Never</string>
     <string name="card_last_used">Last login %s</string>
+    <string name="ago_now">just now</string>
+    <string name="ago_min">%d min ago</string>
+    <string name="ago_hr">%d hr ago</string>
+    <string name="ago_day_one">1 day ago</string>
+    <string name="ago_days">%d days ago</string>
     <string name="pin_length_title">PIN length</string>
     <string name="pin_length_4">4 digits</string>
     <string name="pin_length_6">6 digits</string>
