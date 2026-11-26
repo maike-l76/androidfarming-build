@@ -327,12 +327,5 @@
             android:name="app.androidfarming.WarmService16"
             android:exported="false"
             android:process=":acc16"/>
-        <activity
-            android:name="app.androidfarming.BrowserTabActivity"
-            android:exported="false"
-            android:process=":browser"
-            android:launchMode="singleTask"
-            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
     </application>
 </manifest>

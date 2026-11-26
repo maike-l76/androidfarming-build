@@ -393,8 +393,11 @@ public final class AccountStore {
         edit(new Edit() { // from class: app.androidfarming.AccountStore.2
             @Override // app.androidfarming.AccountStore.Edit
             public boolean apply(List<Account> list) {
+                // A fresh session on the plain login (str is the account's own user id) must always
+                // create a new tab, never hand back the last one opened.
+                boolean plainSession = str.equals(account.userId);
                 for (Account account2 : list) {
-                    if (str.equals(account2.pageId) && str3.equals(account2.parentId)) {
+                    if (!plainSession && str.equals(account2.pageId) && str3.equals(account2.parentId)) {
                         accountArr[0] = account2;
                         return false;
                     }
