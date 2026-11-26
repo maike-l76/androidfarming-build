@@ -105,7 +105,7 @@ public abstract class BrowserActivity extends BaseActivity {
         if (find == null || (str = find.userId) == null) {
             Ui.toast(this, R.string.sign_in_needed);
         } else {
-            startPageSession(str, "New page");
+            startPageSession(str, null);
         }
     }
 

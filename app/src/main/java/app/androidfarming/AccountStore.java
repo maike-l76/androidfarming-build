@@ -403,7 +403,10 @@ public final class AccountStore {
                 account3.id = UUID.randomUUID().toString().substring(0, 8);
                 account3.created = System.currentTimeMillis();
                 account3.lastUsed = account3.created;
-                account3.named = true;
+                // A new page is named "Page" until its real page ID is known, then it takes "Page <id>".
+                // Only a name the user typed makes the page "named" (kept as typed).
+                boolean typed = str2 != null && str2.trim().length() > 0;
+                account3.named = typed;
                 account3.slot = AccountStore.freeSlot(list);
                 account3.platform = Platform.FACEBOOK.id;
                 account3.desktop = account.desktop;
@@ -411,7 +414,7 @@ public final class AccountStore {
                 account3.parentId = str3;
                 account3.userId = account.userId;
                 account3.cookies = SessionManager.withPage(account.cookies, str);
-                String trim = (str2 == null || str2.trim().length() == 0) ? "Page " + str : str2.trim();
+                String trim = typed ? str2.trim() : "Page";
                 int i = 2;
                 String str4 = trim;
                 while (AccountStore.nameTaken(list, str4)) {

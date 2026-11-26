@@ -94,7 +94,7 @@ public class MainActivity extends BaseActivity {
         String str;
         Account find = this.store.find(this.parentId);
         if (find != null && (str = find.userId) != null) {
-            Account createPage = this.store.createPage(find, str, "New page");
+            Account createPage = this.store.createPage(find, str, null);
             if (createPage == null) {
                 Ui.toast(this, R.string.account_limit);
             } else {
@@ -775,12 +775,13 @@ public class MainActivity extends BaseActivity {
         }
         LinearLayout build = CardUi.build(this, account, str4, str2, str3, signedIn, string, str, check, z3, z, false);
         // Last login gets its own line so a long pages/ID line can never cut it off
-        CardUi.addFooter(this, build, getString(R.string.card_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)));
-        if (!account.isPage()) {
+        if (account.isPage()) {
+            CardUi.addFooter(this, build, getString(R.string.card_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)));
+        } else {
+            // Accounts show when their newest page was added, not their last login
             Account newestPage = newestPage(account, list);
             if (newestPage != null) {
-                String pageName = newestPage.name == null || newestPage.name.length() == 0 ? "Page" : newestPage.name;
-                CardUi.addFooter(this, build, "Last page added: " + pageName);
+                CardUi.addFooter(this, build, "Last page added: " + Dialogs.lastLoginAgo(this, newestPage.created));
             }
         }
         if (this.selecting && !z2) {
