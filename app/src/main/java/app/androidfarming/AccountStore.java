@@ -406,7 +406,8 @@ public final class AccountStore {
                 account3.id = UUID.randomUUID().toString().substring(0, 8);
                 account3.created = System.currentTimeMillis();
                 account3.lastUsed = account3.created;
-                account3.named = true;
+                // A plain-login session stays unnamed: the page id and name are filled in once the page is seen.
+                account3.named = !plainSession;
                 account3.slot = AccountStore.freeSlot(list);
                 account3.platform = Platform.FACEBOOK.id;
                 account3.desktop = account.desktop;
@@ -490,7 +491,7 @@ public final class AccountStore {
                 }
                 AccountStore.shareLogin(list, byId);
                 // A page the user renamed keeps its identity: never swap its page id behind the user's back.
-                if (byId.named || !byId.isPage() || (str4 = byId.cookies) == null || (value = SessionManager.value(str4, "i_user")) == null || !value.matches("\\d{5,}") || value.equals(byId.pageId) || value.equals(byId.userId)) {
+                if ((byId.named && !isPlaceholder(byId)) || !byId.isPage() || (str4 = byId.cookies) == null || (value = SessionManager.value(str4, "i_user")) == null || !value.matches("\\d{5,}") || value.equals(byId.pageId) || value.equals(byId.userId) || pageExists(list, byId, value)) {
                     return true;
                 }
                 byId.pageId = value;
@@ -633,6 +634,21 @@ public final class AccountStore {
             }
         });
         return changed[0];
+    }
+
+    /** A page session still on the plain login's own id (not yet matched to a real page). */
+    static boolean isPlaceholder(Account account) {
+        return account.isPage() && account.userId != null && account.userId.equals(account.pageId);
+    }
+
+    /** True when another page with this id already sits under the same parent. */
+    private static boolean pageExists(List<Account> list, Account self, String pageId) {
+        for (Account other : list) {
+            if (other != self && pageId.equals(other.pageId) && java.util.Objects.equals(self.parentId, other.parentId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean nameTakenByOther(List<Account> list, String str, Account self) {

@@ -844,9 +844,8 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
-    /** A page session opened from "New page" still uses the login's own id until the real page is found. */
     private static boolean isPlaceholderPage(Account account) {
-        return account.isPage() && account.userId != null && account.userId.equals(account.pageId);
+        return AccountStore.isPlaceholder(account);
     }
 
     private void autoDetectPage() {
@@ -865,13 +864,11 @@ public abstract class BrowserActivity extends BaseActivity {
 
     private void adoptDetectedPage(String str) {
         String pageId = null;
-        String title = "";
         try {
             Object nextValue = new JSONTokener(str).nextValue();
             if (nextValue instanceof String) {
                 JSONObject jSONObject = new JSONObject((String) nextValue);
                 pageId = jSONObject.isNull(EXTRA_ID) ? null : jSONObject.optString(EXTRA_ID);
-                title = jSONObject.isNull("title") ? "" : jSONObject.optString("title");
             }
         } catch (Exception e) {
             return;
@@ -879,9 +876,7 @@ public abstract class BrowserActivity extends BaseActivity {
         if (pageId == null || !pageId.matches("\\d{5,}")) {
             return;
         }
-        String cleanTitle = title.replace(" | Facebook", "").replace(" - Facebook", "").trim();
-        String name = cleanTitle.length() == 0 ? "Page " + pageId : cleanTitle;
-        if (this.store.adoptPage(this.accountId, pageId, name)) {
+        if (this.store.adoptPage(this.accountId, pageId, "Page " + pageId)) {
             Account updated = this.store.find(this.accountId);
             if (updated != null) {
                 this.accountName = updated.name;

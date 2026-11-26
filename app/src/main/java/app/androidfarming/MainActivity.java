@@ -537,17 +537,6 @@ public class MainActivity extends BaseActivity {
         return R.color.danger;
     }
 
-    private Account newestPage(Account parent, List<Account> list) {
-        Account newest = null;
-        for (Account candidate : list) {
-            if (candidate.isPage() && parent.id.equals(candidate.parentId)
-                    && (newest == null || candidate.created > newest.created)) {
-                newest = candidate;
-            }
-        }
-        return newest;
-    }
-
     /** Cards sink slightly while pressed and spring back on release. Clicks still go through unchanged. */
     private void attachPressFeedback(final View view) {
         view.setOnTouchListener(new View.OnTouchListener() {
@@ -799,6 +788,8 @@ public class MainActivity extends BaseActivity {
             if (added > 0) {
                 CardUi.addFooter(this, build, getString(R.string.card_page_added, Dialogs.lastLoginAgo(this, added)), pageAgeColor(added));
             }
+        } else {
+            CardUi.addFooter(this, build, getString(R.string.card_page_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)), R.color.muted);
         }
         if (this.selecting && !z2) {
             build.setTag(Float.valueOf(0.4f));
