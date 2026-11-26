@@ -116,9 +116,13 @@ public class SettingsActivity extends BaseActivity {
         group2.addView(row("App lock", "Ask for a PIN when Android Farming is opened", r6, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.5
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
-                Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
-                intent.putExtra("mode", enabled ? "disable" : "setup");
-                SettingsActivity.this.startActivity(intent);
+                if (enabled) {
+                    Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
+                    intent.putExtra("mode", "disable");
+                    SettingsActivity.this.startActivity(intent);
+                } else {
+                    pickPinLengthThen("setup");
+                }
             }
         }));
         if (enabled) {
@@ -126,9 +130,7 @@ public class SettingsActivity extends BaseActivity {
             group2.addView(row("Change PIN", null, null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.6
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
-                    Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
-                    intent.putExtra("mode", "change");
-                    SettingsActivity.this.startActivity(intent);
+                    pickPinLengthThen("change");
                 }
             }));
             if (AppLock.biometricHardware(this)) {
@@ -457,6 +459,23 @@ public class SettingsActivity extends BaseActivity {
     }
 
     /** Forgets the passphrase on this device; the next backup or restore asks for it again. */
+    /** Asks whether the new PIN should be 4 or 6 digits, then opens the PIN screen in the given mode. */
+    private void pickPinLengthThen(final String mode) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.pin_length_title)
+                .setItems(new String[]{getString(R.string.pin_length_4), getString(R.string.pin_length_6)}, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
+                        intent.putExtra("mode", mode);
+                        intent.putExtra("len", which == 0 ? AppLock.PIN_LEN_SHORT : AppLock.PIN_LEN);
+                        SettingsActivity.this.startActivity(intent);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
     private void lockDrive() {
         DriveSync.forgetPassphrase(this);
         driveToast("Drive locked on this device");

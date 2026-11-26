@@ -123,6 +123,10 @@ public final class RunStore {
                 }
             } catch (Throwable th) {
                 Log.e("RunStore", "read failed", th);
+                // A half-read list must never be written back over the damaged file (that deleted the
+                // rest of the runs). Move the damaged file aside for recovery and start clean.
+                arrayList.clear();
+                dataFile.renameTo(new File(dataFile.getPath() + ".damaged"));
             }
         }
         return arrayList;

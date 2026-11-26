@@ -16,6 +16,8 @@ import javax.crypto.spec.PBEKeySpec;
 final class AppLock {
     private static final String FILE = "switchly_lock";
     static final long GRACE_MS = 60000;
+    /** PIN lengths the user can choose from. */
+    static final int PIN_LEN_SHORT = 4;
     static final int PIN_LEN = 6;
 
     private AppLock() {
@@ -61,12 +63,22 @@ final class AppLock {
         return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(new PBEKeySpec(str.toCharArray(), bArr, 60000, 256)).getEncoded();
     }
 
+    /** Only 4 or 6 digits are valid; anything else falls back to the 6-digit default. */
+    static int clampLength(int n) {
+        return n == PIN_LEN_SHORT ? PIN_LEN_SHORT : PIN_LEN;
+    }
+
+    /** Length of the PIN that is currently saved (6 when none was chosen). */
+    static int pinLength(Context context) {
+        return clampLength(sp(context).getInt("len", PIN_LEN));
+    }
+
     /* JADX INFO: Access modifiers changed from: package-private */
     public static void setPin(Context context, String str) {
         try {
             byte[] bArr = new byte[16];
             new SecureRandom().nextBytes(bArr);
-            sp(context).edit().putString("pin", SecureStore.protect(Base64.encodeToString(bArr, 2) + ":" + Base64.encodeToString(hash(str, bArr), 2))).putBoolean("on", true).putInt("fails", 0).putLong("until", 0L).apply();
+            sp(context).edit().putString("pin", SecureStore.protect(Base64.encodeToString(bArr, 2) + ":" + Base64.encodeToString(hash(str, bArr), 2))).putBoolean("on", true).putInt("fails", 0).putLong("until", 0L).putInt("len", clampLength(str.length())).apply();
         } catch (Exception e) {
         }
     }

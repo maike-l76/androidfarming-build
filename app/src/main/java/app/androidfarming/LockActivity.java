@@ -33,6 +33,7 @@ public class LockActivity extends Activity {
     private String mode = VERIFY;
     private int stage = S_VERIFY;
     private final StringBuilder entry = new StringBuilder();
+    private int pinLen = AppLock.PIN_LEN;
 
     @Override // android.app.Activity
     public void onCreate(Bundle bundle) {
@@ -44,6 +45,8 @@ public class LockActivity extends Activity {
         }
         this.mode = stringExtra;
         this.stage = SETUP.equals(this.mode) ? S_NEW : S_VERIFY;
+        // New PIN (setup/change) uses the length the user picked; checking uses the saved PIN's length
+        this.pinLen = AppLock.clampLength(getIntent().getIntExtra("len", AppLock.pinLength(this)));
         int color = Ui.color(this, R.color.bg);
         getWindow().setStatusBarColor(color);
         getWindow().setNavigationBarColor(color);
@@ -138,20 +141,20 @@ public class LockActivity extends Activity {
         String str;
         String str2;
         if (this.stage == 0) {
-            str2 = "Enter your 6-digit PIN";
+            str2 = "Enter your " + this.pinLen + "-digit PIN";
             if (VERIFY.equals(this.mode)) {
                 str = "Android Farming is locked";
             } else if (CONFIRM.equals(this.mode)) {
                 str = "Confirm with your PIN";
             } else if (ENTER.equals(this.mode)) {
                 str = "Backup PIN";
-                str2 = "Enter the 6-digit PIN this backup was made with";
+                str2 = "Enter the " + this.pinLen + "-digit PIN this backup was made with";
             } else {
                 str = "Enter current PIN";
             }
         } else if (this.stage == S_NEW) {
             str = "Create a PIN";
-            str2 = "Choose a 6-digit PIN";
+            str2 = "Choose a " + this.pinLen + "-digit PIN";
         } else {
             str = "Confirm PIN";
             str2 = "Enter the same PIN again";
@@ -166,7 +169,7 @@ public class LockActivity extends Activity {
         int i = S_VERIFY;
         while (true) {
             int i2 = i;
-            if (i2 < 6) {
+            if (i2 < this.pinLen) {
                 View view = new View(this);
                 view.setBackground(Ui.shape(Ui.color(this, i2 < this.entry.length() ? R.color.primary : R.color.outline), Ui.dp(this, 7.0f)));
                 LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(Ui.dp(this, 14.0f), Ui.dp(this, 14.0f));
@@ -191,10 +194,10 @@ public class LockActivity extends Activity {
                 render();
                 return;
             }
-            if (this.entry.length() < 6) {
+            if (this.entry.length() < this.pinLen) {
                 this.entry.append(str);
                 render();
-                if (this.entry.length() == 6) {
+                if (this.entry.length() == this.pinLen) {
                     final String sb = this.entry.toString();
                     getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.LockActivity.4
                         @Override // java.lang.Runnable

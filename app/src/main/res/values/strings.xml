@@ -71,6 +71,9 @@
     <string name="credentials_last_used">Last login</string>
     <string name="credentials_never">Never</string>
     <string name="card_last_used">Last login %s</string>
+    <string name="pin_length_title">PIN length</string>
+    <string name="pin_length_4">4 digits</string>
+    <string name="pin_length_6">6 digits</string>
     <string name="menu_saved_links">Work Place links</string>
     <string name="menu_select">Select multiple</string>
     <string name="menu_settings">Settings</string>
