@@ -432,7 +432,7 @@ public class MainActivity extends BaseActivity {
                     arrayList.add(account3);
                 }
             }
-            // Least recently used at the top, most recently used at the bottom (display only, stored data unchanged)
+            // Oldest "last page added" at the top, newest at the bottom (display only, stored data unchanged)
             java.util.Collections.sort(arrayList, new java.util.Comparator<Account>() {
                 @Override
                 public int compare(Account a, Account b) {
@@ -514,15 +514,13 @@ public class MainActivity extends BaseActivity {
     }
 
     /** The page most recently added under this account, or null when it has none. */
-    /** Latest activity of an account: its own open/add time, or any of its pages being opened or added. */
-    private static long activityKey(Account account, List<Account> all) {
-        long key = Math.max(account.lastUsed, account.created);
-        for (Account other : all) {
-            if (other.isPage() && account.id.equals(other.parentId)) {
-                key = Math.max(key, Math.max(other.lastUsed, other.created));
-            }
-        }
-        return key;
+    /**
+     * Sort key for the Accounts tab: the same time the card shows ("Last page added").
+     * Accounts without pages use their creation time, so they stay at the top.
+     */
+    private long activityKey(Account account, List<Account> all) {
+        long added = newestPageAdded(account, all);
+        return added > 0 ? added : account.created;
     }
 
     /** When a page was last added inside this account (0 if it has none). Opening a page does not count. */
