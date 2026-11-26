@@ -24,14 +24,13 @@ android {
             keyPassword 'android'
             storeType 'pkcs12'
         }
-        // Real release key, separate from the debug key above. This CI environment could not
-        // register a GitHub Actions secret, so the password is kept here instead (same approach
-        // as the debug key above) — safe only as long as this repository stays private.
+        // Release key. Passwords come from the environment (GitHub Actions secrets or local
+        // variables), never from the repository.
         release {
             storeFile file('release.keystore')
-            storePassword 'z9mR6vEBQu3Y1SmVFe0LTuej'
-            keyAlias 'androidfarming_release'
-            keyPassword 'z9mR6vEBQu3Y1SmVFe0LTuej'
+            storePassword System.getenv('RELEASE_STORE_PASSWORD') ?: ''
+            keyAlias System.getenv('RELEASE_KEY_ALIAS') ?: 'androidfarming_release'
+            keyPassword System.getenv('RELEASE_KEY_PASSWORD') ?: ''
             storeType 'pkcs12'
         }
     }
