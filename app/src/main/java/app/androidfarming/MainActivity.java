@@ -54,7 +54,7 @@ public class MainActivity extends BaseActivity {
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[4];
+    private final TextView[] tabViews = new TextView[3];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -263,39 +263,21 @@ public class MainActivity extends BaseActivity {
         return frameLayout;
     }
 
-    @Override // android.app.Activity
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        String requested = intent == null ? null : intent.getStringExtra("tab");
-        if ("accounts".equals(requested) || "pages".equals(requested)) {
-            this.tab = requested;
-            this.parentId = null;
-            this.animateTiles = true;
-            Prefs.setTab(this, requested);
-            refresh();
-        }
-    }
-
     private View buildTabs() {
         this.tabBar = new LinearLayout(this);
         this.tabBar.setOrientation(0);
         this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        String[] strArr = {"accounts", "pages", "links", "browser"};
-        String[] strArr2 = {"Accounts", "Pages", "Work Place", "Browser"};
-        for (int i = 0; i < 4; i++) {
+        String[] strArr = {"accounts", "pages", "links"};
+        String[] strArr2 = {"Accounts", "Pages", "Work Place"};
+        for (int i = 0; i < 3; i++) {
             final String str = strArr[i];
-            TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
-            text.setSingleLine(true);
+            TextView text = Ui.text(this, strArr2[i], 14.0f, R.color.muted, true);
             text.setGravity(17);
             text.setTypeface(Typeface.create("sans-serif-medium", 1));
             text.setClickable(true);
             text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
-                    if ("browser".equals(str)) {
-                        MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) BrowserTabActivity.class));
-                        return;
-                    }
                     if (!"links".equals(str)) {
                         if (!MainActivity.this.tab.equals(str)) {
                             MainActivity.this.tab = str;
@@ -321,8 +303,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"accounts", "pages", "links", "browser"};
-        for (int i = 0; i < 4; i++) {
+        String[] strArr = {"accounts", "pages", "links"};
+        for (int i = 0; i < 3; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 18.0f)));
