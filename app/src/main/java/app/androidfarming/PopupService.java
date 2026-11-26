@@ -134,6 +134,13 @@ public abstract class PopupService extends Service {
                     this.accountName = "";
                 }
                 this.cookies = intent.getStringExtra(EXTRA_COOKIES);
+                if (this.cookies == null) {
+                    // A reveal from a preloaded window may not carry the login: read it from the saved account
+                    Account stored = AccountStore.get(this).find(stringExtra);
+                    if (stored != null) {
+                        this.cookies = stored.cookies;
+                    }
+                }
                 this.hold = booleanExtra;
                 writeSlotFile();
                 if (!build()) {
@@ -692,6 +699,7 @@ public abstract class PopupService extends Service {
     }
 
     private void configureWeb() {
+        WebView.setWebContentsDebuggingEnabled(false);
         WebSettings settings = this.web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);

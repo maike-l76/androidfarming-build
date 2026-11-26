@@ -132,23 +132,29 @@ public final class AccountStore {
         if (!this.dataFile.exists()) {
             return arrayList;
         }
-        String str = SecureStore.unprotect(readText(this.dataFile));
-        if (str == null) {
-            // main file unreadable: fall back to the last good copy so pages are never lost
+        // main file first; if it cannot be decrypted OR cannot be parsed, fall back to the last good copy
+        List<Account> parsed = parseAccounts(SecureStore.unprotect(readText(this.dataFile)));
+        if (parsed == null) {
             File bak = backupFile();
             if (bak.exists()) {
-                str = SecureStore.unprotect(readText(bak));
+                parsed = parseAccounts(SecureStore.unprotect(readText(bak)));
             }
         }
+        return parsed;
+    }
+
+    /** Parses the decrypted accounts JSON; returns null when it is missing or damaged. */
+    private static List<Account> parseAccounts(String str) {
         if (str == null) {
             return null;
         }
+        ArrayList<Account> arrayList = new ArrayList<>();
         try {
             JSONArray jSONArray = new JSONObject(str).getJSONArray("accounts");
             if (jSONArray.length() > 50000) {
                 return null;
             }
-            HashSet hashSet = new HashSet();
+            HashSet<String> hashSet = new HashSet<>();
             for (int i2 = 0; i2 < jSONArray.length(); i2++) {
                 Account fromJson = Account.fromJson(jSONArray.getJSONObject(i2));
                 if (fromJson.id.length() > 0 && fromJson.id.length() <= 40 && Platform.known(fromJson.platform) && hashSet.add(fromJson.id)) {
@@ -183,7 +189,7 @@ public final class AccountStore {
             }
             // Keep the previous copy as backup, but only when it is itself readable. Otherwise a
             // damaged main file would replace the last good backup and lose the pages for good.
-            if (this.dataFile.exists() && SecureStore.readable(readText(this.dataFile))) {
+            if (this.dataFile.exists() && parseAccounts(SecureStore.unprotect(readText(this.dataFile))) != null) {
                 copyFile(this.dataFile, backupFile());
             }
             if (!this.tmpFile.renameTo(this.dataFile)) {
@@ -480,7 +486,8 @@ public final class AccountStore {
                     byId.userId = str3;
                 }
                 AccountStore.shareLogin(list, byId);
-                if (!byId.isPage() || (str4 = byId.cookies) == null || (value = SessionManager.value(str4, "i_user")) == null || !value.matches("\\d{5,}") || value.equals(byId.pageId) || value.equals(byId.userId)) {
+                // A page the user renamed keeps its identity: never swap its page id behind the user's back.
+                if (byId.named || !byId.isPage() || (str4 = byId.cookies) == null || (value = SessionManager.value(str4, "i_user")) == null || !value.matches("\\d{5,}") || value.equals(byId.pageId) || value.equals(byId.userId)) {
                     return true;
                 }
                 byId.pageId = value;
@@ -679,6 +686,16 @@ public final class AccountStore {
                             if (existing.signedIn() && !account.signedIn()) {
                                 account.cookies = existing.cookies;
                                 account.userId = existing.userId != null ? existing.userId : account.userId;
+                            }
+                            // Saved credentials typed on this phone must survive a restore of an older backup.
+                            if (account.password == null) {
+                                account.password = existing.password;
+                            }
+                            if (account.phone == null) {
+                                account.phone = existing.phone;
+                            }
+                            if (account.email == null) {
+                                account.email = existing.email;
                             }
                             list2.set(list2.indexOf(existing), account);
                         }

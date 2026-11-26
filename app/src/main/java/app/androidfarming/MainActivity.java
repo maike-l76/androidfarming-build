@@ -492,6 +492,27 @@ public class MainActivity extends BaseActivity {
         return arrayList;
     }
 
+    /** Cards sink slightly while pressed and spring back on release. Clicks still go through unchanged. */
+    private void attachPressFeedback(final View view) {
+        view.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(110L).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                        break;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(260L).setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
+                        break;
+                    default:
+                        break;
+                }
+                return false;
+            }
+        });
+    }
+
     private void placeTiles(List<View> list) {
         int i = 0;
         for (View view : list) {
@@ -500,6 +521,7 @@ public class MainActivity extends BaseActivity {
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
             layoutParams.bottomMargin = Ui.dp(this, 14.0f);
             this.list.addView(view, layoutParams);
+            attachPressFeedback(view);
             if (this.animateTiles) {
                 view.setAlpha(0.0f);
                 view.setTranslationY(Ui.dp(this, 10.0f));

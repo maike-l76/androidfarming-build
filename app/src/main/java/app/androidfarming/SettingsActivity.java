@@ -571,7 +571,7 @@ public class SettingsActivity extends BaseActivity {
     private void askDrivePassphrase() {
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setHint("Team passphrase (at least 8 characters)");
+        input.setHint("Team passphrase (at least 12 characters)");
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Team backup passphrase")
                 .setMessage("Enter the team passphrase to unlock the Drive backup on this device.")
@@ -580,8 +580,8 @@ public class SettingsActivity extends BaseActivity {
                     @Override
                     public void onClick(android.content.DialogInterface dialog, int which) {
                         String pass = input.getText().toString();
-                        if (pass.length() < 8) {
-                            driveToast("Passphrase must be at least 8 characters");
+                        if (pass.length() < 12) {
+                            driveToast("Passphrase must be at least 12 characters");
                             return;
                         }
                         runDriveConnect(pass);
