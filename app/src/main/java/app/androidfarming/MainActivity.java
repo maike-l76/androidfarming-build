@@ -514,17 +514,27 @@ public class MainActivity extends BaseActivity {
     }
 
     /** The page most recently added under this account, or null when it has none. */
-    /** When a page of this card was last opened: the newest of the account and its pages. */
-    private long lastPageOpened(Account account, List<Account> list) {
-        long latest = account.lastUsed;
-        if (!account.isPage()) {
-            for (Account other : list) {
-                if (other.isPage() && account.id.equals(other.parentId) && other.lastUsed > latest) {
-                    latest = other.lastUsed;
-                }
+    /** When a page was last added inside this account (0 if it has none). Opening a page does not count. */
+    private long newestPageAdded(Account account, List<Account> list) {
+        long latest = 0L;
+        for (Account other : list) {
+            if (other.isPage() && account.id.equals(other.parentId) && other.created > latest) {
+                latest = other.created;
             }
         }
         return latest;
+    }
+
+    /** Under 12 hours: normal. 12 to 24 hours: yellow. Over 24 hours: red. */
+    private static int pageAgeColor(long added) {
+        long age = System.currentTimeMillis() - added;
+        if (age < 12L * 3600000L) {
+            return R.color.muted;
+        }
+        if (age < 24L * 3600000L) {
+            return R.color.login_hint;
+        }
+        return R.color.danger;
     }
 
     private Account newestPage(Account parent, List<Account> list) {
@@ -784,7 +794,12 @@ public class MainActivity extends BaseActivity {
         }
         LinearLayout build = CardUi.build(this, account, str4, str2, str3, signedIn, string, str, check, z3, z, false);
         // Last login gets its own line so a long pages/ID line can never cut it off
-        CardUi.addFooter(this, build, getString(R.string.card_last_used, Dialogs.lastLoginAgo(this, lastPageOpened(account, list))), R.color.login_hint);
+        if (!account.isPage()) {
+            long added = newestPageAdded(account, list);
+            if (added > 0) {
+                CardUi.addFooter(this, build, getString(R.string.card_page_added, Dialogs.lastLoginAgo(this, added)), pageAgeColor(added));
+            }
+        }
         if (this.selecting && !z2) {
             build.setTag(Float.valueOf(0.4f));
         }
