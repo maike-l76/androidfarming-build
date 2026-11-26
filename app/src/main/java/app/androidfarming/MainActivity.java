@@ -349,6 +349,13 @@ public class MainActivity extends BaseActivity {
                 }
             }
         }
+        // Pages whose account was removed still appear here, so no page silently disappears.
+        for (Account page : list) {
+            if (page.isPage() && AccountStore.byId(list, page.parentId) == null) {
+                arrayList.add(buildCard(page, list2));
+                i++;
+            }
+        }
         this.markedCount = i;
         return arrayList;
     }
@@ -401,8 +408,9 @@ public class MainActivity extends BaseActivity {
             this.parentId = null;
         }
         if (byId == null) {
+            // Accounts tab: only real accounts (pages are never counted here, and empty placeholders still signing in are hidden)
             for (Account account3 : ordered) {
-                if (!account3.isPage() || AccountStore.byId(all, account3.parentId) == null) {
+                if (AccountStore.isCountedAccount(account3)) {
                     arrayList.add(account3);
                 }
             }
@@ -540,7 +548,7 @@ public class MainActivity extends BaseActivity {
                 if (!it.hasNext()) {
                     break;
                 } else {
-                    i3 = !it.next().isPage() ? i2 + 1 : i2;
+                    i3 = AccountStore.isCountedAccount(it.next()) ? i2 + 1 : i2;
                 }
             }
             TextView textView = this.subtitleView;
@@ -688,6 +696,8 @@ public class MainActivity extends BaseActivity {
             int pageCount = pageCount(account);
             str = pageCount + (pageCount == 1 ? " page" : " pages");
         }
+        String usedLine = getString(R.string.card_last_used, Dialogs.lastUsedText(this, account.lastUsed));
+        str = str == null ? usedLine : str + "  ·  " + usedLine;
         String str2 = account.isPage() ? "Page ID: " : "ID: ";
         String str3 = account.isPage() ? account.pageId : account.userId;
         if (str3 == null || str3.length() == 0) {
@@ -735,8 +745,9 @@ public class MainActivity extends BaseActivity {
             add.setChecked(Popups.slotOf(this, account.id) != 0);
             menu.add(0, 4, 1, R.string.menu_select);
         }
-        menu.add(0, 1, 2, R.string.menu_rename);
-        menu.add(0, 2, 3, R.string.menu_remove);
+        menu.add(0, 5, 2, R.string.menu_credentials);
+        menu.add(0, 1, 3, R.string.menu_rename);
+        menu.add(0, 2, 4, R.string.menu_remove);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.MainActivity.14
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
             public boolean onMenuItemClick(MenuItem menuItem) {
@@ -747,6 +758,13 @@ public class MainActivity extends BaseActivity {
                     MainActivity.this.selected.clear();
                     MainActivity.this.selected.add(account.id);
                     MainActivity.this.refresh();
+                } else if (menuItem.getItemId() == 5) {
+                    Dialogs.credentials(MainActivity.this, account, new Runnable() { // from class: app.androidfarming.MainActivity.14.3
+                        @Override // java.lang.Runnable
+                        public void run() {
+                            MainActivity.this.refresh();
+                        }
+                    });
                 } else if (menuItem.getItemId() == 1) {
                     Dialogs.rename(MainActivity.this, account, false, new Runnable() { // from class: app.androidfarming.MainActivity.14.1
                         @Override // java.lang.Runnable

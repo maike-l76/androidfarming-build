@@ -532,6 +532,26 @@ public final class AccountStore {
         return iArr[0];
     }
 
+    /** Saves (or clears, when empty) the password the user keeps for this account or page. */
+    public void setPassword(final String str, final String password) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, str);
+                if (byId == null) {
+                    return false;
+                }
+                byId.password = (password == null || password.length() == 0) ? null : password;
+                return true;
+            }
+        });
+    }
+
+    /** Accounts that are real logins: not a pages-only entry and not an empty placeholder still signing in. */
+    public static boolean isCountedAccount(Account account) {
+        return !account.isPage() && !account.isEmpty();
+    }
+
     public void touch(final String str) {
         edit(new Edit() { // from class: app.androidfarming.AccountStore.6
             @Override // app.androidfarming.AccountStore.Edit

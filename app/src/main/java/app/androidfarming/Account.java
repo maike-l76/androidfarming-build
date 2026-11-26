@@ -12,6 +12,8 @@ public final class Account {
     long lastUsed;
     String name;
     boolean named;
+    /** Password the user chose to save for this login. Lives only inside the encrypted accounts file. */
+    String password;
     String pageId;
     String parentId;
     String platform = "facebook";
@@ -28,6 +30,7 @@ public final class Account {
         account.lastUsed = this.lastUsed;
         account.name = this.name;
         account.named = this.named;
+        account.password = this.password;
         account.pageId = this.pageId;
         account.parentId = this.parentId;
         account.platform = this.platform;
@@ -66,6 +69,7 @@ public final class Account {
         jSONObject.put("platform", this.platform);
         jSONObject.put("pageId", this.pageId == null ? "" : this.pageId);
         jSONObject.put("parentId", this.parentId != null ? this.parentId : "");
+        jSONObject.put("password", this.password == null ? "" : this.password);
         return jSONObject;
     }
 
@@ -100,6 +104,8 @@ public final class Account {
         account.pageId = optString4;
         String optString5 = jSONObject.optString("parentId");
         account.parentId = optString5.length() != 0 ? optString5 : null;
+        String optPassword = jSONObject.optString("password");
+        account.password = optPassword.length() != 0 ? optPassword : null;
         return account;
     }
 }

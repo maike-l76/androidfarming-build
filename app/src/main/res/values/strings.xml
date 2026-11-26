@@ -55,6 +55,17 @@
     <string name="menu_remove">Remove account</string>
     <string name="menu_remove_link">Delete link</string>
     <string name="menu_rename">Rename</string>
+    <string name="menu_credentials">ID &amp; password</string>
+    <string name="credentials_title">Account details</string>
+    <string name="credentials_user_id">ID number</string>
+    <string name="credentials_page_id">Page ID</string>
+    <string name="credentials_no_id">Not signed in yet</string>
+    <string name="credentials_password">Password</string>
+    <string name="credentials_show">Show</string>
+    <string name="credentials_hide">Hide</string>
+    <string name="credentials_last_used">Last used</string>
+    <string name="credentials_never">Never</string>
+    <string name="card_last_used">Last used %s</string>
     <string name="menu_saved_links">Work Place links</string>
     <string name="menu_select">Select multiple</string>
     <string name="menu_settings">Settings</string>

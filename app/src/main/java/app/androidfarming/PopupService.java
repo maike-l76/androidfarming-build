@@ -699,6 +699,10 @@ public abstract class PopupService extends Service {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setSaveFormData(false);
+        // Let the phone's autofill service (Google Password Manager, etc.) suggest saved logins in the login form.
+        if (Build.VERSION.SDK_INT >= 26) {
+            this.web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
+        }
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);

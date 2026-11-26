@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.text.InputFilter;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.View;
@@ -11,7 +12,10 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 /* loaded from: classes.dex */
 final class Dialogs {
@@ -124,6 +128,100 @@ final class Dialogs {
         modal.show();
         editText.requestFocus();
         editText.selectAll();
+    }
+
+    /** "26 Nov 2026, 06:20 PM" for a used account or page, or "Never" when it has not been opened yet. */
+    public static String lastUsedText(Activity activity, long time) {
+        if (time <= 0) {
+            return activity.getString(R.string.credentials_never);
+        }
+        return new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH).format(new Date(time));
+    }
+
+    /**
+     * Shows the account's ID number, when it was last used, and the password the user keeps for it.
+     * The password is stored only inside the encrypted accounts file (see AccountStore.setPassword).
+     */
+    public static void credentials(final Activity activity, final Account account, final Runnable runnable) {
+        final AccountStore store = AccountStore.get(activity);
+        LinearLayout box = box(activity);
+        box.addView(Ui.text(activity, activity.getString(R.string.credentials_title), 19.0f, R.color.text, true));
+
+        String idValue = account.isPage() ? account.pageId : account.userId;
+        if (idValue == null || idValue.length() == 0) {
+            idValue = activity.getString(R.string.credentials_no_id);
+        }
+        String idLabel = activity.getString(account.isPage() ? R.string.credentials_page_id : R.string.credentials_user_id);
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, -2);
+        gap.topMargin = Ui.dp(activity, 14.0f);
+        box.addView(Ui.text(activity, idLabel + ": " + idValue, 16.0f, R.color.text, false), gap);
+
+        LinearLayout.LayoutParams gap2 = new LinearLayout.LayoutParams(-1, -2);
+        gap2.topMargin = Ui.dp(activity, 6.0f);
+        box.addView(Ui.text(activity, activity.getString(R.string.credentials_last_used) + ": " + lastUsedText(activity, account.lastUsed), 14.0f, R.color.muted, false), gap2);
+
+        final EditText passwordField = new EditText(activity);
+        passwordField.setText(account.password == null ? "" : account.password);
+        passwordField.setHint(R.string.credentials_password);
+        passwordField.setSingleLine(true);
+        passwordField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passwordField.setTextSize(16.0f);
+        passwordField.setTextColor(Ui.color(activity, R.color.text));
+        passwordField.setHintTextColor(Ui.color(activity, R.color.muted));
+        int pad = Ui.dp(activity, 14.0f);
+        passwordField.setPadding(pad, Ui.dp(activity, 12.0f), pad, Ui.dp(activity, 12.0f));
+        passwordField.setBackground(Ui.card(activity, 14.0f));
+        LinearLayout.LayoutParams fieldParams = new LinearLayout.LayoutParams(-1, -2);
+        fieldParams.topMargin = Ui.dp(activity, 16.0f);
+        box.addView(passwordField, fieldParams);
+
+        final TextView showToggle = Ui.textButton(activity, activity.getString(R.string.credentials_show), R.color.muted);
+        final boolean[] visible = {false};
+        showToggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                visible[0] = !visible[0];
+                passwordField.setInputType(InputType.TYPE_CLASS_TEXT
+                        | (visible[0] ? InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_PASSWORD));
+                passwordField.setSelection(passwordField.getText().length());
+                showToggle.setText(visible[0] ? R.string.credentials_hide : R.string.credentials_show);
+            }
+        });
+        LinearLayout toggleRow = new LinearLayout(activity);
+        toggleRow.setOrientation(0);
+        toggleRow.setGravity(8388629);
+        LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(-1, -2);
+        toggleParams.topMargin = Ui.dp(activity, 4.0f);
+        toggleRow.addView(showToggle);
+        box.addView(toggleRow, toggleParams);
+
+        LinearLayout buttonRow = buttonRow(activity);
+        TextView cancel = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
+        TextView save = Ui.primaryButton(activity, activity.getString(R.string.save), R.color.primary);
+        buttonRow.addView(cancel);
+        buttonRow.addView(save);
+        box.addView(buttonRow);
+
+        final Dialog modal = Ui.modal(activity, box);
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String value = passwordField.getText().toString();
+                store.setPassword(account.id, value);
+                account.password = value.length() == 0 ? null : value;
+                modal.dismiss();
+                if (runnable != null) {
+                    runnable.run();
+                }
+            }
+        });
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                modal.cancel();
+            }
+        });
+        modal.show();
     }
 
     public static void confirmRemove(Activity activity, Account account, final Runnable runnable) {

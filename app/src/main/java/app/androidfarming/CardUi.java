@@ -100,7 +100,8 @@ final class CardUi {
             linearLayout4.addView(label2, layoutParams3);
         } else {
             linearLayout4.addView(label2);
-            linearLayout4.addView(label(context, "  ·  " + (str5 != null ? str5 + "  ·  " : "") + str2 + str3, 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+            // ID first so it is never the part cut off when the line is long; last-used follows it
+            linearLayout4.addView(label(context, "  ·  " + str2 + str3 + (str5 != null ? "  ·  " + str5 : ""), 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
         }
         LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams4.topMargin = Ui.dp(context, 2.0f);
