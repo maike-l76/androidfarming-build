@@ -532,8 +532,8 @@ public final class AccountStore {
         return iArr[0];
     }
 
-    /** Saves (or clears, when empty) the password the user keeps for this account or page. */
-    public void setPassword(final String str, final String password) {
+    /** Saves the sign-in details the user keeps for this account or page. Empty values are cleared. */
+    public void setCredentials(final String str, final String phone, final String email, final String password) {
         edit(new Edit() {
             @Override
             public boolean apply(List<Account> list) {
@@ -541,10 +541,16 @@ public final class AccountStore {
                 if (byId == null) {
                     return false;
                 }
-                byId.password = (password == null || password.length() == 0) ? null : password;
+                byId.phone = blankToNull(phone);
+                byId.email = blankToNull(email);
+                byId.password = (password == null || password.length() == 0) ? null : password; // never trimmed
                 return true;
             }
         });
+    }
+
+    private static String blankToNull(String value) {
+        return (value == null || value.trim().length() == 0) ? null : value.trim();
     }
 
     /** Accounts that are real logins: not a pages-only entry and not an empty placeholder still signing in. */

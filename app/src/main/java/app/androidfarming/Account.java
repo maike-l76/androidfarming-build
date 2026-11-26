@@ -14,6 +14,9 @@ public final class Account {
     boolean named;
     /** Password the user chose to save for this login. Lives only inside the encrypted accounts file. */
     String password;
+    /** Phone number and email the user uses to sign in to this login. Saved only inside the encrypted file. */
+    String phone;
+    String email;
     String pageId;
     String parentId;
     String platform = "facebook";
@@ -31,6 +34,8 @@ public final class Account {
         account.name = this.name;
         account.named = this.named;
         account.password = this.password;
+        account.phone = this.phone;
+        account.email = this.email;
         account.pageId = this.pageId;
         account.parentId = this.parentId;
         account.platform = this.platform;
@@ -70,6 +75,8 @@ public final class Account {
         jSONObject.put("pageId", this.pageId == null ? "" : this.pageId);
         jSONObject.put("parentId", this.parentId != null ? this.parentId : "");
         jSONObject.put("password", this.password == null ? "" : this.password);
+        jSONObject.put("phone", this.phone == null ? "" : this.phone);
+        jSONObject.put("email", this.email == null ? "" : this.email);
         return jSONObject;
     }
 
@@ -106,6 +113,10 @@ public final class Account {
         account.parentId = optString5.length() != 0 ? optString5 : null;
         String optPassword = jSONObject.optString("password");
         account.password = optPassword.length() != 0 ? optPassword : null;
+        String optPhone = jSONObject.optString("phone");
+        account.phone = optPhone.length() != 0 ? optPhone : null;
+        String optEmail = jSONObject.optString("email");
+        account.email = optEmail.length() != 0 ? optEmail : null;
         return account;
     }
 }

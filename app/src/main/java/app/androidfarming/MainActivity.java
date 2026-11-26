@@ -1,5 +1,7 @@
 package app.androidfarming;
 
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -25,7 +27,9 @@ import java.util.List;
 /* loaded from: classes.dex */
 public class MainActivity extends BaseActivity {
     static final int REQ_PIN_REMOVE = 91;
+    static final int REQ_CREDENTIALS = 92;
     private Account pendingRemove;
+    private Account pendingCredentials;
     private TextView addButton;
     private ImageButton backButton;
     private View bottomBar;
@@ -759,12 +763,7 @@ public class MainActivity extends BaseActivity {
                     MainActivity.this.selected.add(account.id);
                     MainActivity.this.refresh();
                 } else if (menuItem.getItemId() == 5) {
-                    Dialogs.credentials(MainActivity.this, account, new Runnable() { // from class: app.androidfarming.MainActivity.14.3
-                        @Override // java.lang.Runnable
-                        public void run() {
-                            MainActivity.this.refresh();
-                        }
-                    });
+                    MainActivity.this.askToUnlockCredentials(account);
                 } else if (menuItem.getItemId() == 1) {
                     Dialogs.rename(MainActivity.this, account, false, new Runnable() { // from class: app.androidfarming.MainActivity.14.1
                         @Override // java.lang.Runnable
@@ -807,6 +806,45 @@ public class MainActivity extends BaseActivity {
                 this.store.remove(account.id);
                 refresh();
             }
+        }
+        if (i == REQ_CREDENTIALS) {
+            Account account = this.pendingCredentials;
+            this.pendingCredentials = null;
+            // Only the phone's own unlock (fingerprint, face, PIN or pattern) gets the details screen
+            if (i2 == -1 && account != null) {
+                Dialogs.credentials(this, account, new Runnable() {
+                    @Override
+                    public void run() {
+                        refresh();
+                    }
+                });
+            }
+        }
+    }
+
+    /**
+     * ID, phone, email and password are sensitive, so the details screen opens only after the
+     * phone itself confirms it is the owner (fingerprint, face, PIN or pattern). Refuses to open
+     * the screen at all when the phone has no lock set, because then anyone could read it.
+     */
+    public void askToUnlockCredentials(Account account) {
+        KeyguardManager keyguard = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (keyguard == null || !keyguard.isDeviceSecure()) {
+            Ui.toast(this, R.string.credentials_need_lock);
+            return;
+        }
+        Intent intent = keyguard.createConfirmDeviceCredentialIntent(
+                getString(R.string.credentials_auth_title), getString(R.string.credentials_auth_desc));
+        if (intent == null) {
+            Ui.toast(this, R.string.credentials_need_lock);
+            return;
+        }
+        this.pendingCredentials = account;
+        try {
+            startActivityForResult(intent, REQ_CREDENTIALS);
+        } catch (Exception e) {
+            this.pendingCredentials = null;
+            Ui.toast(this, R.string.credentials_need_lock);
         }
     }
 

@@ -138,9 +138,26 @@ final class Dialogs {
         return new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH).format(new Date(time));
     }
 
+    /** A single-line text field styled like the rest of the dialogs. */
+    private static EditText plainField(Activity activity, String value, int hintRes, int inputType) {
+        EditText field = new EditText(activity);
+        field.setText(value == null ? "" : value);
+        field.setHint(hintRes);
+        field.setSingleLine(true);
+        field.setInputType(inputType);
+        field.setTextSize(16.0f);
+        field.setTextColor(Ui.color(activity, R.color.text));
+        field.setHintTextColor(Ui.color(activity, R.color.muted));
+        int pad = Ui.dp(activity, 14.0f);
+        field.setPadding(pad, Ui.dp(activity, 12.0f), pad, Ui.dp(activity, 12.0f));
+        field.setBackground(Ui.card(activity, 14.0f));
+        return field;
+    }
+
     /**
-     * Shows the account's ID number, when it was last used, and the password the user keeps for it.
-     * The password is stored only inside the encrypted accounts file (see AccountStore.setPassword).
+     * Shows the account's ID number, last-used time, phone, email and the password the user keeps.
+     * Everything is stored only inside the encrypted accounts file (see AccountStore.setCredentials).
+     * Callers must unlock the phone first (see MainActivity.askToUnlockCredentials).
      */
     public static void credentials(final Activity activity, final Account account, final Runnable runnable) {
         final AccountStore store = AccountStore.get(activity);
@@ -160,6 +177,16 @@ final class Dialogs {
         gap2.topMargin = Ui.dp(activity, 6.0f);
         box.addView(Ui.text(activity, activity.getString(R.string.credentials_last_used) + ": " + lastUsedText(activity, account.lastUsed), 14.0f, R.color.muted, false), gap2);
 
+        final EditText phoneField = plainField(activity, account.phone, R.string.credentials_phone, InputType.TYPE_CLASS_PHONE);
+        LinearLayout.LayoutParams phoneParams = new LinearLayout.LayoutParams(-1, -2);
+        phoneParams.topMargin = Ui.dp(activity, 16.0f);
+        box.addView(phoneField, phoneParams);
+
+        final EditText emailField = plainField(activity, account.email, R.string.credentials_email, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        LinearLayout.LayoutParams emailParams = new LinearLayout.LayoutParams(-1, -2);
+        emailParams.topMargin = Ui.dp(activity, 10.0f);
+        box.addView(emailField, emailParams);
+
         final EditText passwordField = new EditText(activity);
         passwordField.setText(account.password == null ? "" : account.password);
         passwordField.setHint(R.string.credentials_password);
@@ -172,7 +199,7 @@ final class Dialogs {
         passwordField.setPadding(pad, Ui.dp(activity, 12.0f), pad, Ui.dp(activity, 12.0f));
         passwordField.setBackground(Ui.card(activity, 14.0f));
         LinearLayout.LayoutParams fieldParams = new LinearLayout.LayoutParams(-1, -2);
-        fieldParams.topMargin = Ui.dp(activity, 16.0f);
+        fieldParams.topMargin = Ui.dp(activity, 10.0f);
         box.addView(passwordField, fieldParams);
 
         final TextView showToggle = Ui.textButton(activity, activity.getString(R.string.credentials_show), R.color.muted);
@@ -207,7 +234,11 @@ final class Dialogs {
             @Override
             public void onClick(View view) {
                 String value = passwordField.getText().toString();
-                store.setPassword(account.id, value);
+                String phone = phoneField.getText().toString();
+                String email = emailField.getText().toString();
+                store.setCredentials(account.id, phone, email, value);
+                account.phone = phone.trim().length() == 0 ? null : phone.trim();
+                account.email = email.trim().length() == 0 ? null : email.trim();
                 account.password = value.length() == 0 ? null : value;
                 modal.dismiss();
                 if (runnable != null) {

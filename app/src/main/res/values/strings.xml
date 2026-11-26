@@ -61,6 +61,11 @@
     <string name="credentials_page_id">Page ID</string>
     <string name="credentials_no_id">Not signed in yet</string>
     <string name="credentials_password">Password</string>
+    <string name="credentials_phone">Phone number</string>
+    <string name="credentials_email">Email</string>
+    <string name="credentials_auth_title">Unlock account details</string>
+    <string name="credentials_auth_desc">Use your fingerprint or screen lock to see the ID and password</string>
+    <string name="credentials_need_lock">Set a screen lock (fingerprint, PIN or pattern) in phone settings first</string>
     <string name="credentials_show">Show</string>
     <string name="credentials_hide">Hide</string>
     <string name="credentials_last_used">Last used</string>

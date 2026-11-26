@@ -449,9 +449,10 @@ public abstract class BrowserActivity extends BaseActivity {
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setGeolocationEnabled(false);
         settings.setSaveFormData(false);
-        // Let the phone's autofill service (Google Password Manager, etc.) suggest saved logins in the login form.
+        // Keep the phone's password manager (Google) out of the login form: logins are saved and
+        // used from the app's own ID & password screen instead, so its suggestion sheet is not shown.
         if (Build.VERSION.SDK_INT >= 26) {
-            this.web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
+            this.web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         }
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
