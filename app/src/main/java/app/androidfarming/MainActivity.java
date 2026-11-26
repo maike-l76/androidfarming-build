@@ -561,8 +561,14 @@ public class MainActivity extends BaseActivity {
             attachPressFeedback(view);
             if (this.animateTiles) {
                 view.setAlpha(0.0f);
-                view.setTranslationY(Ui.dp(this, 10.0f));
-                view.animate().alpha(floatValue).translationY(0.0f).setStartDelay(Math.min(i, 8) * 30).setDuration(220L).start();
+                view.setTranslationY(Ui.dp(this, 14.0f));
+                view.animate()
+                        .alpha(floatValue)
+                        .translationY(0.0f)
+                        .setStartDelay(Math.min(i, 6) * 40L)
+                        .setDuration(340L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
+                        .start();
             }
             i++;
         }
