@@ -70,7 +70,7 @@
     <string name="credentials_hide">Hide</string>
     <string name="credentials_last_used">Last login</string>
     <string name="credentials_never">Never</string>
-    <string name="card_last_used">Last login %s</string>
+    <string name="card_last_used">Last page opened %s</string>
     <string name="ago_now">just now</string>
     <string name="ago_min">%d min ago</string>
     <string name="ago_hr">%d hr ago</string>
