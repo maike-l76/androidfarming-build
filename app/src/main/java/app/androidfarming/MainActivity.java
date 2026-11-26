@@ -263,6 +263,19 @@ public class MainActivity extends BaseActivity {
         return frameLayout;
     }
 
+    @Override // android.app.Activity
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String requested = intent == null ? null : intent.getStringExtra("tab");
+        if ("accounts".equals(requested) || "pages".equals(requested)) {
+            this.tab = requested;
+            this.parentId = null;
+            this.animateTiles = true;
+            Prefs.setTab(this, requested);
+            refresh();
+        }
+    }
+
     private View buildTabs() {
         this.tabBar = new LinearLayout(this);
         this.tabBar.setOrientation(0);

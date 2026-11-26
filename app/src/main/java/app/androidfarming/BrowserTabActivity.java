@@ -1,29 +1,44 @@
 package app.androidfarming;
 
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * The Browser tab. A plain browser that keeps its pages and logins while it stays open.
- * It runs in its own process (":browser") with its own WebView data folder, so its cookies and
- * storage never touch the account browsers. "Close Browser" wipes only this browser's data.
+ * The Browser tab. Pages and logins stay alive while it is open. It runs in its own process
+ * (":browser") with its own WebView data folder, so nothing here touches the account browsers.
+ * The bottom bar moves to the other sections without closing this browser.
  */
 public class BrowserTabActivity extends BaseActivity {
     private static final String HOME = "https://www.google.com/";
+    private static final String BROWSER = "browser";
+    private static final String[] NAV_TABS = {"accounts", "pages", "links", BROWSER};
+    private static final String[] NAV_LABELS = {"Accounts", "Pages", "Work Place", "Browser"};
+    private static final int[] NAV_ICONS = {R.drawable.ic_users, R.drawable.ic_popup, R.drawable.ic_link, R.drawable.ic_globe};
 
     private EditText address;
+    private ImageButton back;
+    private ImageButton forward;
+    private ProgressBar progress;
     private WebView web;
 
     @Override // app.androidfarming.BaseActivity
@@ -41,39 +56,12 @@ public class BrowserTabActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.color(this, R.color.bg));
 
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 10.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 10.0f));
+        root.addView(buildToolbar(), new LinearLayout.LayoutParams(-1, -2));
 
-        address = new EditText(this);
-        address.setSingleLine(true);
-        address.setTextSize(15.0f);
-        address.setTextColor(Ui.color(this, R.color.text));
-        address.setHintTextColor(Ui.color(this, R.color.muted));
-        address.setHint("Search or type a web address");
-        address.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 10.0f), Ui.dp(this, 14.0f), Ui.dp(this, 10.0f));
-        address.setBackground(Ui.card(this, 14.0f));
-        address.setImeOptions(EditorInfo.IME_ACTION_GO);
-        address.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_GO) {
-                openTyped();
-                return true;
-            }
-            return false;
-        });
-        top.addView(address, new LinearLayout.LayoutParams(0, -2, 1.0f));
-
-        TextView go = Ui.text(this, "Go", 14.0f, R.color.primary_text, true);
-        go.setGravity(Gravity.CENTER);
-        go.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 10.0f), Ui.dp(this, 14.0f), Ui.dp(this, 10.0f));
-        go.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 14.0f)));
-        go.setOnClickListener(v -> openTyped());
-        LinearLayout.LayoutParams goParams = new LinearLayout.LayoutParams(-2, -2);
-        goParams.leftMargin = Ui.dp(this, 8.0f);
-        top.addView(go, goParams);
-
-        root.addView(top, new LinearLayout.LayoutParams(-1, -2));
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setVisibility(View.GONE);
+        root.addView(progress, new LinearLayout.LayoutParams(-1, Ui.dp(this, 2.0f)));
 
         web = new WebView(this);
         WebSettings settings = web.getSettings();
@@ -81,24 +69,27 @@ public class BrowserTabActivity extends BaseActivity {
         settings.setDomStorageEnabled(true);
         settings.setSupportMultipleWindows(false);
         CookieManager.getInstance().setAcceptCookie(true);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override // android.webkit.WebChromeClient
+            public void onProgressChanged(WebView view, int newProgress) {
+                progress.setProgress(newProgress);
+                progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override // android.webkit.WebViewClient
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                showUrl(url);
+            }
+
+            @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView view, String url) {
-                if (url != null && !"about:blank".equals(url)) {
-                    address.setText(url);
-                }
+                showUrl(url);
             }
         });
         root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
-        TextView close = Ui.text(this, "Close Browser & clear all data", 14.0f, R.color.primary_text, true);
-        close.setGravity(Gravity.CENTER);
-        close.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
-        close.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 14.0f)));
-        close.setOnClickListener(v -> closeAndClear());
-        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(-1, -2);
-        closeParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 12.0f));
-        root.addView(close, closeParams);
+        root.addView(buildNavBar(), new LinearLayout.LayoutParams(-1, -2));
 
         setContentView(root);
 
@@ -107,6 +98,141 @@ public class BrowserTabActivity extends BaseActivity {
         } else {
             web.loadUrl(HOME);
         }
+        updateNav();
+    }
+
+    private View buildToolbar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(Ui.color(this, R.color.surface));
+        int side = Ui.dp(this, 8.0f);
+        bar.setPadding(side, Ui.dp(this, 8.0f), side, Ui.dp(this, 8.0f));
+
+        back = toolbarButton(R.drawable.ic_back, new View.OnClickListener() {
+            @Override // android.view.View.OnClickListener
+            public void onClick(View v) {
+                if (web.canGoBack()) {
+                    web.goBack();
+                }
+            }
+        });
+        forward = toolbarButton(R.drawable.ic_forward, new View.OnClickListener() {
+            @Override // android.view.View.OnClickListener
+            public void onClick(View v) {
+                if (web.canGoForward()) {
+                    web.goForward();
+                }
+            }
+        });
+        ImageButton reload = toolbarButton(R.drawable.ic_refresh, new View.OnClickListener() {
+            @Override // android.view.View.OnClickListener
+            public void onClick(View v) {
+                web.reload();
+            }
+        });
+        ImageButton home = toolbarButton(R.drawable.ic_globe, new View.OnClickListener() {
+            @Override // android.view.View.OnClickListener
+            public void onClick(View v) {
+                web.loadUrl(HOME);
+            }
+        });
+        bar.addView(back);
+        bar.addView(forward);
+        bar.addView(reload);
+        bar.addView(home);
+
+        address = new EditText(this);
+        address.setSingleLine(true);
+        address.setTextSize(14.0f);
+        address.setTextColor(Ui.color(this, R.color.text));
+        address.setHintTextColor(Ui.color(this, R.color.muted));
+        address.setHint("Search or enter address");
+        address.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 9.0f), Ui.dp(this, 14.0f), Ui.dp(this, 9.0f));
+        address.setBackground(Ui.card(this, 12.0f));
+        address.setImeOptions(EditorInfo.IME_ACTION_GO);
+        address.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_GO) {
+                openTyped();
+                return true;
+            }
+            return false;
+        });
+        address.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) {
+                address.selectAll();
+            }
+        });
+        LinearLayout.LayoutParams addressParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        addressParams.leftMargin = Ui.dp(this, 4.0f);
+        addressParams.rightMargin = Ui.dp(this, 6.0f);
+        bar.addView(address, addressParams);
+
+        TextView clear = Ui.text(this, "Clear data", 13.0f, R.color.danger, true);
+        clear.setGravity(Gravity.CENTER);
+        clear.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f));
+        clear.setClickable(true);
+        clear.setOnClickListener(v -> confirmClear());
+        bar.addView(clear, new LinearLayout.LayoutParams(-2, -2));
+
+        return bar;
+    }
+
+    private ImageButton toolbarButton(int iconRes, View.OnClickListener listener) {
+        ImageButton button = new ImageButton(this);
+        button.setImageResource(iconRes);
+        button.setColorFilter(Ui.color(this, R.color.text));
+        button.setBackgroundColor(0);
+        button.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
+        button.setOnClickListener(listener);
+        button.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+        return button;
+    }
+
+    private View buildNavBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(Ui.color(this, R.color.surface));
+        bar.setPadding(Ui.sidePad(this, 8.0f), Ui.dp(this, 6.0f), Ui.sidePad(this, 8.0f), Ui.dp(this, 8.0f));
+        for (int i = 0; i < NAV_TABS.length; i++) {
+            final String tab = NAV_TABS[i];
+            boolean selected = BROWSER.equals(tab);
+
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setClickable(true);
+            item.setOnClickListener(v -> navTo(tab));
+
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(NAV_ICONS[i]);
+            icon.setColorFilter(Ui.color(this, selected ? R.color.primary : R.color.muted));
+            item.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 22.0f), Ui.dp(this, 22.0f)));
+
+            TextView label = Ui.text(this, NAV_LABELS[i], 11.0f, selected ? R.color.primary : R.color.muted, true);
+            label.setGravity(Gravity.CENTER);
+            label.setSingleLine(true);
+            item.addView(label, new LinearLayout.LayoutParams(-2, -2));
+
+            bar.addView(item, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        }
+        return bar;
+    }
+
+    /** Moves to another section. The browser stays open underneath, so its pages and logins survive. */
+    private void navTo(String tab) {
+        if (BROWSER.equals(tab)) {
+            return;
+        }
+        if ("links".equals(tab)) {
+            startActivity(new Intent(this, WorkPlaceActivity.class));
+            return;
+        }
+        Prefs.setTab(this, tab);
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.putExtra("tab", tab);
+        intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        startActivity(intent);
     }
 
     @Override // android.app.Activity
@@ -125,6 +251,22 @@ public class BrowserTabActivity extends BaseActivity {
         }
     }
 
+    private void showUrl(String url) {
+        if (url != null && !"about:blank".equals(url) && !address.hasFocus()) {
+            address.setText(url);
+        }
+        updateNav();
+    }
+
+    private void updateNav() {
+        if (back != null) {
+            back.setAlpha(web != null && web.canGoBack() ? 1.0f : 0.35f);
+        }
+        if (forward != null) {
+            forward.setAlpha(web != null && web.canGoForward() ? 1.0f : 0.35f);
+        }
+    }
+
     private void openTyped() {
         String text = address.getText().toString().trim();
         if (text.isEmpty()) {
@@ -139,19 +281,24 @@ public class BrowserTabActivity extends BaseActivity {
             url = "https://www.google.com/search?q=" + android.net.Uri.encode(text);
         }
         web.loadUrl(url);
-        hideKeyboard(address);
-    }
-
-    private void hideKeyboard(View view) {
-        android.view.inputmethod.InputMethodManager imm =
-                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        address.clearFocus();
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null) {
-            imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+            imm.hideSoftInputFromWindow(address.getWindowToken(), 0);
         }
     }
 
-    /** Wipes only this browser's data: its cookies, storage, cache and history. Nothing else is touched. */
-    private void closeAndClear() {
+    private void confirmClear() {
+        new AlertDialog.Builder(this)
+                .setTitle("Clear browser data?")
+                .setMessage("This signs out of every site in this browser and deletes its history and cookies. Your accounts and the rest of the app are not affected.")
+                .setPositiveButton("Clear", (dialog, which) -> clearAll())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /** Wipes only this browser's data: cookies, storage, cache and history. Nothing else is touched. */
+    private void clearAll() {
         web.stopLoading();
         web.clearHistory();
         web.clearFormData();
@@ -162,8 +309,9 @@ public class BrowserTabActivity extends BaseActivity {
             public void onReceiveValue(Boolean removed) {
                 cookies.flush();
                 WebStorage.getInstance().deleteAllData();
-                web.loadUrl("about:blank");
                 address.setText("");
+                web.loadUrl(HOME);
+                updateNav();
                 Toast.makeText(BrowserTabActivity.this, "Browser data cleared", Toast.LENGTH_SHORT).show();
             }
         });
