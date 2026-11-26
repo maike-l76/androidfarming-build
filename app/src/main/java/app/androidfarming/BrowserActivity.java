@@ -55,6 +55,8 @@ public abstract class BrowserActivity extends BaseActivity {
     private static final String HOME_DESKTOP = "https://www.facebook.com/";
     private static final String HOME_MOBILE = "https://m.facebook.com/";
     private static final String MESSENGER = "https://www.messenger.com/";
+    /** Reads only the page's own id (set by the page screen itself), never a guessed id, plus its title. */
+    private static final String PAGE_META_JS = "(function(){var r=null,m=document.querySelector('meta[property=\"al:android:url\"]');if(m){var x=(m.getAttribute('content')||'').match(/fb:\\/\\/page\\/(\\d+)/);if(x)r=x[1];}var t=document.querySelector('meta[property=\"og:title\"]');var n=t?t.getAttribute('content'):document.title;return JSON.stringify({id:r,title:n});})()";
     private static final String PAGE_JS = "(function(){var r=null,m=document.querySelector('meta[property=\"al:android:url\"]');if(m){var x=(m.getAttribute('content')||'').match(/fb:\\/\\/(?:page|profile)\\/(\\d+)/);if(x)r=x[1];}if(!r){var h=document.documentElement.innerHTML,y=h.match(/\"(?:pageID|page_id)\":\"?(\\d{5,})/);if(y)r=y[1];}if(!r){var u=location.search.match(/[?&]id=(\\d+)/);if(u)r=u[1];}var t=document.querySelector('meta[property=\"og:title\"]');var n=t?t.getAttribute('content'):document.title;return JSON.stringify({id:r,title:n});})()";
     private static final int REQ_FILE = 71;
     private static final int REQ_MEDIA = 72;
@@ -80,6 +82,7 @@ public abstract class BrowserActivity extends BaseActivity {
     private String mobileUa;
     private ImageButton moreBtn;
     private boolean namePrompted;
+    private boolean detectingPage;
     private PermissionRequest pendingMedia;
     private ProgressLine progress;
     private String savedCookies;
@@ -822,7 +825,9 @@ public abstract class BrowserActivity extends BaseActivity {
                 this.web.clearHistory();
             }
             saveSession(true);
-            if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named) {
+            if (!isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && isPlaceholderPage(find)) {
+                autoDetectPage();
+            } else if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named) {
                 this.namePrompted = true;
                 Dialogs.rename(this, find, true, new Runnable() { // from class: app.androidfarming.BrowserActivity.10
                     @Override // java.lang.Runnable
@@ -835,6 +840,53 @@ public abstract class BrowserActivity extends BaseActivity {
                         BrowserActivity.this.setTaskDescription(new ActivityManager.TaskDescription(BrowserActivity.this.accountName));
                     }
                 });
+            }
+        }
+    }
+
+    /** A page session opened from "New page" still uses the login's own id until the real page is found. */
+    private static boolean isPlaceholderPage(Account account) {
+        return account.isPage() && account.userId != null && account.userId.equals(account.pageId);
+    }
+
+    private void autoDetectPage() {
+        if (this.web == null || this.detectingPage) {
+            return;
+        }
+        this.detectingPage = true;
+        this.web.evaluateJavascript(PAGE_META_JS, new ValueCallback<String>() { // from class: app.androidfarming.BrowserActivity.20
+            @Override // android.webkit.ValueCallback
+            public void onReceiveValue(String str) {
+                BrowserActivity.this.detectingPage = false;
+                BrowserActivity.this.adoptDetectedPage(str);
+            }
+        });
+    }
+
+    private void adoptDetectedPage(String str) {
+        String pageId = null;
+        String title = "";
+        try {
+            Object nextValue = new JSONTokener(str).nextValue();
+            if (nextValue instanceof String) {
+                JSONObject jSONObject = new JSONObject((String) nextValue);
+                pageId = jSONObject.isNull(EXTRA_ID) ? null : jSONObject.optString(EXTRA_ID);
+                title = jSONObject.isNull("title") ? "" : jSONObject.optString("title");
+            }
+        } catch (Exception e) {
+            return;
+        }
+        if (pageId == null || !pageId.matches("\\d{5,}")) {
+            return;
+        }
+        String cleanTitle = title.replace(" | Facebook", "").replace(" - Facebook", "").trim();
+        String name = cleanTitle.length() == 0 ? "Page " + pageId : cleanTitle;
+        if (this.store.adoptPage(this.accountId, pageId, name)) {
+            Account updated = this.store.find(this.accountId);
+            if (updated != null) {
+                this.accountName = updated.name;
+                updateChip();
+                setTaskDescription(new ActivityManager.TaskDescription(this.accountName));
             }
         }
     }

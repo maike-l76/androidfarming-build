@@ -599,6 +599,51 @@ public final class AccountStore {
         });
     }
 
+    /**
+     * A page session that was opened on the plain login still carries the login's own id.
+     * Once the page itself is detected, it takes its real id and name. Returns false (no change)
+     * when another page already has that id under the same parent, so duplicates are not made.
+     */
+    public boolean adoptPage(final String str, final String pageId, final String name) {
+        final boolean[] changed = new boolean[1];
+        edit(new Edit() { // from class: app.androidfarming.AccountStore.8
+            @Override // app.androidfarming.AccountStore.Edit
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, str);
+                if (byId == null || !byId.isPage() || pageId == null || pageId.equals(byId.userId)) {
+                    return false;
+                }
+                for (Account other : list) {
+                    if (other != byId && pageId.equals(other.pageId) && java.util.Objects.equals(byId.parentId, other.parentId)) {
+                        return false;
+                    }
+                }
+                String candidate = name;
+                int n = 2;
+                while (nameTakenByOther(list, candidate, byId)) {
+                    candidate = name + " " + n;
+                    n++;
+                }
+                byId.pageId = pageId;
+                byId.name = candidate;
+                byId.named = true;
+                byId.cookies = SessionManager.withPage(byId.cookies, pageId);
+                changed[0] = true;
+                return true;
+            }
+        });
+        return changed[0];
+    }
+
+    private static boolean nameTakenByOther(List<Account> list, String str, Account self) {
+        for (Account other : list) {
+            if (other != self && str.equals(other.name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void markNamed(String str) {
         rename(str, null);
     }
