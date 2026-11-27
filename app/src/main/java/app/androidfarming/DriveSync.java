@@ -209,6 +209,9 @@ final class DriveSync {
         String folder = folderId(token, false);
         String fileId = folder == null ? null : fileId(token, folder);
         if (fileId == null) {
+            if (pass == null || pass.length() < 12) {
+                throw new IllegalArgumentException("Passphrase must be at least 12 characters to create a new backup");
+            }
             progress.step("Creating the backup...");
             savePassphrase(c, pass);
             uploadInternal(c, true);
@@ -217,6 +220,9 @@ final class DriveSync {
         progress.step("Download backup...");
         byte[] file = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media",
                 token, null, null, null);
+        if (pass == null) {
+            throw new WrongPassphrase();
+        }
         progress.step("Checking the passphrase...");
         Backup.Data data;
         try {

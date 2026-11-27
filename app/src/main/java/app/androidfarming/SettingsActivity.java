@@ -247,7 +247,13 @@ public class SettingsActivity extends BaseActivity {
             group6.addView(row("Restore from Drive", "Load accounts and pages from the Drive backup", null, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    runDriveConnect(DriveSync.passphrase(SettingsActivity.this));
+                    // A saved passphrase that cannot be read on this device (for example after a reinstall) is asked for again
+                    String saved = DriveSync.passphrase(SettingsActivity.this);
+                    if (saved == null) {
+                        askDrivePassphrase();
+                    } else {
+                        runDriveConnect(saved);
+                    }
                 }
             }));
             group6.addView(Ui.divider(this));
@@ -590,7 +596,7 @@ public class SettingsActivity extends BaseActivity {
     private void askDrivePassphrase() {
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setHint("Team passphrase (at least 12 characters)");
+        input.setHint("Team passphrase");
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Team backup passphrase")
                 .setMessage("Enter the team passphrase to unlock the Drive backup on this device.")
@@ -598,9 +604,10 @@ public class SettingsActivity extends BaseActivity {
                 .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface dialog, int which) {
+                        // Any passphrase that opens the existing backup is accepted; the length rule applies only when creating one
                         String pass = input.getText().toString();
-                        if (pass.length() < 12) {
-                            driveToast("Passphrase must be at least 12 characters");
+                        if (pass.isEmpty()) {
+                            driveToast("Enter the passphrase");
                             return;
                         }
                         runDriveConnect(pass);
