@@ -932,10 +932,75 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
+    /** "Save this page" in the menu: saves the page this session shows, in the same format as any saved page. */
+    private void savePageNow() {
+        if (this.web == null) {
+            Ui.toast(this, R.string.page_not_found);
+            return;
+        }
+        this.web.evaluateJavascript(PAGE_JS, new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String str) {
+                BrowserActivity.this.savePageFrom(str);
+            }
+        });
+    }
+
+    private void savePageFrom(String str) {
+        String pageId = pageIdFrom(str);
+        if (pageId == null || !pageId.matches("\\d{5,}")) {
+            Ui.toast(this, R.string.page_not_found);
+            return;
+        }
+        Account current = this.store.find(this.accountId);
+        if (current == null) {
+            Ui.toast(this, R.string.sign_in_needed);
+            return;
+        }
+        if (current.draft) {
+            saveDraft(pageId);
+            return;
+        }
+        String parent = (current.isPage() && current.parentId != null) ? current.parentId : current.id;
+        if (alreadySaved(parent, pageId)) {
+            Ui.toast(this, R.string.save_page_exists);
+            return;
+        }
+        if (this.store.createPage(current, pageId, "Page " + pageId) == null) {
+            Ui.toast(this, R.string.account_limit);
+        } else {
+            Ui.toast(this, R.string.save_page_done);
+        }
+    }
+
+    private boolean alreadySaved(String parentId, String pageId) {
+        for (Account a : this.store.all()) {
+            if (a.isPage() && pageId.equals(a.pageId) && parentId.equals(a.parentId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The page id from a page-info result (a JSON string holding {"id": ..., "title": ...}), or null. */
+    private static String pageIdFrom(String str) {
+        try {
+            Object nextValue = new JSONTokener(str).nextValue();
+            if (nextValue instanceof String) {
+                JSONObject jSONObject = new JSONObject((String) nextValue);
+                return jSONObject.isNull(EXTRA_ID) ? null : jSONObject.optString(EXTRA_ID);
+            }
+        } catch (Exception e) {
+            // not a page
+        }
+        return null;
+    }
+
     public void showMenu() {
         PopupMenu popupMenu = new PopupMenu(this, this.moreBtn);
         Menu menu = popupMenu.getMenu();
         menu.add(0, 13, 0, R.string.menu_page_session);
+        menu.add(0, 14, 0, R.string.menu_save_page);
         menu.add(0, 1, 1, R.string.switch_account);
         menu.add(0, 6, 2, R.string.menu_rename);
         menu.add(0, 7, 3, R.string.menu_settings);
@@ -991,6 +1056,9 @@ public abstract class BrowserActivity extends BaseActivity {
                         break;
                     case 13:
                         BrowserActivity.this.openPageSession();
+                        break;
+                    case 14:
+                        BrowserActivity.this.savePageNow();
                         break;
                 }
                 return true;

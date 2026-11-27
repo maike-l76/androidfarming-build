@@ -51,6 +51,9 @@
     <string name="menu_desktop">Desktop site</string>
     <string name="menu_edit">Edit</string>
     <string name="menu_page_session">Open this page in a new session</string>
+    <string name="menu_save_page">Save this page</string>
+    <string name="save_page_done">Page saved</string>
+    <string name="save_page_exists">This page is already saved</string>
     <string name="menu_popup">Pop-up mode</string>
     <string name="menu_remove">Remove account</string>
     <string name="menu_remove_link">Delete link</string>
