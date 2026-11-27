@@ -672,7 +672,8 @@ public final class AccountStore {
                     return false;
                 }
                 for (Account other : list) {
-                    if (other != byId && pageId.equals(other.pageId) && java.util.Objects.equals(byId.parentId, other.parentId)) {
+                    // Only saved pages count: a hidden draft with the same id must not block the save.
+                    if (other != byId && !other.draft && pageId.equals(other.pageId) && java.util.Objects.equals(byId.parentId, other.parentId)) {
                         return false;
                     }
                 }
