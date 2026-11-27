@@ -947,6 +947,7 @@ public class MainActivity extends BaseActivity {
         } else {
             menu.add(0, 9, 6, account.limitedSince > 0 ? R.string.menu_clear_limit : R.string.menu_mark_limited);
         }
+        menu.add(0, 10, 2, R.string.menu_authenticator);
         menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
         menu.add(0, 2, 4, R.string.menu_remove);
@@ -960,6 +961,8 @@ public class MainActivity extends BaseActivity {
                     MainActivity.this.selected.clear();
                     MainActivity.this.selected.add(account.id);
                     MainActivity.this.refresh();
+                } else if (menuItem.getItemId() == 10) {
+                    MainActivity.this.openAuthenticator(account);
                 } else if (menuItem.getItemId() == 5) {
                     MainActivity.this.askToUnlockCredentials(account);
                 } else if (menuItem.getItemId() == 1) {
@@ -1031,6 +1034,13 @@ public class MainActivity extends BaseActivity {
      * phone itself confirms it is the owner (fingerprint, face, PIN or pattern). Refuses to open
      * the screen at all when the phone has no lock set, because then anyone could read it.
      */
+    /** Opens the login codes of one account (the screen asks for the phone's own unlock first). */
+    public void openAuthenticator(Account account) {
+        Intent intent = new Intent(this, AuthenticatorActivity.class);
+        intent.putExtra(AuthenticatorActivity.EXTRA_ID, account.id);
+        startActivity(intent);
+    }
+
     public void askToUnlockCredentials(Account account) {
         KeyguardManager keyguard = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         if (keyguard == null || !keyguard.isDeviceSecure()) {

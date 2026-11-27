@@ -23,6 +23,8 @@ public final class Account {
     /** Phone number and email the user uses to sign in to this login. Saved only inside the encrypted file. */
     String phone;
     String email;
+    /** Login-code key (base32) for this account. Saved only inside the encrypted accounts file. */
+    String totpSecret;
     String pageId;
     String parentId;
     String platform = "facebook";
@@ -45,6 +47,7 @@ public final class Account {
         account.password = this.password;
         account.phone = this.phone;
         account.email = this.email;
+        account.totpSecret = this.totpSecret;
         account.pageId = this.pageId;
         account.parentId = this.parentId;
         account.platform = this.platform;
@@ -89,6 +92,7 @@ public final class Account {
         jSONObject.put("password", this.password == null ? "" : this.password);
         jSONObject.put("phone", this.phone == null ? "" : this.phone);
         jSONObject.put("email", this.email == null ? "" : this.email);
+        jSONObject.put("totpSecret", this.totpSecret == null ? "" : this.totpSecret);
         return jSONObject;
     }
 
@@ -132,6 +136,8 @@ public final class Account {
         account.phone = optPhone.length() != 0 ? optPhone : null;
         String optEmail = jSONObject.optString("email");
         account.email = optEmail.length() != 0 ? optEmail : null;
+        String optTotp = jSONObject.optString("totpSecret");
+        account.totpSecret = optTotp.length() != 0 ? optTotp : null;
         return account;
     }
 }

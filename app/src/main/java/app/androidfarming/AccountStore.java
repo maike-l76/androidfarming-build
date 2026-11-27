@@ -617,6 +617,21 @@ public final class AccountStore {
         });
     }
 
+    /** Saves the login-code key of this account (base32). Null or empty removes it. */
+    public void setTotpSecret(final String str, final String secret) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, str);
+                if (byId == null) {
+                    return false;
+                }
+                byId.totpSecret = (secret == null || secret.length() == 0) ? null : secret;
+                return true;
+            }
+        });
+    }
+
     private static String blankToNull(String value) {
         return (value == null || value.trim().length() == 0) ? null : value.trim();
     }
@@ -819,6 +834,9 @@ public final class AccountStore {
                             }
                             if (account.email == null) {
                                 account.email = existing.email;
+                            }
+                            if (account.totpSecret == null) {
+                                account.totpSecret = existing.totpSecret;
                             }
                             list2.set(list2.indexOf(existing), account);
                         }

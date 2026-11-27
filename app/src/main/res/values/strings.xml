@@ -170,4 +170,25 @@
     <string name="try_again">Try again</string>
     <string name="version">Version %s</string>
     <string name="webview_missing">WebView is not available on this device</string>
+    <string name="menu_authenticator">Authenticator</string>
+    <string name="auth_title">Authenticator</string>
+    <string name="auth_subtitle">Login code for this account</string>
+    <string name="auth_unlock_title">Unlock the Authenticator</string>
+    <string name="auth_unlock_desc">Use your fingerprint or screen lock to see the login code</string>
+    <string name="auth_copy">Copy code</string>
+    <string name="auth_copied">Code copied</string>
+    <string name="auth_expires">Expires in %d s</string>
+    <string name="auth_add">Add key</string>
+    <string name="auth_change">Change key</string>
+    <string name="auth_remove">Remove key</string>
+    <string name="auth_remove_title">Remove this key?</string>
+    <string name="auth_remove_body">The login code for this account is removed from this app. Your Facebook account itself is not changed.</string>
+    <string name="auth_empty_title">No key yet</string>
+    <string name="auth_empty_body">Add the setup key from this account\'s two-step login settings. Its login code will then show here.</string>
+    <string name="auth_key_title">Authenticator key</string>
+    <string name="auth_key_desc">Paste the setup key, or the otpauth:// link, from your two-step login settings.</string>
+    <string name="auth_key_hint">Setup key</string>
+    <string name="auth_key_invalid">This is not a valid setup key</string>
+    <string name="auth_key_masked">Setup key %s</string>
+    <string name="auth_footer">The key is kept only in this app\'s encrypted data and is never shown in full.</string>
 </resources>

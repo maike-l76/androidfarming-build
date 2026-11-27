@@ -123,6 +123,9 @@
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
             android:windowSoftInputMode="adjustResize"/>
         <activity
+            android:name="app.androidfarming.AuthenticatorActivity"
+            android:exported="false"/>
+        <activity
             android:name="app.androidfarming.SettingsActivity"
             android:exported="false"/>
         <activity

@@ -1072,12 +1072,23 @@ public abstract class BrowserActivity extends BaseActivity {
         return null;
     }
 
+    /** Opens this account's login codes from inside the browser (the screen asks for the phone's own unlock). */
+    private void openAuthenticator() {
+        if (this.accountId == null) {
+            return;
+        }
+        Intent intent = new Intent(this, AuthenticatorActivity.class);
+        intent.putExtra(AuthenticatorActivity.EXTRA_ID, this.accountId);
+        startActivity(intent);
+    }
+
     public void showMenu() {
         PopupMenu popupMenu = new PopupMenu(this, this.moreBtn);
         Menu menu = popupMenu.getMenu();
         menu.add(0, 13, 0, R.string.menu_page_session);
         menu.add(0, 14, 0, R.string.menu_save_page);
         menu.add(0, 1, 1, R.string.switch_account);
+        menu.add(0, 15, 2, R.string.menu_authenticator);
         menu.add(0, 6, 2, R.string.menu_rename);
         menu.add(0, 7, 3, R.string.menu_settings);
         menu.add(0, 8, 4, R.string.menu_remove);
@@ -1106,6 +1117,9 @@ public abstract class BrowserActivity extends BaseActivity {
                         break;
                     case 6:
                         BrowserActivity.this.renameCurrent();
+                        break;
+                    case 15:
+                        BrowserActivity.this.openAuthenticator();
                         break;
                     case 7:
                         BrowserActivity.this.startActivity(new Intent(BrowserActivity.this, (Class<?>) SettingsActivity.class));
