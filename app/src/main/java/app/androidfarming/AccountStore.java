@@ -58,7 +58,18 @@ public final class AccountStore {
         migrateOldData();
     }
 
+    /** Saved accounts and pages. Unsaved drafts are left out. */
     public synchronized List<Account> all() {
+        List<Account> saved = new ArrayList<>();
+        for (Account account : allIncludingDrafts()) {
+            if (!account.draft) {
+                saved.add(account);
+            }
+        }
+        return saved;
+    }
+
+    private List<Account> allIncludingDrafts() {
         List<Account> read;
         read = read();
         if (read == null) {
@@ -67,10 +78,28 @@ public final class AccountStore {
         return read;
     }
 
+    /** Removes drafts left behind by an app that closed before the user saved them. */
+    public void discardDrafts() {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                boolean changed = false;
+                Iterator<Account> it = list.iterator();
+                while (it.hasNext()) {
+                    if (it.next().draft) {
+                        it.remove();
+                        changed = true;
+                    }
+                }
+                return changed;
+            }
+        });
+    }
+
     public synchronized Account find(String str) {
         Account account;
         if (str != null) {
-            Iterator<Account> it = all().iterator();
+            Iterator<Account> it = allIncludingDrafts().iterator();
             while (true) {
                 if (!it.hasNext()) {
                     account = null;
@@ -388,6 +417,8 @@ public final class AccountStore {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public Account createPage(final Account account, final String str, final String str2) {
+        // A plain-login session is a new page that is not saved yet: it stays a hidden draft until the
+        // user saves it with the page's id.
         final Account[] accountArr = new Account[1];
         final String str3 = (!account.isPage() || account.parentId == null) ? account.id : account.parentId;
         edit(new Edit() { // from class: app.androidfarming.AccountStore.2
@@ -408,6 +439,7 @@ public final class AccountStore {
                 account3.lastUsed = account3.created;
                 // A plain-login session stays unnamed: the page id and name are filled in once the page is seen.
                 account3.named = !plainSession;
+                account3.draft = plainSession;
                 account3.slot = AccountStore.freeSlot(list);
                 account3.platform = Platform.FACEBOOK.id;
                 account3.desktop = account.desktop;
@@ -628,6 +660,7 @@ public final class AccountStore {
                 byId.pageId = pageId;
                 byId.name = candidate;
                 byId.named = true;
+                byId.draft = false;
                 byId.cookies = SessionManager.withPage(byId.cookies, pageId);
                 changed[0] = true;
                 return true;

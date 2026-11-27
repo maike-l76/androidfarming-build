@@ -294,6 +294,9 @@ final class DriveSync {
                 }
                 linksAdded = LinkStore.get(c).importAll(links);
             }
+            if (data.history != null) {
+                LinkHistory.mergeFrom(c, remapHistory(c, data.history));
+            }
         } catch (Exception e) {
             RestoreSnapshot.restoreLatest(c);
             throw e;
@@ -301,11 +304,41 @@ final class DriveSync {
         return new int[]{imported[0], 0, signedIn, placesAdded, linksAdded};
     }
 
+    /**
+     * A backup names each page by the id it had on the backup phone. Point every record at this phone's copy
+     * of the same page (same id, or same login/page), so the restored pages are still known as used.
+     */
+    private static JSONArray remapHistory(Context c, JSONArray history) throws Exception {
+        List<Account> now = AccountStore.get(c).all();
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject o = history.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            Account probe = new Account();
+            probe.id = o.optString("account");
+            String user = o.optString("user");
+            String page = o.optString("page");
+            String platform = o.optString("platform");
+            probe.userId = user.isEmpty() ? null : user;
+            probe.pageId = page.isEmpty() ? null : page;
+            probe.platform = platform.isEmpty() ? Platform.FACEBOOK.id : platform;
+            Account found = match(now, probe);
+            if (found != null) {
+                o.put("account", found.id);
+            }
+            out.put(o);
+        }
+        return out;
+    }
+
     /** Work Places and target links, saved next to the accounts. */
     private static JSONObject extrasOf(Context c) throws Exception {
         return new JSONObject()
                 .put("workPlaces", Backup.workPlacesJson(c))
-                .put("links", Backup.linksJson(c));
+                .put("links", Backup.linksJson(c))
+                .put("history", LinkHistory.toJsonArray(c));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */

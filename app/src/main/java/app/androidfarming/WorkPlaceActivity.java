@@ -202,12 +202,30 @@ public class WorkPlaceActivity extends BaseActivity {
             say("No signed-in pages to open");
             return;
         }
+        // A page that already opened a link is never sent to that link again (even after a restore).
+        List<java.util.Set<String>> usedPerLink = new java.util.ArrayList<>();
+        for (SavedLink link : links) {
+            usedPerLink.add(LinkHistory.usedAccountIds(this, link.id));
+        }
         List<List<Account>> groups = new java.util.ArrayList<>();
         for (int j = 0; j < links.size(); j++) {
             groups.add(new java.util.ArrayList<Account>());
         }
-        for (int i = 0; i < pages.size(); i++) {
-            groups.get(i % links.size()).add(pages.get(i));
+        int skipped = 0;
+        int next = 0;
+        for (Account page : pages) {
+            boolean placed = false;
+            for (int k = 0; k < links.size() && !placed; k++) {
+                int j = (next + k) % links.size();
+                if (!usedPerLink.get(j).contains(page.id)) {
+                    groups.get(j).add(page);
+                    next = j + 1;
+                    placed = true;
+                }
+            }
+            if (!placed) {
+                skipped++;
+            }
         }
         int started = 0;
         for (int j = 0; j < links.size(); j++) {
@@ -218,9 +236,10 @@ public class WorkPlaceActivity extends BaseActivity {
             started += Popups.startRun(this, link.id, link.display(), link.url, null, groups.get(j))[0];
         }
         if (started == 0) {
-            say("Sign in to the pages first");
+            say(skipped > 0 ? "Every signed-in page already opened these links" : "Sign in to the pages first");
         } else {
-            say(started + " pages queued, " + Popups.maxFloats(this) + " windows at a time");
+            String note = skipped > 0 ? " (" + skipped + " skipped, already opened)" : "";
+            say(started + " pages queued" + note + ", " + Popups.maxFloats(this) + " windows at a time");
         }
     }
 

@@ -44,7 +44,8 @@ final class RestoreSnapshot {
                 .put("accounts", accounts)
                 .put("marked", marks)
                 .put("workPlaces", Backup.workPlacesJson(c))
-                .put("links", Backup.linksJson(c));
+                .put("links", Backup.linksJson(c))
+                .put("history", LinkHistory.toJsonArray(c));
         String sealed = SecureStore.protect(root.toString());
 
         File dir = new File(c.getFilesDir(), DIR);
@@ -106,6 +107,10 @@ final class RestoreSnapshot {
                     links.add(SavedLink.fromJson(savedLinks.getJSONObject(i)));
                 }
                 LinkStore.get(c).replaceAll(links);
+            }
+            JSONArray history = root.optJSONArray("history");
+            if (history != null) {
+                LinkHistory.replaceAll(c, history);
             }
             JSONArray marks = root.optJSONArray("marked");
             List<String> ids = new ArrayList<>();

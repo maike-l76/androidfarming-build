@@ -112,6 +112,8 @@ public class MainActivity extends BaseActivity {
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         this.store = AccountStore.get(this);
+        // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
+        this.store.discardDrafts();
         String tab = Prefs.tab(this);
         if (!"pages".equals(tab)) {
             tab = "accounts";

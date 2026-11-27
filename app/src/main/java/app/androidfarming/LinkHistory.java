@@ -201,6 +201,84 @@ final class LinkHistory {
         return out;
     }
 
+    /** Every record, as JSON, for a backup. */
+    static JSONArray toJsonArray(Context context) throws org.json.JSONException {
+        JSONArray arr = new JSONArray();
+        for (Entry e : read(context.getApplicationContext())) {
+            JSONObject o = new JSONObject();
+            o.put("link", e.linkId);
+            o.put("account", e.accountId);
+            o.put("name", e.accountName == null ? "" : e.accountName);
+            o.put("time", e.time);
+            // Who this account is on this phone, so a restore can find the same page even if its id changed.
+            Account acc = AccountStore.get(context).find(e.accountId);
+            if (acc != null) {
+                o.put("user", acc.userId == null ? "" : acc.userId);
+                o.put("page", acc.pageId == null ? "" : acc.pageId);
+                o.put("platform", acc.platform == null ? "" : acc.platform);
+            }
+            arr.put(o);
+        }
+        return arr;
+    }
+
+    private static List<Entry> parseJson(JSONArray arr) {
+        ArrayList<Entry> out = new ArrayList<>();
+        for (int i = 0; arr != null && i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            Entry e = new Entry();
+            e.linkId = o.optString("link");
+            e.accountId = o.optString("account");
+            e.accountName = o.optString("name");
+            e.time = o.optLong("time", 0L);
+            if (e.linkId.length() > 0 && e.accountId.length() > 0) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    /** Puts the records of a backup in place of the current ones (used by the safety copy restore). */
+    static void replaceAll(Context context, final JSONArray arr) {
+        final List<Entry> incoming = parseJson(arr);
+        edit(context.getApplicationContext(), new Edit() {
+            @Override
+            public boolean apply(List<Entry> list) {
+                list.clear();
+                list.addAll(incoming);
+                return true;
+            }
+        });
+    }
+
+    /** Adds the records of a backup that are not here yet. Existing records are kept. */
+    static void mergeFrom(Context context, final JSONArray arr) {
+        final List<Entry> incoming = parseJson(arr);
+        edit(context.getApplicationContext(), new Edit() {
+            @Override
+            public boolean apply(List<Entry> list) {
+                boolean changed = false;
+                for (Entry in : incoming) {
+                    boolean known = false;
+                    for (Entry have : list) {
+                        if (have.linkId.equals(in.linkId) && have.accountId.equals(in.accountId) && have.time == in.time) {
+                            known = true;
+                            break;
+                        }
+                    }
+                    if (!known) {
+                        list.add(in);
+                        changed = true;
+                    }
+                }
+                return changed;
+            }
+        });
+    }
+
     /** Forget everything about one link (reset, link deleted, or link URL changed). */
     static void clear(Context context, final String linkId) {
         edit(context.getApplicationContext(), new Edit() {

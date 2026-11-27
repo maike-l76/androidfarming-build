@@ -36,6 +36,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -862,6 +863,8 @@ public abstract class BrowserActivity extends BaseActivity {
         });
     }
 
+    private boolean savePrompting;
+
     private void adoptDetectedPage(String str) {
         String pageId = null;
         try {
@@ -876,6 +879,12 @@ public abstract class BrowserActivity extends BaseActivity {
         if (pageId == null || !pageId.matches("\\d{5,}")) {
             return;
         }
+        Account current = this.store.find(this.accountId);
+        if (current != null && current.draft) {
+            // A new page is saved only when the user confirms it here. Nothing is saved before that.
+            askToSaveDraft(pageId);
+            return;
+        }
         if (this.store.adoptPage(this.accountId, pageId, "Page " + pageId)) {
             Account updated = this.store.find(this.accountId);
             if (updated != null) {
@@ -883,6 +892,43 @@ public abstract class BrowserActivity extends BaseActivity {
                 updateChip();
                 setTaskDescription(new ActivityManager.TaskDescription(this.accountName));
             }
+        }
+    }
+
+    /** Asks the user to save a new page that was just found. Cannot be dismissed without saving. */
+    private void askToSaveDraft(final String pageId) {
+        if (this.savePrompting || isFinishing()) {
+            return;
+        }
+        this.savePrompting = true;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.menu_page_session)
+                .setMessage("New page found: Page " + pageId + "\n\nSave this page now. It is not kept until you save it.")
+                .setCancelable(false)
+                .setPositiveButton("Save page", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        BrowserActivity.this.savePrompting = false;
+                        BrowserActivity.this.saveDraft(pageId);
+                    }
+                })
+                .show();
+    }
+
+    private void saveDraft(String pageId) {
+        if (this.store.adoptPage(this.accountId, pageId, "Page " + pageId)) {
+            Account saved = this.store.find(this.accountId);
+            if (saved != null) {
+                this.accountName = saved.name;
+                updateChip();
+                setTaskDescription(new ActivityManager.TaskDescription(this.accountName));
+            }
+            Toast.makeText(this, "Page saved", Toast.LENGTH_SHORT).show();
+        } else {
+            // This page is already saved under the same account: drop the duplicate draft.
+            this.store.remove(this.accountId);
+            Toast.makeText(this, "This page is already saved", Toast.LENGTH_SHORT).show();
+            finish();
         }
     }
 
