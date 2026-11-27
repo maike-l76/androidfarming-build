@@ -879,8 +879,8 @@ public abstract class BrowserActivity extends BaseActivity {
         }
         Account current = this.store.find(this.accountId);
         if (current != null && current.draft) {
-            // A new session is saved as soon as its page is found: no confirmation.
-            saveDraft(pageId);
+            // A new session asks the user to save the page it found. Save is the only way out.
+            askToSaveDraft(pageId);
             return;
         }
         if (this.store.adoptPage(this.accountId, pageId, "Page " + pageId)) {
@@ -891,6 +891,28 @@ public abstract class BrowserActivity extends BaseActivity {
                 setTaskDescription(new ActivityManager.TaskDescription(this.accountName));
             }
         }
+    }
+
+    private boolean savePrompting;
+
+    /** Shows the page id and asks the user to save it. Only Save closes it, and Save saves the page. */
+    private void askToSaveDraft(final String pageId) {
+        if (this.savePrompting || isFinishing()) {
+            return;
+        }
+        this.savePrompting = true;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.menu_page_session)
+                .setMessage("Page ID: " + pageId + "\n\nSave this page?")
+                .setCancelable(false)
+                .setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        BrowserActivity.this.savePrompting = false;
+                        BrowserActivity.this.saveDraft(pageId);
+                    }
+                })
+                .show();
     }
 
     private void saveDraft(String pageId) {
