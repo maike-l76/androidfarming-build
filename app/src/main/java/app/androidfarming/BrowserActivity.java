@@ -875,9 +875,16 @@ public abstract class BrowserActivity extends BaseActivity {
             return;
         }
         if (pageId == null || !pageId.matches("\\d{5,}")) {
+            // The page's own screen may not show its id; the session cookie holds the page it acts as.
+            pageId = actingPageId();
+        }
+        if (pageId == null) {
             return;
         }
         Account current = this.store.find(this.accountId);
+        if (current != null && pageId.equals(current.userId)) {
+            return;
+        }
         if (current != null && current.draft) {
             // A new session asks the user to save the page it found. Save is the only way out.
             askToSaveDraft(pageId);
@@ -945,8 +952,21 @@ public abstract class BrowserActivity extends BaseActivity {
         });
     }
 
+    /** The page this session acts as, from its session cookie (set when the user switches to a page). */
+    private String actingPageId() {
+        String cookies = this.savedCookies;
+        if (cookies == null) {
+            return null;
+        }
+        String value = SessionManager.value(cookies, "i_user");
+        return (value != null && value.matches("\\d{5,}")) ? value : null;
+    }
+
     private void savePageFrom(String str) {
         String pageId = pageIdFrom(str);
+        if (pageId == null || !pageId.matches("\\d{5,}")) {
+            pageId = actingPageId();
+        }
         if (pageId == null || !pageId.matches("\\d{5,}")) {
             Ui.toast(this, R.string.page_not_found);
             return;
