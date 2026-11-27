@@ -825,10 +825,13 @@ public abstract class BrowserActivity extends BaseActivity {
                 this.clearHistoryPending = false;
                 this.web.clearHistory();
             }
+            // Decide before the session is saved: saving the session must not hide a new page from detection.
+            Account beforeSave = this.store.find(this.accountId);
+            boolean detectPage = beforeSave != null && (beforeSave.draft || isPlaceholderPage(beforeSave));
             saveSession(true);
-            if (!isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && isPlaceholderPage(find)) {
+            if (!isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && detectPage) {
                 autoDetectPage();
-            } else if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named) {
+            } else if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named && !find.draft) {
                 this.namePrompted = true;
                 Dialogs.rename(this, find, true, new Runnable() { // from class: app.androidfarming.BrowserActivity.10
                     @Override // java.lang.Runnable
@@ -937,9 +940,9 @@ public abstract class BrowserActivity extends BaseActivity {
             }
             Toast.makeText(this, R.string.save_page_done, Toast.LENGTH_LONG).show();
         } else {
-            // The session is gone from the list (it was removed): nothing to save here.
-            Toast.makeText(this, "Could not save this page. Open it again from the account.", Toast.LENGTH_LONG).show();
-            finish();
+            // Not saved: the draft stays and the save prompt comes back on the next load.
+            this.savePrompting = false;
+            Toast.makeText(this, "Could not save this page. Try again.", Toast.LENGTH_LONG).show();
         }
     }
 

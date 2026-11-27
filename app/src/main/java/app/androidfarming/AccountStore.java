@@ -543,6 +543,10 @@ public final class AccountStore {
                     byId.userId = str3;
                 }
                 AccountStore.shareLogin(list, byId);
+                // A new session (draft) is saved only by the save step, never by a session update.
+                if (byId.draft) {
+                    return true;
+                }
                 // A page the user renamed keeps its identity: never swap its page id behind the user's back.
                 if ((byId.named && !isPlaceholder(byId)) || !byId.isPage() || (str4 = byId.cookies) == null || (value = SessionManager.value(str4, "i_user")) == null || !value.matches("\\d{5,}") || value.equals(byId.pageId) || value.equals(byId.userId) || pageExists(list, byId, value)) {
                     return true;
