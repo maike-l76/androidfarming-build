@@ -142,6 +142,7 @@ public abstract class BrowserActivity extends BaseActivity {
             Compat.webViewStarted = true;
             buildUi();
             configureWebView();
+            clearHttpCache();
             updateChip();
             setTaskDescription(new ActivityManager.TaskDescription(this.accountName));
             this.store.touch(this.accountId);
@@ -194,8 +195,24 @@ public abstract class BrowserActivity extends BaseActivity {
         if (this.web != null) {
             saveSession();
             this.web.onPause();
+            // Cache only (pages and images). Cookies and login data stay, so the account remains signed in.
+            clearHttpCache();
         }
         super.onPause();
+    }
+
+    /**
+     * Clears this browser's HTTP cache automatically (at open and when leaving). Cookies, saved
+     * logins and local storage are left untouched, so every account stays signed in.
+     */
+    private void clearHttpCache() {
+        try {
+            if (this.web != null) {
+                this.web.clearCache(true);
+            }
+        } catch (Throwable ignored) {
+            // A cache that cannot be cleared must never stop the browser.
+        }
     }
 
     @Override // android.app.Activity
