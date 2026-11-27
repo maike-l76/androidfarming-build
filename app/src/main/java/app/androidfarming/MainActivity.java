@@ -513,7 +513,6 @@ public class MainActivity extends BaseActivity {
         return arrayList;
     }
 
-    /** The page most recently added under this account, or null when it has none. */
     /**
      * Sort key for the Accounts tab: the same time the card shows ("Last page added").
      * Accounts without pages use their creation time, so they stay at the top.
