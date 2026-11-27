@@ -923,11 +923,10 @@ public abstract class BrowserActivity extends BaseActivity {
                 updateChip();
                 setTaskDescription(new ActivityManager.TaskDescription(this.accountName));
             }
-            Toast.makeText(this, "Page saved", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.save_page_done, Toast.LENGTH_LONG).show();
         } else {
-            // This page is already saved under the same account: drop the duplicate draft.
-            this.store.remove(this.accountId);
-            Toast.makeText(this, "This page is already saved", Toast.LENGTH_SHORT).show();
+            // The session is gone from the list (it was removed): nothing to save here.
+            Toast.makeText(this, "Could not save this page. Open it again from the account.", Toast.LENGTH_LONG).show();
             finish();
         }
     }

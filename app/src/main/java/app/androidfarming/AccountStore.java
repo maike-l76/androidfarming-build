@@ -80,13 +80,16 @@ public final class AccountStore {
 
     /** Removes drafts left behind by an app that closed before the user saved them. */
     public void discardDrafts() {
+        // Only drafts left over for an hour or more: a session that is still open may be saving its page.
+        final long cutoff = System.currentTimeMillis() - 60L * 60L * 1000L;
         edit(new Edit() {
             @Override
             public boolean apply(List<Account> list) {
                 boolean changed = false;
                 Iterator<Account> it = list.iterator();
                 while (it.hasNext()) {
-                    if (it.next().draft) {
+                    Account a = it.next();
+                    if (a.draft && a.created < cutoff) {
                         it.remove();
                         changed = true;
                     }
@@ -135,25 +138,13 @@ public final class AccountStore {
     }
 
     private List<Account> read() {
-        List<Account> applyMode;
+        // Always read the file: the browser and the app run in different processes, and a cached copy
+        // from another process could be stale and overwrite a newer save.
         synchronized (AccountStore.class) {
-            long lastModified = this.dataFile.lastModified();
-            long length = this.dataFile.length();
-            if (cacheList != null && lastModified == cacheStamp && length == cacheLen && lastModified != 0) {
-                applyMode = applyMode(copyOf(cacheList));
-            } else {
-                List<Account> readFromDisk = readFromDisk();
-                if (readFromDisk != null && lastModified != 0) {
-                    cacheList = copyOf(readFromDisk);
-                    cacheStamp = lastModified;
-                    cacheLen = length;
-                } else {
-                    cacheList = null;
-                }
-                applyMode = readFromDisk != null ? applyMode(readFromDisk) : null;
-            }
+            cacheList = null;
+            List<Account> readFromDisk = readFromDisk();
+            return readFromDisk != null ? applyMode(readFromDisk) : null;
         }
-        return applyMode;
     }
 
     private List<Account> readFromDisk() {
