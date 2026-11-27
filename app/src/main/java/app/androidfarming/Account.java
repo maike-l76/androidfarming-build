@@ -14,6 +14,8 @@ public final class Account {
     boolean named;
     /** A new page that is not saved yet. Hidden from lists, counts and backups until the user saves it. */
     boolean draft;
+    /** Marked by the user for fixing later (shown in the Pages list, found by search). */
+    boolean flagged;
     /** Password the user chose to save for this login. Lives only inside the encrypted accounts file. */
     String password;
     /** Phone number and email the user uses to sign in to this login. Saved only inside the encrypted file. */
@@ -36,6 +38,7 @@ public final class Account {
         account.name = this.name;
         account.named = this.named;
         account.draft = this.draft;
+        account.flagged = this.flagged;
         account.password = this.password;
         account.phone = this.phone;
         account.email = this.email;
@@ -73,6 +76,7 @@ public final class Account {
         jSONObject.put("cookies", this.cookies == null ? "" : this.cookies);
         jSONObject.put("named", this.named);
         jSONObject.put("draft", this.draft);
+        jSONObject.put("flagged", this.flagged);
         jSONObject.put("slot", this.slot);
         jSONObject.put("desktop", this.desktop);
         jSONObject.put("platform", this.platform);
@@ -102,6 +106,7 @@ public final class Account {
         account.cookies = optString2;
         account.named = jSONObject.optBoolean("named", true);
         account.draft = jSONObject.optBoolean("draft", false);
+        account.flagged = jSONObject.optBoolean("flagged", false);
         account.slot = jSONObject.optInt("slot", 0);
         account.desktop = jSONObject.optBoolean("desktop", false);
         String optString3 = jSONObject.optString("platform");

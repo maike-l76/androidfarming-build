@@ -54,6 +54,13 @@
     <string name="menu_save_page">Save this page</string>
     <string name="page_already_added">This page is already added. Open its saved session?</string>
     <string name="open_existing_page">Open</string>
+    <string name="flag_page">Flag this page: copy its ID and mark it for fixing</string>
+    <string name="flag_need_saved">Save this page first, then flag it</string>
+    <string name="page_id_copied">Page ID %s copied and flagged</string>
+    <string name="search_pages_hint">Search by page ID or name</string>
+    <string name="card_flagged">Flagged for fixing. Open ⋮ and choose Unflag page after you fix it.</string>
+    <string name="menu_flag_page">Flag page (copy ID)</string>
+    <string name="menu_unflag_page">Unflag page</string>
     <string name="save_page_done">This page was saved in our server. It stays in its own new session.</string>
     <string name="save_page_exists">This page is already saved</string>
     <string name="menu_popup">Pop-up mode</string>

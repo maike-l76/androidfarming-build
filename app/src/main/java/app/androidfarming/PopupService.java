@@ -241,6 +241,14 @@ public abstract class PopupService extends Service {
             }
         });
         linearLayout.addView(barButton);
+        ImageButton flagButton = barButton(R.drawable.ic_flag, R.string.flag_page, R.color.text);
+        flagButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.flag
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                PopupService.this.flagCurrentPage();
+            }
+        });
+        linearLayout.addView(flagButton);
         this.desktopBtn = barButton(R.drawable.ic_desktop, R.string.menu_desktop, this.desktop ? R.color.primary_text : R.color.text);
         this.desktopBtn.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.3
             @Override // android.view.View.OnClickListener
@@ -449,6 +457,21 @@ public abstract class PopupService extends Service {
         this.bubbleParams.gravity = 8388659;
         this.bubbleParams.x = (screen.widthPixels - dp) - Ui.dp(this.ui, 8.0f);
         this.bubbleParams.y = Math.min(Ui.dp(this.ui, 120.0f) + ((slot() - 1) * (Ui.dp(this.ui, 10.0f) + dp)), (screen.heightPixels - dp) - Ui.dp(this.ui, 16.0f));
+    }
+
+    /** Copies this page's id to the clipboard and marks the page, so it can be found and fixed later. */
+    private void flagCurrentPage() {
+        Account account = this.accountId == null ? null : AccountStore.get(this).find(this.accountId);
+        if (account == null || !account.isPage() || account.pageId.equals(account.userId)) {
+            android.widget.Toast.makeText(this, R.string.flag_need_saved, 1).show();
+            return;
+        }
+        AccountStore.get(this).setFlagged(account.id, true);
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService("clipboard");
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Page ID", account.pageId));
+        }
+        android.widget.Toast.makeText(this, getString(R.string.page_id_copied, account.pageId), 1).show();
     }
 
     private ImageButton barButton(int i, int i2, int i3) {

@@ -79,6 +79,21 @@ public final class AccountStore {
     }
 
     /** Removes drafts left behind by an app that closed before the user saved them. */
+    /** Marks or unmarks a page for fixing later. */
+    public void setFlagged(final String str, final boolean z) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, str);
+                if (byId == null || byId.flagged == z) {
+                    return false;
+                }
+                byId.flagged = z;
+                return true;
+            }
+        });
+    }
+
     public void discardDrafts() {
         // Only drafts left over for an hour or more: a session that is still open may be saving its page.
         final long cutoff = System.currentTimeMillis() - 60L * 60L * 1000L;

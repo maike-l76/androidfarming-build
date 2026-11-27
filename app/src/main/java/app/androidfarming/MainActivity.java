@@ -10,6 +10,9 @@ import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -39,6 +42,8 @@ public class MainActivity extends BaseActivity {
     private ImageButton linkIcon;
     private LinearLayout list;
     private int markedCount;
+    private EditText searchBox;
+    private String pageQuery = "";
     private boolean opening;
     private String parentId;
     private LinearLayout selectBar;
@@ -210,6 +215,31 @@ public class MainActivity extends BaseActivity {
         linearLayout4.setOrientation(1);
         linearLayout4.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 12.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 96.0f));
         scrollView.addView(linearLayout4, new FrameLayout.LayoutParams(-1, -2));
+        this.searchBox = new EditText(this);
+        this.searchBox.setSingleLine(true);
+        this.searchBox.setHint(R.string.search_pages_hint);
+        this.searchBox.setTextSize(2, 16.0f);
+        this.searchBox.setTextColor(Ui.color(this, R.color.text));
+        this.searchBox.setBackground(Ui.card(this, 16.0f));
+        this.searchBox.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), 0);
+        this.searchBox.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable editable) {
+                MainActivity.this.pageQuery = editable.toString().trim();
+                MainActivity.this.refresh();
+            }
+        });
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
+        searchParams.bottomMargin = Ui.dp(this, 10.0f);
+        linearLayout4.addView(this.searchBox, searchParams);
         this.list = new LinearLayout(this);
         this.list.setOrientation(1);
         linearLayout4.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
@@ -460,8 +490,14 @@ public class MainActivity extends BaseActivity {
         ArrayList arrayList2 = new ArrayList();
         boolean z = byId == null && this.tab.equals("pages");
         this.tabBar.setVisibility(byId == null ? 0 : 8);
+        this.searchBox.setVisibility(byId == null && this.tab.equals("pages") ? 0 : 8);
         styleTabs();
-        if (z) {
+        List<Account> hits = searchHits(ordered);
+        if (hits != null) {
+            for (Account hit : hits) {
+                arrayList2.add(buildCard(hit, ordered));
+            }
+        } else if (z) {
             arrayList2.addAll(buildGrouped(ordered, ordered));
             this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
         } else {
@@ -566,6 +602,21 @@ public class MainActivity extends BaseActivity {
                 return false;
             }
         });
+    }
+
+    /** Pages whose id or name matches the search box, or null when no search is running. */
+    private List<Account> searchHits(List<Account> ordered) {
+        if (this.parentId != null || !this.tab.equals("pages") || this.pageQuery.length() == 0) {
+            return null;
+        }
+        String q = this.pageQuery.toLowerCase();
+        List<Account> out = new ArrayList<>();
+        for (Account a : ordered) {
+            if (a.isPage() && ((a.pageId != null && a.pageId.contains(q)) || (a.name != null && a.name.toLowerCase().contains(q)))) {
+                out.add(a);
+            }
+        }
+        return out;
     }
 
     private void placeTiles(List<View> list) {
@@ -801,6 +852,9 @@ public class MainActivity extends BaseActivity {
         } else {
             CardUi.addFooter(this, build, getString(R.string.card_page_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)), R.color.muted);
         }
+        if (account.isPage() && account.flagged) {
+            CardUi.addFooter(this, build, getString(R.string.card_flagged), R.color.danger);
+        }
         if (this.selecting && !z2) {
             build.setTag(Float.valueOf(0.4f));
         }
@@ -833,6 +887,9 @@ public class MainActivity extends BaseActivity {
             add.setChecked(Popups.slotOf(this, account.id) != 0);
             menu.add(0, 4, 1, R.string.menu_select);
         }
+        if (account.isPage()) {
+            menu.add(0, 6, 5, account.flagged ? R.string.menu_unflag_page : R.string.menu_flag_page);
+        }
         menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
         menu.add(0, 2, 4, R.string.menu_remove);
@@ -855,6 +912,9 @@ public class MainActivity extends BaseActivity {
                             MainActivity.this.refresh();
                         }
                     });
+                } else if (menuItem.getItemId() == 6) {
+                    MainActivity.this.store.setFlagged(account.id, !account.flagged);
+                    MainActivity.this.refresh();
                 } else {
                     Dialogs.confirmRemove(MainActivity.this, account, new Runnable() { // from class: app.androidfarming.MainActivity.14.2
                         @Override // java.lang.Runnable
