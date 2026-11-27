@@ -604,6 +604,20 @@ public class MainActivity extends BaseActivity {
         });
     }
 
+    /** "2 days 3 hr", "5 hr" or "40 min" for a length of time. */
+    private static String limitedFor(long ms) {
+        long mins = Math.max(0L, ms / 60000L);
+        long days = mins / 1440L;
+        long hours = (mins % 1440L) / 60L;
+        if (days > 0) {
+            return days + (days == 1 ? " day " : " days ") + hours + " hr";
+        }
+        if (hours > 0) {
+            return hours + " hr";
+        }
+        return mins + " min";
+    }
+
     /** Pages whose id or name matches the search box, or null when no search is running. */
     private List<Account> searchHits(List<Account> ordered) {
         if (this.parentId != null || !this.tab.equals("pages") || this.pageQuery.length() == 0) {
@@ -852,6 +866,9 @@ public class MainActivity extends BaseActivity {
         } else {
             CardUi.addFooter(this, build, getString(R.string.card_page_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)), R.color.muted);
         }
+        if (!account.isPage() && account.limitedSince > 0) {
+            CardUi.addFooter(this, build, getString(R.string.card_limited, limitedFor(System.currentTimeMillis() - account.limitedSince)), R.color.danger);
+        }
         if (account.isPage() && account.flagged) {
             CardUi.addFooter(this, build, getString(R.string.card_flagged), R.color.danger);
         }
@@ -889,6 +906,8 @@ public class MainActivity extends BaseActivity {
         }
         if (account.isPage()) {
             menu.add(0, 6, 5, account.flagged ? R.string.menu_unflag_page : R.string.menu_flag_page);
+        } else {
+            menu.add(0, 9, 6, account.limitedSince > 0 ? R.string.menu_clear_limit : R.string.menu_mark_limited);
         }
         menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
@@ -912,6 +931,9 @@ public class MainActivity extends BaseActivity {
                             MainActivity.this.refresh();
                         }
                     });
+                } else if (menuItem.getItemId() == 9) {
+                    MainActivity.this.store.setLimited(account.id, account.limitedSince > 0 ? 0L : System.currentTimeMillis());
+                    MainActivity.this.refresh();
                 } else if (menuItem.getItemId() == 6) {
                     MainActivity.this.store.setFlagged(account.id, !account.flagged);
                     MainActivity.this.refresh();

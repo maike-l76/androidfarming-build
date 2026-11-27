@@ -16,6 +16,8 @@ public final class Account {
     boolean draft;
     /** Marked by the user for fixing later (shown in the Pages list, found by search). */
     boolean flagged;
+    /** When Facebook limited this account (0 = not marked). Saved with the account. */
+    long limitedSince;
     /** Password the user chose to save for this login. Lives only inside the encrypted accounts file. */
     String password;
     /** Phone number and email the user uses to sign in to this login. Saved only inside the encrypted file. */
@@ -39,6 +41,7 @@ public final class Account {
         account.named = this.named;
         account.draft = this.draft;
         account.flagged = this.flagged;
+        account.limitedSince = this.limitedSince;
         account.password = this.password;
         account.phone = this.phone;
         account.email = this.email;
@@ -77,6 +80,7 @@ public final class Account {
         jSONObject.put("named", this.named);
         jSONObject.put("draft", this.draft);
         jSONObject.put("flagged", this.flagged);
+        jSONObject.put("limitedSince", this.limitedSince);
         jSONObject.put("slot", this.slot);
         jSONObject.put("desktop", this.desktop);
         jSONObject.put("platform", this.platform);
@@ -107,6 +111,7 @@ public final class Account {
         account.named = jSONObject.optBoolean("named", true);
         account.draft = jSONObject.optBoolean("draft", false);
         account.flagged = jSONObject.optBoolean("flagged", false);
+        account.limitedSince = jSONObject.optLong("limitedSince", 0L);
         account.slot = jSONObject.optInt("slot", 0);
         account.desktop = jSONObject.optBoolean("desktop", false);
         String optString3 = jSONObject.optString("platform");

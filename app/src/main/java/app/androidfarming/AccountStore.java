@@ -94,6 +94,21 @@ public final class AccountStore {
         });
     }
 
+    /** Marks an account as limited by Facebook from this time (0 clears the mark). */
+    public void setLimited(final String str, final long since) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, str);
+                if (byId == null || byId.limitedSince == since) {
+                    return false;
+                }
+                byId.limitedSince = since;
+                return true;
+            }
+        });
+    }
+
     public void discardDrafts() {
         // Only drafts left over for an hour or more: a session that is still open may be saving its page.
         final long cutoff = System.currentTimeMillis() - 60L * 60L * 1000L;
