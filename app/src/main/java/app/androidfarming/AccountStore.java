@@ -646,9 +646,12 @@ public final class AccountStore {
                 if (byId == null || !byId.isPage() || pageId == null || pageId.equals(byId.userId)) {
                     return false;
                 }
-                for (Account other : list) {
-                    if (other != byId && pageId.equals(other.pageId) && java.util.Objects.equals(byId.parentId, other.parentId)) {
-                        return false;
+                // A new session (draft) always becomes its own session, even if the page is already saved.
+                if (!byId.draft) {
+                    for (Account other : list) {
+                        if (other != byId && pageId.equals(other.pageId) && java.util.Objects.equals(byId.parentId, other.parentId)) {
+                            return false;
+                        }
                     }
                 }
                 String candidate = name;

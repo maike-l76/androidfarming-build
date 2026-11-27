@@ -863,8 +863,6 @@ public abstract class BrowserActivity extends BaseActivity {
         });
     }
 
-    private boolean savePrompting;
-
     private void adoptDetectedPage(String str) {
         String pageId = null;
         try {
@@ -881,8 +879,8 @@ public abstract class BrowserActivity extends BaseActivity {
         }
         Account current = this.store.find(this.accountId);
         if (current != null && current.draft) {
-            // A new page is saved only when the user confirms it here. Nothing is saved before that.
-            askToSaveDraft(pageId);
+            // A new session is saved as soon as its page is found: no confirmation.
+            saveDraft(pageId);
             return;
         }
         if (this.store.adoptPage(this.accountId, pageId, "Page " + pageId)) {
@@ -893,26 +891,6 @@ public abstract class BrowserActivity extends BaseActivity {
                 setTaskDescription(new ActivityManager.TaskDescription(this.accountName));
             }
         }
-    }
-
-    /** Asks the user to save a new page that was just found. Cannot be dismissed without saving. */
-    private void askToSaveDraft(final String pageId) {
-        if (this.savePrompting || isFinishing()) {
-            return;
-        }
-        this.savePrompting = true;
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_page_session)
-                .setMessage("New page found: Page " + pageId + "\n\nSave this page now. It is not kept until you save it.")
-                .setCancelable(false)
-                .setPositiveButton("Save page", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        BrowserActivity.this.savePrompting = false;
-                        BrowserActivity.this.saveDraft(pageId);
-                    }
-                })
-                .show();
     }
 
     private void saveDraft(String pageId) {
