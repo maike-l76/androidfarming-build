@@ -95,6 +95,37 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    /** Backup icon: turns automatic backup back on if it was stopped, and uploads now. */
+    private void backupNow() {
+        if (DriveSync.signedIn(this) == null || !DriveSync.hasPassphrase(this)) {
+            Ui.toast(this, R.string.backup_setup_first);
+            startActivity(new Intent(this, SettingsActivity.class));
+            return;
+        }
+        DriveSync.setAutoBackup(this, true);
+        Ui.toast(this, R.string.backup_started);
+        final Context appContext = getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok;
+                try {
+                    DriveSync.upload(appContext);
+                    ok = true;
+                } catch (Exception e) {
+                    ok = false;
+                }
+                final int message = ok ? R.string.backup_done : R.string.backup_failed;
+                MainActivity.this.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Ui.toast(MainActivity.this, message);
+                    }
+                });
+            }
+        }).start();
+    }
+
     private void newPage() {
         String str;
         Account find = this.store.find(this.parentId);
@@ -119,6 +150,7 @@ public class MainActivity extends BaseActivity {
         this.store = AccountStore.get(this);
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
         this.store.discardDrafts();
+        DriveSync.startPeriodic(this);
         String tab = Prefs.tab(this);
         if (!"pages".equals(tab)) {
             tab = "accounts";
@@ -198,6 +230,12 @@ public class MainActivity extends BaseActivity {
         });
         this.linkIcon = plainIcon;
         linearLayout2.addView(plainIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        linearLayout2.addView(plainIcon(R.drawable.ic_backup, R.string.backup_now, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.backupNow();
+            }
+        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         linearLayout2.addView(plainIcon(R.drawable.ic_settings, R.string.settings, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.5
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {

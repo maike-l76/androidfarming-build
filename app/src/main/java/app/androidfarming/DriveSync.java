@@ -39,6 +39,8 @@ final class DriveSync {
     private static final String KEY_HASH = "last_hash";
     private static final String KEY_AUTO = "auto";
     private static final long DEBOUNCE_MS = 20000L;
+    /** While the app is open, the backup is checked once a minute (it uploads only when something changed). */
+    private static final long PERIOD_MS = 60000L;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile Context appCtx;
@@ -107,6 +109,35 @@ final class DriveSync {
 
     static void setAutoBackup(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_AUTO, on).apply();
+    }
+
+    private static final Runnable PERIODIC_TASK = new Runnable() {
+        @Override
+        public void run() {
+            final Context c = appCtx;
+            if (c != null) {
+                if (signedIn(c) != null && hasPassphrase(c) && autoBackup(c)) {
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                uploadIfChanged(c);
+                            } catch (Exception ignored) {
+                                // Tried again at the next check.
+                            }
+                        }
+                    }).start();
+                }
+                MAIN.postDelayed(PERIODIC_TASK, PERIOD_MS);
+            }
+        }
+    };
+
+    /** Starts the once-a-minute backup check while the app is open. Safe to call more than once. */
+    static void startPeriodic(Context c) {
+        appCtx = c.getApplicationContext();
+        MAIN.removeCallbacks(PERIODIC_TASK);
+        MAIN.postDelayed(PERIODIC_TASK, PERIOD_MS);
     }
 
     /** Called after every change to the account data. Uploads once changes settle down. */
