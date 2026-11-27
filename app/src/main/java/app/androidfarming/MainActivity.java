@@ -115,7 +115,7 @@ public class MainActivity extends BaseActivity {
                 } catch (Exception e) {
                     ok = false;
                 }
-                final int message = ok ? R.string.backup_done : R.string.backup_failed;
+                final int message = ok ? R.string.drive_backup_done : R.string.drive_backup_failed;
                 MainActivity.this.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {

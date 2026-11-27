@@ -59,8 +59,8 @@
     <string name="menu_clear_limit">Clear limited mark</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_started">Backup started</string>
-    <string name="backup_done">Backup saved to Google Drive</string>
-    <string name="backup_failed">Backup failed. Check the internet and try again.</string>
+    <string name="drive_backup_done">Backup saved to Google Drive</string>
+    <string name="drive_backup_failed">Backup failed. Check the internet and try again.</string>
     <string name="backup_setup_first">Set up Google Drive backup first</string>
     <string name="flag_page">Flag this page: copy its ID and mark it for fixing</string>
     <string name="flag_need_saved">Save this page first, then flag it</string>
