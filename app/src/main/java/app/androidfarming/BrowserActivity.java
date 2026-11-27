@@ -887,7 +887,12 @@ public abstract class BrowserActivity extends BaseActivity {
         }
         if (current != null && current.draft) {
             // A new session asks the user to save the page it found. Save is the only way out.
-            askToSaveDraft(pageId);
+            Account existing = existingPage(current, pageId);
+            if (existing != null) {
+                showAlreadyAdded(current, existing);
+            } else {
+                askToSaveDraft(pageId);
+            }
             return;
         }
         if (this.store.adoptPage(this.accountId, pageId, "Page " + pageId)) {
@@ -976,13 +981,21 @@ public abstract class BrowserActivity extends BaseActivity {
             Ui.toast(this, R.string.sign_in_needed);
             return;
         }
+        Account existing = existingPage(current, pageId);
         if (current.draft) {
-            saveDraft(pageId);
+            if (existing != null) {
+                showAlreadyAdded(current, existing);
+            } else {
+                saveDraft(pageId);
+            }
             return;
         }
-        String parent = (current.isPage() && current.parentId != null) ? current.parentId : current.id;
-        if (alreadySaved(parent, pageId)) {
-            Ui.toast(this, R.string.save_page_exists);
+        if (existing != null) {
+            if (existing.id.equals(current.id)) {
+                Ui.toast(this, R.string.save_page_exists);
+            } else {
+                showAlreadyAdded(null, existing);
+            }
             return;
         }
         if (this.store.createPage(current, pageId, "Page " + pageId) == null) {
@@ -992,13 +1005,37 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
-    private boolean alreadySaved(String parentId, String pageId) {
+    /** The saved page with this id under the same login as the session, or null. */
+    private Account existingPage(Account current, String pageId) {
+        String parent = (current.isPage() && current.parentId != null) ? current.parentId : current.id;
         for (Account a : this.store.all()) {
-            if (a.isPage() && pageId.equals(a.pageId) && parentId.equals(a.parentId)) {
-                return true;
+            if (a.isPage() && pageId.equals(a.pageId) && parent.equals(a.parentId)) {
+                return a;
             }
         }
-        return false;
+        return null;
+    }
+
+    /** The page is already added: offers to open its own saved session instead of adding it twice. */
+    private void showAlreadyAdded(final Account unsaved, final Account existing) {
+        if (isFinishing()) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.menu_page_session)
+                .setMessage(R.string.page_already_added)
+                .setCancelable(false)
+                .setPositiveButton(R.string.open_existing_page, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        if (unsaved != null) {
+                            BrowserActivity.this.store.remove(unsaved.id);
+                        }
+                        Browsers.open(BrowserActivity.this, existing);
+                        BrowserActivity.this.finish();
+                    }
+                })
+                .show();
     }
 
     /** The page id from a page-info result (a JSON string holding {"id": ..., "title": ...}), or null. */

@@ -52,6 +52,8 @@
     <string name="menu_edit">Edit</string>
     <string name="menu_page_session">Open this page in a new session</string>
     <string name="menu_save_page">Save this page</string>
+    <string name="page_already_added">This page is already added. Open its saved session?</string>
+    <string name="open_existing_page">Open</string>
     <string name="save_page_done">This page was saved in our server. It stays in its own new session.</string>
     <string name="save_page_exists">This page is already saved</string>
     <string name="menu_popup">Pop-up mode</string>
