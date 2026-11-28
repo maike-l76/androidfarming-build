@@ -203,6 +203,18 @@ final class Popups {
         return new int[]{arrayList.size(), i};
     }
 
+    /** How many floating windows are open right now. */
+    static int floatingCount(Context context) {
+        boolean[] running = running(context);
+        int count = 0;
+        for (int i = 1; i <= SLOTS; i++) {
+            if (running[i]) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     /* JADX INFO: Access modifiers changed from: package-private */
     public static Set<String> floatingOwners(Context context) {
         String ownerOf;

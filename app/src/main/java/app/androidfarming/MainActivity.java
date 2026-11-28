@@ -39,6 +39,7 @@ public class MainActivity extends BaseActivity {
     private TextView emptyBody;
     private TextView emptyTitle;
     private View emptyView;
+    private ImageButton linkIcon;
     private LinearLayout list;
     private int markedCount;
     private EditText searchBox;
@@ -52,17 +53,15 @@ public class MainActivity extends BaseActivity {
     private TextView subtitleView;
     private LinearLayout tabBar;
     private TextView titleView;
+    private ImageButton usersIcon;
     private List<Account> headerAll = new ArrayList();
     private final HashMap<String, Integer> counts = new HashMap<>();
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[2];
+    private final TextView[] tabViews = new TextView[3];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
-    private final TextView[] statValues = new TextView[4];
-    private LinearLayout statsRow;
-    private LinearLayout quickRow;
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public /* bridge */ /* synthetic */ void onPause() {
@@ -159,6 +158,7 @@ public class MainActivity extends BaseActivity {
         }
         this.tab = tab;
         setContentView(buildUi());
+        CrashReport.offer(this);
         if (bundle == null) {
             getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.MainActivity.1
                 @Override // java.lang.Runnable
@@ -214,6 +214,30 @@ public class MainActivity extends BaseActivity {
         this.subtitleView.setSingleLine(true);
         linearLayout3.addView(this.subtitleView);
         linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        this.usersIcon = plainIcon(R.drawable.ic_users, R.string.page_control_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.3
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) PageControlActivity.class));
+            }
+        });
+        ImageButton plainIcon = plainIcon(R.drawable.ic_link, R.string.links_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.4
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                Intent intent = new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class);
+                if (MainActivity.this.parentId != null) {
+                    intent.putExtra("main_id", MainActivity.this.parentId);
+                }
+                MainActivity.this.startActivity(intent);
+            }
+        });
+        this.linkIcon = plainIcon;
+        linearLayout2.addView(plainIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        linearLayout2.addView(plainIcon(R.drawable.ic_backup, R.string.backup_now, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.backupNow();
+            }
+        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         linearLayout2.addView(plainIcon(R.drawable.ic_settings, R.string.settings, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.5
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -253,14 +277,6 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.refresh();
             }
         });
-        this.statsRow = buildStats();
-        LinearLayout.LayoutParams statsParams = new LinearLayout.LayoutParams(-1, -2);
-        statsParams.bottomMargin = Ui.dp(this, 12.0f);
-        linearLayout4.addView(this.statsRow, statsParams);
-        this.quickRow = buildQuick();
-        LinearLayout.LayoutParams quickParams = new LinearLayout.LayoutParams(-1, -2);
-        quickParams.bottomMargin = Ui.dp(this, 12.0f);
-        linearLayout4.addView(this.quickRow, quickParams);
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
         searchParams.bottomMargin = Ui.dp(this, 10.0f);
         linearLayout4.addView(this.searchBox, searchParams);
@@ -336,25 +352,30 @@ public class MainActivity extends BaseActivity {
         this.tabBar = new LinearLayout(this);
         this.tabBar.setOrientation(0);
         this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        final String[] keys = {"accounts", "pages"};
-        final String[] names = {getString(R.string.tab_accounts), getString(R.string.tab_pages)};
-        for (int i = 0; i < keys.length; i++) {
-            final String key = keys[i];
-            TextView text = Ui.text(this, names[i], 13.0f, R.color.muted, true);
+        String[] strArr = {"accounts", "pages", "links"};
+        String[] strArr2 = {"Accounts", "Pages", "Work Place"};
+        for (int i = 0; i < 3; i++) {
+            final String str = strArr[i];
+            TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
             text.setSingleLine(true);
             text.setGravity(17);
             text.setTypeface(Typeface.create("sans-serif-medium", 1));
             text.setClickable(true);
-            text.setOnClickListener(new View.OnClickListener() {
-                @Override
+            text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
+                @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
-                    if (!MainActivity.this.tab.equals(key)) {
-                        MainActivity.this.tab = key;
-                        Prefs.setTab(MainActivity.this, key);
-                        MainActivity.this.animateTiles = true;
-                        MainActivity.this.exitSelectionQuiet();
-                        MainActivity.this.refresh();
+                    if (!"links".equals(str)) {
+                        if (!MainActivity.this.tab.equals(str)) {
+                            MainActivity.this.tab = str;
+                            Prefs.setTab(MainActivity.this, str);
+                            MainActivity.this.animateTiles = true;
+                            MainActivity.this.exitSelectionQuiet();
+                            MainActivity.this.refresh();
+                            return;
+                        }
+                        return;
                     }
+                    MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class));
                 }
             });
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 36.0f), 1.0f);
@@ -368,8 +389,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"accounts", "pages"};
-        for (int i = 0; i < 2; i++) {
+        String[] strArr = {"accounts", "pages", "links"};
+        for (int i = 0; i < 3; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 18.0f)));
@@ -499,7 +520,6 @@ public class MainActivity extends BaseActivity {
             }
         }
         this.headerAll = all;
-        updateDashboard(all);
         updateHeader(byId, arrayList.size());
         if (byId != null) {
             arrayList.remove(0);
@@ -510,8 +530,6 @@ public class MainActivity extends BaseActivity {
         ArrayList arrayList2 = new ArrayList();
         boolean z = byId == null && this.tab.equals("pages");
         this.tabBar.setVisibility(byId == null ? 0 : 8);
-        this.statsRow.setVisibility(byId == null ? 0 : 8);
-        this.quickRow.setVisibility(byId == null ? 0 : 8);
         this.searchBox.setVisibility(byId == null && this.tab.equals("pages") ? 0 : 8);
         styleTabs();
         List<Account> hits = searchHits(ordered);
@@ -521,7 +539,7 @@ public class MainActivity extends BaseActivity {
             }
         } else if (z) {
             arrayList2.addAll(buildGrouped(ordered, ordered));
-            this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
+            this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages") + "  ·  " + floatingLabel());
         } else {
             Iterator it = arrayList.iterator();
             while (it.hasNext()) {
@@ -551,119 +569,6 @@ public class MainActivity extends BaseActivity {
         }
         updateSelectUi();
         Browsers.warmLatest(this, ordered);
-    }
-
-    /** Dashboard summary cells: accounts, pages, signed in, and items that need attention. */
-    private LinearLayout buildStats() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(0);
-        String[] labels = {getString(R.string.stat_accounts), getString(R.string.stat_pages), getString(R.string.stat_signed_in), getString(R.string.stat_attention)};
-        for (int i = 0; i < 4; i++) {
-            LinearLayout cell = new LinearLayout(this);
-            cell.setOrientation(1);
-            cell.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 12.0f), Ui.dp(this, 10.0f), Ui.dp(this, 12.0f));
-            cell.setBackground(Ui.card(this, 14.0f));
-            TextView value = Ui.text(this, "0", 22.0f, R.color.text, true);
-            value.setTypeface(Typeface.create("sans-serif-medium", 1));
-            cell.addView(value);
-            TextView label = Ui.text(this, labels[i], 12.0f, R.color.muted, false);
-            label.setSingleLine(true);
-            cell.addView(label);
-            this.statValues[i] = value;
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1.0f);
-            if (i > 0) {
-                params.leftMargin = Ui.dp(this, 8.0f);
-            }
-            row.addView(cell, params);
-        }
-        return row;
-    }
-
-    /** Quick actions under the summary: the everyday tools, one tap each. */
-    private LinearLayout buildQuick() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(0);
-        View[] actions = {
-                quickAction(R.drawable.ic_link, getString(R.string.quick_work_place), new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        startActivity(new Intent(MainActivity.this, WorkPlaceActivity.class));
-                    }
-                }),
-                quickAction(R.drawable.ic_users, getString(R.string.quick_page_control), new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        startActivity(new Intent(MainActivity.this, PageControlActivity.class));
-                    }
-                }),
-                quickAction(R.drawable.ic_backup, getString(R.string.quick_backup), new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        backupNow();
-                    }
-                }),
-        };
-        for (int i = 0; i < actions.length; i++) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1.0f);
-            if (i > 0) {
-                params.leftMargin = Ui.dp(this, 8.0f);
-            }
-            row.addView(actions[i], params);
-        }
-        return row;
-    }
-
-    private View quickAction(int icon, String label, View.OnClickListener action) {
-        LinearLayout cell = new LinearLayout(this);
-        cell.setOrientation(1);
-        cell.setGravity(17);
-        cell.setClickable(true);
-        cell.setBackground(Ui.ripple(this, Ui.card(this, 14.0f), 14.0f));
-        cell.setPadding(Ui.dp(this, 6.0f), Ui.dp(this, 12.0f), Ui.dp(this, 6.0f), Ui.dp(this, 10.0f));
-        cell.addView(Ui.icon(this, icon, 22, R.color.primary_text), new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
-        TextView text = Ui.text(this, label, 12.0f, R.color.text, true);
-        text.setGravity(17);
-        text.setSingleLine(true);
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(-2, -2);
-        textParams.topMargin = Ui.dp(this, 6.0f);
-        cell.addView(text, textParams);
-        cell.setOnClickListener(action);
-        return cell;
-    }
-
-    /** Recomputes the summary numbers from the stored accounts and pages. */
-    private void updateDashboard(List<Account> all) {
-        int accounts = 0;
-        int pages = 0;
-        int signedIn = 0;
-        int attention = 0;
-        for (Account a : all) {
-            if (AccountStore.isPlaceholder(a)) {
-                continue;
-            }
-            if (a.isPage()) {
-                pages++;
-                if (a.signedIn()) {
-                    signedIn++;
-                }
-                if (a.flagged) {
-                    attention++;
-                }
-            } else if (AccountStore.isCountedAccount(a)) {
-                accounts++;
-                if (a.signedIn()) {
-                    signedIn++;
-                }
-                if (a.limitedSince > 0 || !a.signedIn()) {
-                    attention++;
-                }
-            }
-        }
-        this.statValues[0].setText(String.valueOf(accounts));
-        this.statValues[1].setText(String.valueOf(pages));
-        this.statValues[2].setText(String.valueOf(signedIn));
-        this.statValues[3].setText(String.valueOf(attention));
-        this.statValues[3].setTextColor(Ui.color(this, attention > 0 ? R.color.danger : R.color.text));
     }
 
     private List<Account> ordered(List<Account> list) {
@@ -814,6 +719,11 @@ public class MainActivity extends BaseActivity {
         this.selected.clear();
     }
 
+    /** "Floating 3 of 16" -- the live count of pop-up windows, shown in the header. */
+    private String floatingLabel() {
+        return "Floating " + Popups.floatingCount(this) + " of " + Popups.maxFloats(this);
+    }
+
     private void updateHeader(Account account, int i) {
         int i2;
         String str;
@@ -821,6 +731,8 @@ public class MainActivity extends BaseActivity {
         if (account == null) {
             this.titleView.setText(R.string.app_name);
             this.backButton.setVisibility(8);
+            this.usersIcon.setVisibility(0);
+            this.linkIcon.setVisibility(8);
             Iterator<Account> it = this.headerAll.iterator();
             while (true) {
                 i2 = i3;
@@ -836,11 +748,13 @@ public class MainActivity extends BaseActivity {
             } else {
                 str = i2 + (i2 == 1 ? " account" : " accounts");
             }
-            textView.setText(str);
+            textView.setText(str + "  ·  " + floatingLabel());
             return;
         }
         this.titleView.setText(account.name);
         this.backButton.setVisibility(0);
+        this.usersIcon.setVisibility(8);
+        this.linkIcon.setVisibility(8);
         int max = Math.max(0, i - 1);
         this.subtitleView.setText(max + (max == 1 ? " page" : " pages"));
     }
