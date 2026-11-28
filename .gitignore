@@ -1,0 +1,14 @@
+# Build output
+build/
+.gradle/
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp

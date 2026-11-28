@@ -171,6 +171,14 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    @Override // android.app.Activity
+    protected void onDestroy() {
+        if (isFinishing()) {
+            CacheCleaner.clearOnExit(this);
+        }
+        super.onDestroy();
+    }
+
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onResume() {
         super.onResume();

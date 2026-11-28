@@ -1,0 +1,25 @@
+# Changelog
+
+## 1.9.30
+- Floating windows show numbers only: start position and closed count.
+- Floating window buttons are smaller; the close button gives a light haptic tap.
+- Work Place links show opened and remaining pages, with Pause for queued pages.
+- Browser cookies are flushed to disk when a session goes to the background, so logins persist.
+- The app cache is cleared when the app is closed. Login cookies are kept.
+
+## 1.9.29
+- Main screen restored to the original layout.
+- Live count of open floating windows in the header.
+- Outline icon set for the main screens.
+- Crash report: the last crash is saved and can be shared on the next launch.
+
+## 1.9.28
+- Audit fixes: Details and "Run each link in its own window" restored, two tabs, cleaner header.
+
+## 1.9.27
+- Work Space summary and quick actions (later removed).
+
+## 1.9.26
+- Work Place opens its links directly; long-press for rename and delete.
+- Limit wording without "Facebook".
+- Vector AF logo, smoother loading animation.

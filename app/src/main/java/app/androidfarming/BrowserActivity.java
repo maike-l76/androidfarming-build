@@ -192,6 +192,7 @@ public abstract class BrowserActivity extends BaseActivity {
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onPause() {
+        android.webkit.CookieManager.getInstance().flush();
         if (this.web != null) {
             saveSession();
             this.web.onPause();

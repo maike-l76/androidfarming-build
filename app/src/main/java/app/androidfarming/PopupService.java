@@ -278,7 +278,14 @@ public abstract class PopupService extends Service {
         barButton4.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.6
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
-                PopupService.this.stopSelf();
+                // A light tap of feedback, then close once it has been felt.
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                handler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        PopupService.this.stopSelf();
+                    }
+                }, 70L);
             }
         });
         linearLayout.addView(barButton4);
@@ -476,9 +483,9 @@ public abstract class PopupService extends Service {
 
     private ImageButton barButton(int i, int i2, int i3) {
         ImageButton iconButton = Ui.iconButton(this.ui, i, i2, i3);
-        int dp = Ui.dp(this.ui, 8.0f);
+        int dp = Ui.dp(this.ui, 6.0f);
         iconButton.setPadding(dp, dp, dp, dp);
-        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 38.0f), Ui.dp(this.ui, 38.0f)));
+        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 30.0f), Ui.dp(this.ui, 30.0f)));
         return iconButton;
     }
 
@@ -960,7 +967,9 @@ public abstract class PopupService extends Service {
                     for (String str : find.ids) {
                         i = (find.opened.contains(str) && floatingOwners.contains(str)) ? i + 1 : i;
                     }
-                    text = "Start " + max + " - " + (Math.max(0, find.openedCount() - i) + max);
+                    // Numbers only: start position, then how many pop-ups have closed.
+                    int closed = Math.max(0, find.openedCount() - i);
+                    text = max + "  \u00b7  " + closed;
                 }
             } catch (Throwable th) {
             }

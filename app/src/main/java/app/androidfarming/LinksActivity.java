@@ -222,6 +222,13 @@ public class LinksActivity extends BaseActivity {
             this.titleView.setText(placeName());
         }
         List<SavedLink> all = LinkStore.inPlace(this.links.all(), this.place);
+        List<RunStore.Run> runs = RunStore.all(this);
+        List<Account> pages = new ArrayList<>();
+        for (Account page : allPages()) {
+            if (page.signedIn()) {
+                pages.add(page);
+            }
+        }
         this.list.removeAllViews();
         this.statusViews.clear();
         this.emptyView.setVisibility(all.isEmpty() ? 0 : 8);
@@ -230,14 +237,23 @@ public class LinksActivity extends BaseActivity {
         for (SavedLink link : all) {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
             params.bottomMargin = Ui.dp(this, 10.0f);
-            View card = buildCard(link);
+            View card = buildCard(link, runs, pages);
             Ui.enter(card, index);
             this.list.addView(card, params);
             index++;
         }
     }
 
-    private View buildCard(final SavedLink savedLink) {
+    private static RunStore.Run runFor(List<RunStore.Run> runs, String linkId) {
+        for (RunStore.Run run : runs) {
+            if (linkId.equals(run.linkId)) {
+                return run;
+            }
+        }
+        return null;
+    }
+
+    private View buildCard(final SavedLink savedLink, List<RunStore.Run> runs, List<Account> pages) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(1);
         card.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 6.0f), Ui.dp(this, 12.0f));
@@ -281,6 +297,35 @@ public class LinksActivity extends BaseActivity {
         LinearLayout.LayoutParams runParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f));
         runParams.topMargin = Ui.dp(this, 10.0f);
         runParams.rightMargin = Ui.dp(this, 10.0f);
+        // Progress for this link: signed-in pages already opened, and the ones still to open.
+        Set<String> used = LinkHistory.usedAccountIds(this, savedLink.id);
+        int opened = 0;
+        for (Account page : pages) {
+            if (used.contains(page.id)) {
+                opened++;
+            }
+        }
+        int remaining = Math.max(0, pages.size() - opened);
+        LinearLayout progressRow = new LinearLayout(this);
+        progressRow.setOrientation(0);
+        progressRow.setGravity(16);
+        progressRow.addView(Ui.text(this, "Opened " + opened + "  \u00b7  Remaining " + remaining, 12.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        RunStore.Run runState = runFor(runs, savedLink.id);
+        if (runState != null && runState.waiting() > 0) {
+            TextView pause = Ui.textButton(this, "Pause", R.color.danger);
+            pause.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    RunStore.stopWaiting(LinksActivity.this, savedLink.id);
+                    refresh();
+                }
+            });
+            progressRow.addView(pause);
+        }
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(-1, -2);
+        progressParams.topMargin = Ui.dp(this, 8.0f);
+        progressParams.rightMargin = Ui.dp(this, 10.0f);
+        card.addView(progressRow, progressParams);
         card.addView(run, runParams);
         return card;
     }
