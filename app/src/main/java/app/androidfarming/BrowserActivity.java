@@ -1072,14 +1072,9 @@ public abstract class BrowserActivity extends BaseActivity {
         return null;
     }
 
-    /** Opens this account's login codes from inside the browser (the screen asks for the phone's own unlock). */
+    /** Opens this account's login codes from the browser; the app PIN is asked first when one is set. */
     private void openAuthenticator() {
-        if (this.accountId == null) {
-            return;
-        }
-        Intent intent = new Intent(this, AuthenticatorActivity.class);
-        intent.putExtra(AuthenticatorActivity.EXTRA_ID, this.accountId);
-        startActivity(intent);
+        AuthenticatorActivity.open(this, this.accountId);
     }
 
     public void showMenu() {
@@ -1504,6 +1499,7 @@ public abstract class BrowserActivity extends BaseActivity {
 
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
+        AuthenticatorActivity.handlePinResult(this, i, i2);
         if (i == REQ_FILE) {
             if (this.fileCallback != null) {
                 this.fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(i2, intent));

@@ -1,51 +1,126 @@
 package app.androidfarming;
 
+import android.app.Activity;
 import android.app.Dialog;
-import android.app.KeyguardManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Login codes for one of the user's own accounts. The screen opens only after the phone's own unlock,
- * the same way the ID and password screen does.
+ * Login codes (6 digits, every 30 seconds) for the user's own accounts.
+ * Entries are kept in the encrypted authenticator store, not inside the account, so they stay
+ * with the phone and in the encrypted backup. Opened from an account's menu or the browser menu;
+ * the app PIN (when set) is asked first through {@link #open}.
  */
 public class AuthenticatorActivity extends BaseActivity {
-    static final String EXTRA_ID = "id";
-    private static final int REQ_UNLOCK = 94;
+    static final String EXTRA_ACCOUNT_ID = "account_id";
+    /** Request code for the app PIN that guards this screen. */
+    static final int REQ_PIN = 93;
     private static final int WARN_SECONDS = 5;
+    private static final int NO_ACCOUNT = 0;
 
-    private Account account;
-    private LinearLayout body;
-    private TextView codeView;
-    private TextView secondsView;
-    private View barFill;
-    private View barRest;
-    private String shownCode;
-    private long shownPeriod = -1;
-    private boolean warning;
+    private static String pendingAccountId;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final List<Row> rows = new ArrayList<>();
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            updateCode();
+            refreshCodes();
             handler.postDelayed(this, 250L);
         }
     };
+    private String focusAccountId;
+    private LinearLayout body;
+    private TextView countdownText;
+    private View barFill;
+    private View barRest;
+    private long shownPeriod = -1;
+    private boolean warning;
+
+    /** One saved entry on screen, with the code that is currently shown for it. */
+    private static final class Row {
+        final AuthStore.Entry entry;
+        final TextView code;
+        String current;
+
+        Row(AuthStore.Entry entry, TextView code) {
+            this.entry = entry;
+            this.code = code;
+        }
+    }
+
+    /** Opens the screen, asking for the app PIN first when one is set. */
+    static void open(Activity from, String accountId) {
+        if (!AppLock.enabled(from)) {
+            start(from, accountId);
+            return;
+        }
+        pendingAccountId = accountId == null ? "" : accountId;
+        try {
+            from.startActivityForResult(AppLock.pinIntent(from), REQ_PIN);
+        } catch (Exception e) {
+            pendingAccountId = null;
+        }
+    }
+
+    /** Call from the caller's onActivityResult. Returns true when the request was this screen's PIN. */
+    static boolean handlePinResult(Activity from, int requestCode, int resultCode) {
+        if (requestCode != REQ_PIN) {
+            return false;
+        }
+        String id = pendingAccountId;
+        pendingAccountId = null;
+        if (resultCode == Activity.RESULT_OK && id != null) {
+            start(from, id.isEmpty() ? null : id);
+        }
+        return true;
+    }
+
+    /**
+     * Moves the older per-account keys (from the 1.9.24 build) into the authenticator store, once.
+     * Keys already in the store are never overwritten.
+     */
+    static void migrateAccountKeys(Context context) {
+        for (Account account : AccountStore.get(context).all()) {
+            if (account.totpSecret == null || account.totpSecret.length() == 0) {
+                continue;
+            }
+            boolean hasEntry = !AuthStore.forAccount(context, account.id).isEmpty();
+            if (hasEntry || AuthStore.add(context, account.id, account.name, account.totpSecret)) {
+                AccountStore.get(context).setTotpSecret(account.id, null);
+            }
+        }
+    }
+
+    private static void start(Activity from, String accountId) {
+        Intent intent = new Intent(from, AuthenticatorActivity.class);
+        if (accountId != null) {
+            intent.putExtra(EXTRA_ACCOUNT_ID, accountId);
+        }
+        from.startActivity(intent);
+    }
 
     @Override // app.androidfarming.BaseActivity
     protected boolean useLoader() {
@@ -55,55 +130,20 @@ public class AuthenticatorActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        this.account = AccountStore.get(this).find(getIntent().getStringExtra(EXTRA_ID));
-        if (this.account == null) {
-            finish();
-            return;
-        }
-        KeyguardManager keyguard = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-        if (keyguard == null || !keyguard.isDeviceSecure()) {
-            Ui.toast(this, R.string.credentials_need_lock);
-            finish();
-            return;
-        }
-        Intent intent = keyguard.createConfirmDeviceCredentialIntent(
-                getString(R.string.auth_unlock_title), getString(R.string.auth_unlock_desc));
-        if (intent == null) {
-            Ui.toast(this, R.string.credentials_need_lock);
-            finish();
-            return;
-        }
-        try {
-            startActivityForResult(intent, REQ_UNLOCK);
-        } catch (Exception e) {
-            Ui.toast(this, R.string.credentials_need_lock);
-            finish();
-        }
-    }
-
-    @Override // android.app.Activity
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_UNLOCK) {
-            return;
-        }
-        if (resultCode != RESULT_OK) {
-            finish();
-            return;
-        }
+        this.focusAccountId = getIntent().getStringExtra(EXTRA_ACCOUNT_ID);
         setContentView(buildUi());
-        render();
     }
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onResume() {
         super.onResume();
-        startTicker();
+        reload();
+        handler.post(ticker);
     }
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onPause() {
-        stopTicker();
+        handler.removeCallbacks(ticker);
         super.onPause();
     }
 
@@ -116,14 +156,19 @@ public class AuthenticatorActivity extends BaseActivity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 20.0f), 0);
+        header.setPadding(Ui.dp(this, 8.0f), 0, Ui.dp(this, 12.0f), 0);
         ImageButton back = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
         back.setOnClickListener(view -> finish());
         header.addView(back);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        titleParams.leftMargin = Ui.dp(this, 8.0f);
-        header.addView(Ui.text(this, getString(R.string.auth_title), 20.0f, R.color.text, true), titleParams);
-        column.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.addView(Ui.text(this, getString(R.string.auth_title), 20.0f, R.color.text, true));
+        titles.addView(Ui.text(this, getString(R.string.auth_subtitle), 12.0f, R.color.muted, false));
+        header.addView(titles, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        ImageButton add = Ui.iconButton(this, R.drawable.ic_plus, R.string.auth_add, R.color.primary);
+        add.setOnClickListener(view -> showEditor());
+        header.addView(add);
+        column.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -131,79 +176,88 @@ public class AuthenticatorActivity extends BaseActivity {
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         this.body = new LinearLayout(this);
         this.body.setOrientation(LinearLayout.VERTICAL);
-        this.body.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 24.0f));
+        int side = Ui.sidePad(this, 16.0f);
+        this.body.setPadding(side, Ui.dp(this, 8.0f), side, Ui.dp(this, 28.0f));
         scroll.addView(this.body, new FrameLayout.LayoutParams(-1, -2));
         column.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
         return frame;
     }
 
-    /** Rebuilds the body for the account's current state: with a key (code) or without one. */
-    private void render() {
-        stopTicker();
-        this.account = AccountStore.get(this).find(this.account == null ? null : this.account.id);
-        if (this.account == null) {
-            finish();
+    /** Rebuilds the list: a summary, a countdown, then one section per account. */
+    private void reload() {
+        this.body.removeAllViews();
+        this.rows.clear();
+        this.shownPeriod = -1;
+        this.barFill = null;
+
+        List<AuthStore.Entry> entries = AuthStore.all(this);
+        List<Account> accounts = AccountStore.get(this).all();
+        Map<String, List<AuthStore.Entry>> byAccount = new HashMap<>();
+        List<AuthStore.Entry> loose = new ArrayList<>();
+        for (AuthStore.Entry entry : entries) {
+            if (entry.accountId == null || entry.accountId.isEmpty() || findAccount(accounts, entry.accountId) == null) {
+                loose.add(entry);
+            } else {
+                List<AuthStore.Entry> list = byAccount.get(entry.accountId);
+                if (list == null) {
+                    list = new ArrayList<>();
+                    byAccount.put(entry.accountId, list);
+                }
+                list.add(entry);
+            }
+        }
+
+        int needSignIn = 0;
+        for (Account account : accounts) {
+            if (!account.signedIn() && byAccount.containsKey(account.id)) {
+                needSignIn++;
+            }
+        }
+        this.body.addView(summaryCard(entries.size(), byAccount.size() + (loose.isEmpty() ? 0 : 1), needSignIn), spaced(14.0f));
+
+        if (entries.isEmpty()) {
+            this.body.addView(emptyCard(), spaced(12.0f));
             return;
         }
-        this.body.removeAllViews();
-        this.codeView = null;
-        this.secondsView = null;
-        this.barFill = null;
-        this.barRest = null;
-        this.shownPeriod = -1;
 
-        this.body.addView(accountCard(), wrapWithBottom(12.0f));
-        if (this.account.totpSecret == null) {
-            this.body.addView(emptyCard(), wrapWithBottom(12.0f));
-        } else {
-            this.body.addView(codeCard(), wrapWithBottom(12.0f));
-            this.body.addView(keyCard(), wrapWithBottom(12.0f));
+        // The account the screen was opened from comes first, then the rest in list order.
+        if (focusAccountId != null) {
+            Account focus = findAccount(accounts, focusAccountId);
+            if (focus != null) {
+                this.body.addView(section(focus, byAccount.get(focus.id)));
+            }
         }
-        TextView footer = Ui.text(this, getString(R.string.auth_footer), 12.0f, R.color.muted, false);
-        footer.setGravity(Gravity.CENTER_HORIZONTAL);
-        this.body.addView(footer, wrapWithBottom(0.0f));
-        updateCode();
-        startTicker();
+        for (Account account : accounts) {
+            if (account.id.equals(focusAccountId) || !byAccount.containsKey(account.id)) {
+                continue;
+            }
+            this.body.addView(section(account, byAccount.get(account.id)));
+        }
+        if (!loose.isEmpty()) {
+            this.body.addView(looseSection(loose));
+        }
+        this.body.addView(footer(), spaced(0.0f, 8.0f));
     }
 
-    private View accountCard() {
+    private View summaryCard(int codes, int accountCount, int needSignIn) {
         LinearLayout card = cardLayout(16.0f);
-        card.addView(Ui.text(this, this.account.name, 17.0f, R.color.text, true));
-        LinearLayout.LayoutParams sub = new LinearLayout.LayoutParams(-2, -2);
-        sub.topMargin = Ui.dp(this, 3.0f);
-        card.addView(Ui.text(this, getString(R.string.auth_subtitle), 13.0f, R.color.muted, false), sub);
-        return card;
-    }
-
-    private View emptyCard() {
-        LinearLayout card = cardLayout(20.0f);
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView title = Ui.text(this, getString(R.string.auth_empty_title), 17.0f, R.color.text, true);
-        title.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.addView(title);
-        TextView body = Ui.text(this, getString(R.string.auth_empty_body), 14.0f, R.color.muted, false);
-        body.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-1, -2);
-        bodyParams.topMargin = Ui.dp(this, 6.0f);
-        card.addView(body, bodyParams);
-        TextView add = Ui.primaryButton(this, getString(R.string.auth_add), R.color.primary);
-        add.setOnClickListener(view -> showKeyDialog());
-        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
-        addParams.topMargin = Ui.dp(this, 16.0f);
-        card.addView(add, addParams);
-        return card;
-    }
-
-    private View codeCard() {
-        LinearLayout card = cardLayout(20.0f);
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        this.codeView = Ui.text(this, "------", 40.0f, R.color.primary_text, true);
-        this.codeView.setGravity(Gravity.CENTER_HORIZONTAL);
-        this.codeView.setLetterSpacing(0.08f);
-        this.codeView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        card.addView(this.codeView, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.VERTICAL);
+        stats.addView(Ui.text(this, getString(R.string.auth_summary, codes, accountCount), 15.0f, R.color.text, true));
+        if (needSignIn > 0) {
+            TextView warn = Ui.text(this, getString(R.string.auth_needs_sign_in, needSignIn), 12.0f, R.color.danger, true);
+            LinearLayout.LayoutParams warnParams = new LinearLayout.LayoutParams(-2, -2);
+            warnParams.topMargin = Ui.dp(this, 2.0f);
+            stats.addView(warn, warnParams);
+        }
+        top.addView(stats, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        this.countdownText = Ui.text(this, "", 12.0f, R.color.muted, true);
+        top.addView(this.countdownText);
+        card.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -211,120 +265,191 @@ public class AuthenticatorActivity extends BaseActivity {
         this.barFill = new View(this);
         this.barFill.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 3.0f)));
         this.barRest = new View(this);
-        bar.addView(this.barFill, new LinearLayout.LayoutParams(0, -1, Totp.PERIOD_S));
+        bar.addView(this.barFill, new LinearLayout.LayoutParams(0, -1, Totp.STEP_SECONDS));
         bar.addView(this.barRest, new LinearLayout.LayoutParams(0, -1, 0.0f));
-        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 6.0f));
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 4.0f));
         barParams.topMargin = Ui.dp(this, 12.0f);
         card.addView(bar, barParams);
-
-        this.secondsView = Ui.text(this, "", 12.0f, R.color.muted, false);
-        this.secondsView.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout.LayoutParams secondsParams = new LinearLayout.LayoutParams(-1, -2);
-        secondsParams.topMargin = Ui.dp(this, 8.0f);
-        card.addView(this.secondsView, secondsParams);
-
-        TextView copy = Ui.primaryButton(this, getString(R.string.auth_copy), R.color.primary);
-        copy.setOnClickListener(view -> copyCode());
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
-        copyParams.topMargin = Ui.dp(this, 14.0f);
-        card.addView(copy, copyParams);
         return card;
     }
 
-    private View keyCard() {
-        LinearLayout card = cardLayout(16.0f);
-        card.addView(Ui.text(this, getString(R.string.auth_key_masked, Totp.masked(this.account.totpSecret)), 14.0f, R.color.muted, false));
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.END);
-        TextView change = Ui.textButton(this, getString(R.string.auth_change), R.color.primary_text);
-        change.setOnClickListener(view -> showKeyDialog());
-        TextView remove = Ui.textButton(this, getString(R.string.auth_remove), R.color.danger);
-        remove.setOnClickListener(view -> confirmRemoveKey());
-        row.addView(change);
-        row.addView(remove);
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-        rowParams.topMargin = Ui.dp(this, 6.0f);
-        card.addView(row, rowParams);
+    private View section(Account account, List<AuthStore.Entry> entries) {
+        LinearLayout section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = Ui.text(this, account.name, 14.0f, R.color.text, true);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        head.addView(name, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        if (!account.signedIn()) {
+            head.addView(statusPill(getString(R.string.auth_signin_needed), R.color.danger));
+        }
+        section.addView(head, spaced(8.0f, 2.0f));
+        if (entries == null || entries.isEmpty()) {
+            section.addView(hintCard(getString(R.string.auth_group_empty)), spaced(10.0f));
+            return section;
+        }
+        for (AuthStore.Entry entry : entries) {
+            section.addView(entryCard(entry), spaced(10.0f));
+        }
+        return section;
+    }
+
+    private View looseSection(List<AuthStore.Entry> entries) {
+        LinearLayout section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+        TextView head = Ui.text(this, getString(R.string.auth_group_unlinked), 14.0f, R.color.muted, true);
+        section.addView(head, spaced(8.0f, 2.0f));
+        for (AuthStore.Entry entry : entries) {
+            section.addView(entryCard(entry), spaced(10.0f));
+        }
+        return section;
+    }
+
+    private View entryCard(AuthStore.Entry entry) {
+        LinearLayout card = cardLayout(14.0f);
+        card.setOrientation(LinearLayout.VERTICAL);
+        TextView label = Ui.text(this, entry.label == null || entry.label.isEmpty() ? getString(R.string.auth_no_name) : entry.label, 13.0f, R.color.muted, true);
+        label.setSingleLine(true);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(label);
+        TextView code = Ui.text(this, "--- ---", 26.0f, R.color.primary_text, true);
+        code.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        code.setLetterSpacing(0.06f);
+        LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(-2, -2);
+        codeParams.topMargin = Ui.dp(this, 4.0f);
+        card.addView(code, codeParams);
+        Row row = new Row(entry, code);
+        this.rows.add(row);
+        card.setOnClickListener(view -> copy(row));
+        card.setOnLongClickListener(view -> {
+            confirmDelete(entry);
+            return true;
+        });
+        Ui.pressFeedback(card);
         return card;
     }
 
-    private void startTicker() {
-        handler.removeCallbacks(ticker);
-        if (codeView != null) {
-            handler.post(ticker);
-        }
+    private View emptyCard() {
+        LinearLayout card = cardLayout(22.0f);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageButton icon = Ui.iconButton(this, R.drawable.ic_shield, R.string.auth_title, R.color.primary);
+        icon.setClickable(false);
+        card.addView(icon);
+        TextView title = Ui.text(this, getString(R.string.auth_empty_title), 17.0f, R.color.text, true);
+        title.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.addView(title, spaced(10.0f));
+        TextView text = Ui.text(this, getString(R.string.auth_empty), 14.0f, R.color.muted, false);
+        text.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.addView(text, spaced(6.0f));
+        TextView add = Ui.primaryButton(this, getString(R.string.auth_add), R.color.primary);
+        add.setOnClickListener(view -> showEditor());
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 46.0f));
+        addParams.topMargin = Ui.dp(this, 16.0f);
+        card.addView(add, addParams);
+        return card;
     }
 
-    private void stopTicker() {
-        handler.removeCallbacks(ticker);
+    private View hintCard(String text) {
+        LinearLayout card = cardLayout(14.0f);
+        card.addView(Ui.text(this, text, 13.0f, R.color.muted, false));
+        return card;
     }
 
-    /** Recomputes the code when the 30-second period changes and moves the countdown bar. */
-    private void updateCode() {
-        if (codeView == null || account == null || account.totpSecret == null) {
-            return;
-        }
+    private TextView footer() {
+        TextView tip = Ui.text(this, getString(R.string.auth_tip), 12.0f, R.color.muted, false);
+        tip.setGravity(Gravity.CENTER_HORIZONTAL);
+        return tip;
+    }
+
+    private TextView statusPill(String text, int colorRes) {
+        TextView pill = Ui.text(this, text, 11.0f, colorRes, true);
+        int padH = Ui.dp(this, 8.0f);
+        int padV = Ui.dp(this, 3.0f);
+        pill.setPadding(padH, padV, padH, padV);
+        pill.setBackground(Ui.shape(Ui.color(this, colorRes) & 0x22FFFFFF, Ui.dp(this, 10.0f)));
+        return pill;
+    }
+
+    /** Updates every shown code when the 30-second period changes, and moves the countdown. */
+    private void refreshCodes() {
         long now = System.currentTimeMillis();
-        long period = (now / 1000L) / Totp.PERIOD_S;
+        long period = now / 1000L / Totp.STEP_SECONDS;
         if (period != shownPeriod) {
             shownPeriod = period;
-            try {
-                shownCode = Totp.code(account.totpSecret, now);
-                codeView.setText(Totp.grouped(shownCode));
-            } catch (Exception e) {
-                shownCode = null;
-                codeView.setText("------");
+            for (Row row : rows) {
+                try {
+                    row.current = row.entry.code(now);
+                    row.code.setText(group(row.current));
+                } catch (Exception e) {
+                    row.current = null;
+                    row.code.setText("--- ---");
+                }
             }
         }
         int left = Totp.secondsLeft(now);
-        secondsView.setText(getString(R.string.auth_expires, left));
-        ((LinearLayout.LayoutParams) barFill.getLayoutParams()).weight = left;
-        ((LinearLayout.LayoutParams) barRest.getLayoutParams()).weight = Totp.PERIOD_S - left;
-        barFill.requestLayout();
-        boolean nowWarning = left <= WARN_SECONDS;
-        if (nowWarning != warning) {
-            warning = nowWarning;
-            barFill.setBackground(Ui.shape(Ui.color(this, nowWarning ? R.color.warn : R.color.primary), Ui.dp(this, 3.0f)));
-            secondsView.setTextColor(Ui.color(this, nowWarning ? R.color.warn : R.color.muted));
+        if (countdownText != null) {
+            countdownText.setText(getString(R.string.auth_refresh, left));
+            countdownText.setTextColor(Ui.color(this, left <= WARN_SECONDS ? R.color.danger : R.color.muted));
+        }
+        if (barFill != null) {
+            ((LinearLayout.LayoutParams) barFill.getLayoutParams()).weight = left;
+            ((LinearLayout.LayoutParams) barRest.getLayoutParams()).weight = Totp.STEP_SECONDS - left;
+            barFill.requestLayout();
+            boolean nowWarning = left <= WARN_SECONDS;
+            if (nowWarning != warning) {
+                warning = nowWarning;
+                barFill.setBackground(Ui.shape(Ui.color(this, nowWarning ? R.color.danger : R.color.primary), Ui.dp(this, 3.0f)));
+            }
         }
     }
 
-    private void copyCode() {
-        if (shownCode == null) {
+    private void copy(Row row) {
+        if (row.current == null) {
             return;
         }
         ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("code", shownCode));
+            clipboard.setPrimaryClip(ClipData.newPlainText("code", row.current));
         }
-        Ui.toast(this, R.string.auth_copied);
+        Toast.makeText(this, R.string.auth_copied, Toast.LENGTH_SHORT).show();
     }
 
-    /** Set up or change the key. Accepts the setup key or an otpauth:// link. */
-    private void showKeyDialog() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
-        box.addView(Ui.text(this, getString(R.string.auth_key_title), 19.0f, R.color.text, true));
-        TextView desc = Ui.text(this, getString(R.string.auth_key_desc), 13.0f, R.color.muted, false);
-        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
-        descParams.topMargin = Ui.dp(this, 6.0f);
-        box.addView(desc, descParams);
+    /** Adds an entry: label, setup key and the account it belongs to. The key is never shown again. */
+    private void showEditor() {
+        final List<Account> accounts = AccountStore.get(this).all();
+        LinearLayout box = dialogBox();
+        box.addView(Ui.text(this, getString(R.string.auth_add_title), 19.0f, R.color.text, true));
 
-        final EditText field = new EditText(this);
-        field.setSingleLine(true);
-        field.setHint(R.string.auth_key_hint);
-        field.setHintTextColor(Ui.color(this, R.color.muted));
-        field.setTextColor(Ui.color(this, R.color.text));
-        field.setTextSize(16.0f);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        int pad = Ui.dp(this, 14.0f);
-        field.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
-        field.setBackground(Ui.card(this, 14.0f));
-        LinearLayout.LayoutParams fieldParams = new LinearLayout.LayoutParams(-1, -2);
-        fieldParams.topMargin = Ui.dp(this, 14.0f);
-        box.addView(field, fieldParams);
+        final EditText label = field(getString(R.string.auth_label_hint), InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-1, -2);
+        labelParams.topMargin = Ui.dp(this, 14.0f);
+        box.addView(label, labelParams);
+
+        final EditText secret = field(getString(R.string.auth_secret_hint),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        secret.setTypeface(Typeface.MONOSPACE);
+        LinearLayout.LayoutParams secretParams = new LinearLayout.LayoutParams(-1, -2);
+        secretParams.topMargin = Ui.dp(this, 10.0f);
+        box.addView(secret, secretParams);
+
+        List<String> names = new ArrayList<>();
+        names.add(getString(R.string.auth_no_account));
+        int preselect = NO_ACCOUNT;
+        for (int i = 0; i < accounts.size(); i++) {
+            names.add(accounts.get(i).name);
+            if (accounts.get(i).id.equals(focusAccountId)) {
+                preselect = i + 1;
+            }
+        }
+        final Spinner account = new Spinner(this);
+        account.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names));
+        account.setSelection(preselect);
+        LinearLayout.LayoutParams spinnerParams = new LinearLayout.LayoutParams(-1, -2);
+        spinnerParams.topMargin = Ui.dp(this, 10.0f);
+        box.addView(account, spinnerParams);
 
         LinearLayout buttons = buttonRow();
         final TextView cancel = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
@@ -336,46 +461,92 @@ public class AuthenticatorActivity extends BaseActivity {
         final Dialog modal = Ui.modal(this, box);
         cancel.setOnClickListener(view -> modal.dismiss());
         save.setOnClickListener(view -> {
-            String key = Totp.normalize(field.getText().toString());
-            if (key == null) {
-                Toast.makeText(this, R.string.auth_key_invalid, Toast.LENGTH_SHORT).show();
+            String key = secret.getText().toString();
+            if (!Totp.validSecret(key)) {
+                Toast.makeText(this, R.string.auth_invalid, Toast.LENGTH_SHORT).show();
                 return;
             }
-            AccountStore.get(this).setTotpSecret(account.id, key);
-            account.totpSecret = key;
+            String name = label.getText().toString().trim();
+            if (name.isEmpty()) {
+                name = getString(R.string.auth_no_name);
+            }
+            int index = account.getSelectedItemPosition();
+            String accountId = index <= NO_ACCOUNT ? "" : accounts.get(index - 1).id;
+            if (!AuthStore.add(this, accountId, name, key)) {
+                Toast.makeText(this, R.string.auth_save_failed, Toast.LENGTH_SHORT).show();
+                return;
+            }
             modal.dismiss();
-            render();
+            reload();
         });
         modal.show();
-        field.requestFocus();
+        label.requestFocus();
     }
 
-    private void confirmRemoveKey() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
-        box.addView(Ui.text(this, getString(R.string.auth_remove_title), 19.0f, R.color.text, true));
-        TextView desc = Ui.text(this, getString(R.string.auth_remove_body), 14.0f, R.color.muted, false);
+    private void confirmDelete(final AuthStore.Entry entry) {
+        LinearLayout box = dialogBox();
+        box.addView(Ui.text(this, getString(R.string.auth_delete_title), 19.0f, R.color.text, true));
+        TextView desc = Ui.text(this, getString(R.string.auth_delete_body, entry.label), 14.0f, R.color.muted, false);
         LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
         descParams.topMargin = Ui.dp(this, 8.0f);
         box.addView(desc, descParams);
 
         LinearLayout buttons = buttonRow();
         final TextView cancel = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
-        final TextView remove = Ui.primaryButton(this, getString(R.string.auth_remove), R.color.danger);
+        final TextView delete = Ui.primaryButton(this, getString(R.string.auth_delete), R.color.danger);
         buttons.addView(cancel);
-        buttons.addView(remove);
+        buttons.addView(delete);
         box.addView(buttons);
 
         final Dialog modal = Ui.modal(this, box);
         cancel.setOnClickListener(view -> modal.dismiss());
-        remove.setOnClickListener(view -> {
-            AccountStore.get(this).setTotpSecret(account.id, null);
-            account.totpSecret = null;
+        delete.setOnClickListener(view -> {
+            AuthStore.remove(this, entry.id);
             modal.dismiss();
-            render();
+            reload();
         });
         modal.show();
+    }
+
+    private static Account findAccount(List<Account> accounts, String id) {
+        if (id == null) {
+            return null;
+        }
+        for (Account account : accounts) {
+            if (id.equals(account.id)) {
+                return account;
+            }
+        }
+        return null;
+    }
+
+    private static String group(String code) {
+        if (code == null || code.length() != 6) {
+            return code;
+        }
+        return code.substring(0, 3) + " " + code.substring(3);
+    }
+
+    private EditText field(String hint, int inputType) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setHint(hint);
+        field.setHintTextColor(Ui.color(this, R.color.muted));
+        field.setTextColor(Ui.color(this, R.color.text));
+        field.setTextSize(16.0f);
+        field.setInputType(inputType);
+        int padH = Ui.dp(this, 14.0f);
+        field.setPadding(padH, Ui.dp(this, 12.0f), padH, Ui.dp(this, 12.0f));
+        field.setBackground(Ui.card(this, 14.0f));
+        return field;
+    }
+
+    private LinearLayout dialogBox() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 20.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(this, 16.0f));
+        return box;
     }
 
     private LinearLayout buttonRow() {
@@ -383,7 +554,7 @@ public class AuthenticatorActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.END);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = Ui.dp(this, 14.0f);
+        params.topMargin = Ui.dp(this, 16.0f);
         row.setLayoutParams(params);
         return row;
     }
@@ -391,15 +562,21 @@ public class AuthenticatorActivity extends BaseActivity {
     private LinearLayout cardLayout(float padDp) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.card(this, 20.0f));
+        card.setBackground(Ui.card(this, 18.0f));
         int pad = Ui.dp(this, padDp);
         card.setPadding(pad, pad, pad, pad);
         return card;
     }
 
-    private LinearLayout.LayoutParams wrapWithBottom(float bottomDp) {
+    private LinearLayout.LayoutParams spaced(float bottomDp) {
+        return spaced(bottomDp, 0.0f);
+    }
+
+    private LinearLayout.LayoutParams spaced(float bottomDp, float topDp) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.bottomMargin = Ui.dp(this, bottomDp);
+        params.topMargin = Ui.dp(this, topDp);
         return params;
     }
+
 }

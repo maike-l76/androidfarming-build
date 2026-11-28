@@ -147,6 +147,7 @@ public class MainActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        AuthenticatorActivity.migrateAccountKeys(this);
         this.store = AccountStore.get(this);
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
         this.store.discardDrafts();
@@ -1006,6 +1007,7 @@ public class MainActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
         super.onActivityResult(i, i2, intent);
+        AuthenticatorActivity.handlePinResult(this, i, i2);
         if (i == REQ_PIN_REMOVE) {
             Account account = this.pendingRemove;
             this.pendingRemove = null;
@@ -1034,11 +1036,9 @@ public class MainActivity extends BaseActivity {
      * phone itself confirms it is the owner (fingerprint, face, PIN or pattern). Refuses to open
      * the screen at all when the phone has no lock set, because then anyone could read it.
      */
-    /** Opens the login codes of one account (the screen asks for the phone's own unlock first). */
+    /** Opens the login codes; the app PIN is asked first when one is set. */
     public void openAuthenticator(Account account) {
-        Intent intent = new Intent(this, AuthenticatorActivity.class);
-        intent.putExtra(AuthenticatorActivity.EXTRA_ID, account.id);
-        startActivity(intent);
+        AuthenticatorActivity.open(this, account.id);
     }
 
     public void askToUnlockCredentials(Account account) {

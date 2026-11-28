@@ -325,6 +325,7 @@ final class DriveSync {
                 }
                 linksAdded = LinkStore.get(c).importAll(links);
             }
+            AuthStore.restoreFromBackup(c, data.authenticator);
             if (data.history != null) {
                 LinkHistory.mergeFrom(c, remapHistory(c, data.history));
             }
@@ -369,6 +370,7 @@ final class DriveSync {
         return new JSONObject()
                 .put("workPlaces", Backup.workPlacesJson(c))
                 .put("links", Backup.linksJson(c))
+                .put("authenticator", AuthStore.toBackupJson(c))
                 .put("history", LinkHistory.toJsonArray(c));
     }
 
