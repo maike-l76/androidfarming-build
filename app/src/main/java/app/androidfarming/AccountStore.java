@@ -109,9 +109,13 @@ public final class AccountStore {
         });
     }
 
-    public void discardDrafts() {
-        // Only drafts left over for an hour or more: a session that is still open may be saving its page.
-        final long cutoff = System.currentTimeMillis() - 60L * 60L * 1000L;
+    /**
+     * Removes unfinished logins: drafts and accounts that never got a signed-in user.
+     * all = false keeps anything younger than an hour (a session may still be saving its page);
+     * all = true (used by Clear cache) removes every unfinished leftover at once.
+     */
+    public void discardDrafts(final boolean all) {
+        final long cutoff = all ? Long.MAX_VALUE : System.currentTimeMillis() - 60L * 60L * 1000L;
         edit(new Edit() {
             @Override
             public boolean apply(List<Account> list) {
@@ -119,7 +123,8 @@ public final class AccountStore {
                 Iterator<Account> it = list.iterator();
                 while (it.hasNext()) {
                     Account a = it.next();
-                    if (a.draft && a.created < cutoff) {
+                    boolean unfinished = a.draft || (!a.isPage() && a.userId == null && !a.signedIn());
+                    if (unfinished && a.created < cutoff) {
                         it.remove();
                         changed = true;
                     }
@@ -405,13 +410,16 @@ public final class AccountStore {
                 account.named = false;
                 account.slot = freeSlot;
                 account.platform = platform.id;
-                Iterator<Account> it = list.iterator();
-                int i = 1;
-                while (it.hasNext()) {
-                    i = it.next().platform.equals(platform.id) ? i + 1 : i;
+                // Numbered by how many saved accounts of this platform exist: 10 saved -> the next is 11.
+                // Unfinished (draft) logins are not counted.
+                int saved = 0;
+                for (Account other : list) {
+                    if (!other.draft && platform.id.equals(other.platform)) {
+                        saved++;
+                    }
                 }
+                int i = saved + 1;
                 while (true) {
-                    int i2 = i + 1;
                     String str2 = platform.name + " " + i;
                     if (!AccountStore.nameTaken(list, str2)) {
                         account.name = str2;
@@ -419,7 +427,7 @@ public final class AccountStore {
                         accountArr[0] = account;
                         return true;
                     }
-                    i = i2;
+                    i++;
                 }
             }
         });

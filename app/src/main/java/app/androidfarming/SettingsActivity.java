@@ -448,6 +448,8 @@ public class SettingsActivity extends BaseActivity {
             webView.destroy();
         } catch (Throwable th) {
         }
+        // Unfinished logins go with the cache: nothing half-finished is kept.
+        AccountStore.get(this).discardDrafts(true);
         Ui.toast(this, R.string.cache_cleared);
     }
 

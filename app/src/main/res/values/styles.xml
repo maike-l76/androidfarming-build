@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight.NoActionBar">
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/muted</item>
         <item name="android:windowBackground">@color/bg</item>
@@ -11,13 +11,13 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
-    <style name="BottomSheetDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+    <style name="BottomSheetDialog" parent="@android:style/Theme.DeviceDefault.DayNight.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@style/SheetAnimation</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:colorAccent">@color/primary</item>
     </style>
-    <style name="CenterDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+    <style name="CenterDialog" parent="@android:style/Theme.DeviceDefault.DayNight.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:colorAccent">@color/primary</item>

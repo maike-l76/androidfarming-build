@@ -150,7 +150,7 @@ public class MainActivity extends BaseActivity {
         AuthenticatorActivity.migrateAccountKeys(this);
         this.store = AccountStore.get(this);
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
-        this.store.discardDrafts();
+        this.store.discardDrafts(false);
         DriveSync.startPeriodic(this);
         String tab = Prefs.tab(this);
         if (!"pages".equals(tab)) {
@@ -920,6 +920,12 @@ public class MainActivity extends BaseActivity {
         }
         if (!account.isPage() && account.limitedSince > 0) {
             CardUi.addFooter(this, build, getString(R.string.card_limited, limitedFor(System.currentTimeMillis() - account.limitedSince)), R.color.danger);
+        }
+        // Verified: both a saved password and a two-step (2FA) secret are set for this account.
+        boolean verified = account.password != null && !account.password.isEmpty()
+                && account.totpSecret != null && !account.totpSecret.isEmpty();
+        if (verified) {
+            CardUi.addFooter(this, build, getString(R.string.card_verified), R.color.success);
         }
         if (account.isPage() && account.flagged) {
             CardUi.addFooter(this, build, getString(R.string.card_flagged), R.color.danger);

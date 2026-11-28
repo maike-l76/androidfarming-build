@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.35
+- New accounts are numbered by the count of saved accounts (10 saved -> the next is "Facebook 11").
+- Unfinished logins are never kept: drafts and accounts without a signed-in user are removed, and Clear cache removes them too.
+- Dark theme now applies to menus, dialogs and system bars (DayNight base themes, night overrides).
+- Accounts with both a saved password and 2FA show a small "Verified" label on the card.
+
 ## 1.9.34
 - Stop button in the floating window header: closes all floating windows and pauses the queue. Start from the Work Space resumes.
 - Work Space shows "Paused" with opened and remaining counts for links that were stopped part way.

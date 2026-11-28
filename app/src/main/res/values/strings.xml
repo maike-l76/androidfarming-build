@@ -55,6 +55,7 @@
     <string name="page_already_added">This page is already added. Open its saved session?</string>
     <string name="open_existing_page">Open</string>
     <string name="card_limited">Limit: %s</string>
+    <string name="card_verified">Verified</string>
     <string name="menu_mark_limited">Mark limit</string>
     <string name="menu_clear_limit">Clear limit</string>
     <string name="backup_now">Back up now</string>
