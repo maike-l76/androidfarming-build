@@ -107,6 +107,10 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout3.addView(group);
+        linearLayout3.addView(sectionTitleText("Appearance"));
+        LinearLayout themeGroup = group();
+        themeGroup.addView(themeRow());
+        linearLayout3.addView(themeGroup);
         linearLayout3.addView(sectionTitleText("Security"));
         LinearLayout group2 = group();
         final boolean enabled = AppLock.enabled(this);
@@ -357,6 +361,57 @@ public class SettingsActivity extends BaseActivity {
 
     private TextView valueText(String str) {
         return Ui.text(this, str, 15.0f, R.color.primary_text, true);
+    }
+
+    /** Light / Dark / System segmented control. Choosing one restarts the app so every screen follows it. */
+    private View themeRow() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(1);
+        box.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
+        box.addView(Ui.text(this, "Theme", 16.0f, R.color.text, true));
+        TextView hint = Ui.text(this, "Light or dark screens for the whole app", 13.0f, R.color.muted, false);
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, -2);
+        hintParams.topMargin = Ui.dp(this, 2.0f);
+        box.addView(hint, hintParams);
+        LinearLayout segments = new LinearLayout(this);
+        segments.setOrientation(0);
+        segments.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f));
+        segments.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 14.0f)));
+        final String[] keys = {"light", "dark", "system"};
+        final String[] names = {"Light", "Dark", "System"};
+        String current = Prefs.theme(this);
+        for (int i = 0; i < keys.length; i++) {
+            final String key = keys[i];
+            boolean selected = key.equals(current);
+            TextView segment = Ui.text(this, names[i], 14.0f, selected ? R.color.primary_text : R.color.muted, true);
+            segment.setGravity(17);
+            segment.setClickable(true);
+            segment.setMinHeight(Ui.dp(this, 40.0f));
+            if (selected) {
+                segment.setBackground(Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 10.0f)));
+            }
+            segment.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (!key.equals(Prefs.theme(SettingsActivity.this))) {
+                        Prefs.setTheme(SettingsActivity.this, key);
+                        restartApp();
+                    }
+                }
+            });
+            segments.addView(segment, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        }
+        LinearLayout.LayoutParams segParams = new LinearLayout.LayoutParams(-1, -2);
+        segParams.topMargin = Ui.dp(this, 12.0f);
+        box.addView(segments, segParams);
+        return box;
+    }
+
+    /** Starts again from the splash so every screen picks up the new theme. */
+    private void restartApp() {
+        Intent intent = new Intent(this, SplashActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
     }
 
     private View row(String str, String str2, View view, View.OnClickListener onClickListener) {

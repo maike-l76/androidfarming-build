@@ -266,6 +266,16 @@ public abstract class PopupService extends Service {
             }
         });
         linearLayout.addView(barButton2);
+        // Stop: closes every floating window and pauses the queue. Start again from the Work Space.
+        ImageButton stopButton = barButton(R.drawable.ic_stop, R.string.stop_all_floating, R.color.danger);
+        stopButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                Popups.stopAll(PopupService.this);
+            }
+        });
+        linearLayout.addView(stopButton);
         ImageButton barButton3 = barButton(R.drawable.ic_minimize, R.string.minimize, R.color.text);
         barButton3.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.5
             @Override // android.view.View.OnClickListener

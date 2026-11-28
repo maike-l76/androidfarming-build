@@ -28,6 +28,15 @@ final class Prefs {
         return context.getSharedPreferences(FILE, 4);
     }
 
+    /** "system", "light" or "dark". */
+    public static String theme(Context context) {
+        return sp(context).getString("theme", "system");
+    }
+
+    public static void setTheme(Context context, String value) {
+        sp(context).edit().putString("theme", value).apply();
+    }
+
     public static String lang(Context context) {
         return "en";
     }

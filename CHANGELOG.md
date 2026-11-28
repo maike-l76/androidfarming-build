@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.34
+- Stop button in the floating window header: closes all floating windows and pauses the queue. Start from the Work Space resumes.
+- Work Space shows "Paused" with opened and remaining counts for links that were stopped part way.
+- Settings > Appearance: Light, Dark and System. Applies to every screen and floating window.
+- Removed the Stop all button from the Work Space (moved to the floating header).
+
 ## 1.9.33
 - "Stop all floating" closes every floating window at once and pauses the queue. Progress is kept.
 - "Start floating" resumes from the remaining pages only, so nothing opens twice.

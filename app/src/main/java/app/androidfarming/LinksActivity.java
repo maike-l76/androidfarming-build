@@ -44,7 +44,6 @@ public class LinksActivity extends BaseActivity {
     private LinearLayout list;
     private TextView runButton;
     private TextView runNote;
-    private TextView stopAllButton;
     private final List<Account> runAccounts = new ArrayList();
     private final List<Boolean> runChecked = new ArrayList();
     private final HashMap<String, TextView> statusViews = new HashMap<>();
@@ -161,22 +160,6 @@ public class LinksActivity extends BaseActivity {
             }
         });
         Ui.pressFeedback(add);
-        this.stopAllButton = Ui.primaryButton(this, getString(R.string.stop_all_floating), R.color.danger);
-        this.stopAllButton.setTextSize(14.0f);
-        this.stopAllButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                int closed = Popups.stopAll(LinksActivity.this);
-                Toast.makeText(LinksActivity.this, getString(R.string.stopped_msg, closed), Toast.LENGTH_SHORT).show();
-                refresh();
-            }
-        });
-        this.stopAllButton.setVisibility(View.GONE);
-        LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
-        stopParams.leftMargin = Ui.sidePad(this, 16.0f);
-        stopParams.rightMargin = Ui.sidePad(this, 16.0f);
-        stopParams.bottomMargin = Ui.dp(this, 10.0f);
-        column.addView(this.stopAllButton, stopParams);
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48.0f));
         addParams.leftMargin = Ui.sidePad(this, 16.0f);
         addParams.rightMargin = Ui.sidePad(this, 16.0f);
@@ -249,9 +232,6 @@ public class LinksActivity extends BaseActivity {
         this.list.removeAllViews();
         this.statusViews.clear();
         this.emptyView.setVisibility(all.isEmpty() ? 0 : 8);
-        if (this.stopAllButton != null) {
-            this.stopAllButton.setVisibility(Popups.floatingCount(this) > 0 ? View.VISIBLE : View.GONE);
-        }
         this.countView.setText(getString(R.string.n_links, new Object[]{Integer.valueOf(all.size())}));
         int index = 0;
         for (SavedLink link : all) {
@@ -329,8 +309,11 @@ public class LinksActivity extends BaseActivity {
         LinearLayout progressRow = new LinearLayout(this);
         progressRow.setOrientation(0);
         progressRow.setGravity(16);
-        progressRow.addView(Ui.text(this, "Opened " + opened + "  \u00b7  Remaining " + remaining, 12.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
         RunStore.Run runState = runFor(runs, savedLink.id);
+        // Paused: queued pages were stopped part way through. Start resumes the remaining ones.
+        boolean paused = runState != null && runState.waiting() == 0 && remaining > 0 && opened > 0;
+        String progressText = (paused ? "Paused  \u00b7  " : "") + "Opened " + opened + "  \u00b7  Remaining " + remaining;
+        progressRow.addView(Ui.text(this, progressText, 12.0f, paused ? R.color.warn : R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
         if (runState != null && runState.waiting() > 0) {
             TextView pause = Ui.textButton(this, "Pause", R.color.danger);
             pause.setOnClickListener(new View.OnClickListener() {
