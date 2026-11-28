@@ -1,170 +1,195 @@
 package app.androidfarming;
 
 import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.util.Property;
 import android.view.View;
 import android.view.ViewOutlineProvider;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
-/* JADX INFO: Access modifiers changed from: package-private */
-/* loaded from: classes.dex */
+/**
+ * Full-screen loading overlay: the brand mark sits in the middle, a thin arc turns around it
+ * (its length breathes in and out) and the mark softly pulses. Fades in and out smoothly.
+ */
 public final class LoadingView extends FrameLayout {
-    private final Runnable failSafe;
-    private final ImageView logo;
-    private ObjectAnimator pulseX;
-    private ObjectAnimator pulseY;
-    private final Ring ring;
-    private ValueAnimator spin;
+    private static final long FADE_MS = 180L;
+    private static final long TURN_MS = 1200L;
+    private static final long BREATHE_MS = 900L;
 
-    /* loaded from: classes.dex */
+    private final Runnable failSafe = new Runnable() {
+        @Override
+        public void run() {
+            LoadingView.this.hide();
+        }
+    };
+    private final ImageView logo;
+    private final Ring ring;
+    private ValueAnimator turn;
+    private ValueAnimator stretch;
+    private ObjectAnimator pulse;
+
+    /** The thin arc: a faint full track with a moving, changing-length arc on top. */
     private static final class Ring extends View {
         float angle;
-        private final RectF box;
-        private final Paint paint;
+        float sweepAngle = 90.0f;
+        private final RectF box = new RectF();
+        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         Ring(Context context) {
             super(context);
-            this.paint = new Paint(1);
-            this.box = new RectF();
-            this.paint.setStyle(Paint.Style.STROKE);
-            this.paint.setStrokeCap(Paint.Cap.ROUND);
-            this.paint.setStrokeWidth(Ui.dp(context, 3.0f));
-            this.paint.setColor(Ui.color(context, R.color.primary));
+            float stroke = Ui.dp(context, 3.5f);
+            track.setStyle(Paint.Style.STROKE);
+            track.setStrokeWidth(stroke);
+            track.setColor(Ui.color(context, R.color.primary_light));
+            arc.setStyle(Paint.Style.STROKE);
+            arc.setStrokeCap(Paint.Cap.ROUND);
+            arc.setStrokeWidth(stroke);
+            arc.setColor(Ui.color(context, R.color.primary));
         }
 
-        @Override // android.view.View
+        @Override
         protected void onDraw(Canvas canvas) {
-            float strokeWidth = this.paint.getStrokeWidth();
-            this.box.set(strokeWidth, strokeWidth, getWidth() - strokeWidth, getHeight() - strokeWidth);
-            this.paint.setAlpha(60);
-            canvas.drawArc(this.box, 0.0f, 360.0f, false, this.paint);
-            this.paint.setAlpha(255);
-            canvas.drawArc(this.box, this.angle, 100.0f, false, this.paint);
+            float inset = arc.getStrokeWidth() / 2.0f;
+            box.set(inset, inset, getWidth() - inset, getHeight() - inset);
+            canvas.drawArc(box, 0.0f, 360.0f, false, track);
+            canvas.drawArc(box, angle, sweepAngle, false, arc);
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
     public LoadingView(Context context) {
         this(context, 64);
     }
 
-    LoadingView(Context context, int i) {
-        this(context, i, false);
+    public LoadingView(Context context, int size) {
+        this(context, size, false);
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public LoadingView(Context context, int i, boolean z) {
+    /** size: logo size in dp. compact: the arc alone, with no logo (used for small waits). */
+    public LoadingView(Context context, int size, boolean compact) {
         super(context);
-        this.failSafe = new Runnable() { // from class: app.androidfarming.LoadingView.1
-            @Override // java.lang.Runnable
-            public void run() {
-                LoadingView.this.hide();
-            }
-        };
         setClickable(true);
-        setBackgroundColor((Ui.color(context, R.color.bg) & 16777215) | (-234881024));
-        int dp = Ui.dp(context, i);
-        int dp2 = Ui.dp(context, i + 28);
+        setBackgroundColor((Ui.color(context, R.color.bg) & 0x00ffffff) | 0xf2000000);
+
+        int logoPx = Ui.dp(context, size);
+        int ringPx = Ui.dp(context, compact ? 40 : size + 28);
         this.ring = new Ring(context);
-        addView(this.ring, new FrameLayout.LayoutParams(dp2, dp2, 17));
+        addView(this.ring, new FrameLayout.LayoutParams(ringPx, ringPx, 17));
+
         this.logo = new ImageView(context);
         this.logo.setBackgroundResource(R.drawable.ic_launcher_bg);
         this.logo.setImageResource(R.drawable.ic_launcher_fg);
         this.logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        final float f = dp * 0.24f;
-        this.logo.setOutlineProvider(new ViewOutlineProvider() { // from class: app.androidfarming.LoadingView.2
-            @Override // android.view.ViewOutlineProvider
+        final float radius = logoPx * 0.26f;
+        this.logo.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), f);
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
             }
         });
         this.logo.setClipToOutline(true);
-        addView(this.logo, new FrameLayout.LayoutParams(dp, dp, 17));
-        if (z) {
-            this.logo.setVisibility(8);
-            this.ring.getLayoutParams().width = Ui.dp(context, 40.0f);
-            this.ring.getLayoutParams().height = Ui.dp(context, 40.0f);
+        addView(this.logo, new FrameLayout.LayoutParams(logoPx, logoPx, 17));
+        if (compact) {
+            this.logo.setVisibility(GONE);
         }
-        setVisibility(8);
+        setVisibility(GONE);
     }
 
     private void startAnim() {
-        if (this.spin == null) {
-            this.spin = ValueAnimator.ofFloat(0.0f, 360.0f);
-            this.spin.setDuration(1000L);
-            this.spin.setInterpolator(new LinearInterpolator());
-            this.spin.setRepeatCount(-1);
-            this.spin.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: app.androidfarming.LoadingView.3
-                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
-                public void onAnimationUpdate(ValueAnimator valueAnimator) {
-                    LoadingView.this.ring.angle = ((Float) valueAnimator.getAnimatedValue()).floatValue();
-                    LoadingView.this.ring.invalidate();
+        if (this.turn == null) {
+            this.turn = ValueAnimator.ofFloat(0.0f, 360.0f);
+            this.turn.setDuration(TURN_MS);
+            this.turn.setInterpolator(new LinearInterpolator());
+            this.turn.setRepeatCount(ValueAnimator.INFINITE);
+            this.turn.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animator) {
+                    ring.angle = (Float) animator.getAnimatedValue();
+                    ring.invalidate();
                 }
             });
-            this.pulseX = ObjectAnimator.ofFloat((View) this.logo, View.SCALE_X, 1.0f, 1.08f);
-            this.pulseY = ObjectAnimator.ofFloat((View) this.logo, View.SCALE_Y, 1.0f, 1.08f);
-            for (ObjectAnimator objectAnimator : new ObjectAnimator[]{this.pulseX, this.pulseY}) {
-                objectAnimator.setDuration(650L);
-                objectAnimator.setRepeatMode(2);
-                objectAnimator.setRepeatCount(-1);
-            }
+
+            this.stretch = ValueAnimator.ofFloat(40.0f, 280.0f);
+            this.stretch.setDuration(BREATHE_MS);
+            this.stretch.setInterpolator(new AccelerateDecelerateInterpolator());
+            this.stretch.setRepeatMode(ValueAnimator.REVERSE);
+            this.stretch.setRepeatCount(ValueAnimator.INFINITE);
+            this.stretch.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animator) {
+                    ring.sweepAngle = (Float) animator.getAnimatedValue();
+                    ring.invalidate();
+                }
+            });
+
+            this.pulse = ObjectAnimator.ofPropertyValuesHolder(this.logo,
+                    PropertyValuesHolder.ofFloat(View.SCALE_X, 0.93f, 1.0f),
+                    PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.93f, 1.0f));
+            this.pulse.setDuration(BREATHE_MS);
+            this.pulse.setInterpolator(new AccelerateDecelerateInterpolator());
+            this.pulse.setRepeatMode(ValueAnimator.REVERSE);
+            this.pulse.setRepeatCount(ValueAnimator.INFINITE);
         }
-        if (!this.spin.isStarted()) {
-            this.spin.start();
-            this.pulseX.start();
-            this.pulseY.start();
+        if (!this.turn.isStarted()) {
+            this.turn.start();
+            this.stretch.start();
+            this.pulse.start();
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void stopAnim() {
-        if (this.spin != null) {
-            this.spin.cancel();
-            this.pulseX.cancel();
-            this.pulseY.cancel();
+    private void stopAnim() {
+        if (this.turn != null) {
+            this.turn.cancel();
+            this.stretch.cancel();
+            this.pulse.cancel();
             this.logo.setScaleX(1.0f);
             this.logo.setScaleY(1.0f);
         }
     }
 
     boolean isShown2() {
-        return getVisibility() == 0;
+        return getVisibility() == VISIBLE;
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public void show(long j) {
+    /** Fades the overlay in and runs the animation. It hides itself after holdMs if nothing hides it first. */
+    public void show(long holdMs) {
         removeCallbacks(this.failSafe);
+        if (getVisibility() != VISIBLE) {
+            setAlpha(0.0f);
+        }
         animate().cancel();
-        setAlpha(1.0f);
-        setVisibility(0);
+        setVisibility(VISIBLE);
         bringToFront();
+        animate().alpha(1.0f).setDuration(FADE_MS).start();
         startAnim();
-        postDelayed(this.failSafe, j);
+        postDelayed(this.failSafe, holdMs);
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
+    /** Fades the overlay out, then stops the animation. */
     public void hide() {
         removeCallbacks(this.failSafe);
-        if (getVisibility() == 0) {
-            animate().alpha(0.0f).setDuration(160L).withEndAction(new Runnable() { // from class: app.androidfarming.LoadingView.4
-                @Override // java.lang.Runnable
-                public void run() {
-                    LoadingView.this.setVisibility(8);
-                    LoadingView.this.stopAnim();
-                }
-            }).start();
+        if (getVisibility() != VISIBLE) {
+            return;
         }
+        animate().cancel();
+        animate().alpha(0.0f).setDuration(FADE_MS).withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                setVisibility(GONE);
+                stopAnim();
+            }
+        }).start();
     }
 
-    @Override // android.view.ViewGroup, android.view.View
+    @Override
     protected void onDetachedFromWindow() {
         removeCallbacks(this.failSafe);
         stopAnim();

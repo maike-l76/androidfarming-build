@@ -37,10 +37,7 @@ public class LinksActivity extends BaseActivity {
     static final String EXTRA_PLACE = "place";
     /** The Work Place this screen shows and adds links to. */
     private String place = WorkPlaceStore.DEFAULT_ID;
-    /** Current search text (lower case). Empty shows every link of the Work Place. */
-    private String query = "";
     private TextView titleView;
-    private EditText searchView;
     private TextView countView;
     private View emptyView;
     private LinkStore links;
@@ -51,13 +48,6 @@ public class LinksActivity extends BaseActivity {
     private final List<Boolean> runChecked = new ArrayList();
     private final HashMap<String, TextView> statusViews = new HashMap<>();
     private final Handler ticker = new Handler(Looper.getMainLooper());
-    private final Runnable tick = new Runnable() { // from class: app.androidfarming.LinksActivity.1
-        @Override // java.lang.Runnable
-        public void run() {
-            LinksActivity.this.updateStatus();
-            LinksActivity.this.ticker.postDelayed(this, 2000L);
-        }
-    };
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public /* bridge */ /* synthetic */ void setContentView(View view) {
@@ -84,13 +74,10 @@ public class LinksActivity extends BaseActivity {
     public void onResume() {
         super.onResume();
         refresh();
-        this.ticker.removeCallbacks(this.tick);
-        this.ticker.postDelayed(this.tick, 2000L);
     }
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onPause() {
-        this.ticker.removeCallbacks(this.tick);
         super.onPause();
     }
 
@@ -136,85 +123,67 @@ public class LinksActivity extends BaseActivity {
     private View buildUi() {
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setBackgroundColor(Ui.color(this, R.color.bg));
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        linearLayout2.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 20.0f), 0);
-        ImageButton iconButton = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
-        iconButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.2
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(1);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(0);
+        header.setGravity(16);
+        header.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 16.0f), Ui.dp(this, 6.0f));
+        ImageButton back = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
+        back.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.2
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 LinksActivity.this.finish();
             }
         });
-        linearLayout2.addView(iconButton);
-        TextView text = this.titleView = Ui.text(this, placeName(), 20.0f, R.color.text, true);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        layoutParams.leftMargin = Ui.dp(this, 8.0f);
-        linearLayout2.addView(text, layoutParams);
-        this.countView = Ui.text(this, "", 13.0f, R.color.muted, true);
-        linearLayout2.addView(this.countView);
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
-        this.searchView = new EditText(this);
-        this.searchView.setHint("Search target links");
-        this.searchView.setHintTextColor(Ui.color(this, R.color.muted));
-        this.searchView.setTextColor(Ui.color(this, R.color.text));
-        this.searchView.setTextSize(15.0f);
-        this.searchView.setSingleLine(true);
-        this.searchView.setBackground(Ui.card(this, 12.0f));
-        this.searchView.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 10.0f), Ui.dp(this, 14.0f), Ui.dp(this, 10.0f));
-        this.searchView.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+        header.addView(back);
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(1);
+        titles.setPadding(Ui.dp(this, 4.0f), 0, 0, 0);
+        this.titleView = Ui.text(this, placeName(), 22.0f, R.color.text, true);
+        titles.addView(this.titleView);
+        this.countView = Ui.text(this, "", 13.0f, R.color.muted, false);
+        LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(-2, -2);
+        countParams.topMargin = Ui.dp(this, 2.0f);
+        titles.addView(this.countView, countParams);
+        header.addView(titles, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        column.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                LinksActivity.this.query = s.toString().trim().toLowerCase(Locale.ROOT);
-                LinksActivity.this.refresh();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, -2);
-        searchParams.leftMargin = Ui.sidePad(this, 16.0f);
-        searchParams.rightMargin = Ui.sidePad(this, 16.0f);
-        searchParams.bottomMargin = Ui.dp(this, 6.0f);
-        linearLayout.addView(this.searchView, searchParams);
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setFillViewport(true);
-        scrollView.setVerticalScrollBarEnabled(false);
-        scrollView.setOverScrollMode(2);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(1);
-        linearLayout3.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 88.0f));
-        scrollView.addView(linearLayout3, new FrameLayout.LayoutParams(-1, -2));
-        this.list = new LinearLayout(this);
-        this.list.setOrientation(1);
-        linearLayout3.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
-        this.emptyView = buildEmpty();
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams2.topMargin = Ui.dp(this, 48.0f);
-        linearLayout3.addView(this.emptyView, layoutParams2);
-        linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout frameLayout2 = new FrameLayout(this);
-        frameLayout2.setBackgroundColor(Ui.color(this, R.color.bg));
-        frameLayout2.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 12.0f));
-        TextView primaryButton = Ui.primaryButton(this, "+  " + getString(R.string.links_add), R.color.primary);
-        primaryButton.setTextSize(16.0f);
-        primaryButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.3
+        // Adding a target link is the first action on this screen.
+        TextView add = Ui.primaryButton(this, "+  " + getString(R.string.links_add), R.color.primary);
+        add.setTextSize(15.0f);
+        add.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.3
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 LinksActivity.this.showEditor(null);
             }
         });
-        frameLayout2.addView(primaryButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44.0f)));
-        frameLayout.addView(frameLayout2, new FrameLayout.LayoutParams(-1, -2, 80));
+        Ui.pressFeedback(add);
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48.0f));
+        addParams.leftMargin = Ui.sidePad(this, 16.0f);
+        addParams.rightMargin = Ui.sidePad(this, 16.0f);
+        addParams.topMargin = Ui.dp(this, 6.0f);
+        addParams.bottomMargin = Ui.dp(this, 10.0f);
+        column.addView(add, addParams);
+
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
+        scrollView.setVerticalScrollBarEnabled(false);
+        scrollView.setOverScrollMode(2);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(1);
+        body.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 24.0f));
+        scrollView.addView(body, new FrameLayout.LayoutParams(-1, -2));
+        this.list = new LinearLayout(this);
+        this.list.setOrientation(1);
+        body.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
+        this.emptyView = buildEmpty();
+        LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(-1, -2);
+        emptyParams.topMargin = Ui.dp(this, 48.0f);
+        body.addView(this.emptyView, emptyParams);
+        column.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        frameLayout.addView(column, new FrameLayout.LayoutParams(-1, -1));
         return frameLayout;
     }
 
@@ -248,119 +217,72 @@ public class LinksActivity extends BaseActivity {
         return found == null ? "Target Link" : found.name;
     }
 
-    /** Links of this Work Place, filtered by the search text (title or URL). */
-    private List<SavedLink> visibleLinks() {
-        List<SavedLink> inPlace = LinkStore.inPlace(this.links.all(), this.place);
-        if (this.query.length() == 0) {
-            return inPlace;
-        }
-        ArrayList<SavedLink> out = new ArrayList<>();
-        for (SavedLink link : inPlace) {
-            String title = link.title == null ? "" : link.title.toLowerCase(Locale.ROOT);
-            if (title.contains(this.query) || link.url.toLowerCase(Locale.ROOT).contains(this.query)) {
-                out.add(link);
-            }
-        }
-        return out;
-    }
-
     public void refresh() {
         if (this.titleView != null) {
             this.titleView.setText(placeName());
         }
         List<SavedLink> all = LinkStore.inPlace(this.links.all(), this.place);
-        List<SavedLink> shown = visibleLinks();
         this.list.removeAllViews();
         this.statusViews.clear();
         this.emptyView.setVisibility(all.isEmpty() ? 0 : 8);
-        this.countView.setVisibility(all.isEmpty() ? 8 : 0);
         this.countView.setText(getString(R.string.n_links, new Object[]{Integer.valueOf(all.size())}));
-        Iterator<SavedLink> it = shown.iterator();
-        while (it.hasNext()) {
-            this.list.addView(buildCard(it.next()));
+        int index = 0;
+        for (SavedLink link : all) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+            params.bottomMargin = Ui.dp(this, 10.0f);
+            View card = buildCard(link);
+            Ui.enter(card, index);
+            this.list.addView(card, params);
+            index++;
         }
-        if (!all.isEmpty() && shown.isEmpty()) {
-            TextView none = Ui.text(this, "No links match your search", 14.0f, R.color.muted, false);
-            none.setGravity(17);
-            this.list.addView(none, new LinearLayout.LayoutParams(-1, -2));
-        }
-        updateStatus();
     }
 
     private View buildCard(final SavedLink savedLink) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 8.0f), Ui.dp(this, 14.0f));
-        linearLayout.setBackground(Ui.card(this, 10.0f));
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(1);
-        TextView text = Ui.text(this, savedLink.display(), 16.0f, R.color.text, true);
-        text.setSingleLine(true);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        linearLayout3.addView(text);
-        TextView text2 = Ui.text(this, Links.label(savedLink.url), 13.0f, R.color.muted, false);
-        text2.setSingleLine(true);
-        text2.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(this, 3.0f);
-        linearLayout3.addView(text2, layoutParams);
-        TextView label = CardUi.label(this, "", 14.0f, R.color.primary_text, true);
-        label.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 6.0f), Ui.dp(this, 12.0f), Ui.dp(this, 6.0f));
-        label.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 8.0f)));
-        label.setVisibility(8);
-        label.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.4
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(1);
+        card.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 6.0f), Ui.dp(this, 12.0f));
+        card.setBackground(Ui.card(this, 14.0f));
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(0);
+        top.setGravity(16);
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(1);
+        TextView name = Ui.text(this, savedLink.display(), 16.0f, R.color.text, true);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        info.addView(name);
+        TextView url = Ui.text(this, Links.label(savedLink.url), 13.0f, R.color.muted, false);
+        url.setSingleLine(true);
+        url.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        LinearLayout.LayoutParams urlParams = new LinearLayout.LayoutParams(-1, -2);
+        urlParams.topMargin = Ui.dp(this, 3.0f);
+        info.addView(url, urlParams);
+        top.addView(info, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        final ImageButton more = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.muted);
+        more.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.5
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
-                LinksActivity.this.showStatus(savedLink);
+                LinksActivity.this.showMenu(more, savedLink);
             }
         });
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams2.topMargin = Ui.dp(this, 8.0f);
-        linearLayout3.addView(label, layoutParams2);
-        this.statusViews.put(savedLink.id, label);
-        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        final ImageButton iconButton = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.muted);
-        iconButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.5
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                LinksActivity.this.showMenu(iconButton, savedLink);
-            }
-        });
-        linearLayout2.addView(iconButton);
-        linearLayout.addView(linearLayout2);
-        LinearLayout linearLayout4 = new LinearLayout(this);
-        linearLayout4.setOrientation(0);
-        linearLayout4.setGravity(16);
-        TextView primaryButton = Ui.primaryButton(this, getString(R.string.links_run_all), R.color.primary);
-        primaryButton.setCompoundDrawablePadding(Ui.dp(this, 8.0f));
-        primaryButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.6
+        top.addView(more);
+        card.addView(top, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView run = Ui.primaryButton(this, getString(R.string.links_run_all), R.color.primary);
+        run.setTextSize(14.0f);
+        run.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.6
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 LinksActivity.this.showRun(savedLink);
             }
         });
-        linearLayout4.addView(primaryButton, new LinearLayout.LayoutParams(0, Ui.dp(this, 38.0f), 1.0f));
-        TextView detailsButton = Ui.primaryButton(this, "Details", R.color.primary);
-        detailsButton.setOnClickListener(new View.OnClickListener() {
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                LinksActivity.this.showDetails(savedLink);
-            }
-        });
-        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(-2, Ui.dp(this, 38.0f));
-        detailsParams.leftMargin = Ui.dp(this, 8.0f);
-        linearLayout4.addView(detailsButton, detailsParams);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams3.topMargin = Ui.dp(this, 10.0f);
-        layoutParams3.rightMargin = Ui.dp(this, 8.0f);
-        linearLayout.addView(linearLayout4, layoutParams3);
-        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams4.bottomMargin = Ui.dp(this, 8.0f);
-        linearLayout.setLayoutParams(layoutParams4);
-        return linearLayout;
+        Ui.pressFeedback(run);
+        LinearLayout.LayoutParams runParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f));
+        runParams.topMargin = Ui.dp(this, 10.0f);
+        runParams.rightMargin = Ui.dp(this, 10.0f);
+        card.addView(run, runParams);
+        return card;
     }
 
     public void showMenu(View view, final SavedLink savedLink) {
@@ -368,17 +290,13 @@ public class LinksActivity extends BaseActivity {
         Menu menu = popupMenu.getMenu();
         menu.add(0, 1, 0, R.string.menu_edit);
         menu.add(0, 2, 1, R.string.menu_copy_link);
-        menu.add(0, 4, 2, "Details");
-        menu.add(0, 3, 3, R.string.menu_remove_link);
+        menu.add(0, 3, 2, R.string.menu_remove_link);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.LinksActivity.7
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
             public boolean onMenuItemClick(MenuItem menuItem) {
                 switch (menuItem.getItemId()) {
                     case 1:
                         LinksActivity.this.showEditor(savedLink);
-                        return true;
-                    case 4:
-                        LinksActivity.this.showDetails(savedLink);
                         return true;
                     case 2:
                         ClipboardManager clipboardManager = (ClipboardManager) LinksActivity.this.getSystemService("clipboard");
