@@ -194,4 +194,17 @@
     <string name="auth_delete">Delete</string>
     <string name="auth_delete_title">Delete this code?</string>
     <string name="auth_delete_body">“%s” is removed from this phone and from the next backup.</string>
+    <string name="menu_details">Details</string>
+    <string name="tab_accounts">Accounts</string>
+    <string name="tab_pages">Pages</string>
+    <string name="stat_accounts">Accounts</string>
+    <string name="stat_pages">Pages</string>
+    <string name="stat_signed_in">Signed in</string>
+    <string name="stat_attention">Attention</string>
+    <string name="quick_work_place">Work Place</string>
+    <string name="quick_page_control">Page control</string>
+    <string name="quick_backup">Back up</string>
+    <string name="wp_run_each">Run each link in its own window</string>
+    <string name="wp_run_each_desc">Every signed-in page gets one of this Work Place\'s links, each in its own window</string>
+    <string name="wp_add">Add Work Place</string>
 </resources>

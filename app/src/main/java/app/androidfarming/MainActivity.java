@@ -39,7 +39,6 @@ public class MainActivity extends BaseActivity {
     private TextView emptyBody;
     private TextView emptyTitle;
     private View emptyView;
-    private ImageButton linkIcon;
     private LinearLayout list;
     private int markedCount;
     private EditText searchBox;
@@ -53,13 +52,12 @@ public class MainActivity extends BaseActivity {
     private TextView subtitleView;
     private LinearLayout tabBar;
     private TextView titleView;
-    private ImageButton usersIcon;
     private List<Account> headerAll = new ArrayList();
     private final HashMap<String, Integer> counts = new HashMap<>();
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[3];
+    private final TextView[] tabViews = new TextView[2];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
     private final TextView[] statValues = new TextView[4];
@@ -216,30 +214,6 @@ public class MainActivity extends BaseActivity {
         this.subtitleView.setSingleLine(true);
         linearLayout3.addView(this.subtitleView);
         linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        this.usersIcon = plainIcon(R.drawable.ic_users, R.string.page_control_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.3
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) PageControlActivity.class));
-            }
-        });
-        ImageButton plainIcon = plainIcon(R.drawable.ic_link, R.string.links_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.4
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                Intent intent = new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class);
-                if (MainActivity.this.parentId != null) {
-                    intent.putExtra("main_id", MainActivity.this.parentId);
-                }
-                MainActivity.this.startActivity(intent);
-            }
-        });
-        this.linkIcon = plainIcon;
-        linearLayout2.addView(plainIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        linearLayout2.addView(plainIcon(R.drawable.ic_backup, R.string.backup_now, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                MainActivity.this.backupNow();
-            }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         linearLayout2.addView(plainIcon(R.drawable.ic_settings, R.string.settings, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.5
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -362,30 +336,25 @@ public class MainActivity extends BaseActivity {
         this.tabBar = new LinearLayout(this);
         this.tabBar.setOrientation(0);
         this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        String[] strArr = {"accounts", "pages", "links"};
-        String[] strArr2 = {"Accounts", "Pages", "Work Place"};
-        for (int i = 0; i < 3; i++) {
-            final String str = strArr[i];
-            TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
+        final String[] keys = {"accounts", "pages"};
+        final String[] names = {getString(R.string.tab_accounts), getString(R.string.tab_pages)};
+        for (int i = 0; i < keys.length; i++) {
+            final String key = keys[i];
+            TextView text = Ui.text(this, names[i], 13.0f, R.color.muted, true);
             text.setSingleLine(true);
             text.setGravity(17);
             text.setTypeface(Typeface.create("sans-serif-medium", 1));
             text.setClickable(true);
-            text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
-                @Override // android.view.View.OnClickListener
+            text.setOnClickListener(new View.OnClickListener() {
+                @Override
                 public void onClick(View view) {
-                    if (!"links".equals(str)) {
-                        if (!MainActivity.this.tab.equals(str)) {
-                            MainActivity.this.tab = str;
-                            Prefs.setTab(MainActivity.this, str);
-                            MainActivity.this.animateTiles = true;
-                            MainActivity.this.exitSelectionQuiet();
-                            MainActivity.this.refresh();
-                            return;
-                        }
-                        return;
+                    if (!MainActivity.this.tab.equals(key)) {
+                        MainActivity.this.tab = key;
+                        Prefs.setTab(MainActivity.this, key);
+                        MainActivity.this.animateTiles = true;
+                        MainActivity.this.exitSelectionQuiet();
+                        MainActivity.this.refresh();
                     }
-                    MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class));
                 }
             });
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 36.0f), 1.0f);
@@ -399,8 +368,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"accounts", "pages", "links"};
-        for (int i = 0; i < 3; i++) {
+        String[] strArr = {"accounts", "pages"};
+        for (int i = 0; i < 2; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 18.0f)));
@@ -588,7 +557,7 @@ public class MainActivity extends BaseActivity {
     private LinearLayout buildStats() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(0);
-        String[] labels = {"Accounts", "Pages", "Signed in", "Attention"};
+        String[] labels = {getString(R.string.stat_accounts), getString(R.string.stat_pages), getString(R.string.stat_signed_in), getString(R.string.stat_attention)};
         for (int i = 0; i < 4; i++) {
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(1);
@@ -615,19 +584,19 @@ public class MainActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(0);
         View[] actions = {
-                quickAction(R.drawable.ic_link, "Work Place", new View.OnClickListener() {
+                quickAction(R.drawable.ic_link, getString(R.string.quick_work_place), new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         startActivity(new Intent(MainActivity.this, WorkPlaceActivity.class));
                     }
                 }),
-                quickAction(R.drawable.ic_users, "Page control", new View.OnClickListener() {
+                quickAction(R.drawable.ic_users, getString(R.string.quick_page_control), new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         startActivity(new Intent(MainActivity.this, PageControlActivity.class));
                     }
                 }),
-                quickAction(R.drawable.ic_backup, "Back up", new View.OnClickListener() {
+                quickAction(R.drawable.ic_backup, getString(R.string.quick_backup), new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         backupNow();
@@ -852,8 +821,6 @@ public class MainActivity extends BaseActivity {
         if (account == null) {
             this.titleView.setText(R.string.app_name);
             this.backButton.setVisibility(8);
-            this.usersIcon.setVisibility(0);
-            this.linkIcon.setVisibility(8);
             Iterator<Account> it = this.headerAll.iterator();
             while (true) {
                 i2 = i3;
@@ -874,8 +841,6 @@ public class MainActivity extends BaseActivity {
         }
         this.titleView.setText(account.name);
         this.backButton.setVisibility(0);
-        this.usersIcon.setVisibility(8);
-        this.linkIcon.setVisibility(8);
         int max = Math.max(0, i - 1);
         this.subtitleView.setText(max + (max == 1 ? " page" : " pages"));
     }

@@ -80,7 +80,7 @@ public class WorkPlaceActivity extends BaseActivity {
         FrameLayout bottom = new FrameLayout(this);
         bottom.setBackgroundColor(Ui.color(this, R.color.bg));
         bottom.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 12.0f));
-        TextView add = Ui.primaryButton(this, "+  Add Work Place", R.color.primary);
+        TextView add = Ui.primaryButton(this, "+  " + getString(R.string.wp_add), R.color.primary);
         add.setTextSize(16.0f);
         add.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -175,6 +175,14 @@ public class WorkPlaceActivity extends BaseActivity {
         box.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
         box.addView(Ui.text(this, place.name, 19.0f, R.color.text, true));
         final Dialog[] holder = new Dialog[1];
+        box.addView(option(getString(R.string.wp_run_each), getString(R.string.wp_run_each_desc), new Runnable() {
+            @Override
+            public void run() {
+                holder[0].dismiss();
+                runEachLinkInOwnWindow(place);
+            }
+        }));
+        box.addView(Ui.divider(this));
         box.addView(option("Rename", "Change the name of this Work Place", new Runnable() {
             @Override
             public void run() {
@@ -211,6 +219,67 @@ public class WorkPlaceActivity extends BaseActivity {
             }
         });
         return row;
+    }
+
+    /**
+     * Spreads the signed-in pages over this Work Place's links (page 1 gets link 1, page 2 link 2, ...
+     * then back to link 1). Each link runs as its own queue, so every floating window shows its own link.
+     */
+    private void runEachLinkInOwnWindow(WorkPlaceStore.WorkPlace place) {
+        final List<SavedLink> links = LinkStore.inPlace(LinkStore.get(this).all(), place.id);
+        if (links.isEmpty()) {
+            say("Add a target link to this Work Place first");
+            return;
+        }
+        List<Account> pages = new java.util.ArrayList<>();
+        for (Account account : AccountStore.get(this).all()) {
+            if (account.plat() == Platform.FACEBOOK && account.isPage() && account.signedIn()) {
+                pages.add(account);
+            }
+        }
+        if (pages.isEmpty()) {
+            say("No signed-in pages to open");
+            return;
+        }
+        // A page that already opened a link is never sent to that link again (even after a restore).
+        List<java.util.Set<String>> usedPerLink = new java.util.ArrayList<>();
+        for (SavedLink link : links) {
+            usedPerLink.add(LinkHistory.usedAccountIds(this, link.id));
+        }
+        List<List<Account>> groups = new java.util.ArrayList<>();
+        for (int j = 0; j < links.size(); j++) {
+            groups.add(new java.util.ArrayList<Account>());
+        }
+        int skipped = 0;
+        int next = 0;
+        for (Account page : pages) {
+            boolean placed = false;
+            for (int k = 0; k < links.size() && !placed; k++) {
+                int j = (next + k) % links.size();
+                if (!usedPerLink.get(j).contains(page.id)) {
+                    groups.get(j).add(page);
+                    next = j + 1;
+                    placed = true;
+                }
+            }
+            if (!placed) {
+                skipped++;
+            }
+        }
+        int started = 0;
+        for (int j = 0; j < links.size(); j++) {
+            if (groups.get(j).isEmpty()) {
+                continue;
+            }
+            SavedLink link = links.get(j);
+            started += Popups.startRun(this, link.id, link.display(), link.url, null, groups.get(j))[0];
+        }
+        if (started == 0) {
+            say(skipped > 0 ? "Every signed-in page already opened these links" : "Sign in to the pages first");
+        } else {
+            String note = skipped > 0 ? " (" + skipped + " skipped, already opened)" : "";
+            say(started + " pages queued" + note + ", " + Popups.maxFloats(this) + " windows at a time");
+        }
     }
 
     private void openTargetLinks(WorkPlaceStore.WorkPlace place) {

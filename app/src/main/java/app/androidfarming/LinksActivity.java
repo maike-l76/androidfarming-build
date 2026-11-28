@@ -290,13 +290,17 @@ public class LinksActivity extends BaseActivity {
         Menu menu = popupMenu.getMenu();
         menu.add(0, 1, 0, R.string.menu_edit);
         menu.add(0, 2, 1, R.string.menu_copy_link);
-        menu.add(0, 3, 2, R.string.menu_remove_link);
+        menu.add(0, 4, 2, R.string.menu_details);
+        menu.add(0, 3, 3, R.string.menu_remove_link);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.LinksActivity.7
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
             public boolean onMenuItemClick(MenuItem menuItem) {
                 switch (menuItem.getItemId()) {
                     case 1:
                         LinksActivity.this.showEditor(savedLink);
+                        return true;
+                    case 4:
+                        LinksActivity.this.showDetails(savedLink);
                         return true;
                     case 2:
                         ClipboardManager clipboardManager = (ClipboardManager) LinksActivity.this.getSystemService("clipboard");
