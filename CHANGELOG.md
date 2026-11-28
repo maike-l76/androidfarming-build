@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.32
+- Fingerprint is on by default on phones with a sensor. Every PIN gate (remove account, Authenticator, app lock) offers a fingerprint "Scan" first, with PIN as the fallback.
+- New palette (indigo) across all screens, plus a dark theme that follows the phone's setting.
+- Launcher icon and background updated to match the new palette.
+
 ## 1.9.31
 - Floating windows load only when they open; at most the set maximum runs at once.
 - Removed the empty background warm-up call from the main screen refresh.

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark theme: same token names as values/colors.xml. -->
+<resources>
+    <color name="bg">#ff0b1020</color>
+    <color name="surface">#ff151c30</color>
+    <color name="chip">#ff1e2740</color>
+    <color name="outline">#ff26314a</color>
+    <color name="text">#ffe5e7eb</color>
+    <color name="muted">#ff94a3b8</color>
+    <color name="primary">#ff6366f1</color>
+    <color name="primary_text">#ffa5b4fc</color>
+    <color name="primary_light">#ff1e2a5a</color>
+    <color name="primary_soft">#ff1b2452</color>
+    <color name="on_primary">#ffffffff</color>
+    <color name="ripple">#1f818cf8</color>
+    <color name="scrim">#99000000</color>
+    <color name="success">#ff34d399</color>
+    <color name="danger">#fff87171</color>
+    <color name="warn">#fffbbf24</color>
+    <color name="login_hint">#fffde047</color>
+</resources>

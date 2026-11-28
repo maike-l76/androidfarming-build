@@ -34,7 +34,7 @@ final class AppLock {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static boolean biometric(Context context) {
-        return sp(context).getBoolean("bio", false);
+        return sp(context).getBoolean("bio", true);
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */

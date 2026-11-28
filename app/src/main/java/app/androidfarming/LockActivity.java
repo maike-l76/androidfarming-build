@@ -52,7 +52,7 @@ public class LockActivity extends Activity {
         getWindow().setNavigationBarColor(color);
         setContentView(build());
         render();
-        if (VERIFY.equals(this.mode) && AppLock.biometric(this)) {
+        if (!SETUP.equals(this.mode) && AppLock.biometric(this) && AppLock.biometricHardware(this)) {
             getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.LockActivity.1
                 @Override // java.lang.Runnable
                 public void run() {
@@ -110,8 +110,8 @@ public class LockActivity extends Activity {
 
     private View key(final String str) {
         if ("bio".equals(str)) {
-            if (VERIFY.equals(this.mode) && AppLock.biometric(this)) {
-                TextView text = Ui.text(this, "Bio", 15.0f, R.color.primary_text, true);
+            if (!SETUP.equals(this.mode) && AppLock.biometric(this) && AppLock.biometricHardware(this)) {
+                TextView text = Ui.text(this, "Scan", 15.0f, R.color.primary_text, true);
                 text.setGravity(17);
                 text.setClickable(true);
                 text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LockActivity.2
@@ -266,6 +266,10 @@ public class LockActivity extends Activity {
 
     public void success() {
         AppLock.touch(this);
+        if (CONFIRM.equals(this.mode)) {
+            // A fingerprint approval is a PIN-free yes: tell the caller the action is allowed.
+            setResult(RESULT_OK);
+        }
         finish();
     }
 
