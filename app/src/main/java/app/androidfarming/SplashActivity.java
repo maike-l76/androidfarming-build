@@ -2,6 +2,7 @@ package app.androidfarming;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.view.Gravity;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -53,37 +54,57 @@ public class SplashActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackgroundResource(R.drawable.ic_launcher_bg);
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setGravity(1);
-        ImageView imageView = new ImageView(this);
-        imageView.setImageResource(R.drawable.ic_launcher_fg);
-        linearLayout.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 150.0f), Ui.dp(this, 150.0f)));
-        TextView text = Ui.text(this, getString(R.string.app_name), 30.0f, R.color.text, true);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Ui.color(this, R.color.bg));
+
+        // The mark sits at the exact centre of the screen.
+        final int markPx = Ui.dp(this, 128.0f);
+        final ImageView mark = new ImageView(this);
+        mark.setBackgroundResource(R.drawable.ic_launcher_bg);
+        mark.setImageResource(R.drawable.ic_launcher_fg);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        final float radius = markPx * 0.26f;
+        mark.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        });
+        mark.setClipToOutline(true);
+        root.addView(mark, new FrameLayout.LayoutParams(markPx, markPx, Gravity.CENTER));
+
+        // Name, tagline and spinner sit below the mark.
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView text = Ui.text(this, getString(R.string.app_name), 26.0f, R.color.text, true);
         text.setLetterSpacing(0.02f);
-        linearLayout.addView(text, new LinearLayout.LayoutParams(-2, -2));
+        info.addView(text, new LinearLayout.LayoutParams(-2, -2));
         TextView text2 = Ui.text(this, getString(R.string.tagline), 14.0f, R.color.muted, false);
-        text2.setAlpha(0.8f);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams.topMargin = Ui.dp(this, 6.0f);
-        linearLayout.addView(text2, layoutParams);
+        LinearLayout.LayoutParams taglineParams = new LinearLayout.LayoutParams(-2, -2);
+        taglineParams.topMargin = Ui.dp(this, 4.0f);
+        info.addView(text2, taglineParams);
         ProgressBar progressBar = new ProgressBar(this);
         progressBar.setIndeterminate(true);
         progressBar.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.primary)));
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(Ui.dp(this, 28.0f), Ui.dp(this, 28.0f));
-        layoutParams2.topMargin = Ui.dp(this, 28.0f);
-        linearLayout.addView(progressBar, layoutParams2);
-        frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-2, -2, 17));
-        setContentView(frameLayout);
-        linearLayout.setAlpha(0.0f);
-        linearLayout.setScaleX(0.88f);
-        linearLayout.setScaleY(0.88f);
-        linearLayout.animate().alpha(1.0f).scaleX(1.0f).scaleY(1.0f).setDuration(450L).start();
+        LinearLayout.LayoutParams spinParams = new LinearLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f));
+        spinParams.topMargin = Ui.dp(this, 22.0f);
+        info.addView(progressBar, spinParams);
+        FrameLayout.LayoutParams infoParams = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        infoParams.bottomMargin = Ui.dp(this, 120.0f);
+        root.addView(info, infoParams);
+
+        setContentView(root);
+        mark.setAlpha(0.0f);
+        mark.setScaleX(0.85f);
+        mark.setScaleY(0.85f);
+        mark.animate().alpha(1.0f).scaleX(1.0f).scaleY(1.0f).setDuration(520L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        info.setAlpha(0.0f);
+        info.animate().alpha(1.0f).setStartDelay(220L).setDuration(400L).start();
         cleanOldPhotos();
         AccountStore.get(this);
-        this.handler.postDelayed(this.go, 400L);
+        this.handler.postDelayed(this.go, 900L);
     }
 
     private void cleanOldPhotos() {

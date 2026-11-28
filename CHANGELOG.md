@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.36
+- Splash: the logo sits at the exact centre of the screen; name and loader sit below it. Background follows the light/dark theme.
+- Dark theme audit: all colour and string references checked against both light and dark palettes.
+
 ## 1.9.35
 - New accounts are numbered by the count of saved accounts (10 saved -> the next is "Facebook 11").
 - Unfinished logins are never kept: drafts and accounts without a signed-in user are removed, and Clear cache removes them too.
