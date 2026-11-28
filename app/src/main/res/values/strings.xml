@@ -44,7 +44,7 @@
     <string name="links_name_hint">Name (optional)</string>
     <string name="links_new_title">Add target link</string>
     <string name="links_opening">Opening the link in your accounts…</string>
-    <string name="links_run_all">Run in all accounts</string>
+    <string name="links_run_all">Start floating</string>
     <string name="links_title">Work Place</string>
     <string name="links_url_hint">Paste a link</string>
     <string name="menu_copy_link">Copy link</string>
@@ -207,4 +207,6 @@
     <string name="wp_run_each">Run each link in its own window</string>
     <string name="wp_run_each_desc">Every signed-in page gets one of this Work Place\'s links, each in its own window</string>
     <string name="wp_add">Add Work Place</string>
+    <string name="stop_all_floating">Stop all floating</string>
+    <string name="stopped_msg">Stopped %d floating. Progress is saved.</string>
 </resources>

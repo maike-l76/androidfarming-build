@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.33
+- "Stop all floating" closes every floating window at once and pauses the queue. Progress is kept.
+- "Start floating" resumes from the remaining pages only, so nothing opens twice.
+
 ## 1.9.32
 - Fingerprint is on by default on phones with a sensor. Every PIN gate (remove account, Authenticator, app lock) offers a fingerprint "Scan" first, with PIN as the fallback.
 - New palette (indigo) across all screens, plus a dark theme that follows the phone's setting.

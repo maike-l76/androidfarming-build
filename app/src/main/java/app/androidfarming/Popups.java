@@ -446,6 +446,27 @@ final class Popups {
         }
     }
 
+    /**
+     * Stops every floating window at once and pauses all queued pages. Pages already opened stay
+     * recorded, so Start resumes exactly where it stopped. Returns how many windows were closed.
+     */
+    public static int stopAll(Context context) {
+        for (RunStore.Run run : RunStore.all(context)) {
+            RunStore.stopWaiting(context, run.linkId);
+        }
+        boolean[] running = running(context);
+        int closed = 0;
+        for (int i = 1; i <= SLOTS; i++) {
+            clearHold(context, i);
+            if (running[i]) {
+                clearPending(context, i);
+                context.stopService(new Intent(context, cls(i)));
+                closed++;
+            }
+        }
+        return closed;
+    }
+
     public static void close(Context context, String str) {
         int slotOf = slotOf(context, str);
         if (slotOf != 0) {

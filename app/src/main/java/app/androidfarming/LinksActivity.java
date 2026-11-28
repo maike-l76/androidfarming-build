@@ -44,6 +44,7 @@ public class LinksActivity extends BaseActivity {
     private LinearLayout list;
     private TextView runButton;
     private TextView runNote;
+    private TextView stopAllButton;
     private final List<Account> runAccounts = new ArrayList();
     private final List<Boolean> runChecked = new ArrayList();
     private final HashMap<String, TextView> statusViews = new HashMap<>();
@@ -160,6 +161,22 @@ public class LinksActivity extends BaseActivity {
             }
         });
         Ui.pressFeedback(add);
+        this.stopAllButton = Ui.primaryButton(this, getString(R.string.stop_all_floating), R.color.danger);
+        this.stopAllButton.setTextSize(14.0f);
+        this.stopAllButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                int closed = Popups.stopAll(LinksActivity.this);
+                Toast.makeText(LinksActivity.this, getString(R.string.stopped_msg, closed), Toast.LENGTH_SHORT).show();
+                refresh();
+            }
+        });
+        this.stopAllButton.setVisibility(View.GONE);
+        LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
+        stopParams.leftMargin = Ui.sidePad(this, 16.0f);
+        stopParams.rightMargin = Ui.sidePad(this, 16.0f);
+        stopParams.bottomMargin = Ui.dp(this, 10.0f);
+        column.addView(this.stopAllButton, stopParams);
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48.0f));
         addParams.leftMargin = Ui.sidePad(this, 16.0f);
         addParams.rightMargin = Ui.sidePad(this, 16.0f);
@@ -232,6 +249,9 @@ public class LinksActivity extends BaseActivity {
         this.list.removeAllViews();
         this.statusViews.clear();
         this.emptyView.setVisibility(all.isEmpty() ? 0 : 8);
+        if (this.stopAllButton != null) {
+            this.stopAllButton.setVisibility(Popups.floatingCount(this) > 0 ? View.VISIBLE : View.GONE);
+        }
         this.countView.setText(getString(R.string.n_links, new Object[]{Integer.valueOf(all.size())}));
         int index = 0;
         for (SavedLink link : all) {
