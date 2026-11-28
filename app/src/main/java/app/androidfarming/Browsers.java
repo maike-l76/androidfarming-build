@@ -42,6 +42,4 @@ final class Browsers {
         return WARMERS[Math.max(1, Math.min(i, WARMERS.length)) - 1];
     }
 
-    public static void warmLatest(Context context, List<Account> list) {
-    }
 }

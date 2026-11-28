@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.31
+- Floating windows load only when they open; at most the set maximum runs at once.
+- Removed the empty background warm-up call from the main screen refresh.
+
 ## 1.9.30
 - Floating windows show numbers only: start position and closed count.
 - Floating window buttons are smaller; the close button gives a light haptic tap.
