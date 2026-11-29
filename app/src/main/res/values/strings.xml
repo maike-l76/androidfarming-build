@@ -17,6 +17,8 @@
     <string name="clear_cache">Clear cache</string>
     <string name="clear_cache_desc">Frees up space. You stay signed in.</string>
     <string name="close">Close</string>
+    <string name="float_pause">Pause floating windows</string>
+    <string name="float_pause_desc">Stops opening new windows. Your queue waits, and resumes when you turn this off.</string>
     <string name="data_saver">Data saver</string>
     <string name="data_saver_desc">Do not load images to use less data</string>
     <string name="desktop_badge">Desktop</string>

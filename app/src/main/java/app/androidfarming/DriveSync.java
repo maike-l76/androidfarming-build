@@ -19,6 +19,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -186,11 +187,14 @@ final class DriveSync {
             return false;
         }
         String token = token(c, account);
-        byte[] data = Backup.create(AccountStore.get(c).allForBackup(), Prefs.marked(c), Backup.settingsOf(c), extrasOf(c), pass);
         String folder = folderId(token, true);
         String fileId = fileId(token, folder);
+        if (fileId != null && remoteChanged(c, token, fileId)) {
+            // Another phone wrote the file: merge its accounts, pages and links into this phone first, then upload the union.
+            mergeRemote(c, token, fileId, pass);
+        }
+        byte[] data = Backup.create(AccountStore.get(c).allForBackup(), Prefs.marked(c), Backup.settingsOf(c), extrasOf(c), pass);
         if (fileId != null) {
-            checkNotChanged(c, token, fileId);
             send("POST", "https://www.googleapis.com/upload/drive/v3/files/" + fileId + "?uploadType=media",
                     token, "application/octet-stream", "PATCH", data);
         } else {
@@ -211,18 +215,41 @@ final class DriveSync {
         return true;
     }
 
-    /**
-     * Refuses to overwrite the Drive file when it changed since this phone last uploaded or downloaded it
-     * (another phone wrote it). A phone with no saved checksum must reconnect first, which downloads the file.
-     */
-    private static void checkNotChanged(Context c, String token, String fileId) throws Exception {
+    /** True when the Drive file is not the one this phone last uploaded or downloaded (another phone wrote it). */
+    private static boolean remoteChanged(Context c, String token, String fileId) throws Exception {
         String saved = prefs(c).getString(KEY_MD5, null);
         byte[] reply = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?fields=md5Checksum",
                 token, null, null, null);
         String remote = new JSONObject(new String(reply, StandardCharsets.UTF_8)).optString("md5Checksum", "");
-        if (saved == null || !saved.equals(remote)) {
-            throw new IllegalStateException(CHANGED_MESSAGE);
+        return saved == null || !saved.equals(remote);
+    }
+
+    /**
+     * Adds what the Drive file has and this phone does not: accounts (by id) and page marks.
+     * Accounts this phone already has keep their local copy, so nothing here is overwritten.
+     */
+    private static void mergeRemote(Context c, String token, String fileId, String pass) throws Exception {
+        byte[] file = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media",
+                token, null, null, null);
+        Backup.Data remote = Backup.open(file, pass);
+        java.util.HashSet<String> local = new java.util.HashSet<>();
+        for (Account account : AccountStore.get(c).allForBackup()) {
+            local.add(account.id);
         }
+        List<Account> missing = new ArrayList<>();
+        for (Account account : remote.accounts) {
+            if (!local.contains(account.id)) {
+                missing.add(account);
+            }
+        }
+        if (!missing.isEmpty()) {
+            AccountStore.get(c).importAccounts(missing);
+        }
+        for (String id : remote.marked) {
+            Prefs.setMarked(c, id, true);
+        }
+        // The merged result is what Drive will hold after this upload, so it becomes the baseline.
+        prefs(c).edit().putString(KEY_MD5, md5Hex(file)).apply();
     }
 
     private static String md5Hex(byte[] data) throws Exception {

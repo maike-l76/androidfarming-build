@@ -9,6 +9,7 @@ import java.util.Set;
 /* loaded from: classes.dex */
 final class Prefs {
     private static final String DATA_SAVER = "data_saver";
+    private static final String FLOAT_PAUSED = "float_paused";
     private static final String DESKTOP_MODE = "desktop_mode";
     private static final String FILE = "settings";
     private static final String FLOAT_MAX = "float_max";
@@ -42,6 +43,15 @@ final class Prefs {
 
     public static void setDataSaver(Context context, boolean z) {
         sp(context).edit().putBoolean(DATA_SAVER, z).apply();
+    }
+
+    /** True while floating windows are paused: no new window opens, and the queue waits until resumed. */
+    public static boolean floatPaused(Context context) {
+        return sp(context).getBoolean(FLOAT_PAUSED, false);
+    }
+
+    public static void setFloatPaused(Context context, boolean z) {
+        sp(context).edit().putBoolean(FLOAT_PAUSED, z).commit();
     }
 
     public static boolean desktopMode(Context context) {

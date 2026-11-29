@@ -188,7 +188,7 @@ final class Popups {
                 running[i] = false;
                 clearHold(context, i);
             }
-            if (AppLock.needsUnlock(context)) {
+            if (AppLock.needsUnlock(context) || Prefs.floatPaused(context)) {
                 return;
             }
             int i2 = 0;
@@ -548,6 +548,17 @@ final class Popups {
         } catch (Exception e) {
             Log.e("Popups", "start refused", e);
             return false;
+        }
+    }
+
+    /**
+     * Pauses or resumes the floating queue. Paused: windows that are open stay open, nothing new opens,
+     * and the queued items stay pending until the queue is resumed.
+     */
+    public static void setPaused(Context context, boolean paused) {
+        Prefs.setFloatPaused(context, paused);
+        if (!paused) {
+            pump(context, 0);
         }
     }
 
