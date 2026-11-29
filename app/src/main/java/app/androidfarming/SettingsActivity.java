@@ -199,6 +199,13 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         group4.addView(Ui.divider(this));
+        group4.addView(row(getString(R.string.account_check), getString(R.string.account_check_desc), null, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(SettingsActivity.this, AccountCheckActivity.class));
+            }
+        }));
+        group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.clear_cache), getString(R.string.clear_cache_desc), null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.14
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {

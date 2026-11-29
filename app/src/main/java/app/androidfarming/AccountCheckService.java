@@ -1,0 +1,227 @@
+package app.androidfarming;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.webkit.CookieManager;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Opens each saved login one after another in a hidden WebView and records whether it is
+ * active, needs verification, is suspended, or has been signed out. Sends a summary notification at the end.
+ */
+public class AccountCheckService extends Service {
+    private static final long TIMEOUT_MS = 30000L;
+    /** Time given to late redirects after the page reports it has finished loading. */
+    private static final long SETTLE_MS = 2500L;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final List<Account> queue = new ArrayList<>();
+    private final List<String> summary = new ArrayList<>();
+    private WebView web;
+    private Account current;
+    /** Changes each time an account starts or finishes, so late callbacks from an older step are ignored. */
+    private int token;
+    private int activeCount;
+    private int problemCount;
+    private boolean started;
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (started) {
+            return START_NOT_STICKY;
+        }
+        if (AccountCheck.running(this)) {
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+        started = true;
+        AccountCheck.begin(this);
+        for (Account account : AccountStore.get(this).all()) {
+            if (!account.isPage()) {
+                queue.add(account.copy());
+            }
+        }
+        if (queue.isEmpty()) {
+            finishAll();
+            return START_NOT_STICKY;
+        }
+        try {
+            web = new WebView(getApplicationContext());
+            web.getSettings().setJavaScriptEnabled(true);
+            web.getSettings().setDomStorageEnabled(true);
+            web.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    onLoaded(url);
+                }
+
+                @Override
+                public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                    if (request != null && request.isForMainFrame()) {
+                        settle(token, AccountCheck.ERROR);
+                    }
+                }
+            });
+        } catch (Throwable th) {
+            finishAll();
+            return START_NOT_STICKY;
+        }
+        next();
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
+        destroyWeb();
+        AccountCheck.end(this);
+        super.onDestroy();
+    }
+
+    private void next() {
+        if (queue.isEmpty()) {
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    finishAll();
+                }
+            });
+            return;
+        }
+        current = queue.remove(0);
+        final int my = ++token;
+        AccountCheck.save(this, current.id, AccountCheck.CHECKING);
+        if (!current.signedIn()) {
+            settle(my, AccountCheck.LOGGED_OUT);
+            return;
+        }
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                settle(my, AccountCheck.ERROR);
+            }
+        }, TIMEOUT_MS);
+        final Account account = current;
+        SessionManager.restore(account.plat(), account.cookies, new Runnable() {
+            @Override
+            public void run() {
+                if (my == token && web != null) {
+                    web.loadUrl(account.plat().homeMobile);
+                }
+            }
+        });
+    }
+
+    private void onLoaded(final String url) {
+        final int my = token;
+        final Account account = current;
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (my != token || web == null) {
+                    return;
+                }
+                web.evaluateJavascript(
+                        "(function(){return (document.body ? document.body.innerText : '').slice(0,4000);})()",
+                        new android.webkit.ValueCallback<String>() {
+                            @Override
+                            public void onReceiveValue(String value) {
+                                String status = AccountCheck.classify(account.plat(), account.cookies, url, value);
+                                settle(my, status);
+                            }
+                        });
+            }
+        }, SETTLE_MS);
+    }
+
+    /** Records the result for the account that is being checked, then moves to the next one. */
+    private void settle(int my, String status) {
+        if (my != token || current == null) {
+            return;
+        }
+        token++;
+        ui.removeCallbacksAndMessages(null);
+        AccountCheck.save(this, current.id, status);
+        if (AccountCheck.ACTIVE.equals(status)) {
+            activeCount++;
+        } else {
+            problemCount++;
+            summary.add((current.name == null ? "Account" : current.name) + ": " + AccountCheck.label(status));
+        }
+        next();
+    }
+
+    private void destroyWeb() {
+        if (web != null) {
+            web.stopLoading();
+            web.destroy();
+            web = null;
+        }
+    }
+
+    private void finishAll() {
+        destroyWeb();
+        try {
+            CookieManager.getInstance().removeAllCookies(null);
+        } catch (Throwable ignored) {
+        }
+        AccountCheck.end(this);
+        notifySummary();
+        stopSelf();
+    }
+
+    private void notifySummary() {
+        NotificationManager manager = (NotificationManager) getSystemService("notification");
+        String title;
+        String text;
+        if (activeCount + problemCount == 0) {
+            title = getString(R.string.account_check);
+            text = getString(R.string.account_check_none);
+        } else if (problemCount == 0) {
+            title = getString(R.string.account_check_all_good);
+            text = getString(R.string.account_check_counts, activeCount, problemCount);
+        } else {
+            title = getString(R.string.account_check_problems);
+            text = getString(R.string.account_check_counts, activeCount, problemCount);
+        }
+        String detail = summary.isEmpty() ? text : android.text.TextUtils.join("\n", summary);
+        if (manager == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(new NotificationChannel(
+                    AccountCheck.CHANNEL, getString(R.string.account_check), NotificationManager.IMPORTANCE_DEFAULT));
+        }
+        Intent open = new Intent(this, AccountCheckActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pending = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, AccountCheck.CHANNEL)
+                : new Notification.Builder(this);
+        builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(detail))
+                .setContentIntent(pending)
+                .setAutoCancel(true);
+        manager.notify(AccountCheck.NOTIFICATION_ID, builder.build());
+    }
+}

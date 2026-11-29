@@ -194,4 +194,14 @@
     <string name="auth_delete">Delete</string>
     <string name="auth_delete_title">Delete this code?</string>
     <string name="auth_delete_body">“%s” is removed from this phone and from the next backup.</string>
+    <string name="account_check">Account check</string>
+    <string name="account_check_desc">Find suspended, disabled or signed-out accounts</string>
+    <string name="account_check_start">Check all accounts</string>
+    <string name="account_check_running">Checking accounts in the background…</string>
+    <string name="account_check_hint">Each saved login is opened in the background and its status is recorded. You get a notification when it finishes.</string>
+    <string name="account_check_none">No accounts to check.</string>
+    <string name="account_check_unnamed">Unnamed account</string>
+    <string name="account_check_all_good">All accounts are active</string>
+    <string name="account_check_problems">Some accounts need attention</string>
+    <string name="account_check_counts">Active: %1$d · Problems: %2$d</string>
 </resources>

@@ -55,6 +55,12 @@
             android:exported="false"
             android:launchMode="singleTop"/>
         <activity
+            android:name="app.androidfarming.AccountCheckActivity"
+            android:exported="false"/>
+        <service
+            android:name="app.androidfarming.AccountCheckService"
+            android:exported="false"/>
+        <activity
             android:name="app.androidfarming.MainActivity"
             android:exported="false"
             android:launchMode="singleTop"/>
