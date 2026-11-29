@@ -17,7 +17,13 @@ final class BgWork {
     private BgWork() {
     }
 
-    static void run(Runnable r) {
-        POOL.execute(r);
+    static void run(final Runnable r) {
+        POOL.execute(() -> {
+            try {
+                r.run();
+            } catch (Throwable t) {
+                CrashLog.record("background", t);
+            }
+        });
     }
 }

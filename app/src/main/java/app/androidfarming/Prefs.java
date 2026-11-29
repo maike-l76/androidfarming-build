@@ -101,6 +101,32 @@ final class Prefs {
         return next;
     }
 
+    /** Windows of one link that were stopped (their pages go back to waiting until Restart). */
+    public static Set<String> stoppedIds(Context context, String linkId) {
+        return new HashSet(sp(context).getStringSet("stopped_" + linkId, new HashSet()));
+    }
+
+    public static void setStoppedIds(Context context, String linkId, Set<String> ids) {
+        sp(context).edit().putStringSet("stopped_" + linkId, new HashSet(ids)).commit();
+    }
+
+    /** Restart with "only the stopped ones": this link opens only these pages, other links are not affected. */
+    public static String focusLink(Context context) {
+        return sp(context).getString("focus_link", null);
+    }
+
+    public static Set<String> focusIds(Context context) {
+        return new HashSet(sp(context).getStringSet("focus_ids", new HashSet()));
+    }
+
+    public static void setFocus(Context context, String linkId, Set<String> ids) {
+        sp(context).edit().putString("focus_link", linkId).putStringSet("focus_ids", new HashSet(ids)).commit();
+    }
+
+    public static void clearFocus(Context context) {
+        sp(context).edit().remove("focus_link").remove("focus_ids").commit();
+    }
+
     public static boolean desktopMode(Context context) {
         return sp(context).getBoolean(DESKTOP_MODE, false);
     }

@@ -350,14 +350,12 @@ public class LinksActivity extends BaseActivity {
                 final boolean nowHeld = !Prefs.isLinkHeld(LinksActivity.this, savedLink.id);
                 final String linkId = savedLink.id;
                 final Context app = LinksActivity.this.getApplicationContext();
-                BgWork.run(() -> {
-                    if (nowHeld) {
-                        Popups.stopLink(app, linkId);
-                    } else {
-                        Popups.restartLink(app, linkId);
-                    }
-                });
-                Ui.toast(LinksActivity.this, nowHeld ? R.string.link_held_toast : R.string.link_resumed_toast);
+                if (!nowHeld) {
+                    showRestartChoice(linkId);
+                    return;
+                }
+                BgWork.run(() -> Popups.stopLink(app, linkId));
+                Ui.toast(LinksActivity.this, R.string.link_held_toast);
                 LinksActivity.this.refresh();
             }
         });
@@ -388,6 +386,20 @@ public class LinksActivity extends BaseActivity {
         layoutParams4.bottomMargin = Ui.dp(this, 8.0f);
         linearLayout.setLayoutParams(layoutParams4);
         return linearLayout;
+    }
+
+    /** Restart asks: only the stopped windows, or them plus the remaining pages on the server. */
+    private void showRestartChoice(final String linkId) {
+        String[] labels = {getString(R.string.restart_only_stopped), getString(R.string.restart_with_server)};
+        final Context app = getApplicationContext();
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.restart_title).setItems(labels, new android.content.DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(android.content.DialogInterface dialog, final int which) {
+                BgWork.run(() -> Popups.restartLink(app, linkId, which == 0));
+                Ui.toast(LinksActivity.this, R.string.link_resumed_toast);
+                LinksActivity.this.refresh();
+            }
+        }).show();
     }
 
     /** Keeps only the digits of a typed number, so 017… and +880 17… both work with wa.me. */

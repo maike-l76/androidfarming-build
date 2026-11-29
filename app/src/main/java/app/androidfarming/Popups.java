@@ -610,23 +610,40 @@ final class Popups {
         return null;
     }
 
-    /** Stops one link: its open windows close together and its waiting pages are held. */
+    /**
+     * Stops one link: its open windows close together, its pages go back to waiting, and nothing new opens
+     * for this link until Restart. Other links keep running.
+     */
     public static void stopLink(Context context, String linkId) {
         Prefs.setLinkHeld(context, linkId, true);
         Set<String> owners = floatingOwners(context);
+        Set<String> stopped = Prefs.stoppedIds(context, linkId);
         for (RunStore.Run run : RunStore.all(context)) {
             if (run.linkId.equals(linkId)) {
                 for (String accountId : run.ids) {
                     if (owners.contains(accountId)) {
                         close(context, accountId);
+                        stopped.add(accountId);
+                        RunStore.unclaim(context, linkId, accountId);
                     }
                 }
             }
         }
+        Prefs.setStoppedIds(context, linkId, stopped);
     }
 
-    /** Restarts one link: only its pages that were not opened yet open, one by one. */
-    public static void restartLink(Context context, String linkId) {
+    /**
+     * Restarts one link. onlyStopped = true opens just the windows that were stopped;
+     * false also opens the remaining pages still waiting on the server.
+     */
+    public static void restartLink(Context context, String linkId, boolean onlyStopped) {
+        Set<String> stopped = Prefs.stoppedIds(context, linkId);
+        Prefs.setStoppedIds(context, linkId, new HashSet<String>());
+        if (onlyStopped) {
+            Prefs.setFocus(context, linkId, stopped);
+        } else {
+            Prefs.clearFocus(context);
+        }
         Prefs.setLinkHeld(context, linkId, false);
         pump(context, 0);
     }

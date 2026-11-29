@@ -250,4 +250,7 @@
     <string name="wa_send_completed">কমপ্লিট বার্তা পাঠান</string>
     <string name="order_submitted_msg">Your order %s has been successfully submitted to our server. Work is currently in progress. You will be notified once it is complete.</string>
     <string name="order_completed_msg">Dear customer, your order %s has been successfully completed. Thank you for your trust and patience. If you need anything else, please let us know.</string>
+    <string name="restart_title">এই লিংক আবার চালু করুন</string>
+    <string name="restart_only_stopped">যেগুলো বন্ধ করা হয়েছিল শুধু সেগুলো খুলুন</string>
+    <string name="restart_with_server">বন্ধ করা উইন্ডো ও সার্ভারে বাকি পেজগুলো খুলুন</string>
 </resources>

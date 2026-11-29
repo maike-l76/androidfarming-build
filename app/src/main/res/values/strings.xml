@@ -250,4 +250,7 @@
     <string name="wa_send_completed">Send completion message</string>
     <string name="order_submitted_msg">Your order %s has been successfully submitted to our server. Work is currently in progress. You will be notified once it is complete.</string>
     <string name="order_completed_msg">Dear customer, your order %s has been successfully completed. Thank you for your trust and patience. If you need anything else, please let us know.</string>
+    <string name="restart_title">Restart this link</string>
+    <string name="restart_only_stopped">Open only the windows that were stopped</string>
+    <string name="restart_with_server">Open the stopped windows and the remaining pages on the server</string>
 </resources>

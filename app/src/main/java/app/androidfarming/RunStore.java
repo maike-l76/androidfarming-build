@@ -311,6 +311,8 @@ public final class RunStore {
             return arrayList;
         }
         final Set<String> held = Prefs.heldLinks(context);
+        final String focusLink = Prefs.focusLink(context);
+        final Set<String> focusIds = focusLink == null ? null : Prefs.focusIds(context);
         edit(context, new Edit() { // from class: app.androidfarming.RunStore.3
             @Override // app.androidfarming.RunStore.Edit
             public boolean apply(List<Run> list) {
@@ -319,10 +321,24 @@ public final class RunStore {
                     if (held.contains(run.linkId)) {
                         continue; // held back by the user: waits until resumed
                     }
+                    boolean limited = focusLink != null && focusLink.equals(run.linkId);
+                    if (limited) {
+                        boolean pending = false;
+                        for (String id : run.ids) {
+                            pending |= focusIds.contains(id) && !run.opened.contains(id);
+                        }
+                        if (!pending) {
+                            Prefs.clearFocus(context); // the stopped pages are all done
+                        }
+                    }
                     int i2 = 0;
                     boolean z2 = z;
                     while (i2 < run.ids.size() && arrayList.size() < i) {
                         String str = run.ids.get(i2);
+                        if (limited && !focusIds.contains(str)) {
+                            i2++;
+                            continue;
+                        }
                         if (!run.opened.contains(str)) {
                             if (set.contains(str)) {
                                 run.opened.add(str);
