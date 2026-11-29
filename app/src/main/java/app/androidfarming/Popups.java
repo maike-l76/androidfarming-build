@@ -203,8 +203,14 @@ final class Popups {
                 }
             }
             int maxFloats = maxFloats(context);
+            Set<String> heldLinks = Prefs.heldLinks(context);
             for (int i5 = 1; i5 <= SLOTS && i3 < maxFloats && i2 > 0; i5++) {
-                if (running[i5] && holdInfo(context, i5) != null) {
+                String[] hold = running[i5] ? holdInfo(context, i5) : null;
+                String holdLink = hold == null ? null : linkOf(context, hold[0]);
+                if (hold != null && holdLink != null && heldLinks.contains(holdLink)) {
+                    continue; // preloaded window of a stopped link: stays hidden until Restart
+                }
+                if (running[i5] && hold != null) {
                     reveal(context, i5);
                     i3++;
                     i2--;
@@ -611,21 +617,21 @@ final class Popups {
     }
 
     /**
-     * Stops one link: its open windows close together, its pages go back to waiting, and nothing new opens
-     * for this link until Restart. Other links keep running.
+     * Stops one link. Its link is held first, so nothing it owns can open again while the windows close.
+     * Every window of the link (shown or preloaded) closes, and its pages go back to waiting.
      */
     public static void stopLink(Context context, String linkId) {
         Prefs.setLinkHeld(context, linkId, true);
-        Set<String> owners = floatingOwners(context);
         Set<String> stopped = Prefs.stoppedIds(context, linkId);
         for (RunStore.Run run : RunStore.all(context)) {
-            if (run.linkId.equals(linkId)) {
-                for (String accountId : run.ids) {
-                    if (owners.contains(accountId)) {
-                        close(context, accountId);
-                        stopped.add(accountId);
-                        RunStore.unclaim(context, linkId, accountId);
-                    }
+            if (!run.linkId.equals(linkId)) {
+                continue;
+            }
+            for (String accountId : run.ids) {
+                if (slotOf(context, accountId) != 0) {
+                    close(context, accountId);
+                    stopped.add(accountId);
+                    RunStore.unclaim(context, linkId, accountId);
                 }
             }
         }

@@ -155,14 +155,6 @@ public class WorkPlaceActivity extends BaseActivity {
             }
         }));
         box.addView(Ui.divider(this));
-        box.addView(option("Open each page with its own link", "Every signed-in page gets one of this Work Place's links, each in its own window", new Runnable() {
-            @Override
-            public void run() {
-                holder[0].dismiss();
-                runEachLinkInOwnWindow(place);
-            }
-        }));
-        box.addView(Ui.divider(this));
         box.addView(option("Rename", "Change the name of this Work Place", new Runnable() {
             @Override
             public void run() {
