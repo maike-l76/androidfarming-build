@@ -77,6 +77,8 @@ public class AuthenticatorActivity extends BaseActivity {
         final AuthStore.Entry entry;
         final TextView code;
         String current;
+        /** The code step this row was last computed for (time / its own period). */
+        long step = -1L;
 
         Row(AuthStore.Entry entry, TextView code) {
             this.entry = entry;
@@ -389,10 +391,11 @@ public class AuthenticatorActivity extends BaseActivity {
     /** Updates every shown code when the 30-second period changes, and moves the countdown. */
     private void refreshCodes() {
         long now = System.currentTimeMillis();
-        long period = now / 1000L / Totp.STEP_SECONDS;
-        if (period != shownPeriod) {
-            shownPeriod = period;
-            for (Row row : rows) {
+        for (Row row : rows) {
+            // Each entry has its own period (30 s by default, or the period from its otpauth link).
+            long step = now / 1000L / row.entry.period;
+            if (step != row.step) {
+                row.step = step;
                 try {
                     row.current = row.entry.code(now);
                     row.code.setText(group(row.current));
@@ -504,18 +507,23 @@ public class AuthenticatorActivity extends BaseActivity {
         final Dialog modal = Ui.modal(this, box);
         cancel.setOnClickListener(view -> modal.dismiss());
         save.setOnClickListener(view -> {
-            String key = secret.getText().toString();
-            if (!Totp.validSecret(key)) {
+            String typed = secret.getText().toString().trim();
+            Totp.Spec spec = Totp.parseUri(typed);
+            if (spec == null) {
+                spec = new Totp.Spec();
+                spec.secret = typed;
+            }
+            if (!Totp.validSecret(spec.secret)) {
                 Toast.makeText(this, R.string.auth_invalid, Toast.LENGTH_SHORT).show();
                 return;
             }
             String name = label.getText().toString().trim();
             if (name.isEmpty()) {
-                name = getString(R.string.auth_no_name);
+                name = !spec.issuer.isEmpty() ? spec.issuer : !spec.label.isEmpty() ? spec.label : getString(R.string.auth_no_name);
             }
             int index = account.getSelectedItemPosition();
             String accountId = index <= NO_ACCOUNT ? "" : accounts.get(index - 1).id;
-            if (!AuthStore.add(this, accountId, name, key)) {
+            if (!AuthStore.add(this, accountId, name, spec)) {
                 Toast.makeText(this, R.string.auth_save_failed, Toast.LENGTH_SHORT).show();
                 return;
             }

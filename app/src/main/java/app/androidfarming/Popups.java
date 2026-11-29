@@ -188,6 +188,9 @@ final class Popups {
                 running[i] = false;
                 clearHold(context, i);
             }
+            if (AppLock.needsUnlock(context)) {
+                return;
+            }
             int i2 = 0;
             int i3 = 0;
             for (int i4 = 1; i4 <= SLOTS; i4++) {
@@ -545,6 +548,17 @@ final class Popups {
         } catch (Exception e) {
             Log.e("Popups", "start refused", e);
             return false;
+        }
+    }
+
+    /** Closes every floating account window and clears queued opens. Used when the app lock engages. */
+    public static void closeAll(Context context) {
+        for (int i = 1; i <= SLOTS; i++) {
+            try {
+                clearPending(context, i);
+                context.stopService(new Intent(context, cls(i)));
+            } catch (Throwable ignored) {
+            }
         }
     }
 

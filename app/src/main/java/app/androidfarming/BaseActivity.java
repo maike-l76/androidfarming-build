@@ -84,6 +84,7 @@ abstract class BaseActivity extends Activity {
         super.onResume();
         if (!(this instanceof SplashActivity) && !(this instanceof OnboardingActivity) && AppLock.needsUnlock(this)) {
             getWindow().getDecorView().setVisibility(4);
+            Popups.closeAll(this);
             Intent intent = new Intent(this, (Class<?>) LockActivity.class);
             intent.putExtra("mode", "verify");
             startActivity(intent);

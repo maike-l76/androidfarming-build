@@ -28,9 +28,16 @@ final class AuthStore {
         String accountId;
         /** The secret as typed by the user (plain in memory only). */
         String secret;
+        int digits = Totp.DIGITS;
+        String algorithm = Totp.DEFAULT_ALGORITHM;
+        int period = (int) Totp.STEP_SECONDS;
 
         String code(long timeMillis) {
-            return Totp.code(Totp.decodeSecret(secret), timeMillis);
+            return Totp.code(Totp.decodeSecret(secret), timeMillis, digits, algorithm, period);
+        }
+
+        int secondsLeft(long timeMillis) {
+            return Totp.secondsLeft(timeMillis, period);
         }
     }
 
@@ -73,6 +80,14 @@ final class AuthStore {
      * Returns false when the list is full, the secret is already saved, the list cannot be read, or nothing was saved.
      */
     static synchronized boolean add(Context context, String accountId, String label, String secret) {
+        Totp.Spec spec = new Totp.Spec();
+        spec.secret = secret;
+        return add(context, accountId, label, spec);
+    }
+
+    /** Adds an entry with its own digits, algorithm and period (from an otpauth link). */
+    static synchronized boolean add(Context context, String accountId, String label, Totp.Spec spec) {
+        String secret = spec.secret;
         if (!Totp.validSecret(secret)) {
             return false;
         }
@@ -86,6 +101,9 @@ final class AuthStore {
         entry.label = label;
         entry.accountId = accountId;
         entry.secret = normalized;
+        entry.digits = spec.digits == 8 ? 8 : Totp.DIGITS;
+        entry.algorithm = validAlgorithm(spec.algorithm);
+        entry.period = validPeriod(spec.period);
         try {
             array.put(stored(entry));
         } catch (Exception e) {
@@ -132,7 +150,10 @@ final class AuthStore {
                     .put("id", entry.id)
                     .put("label", entry.label == null ? "" : entry.label)
                     .put("accountId", entry.accountId == null ? "" : entry.accountId)
-                    .put("secret", entry.secret));
+                    .put("secret", entry.secret)
+                    .put("digits", entry.digits)
+                    .put("algorithm", entry.algorithm)
+                    .put("period", entry.period));
         }
         return out;
     }
@@ -168,6 +189,9 @@ final class AuthStore {
             entry.label = item.optString("label", "");
             entry.accountId = item.optString("accountId", "");
             entry.secret = item.optString("secret", "");
+            entry.digits = item.optInt("digits", Totp.DIGITS) == 8 ? 8 : Totp.DIGITS;
+            entry.algorithm = validAlgorithm(item.optString("algorithm", Totp.DEFAULT_ALGORITHM));
+            entry.period = validPeriod(item.optInt("period", (int) Totp.STEP_SECONDS));
             if (entry.id.isEmpty() || have.contains(entry.id) || !Totp.validSecret(entry.secret)) {
                 continue;
             }
@@ -211,7 +235,19 @@ final class AuthStore {
         entry.label = item.optString("label");
         entry.accountId = item.optString("accountId");
         entry.secret = secret;
+        entry.digits = item.optInt("digits", Totp.DIGITS) == 8 ? 8 : Totp.DIGITS;
+        entry.algorithm = validAlgorithm(item.optString("algorithm", Totp.DEFAULT_ALGORITHM));
+        entry.period = validPeriod(item.optInt("period", (int) Totp.STEP_SECONDS));
         return entry;
+    }
+
+    private static String validAlgorithm(String value) {
+        String alg = value == null ? "" : value.toUpperCase(Locale.ROOT);
+        return alg.equals("SHA256") || alg.equals("SHA512") ? alg : Totp.DEFAULT_ALGORITHM;
+    }
+
+    private static int validPeriod(int value) {
+        return value >= 15 && value <= 120 ? value : (int) Totp.STEP_SECONDS;
     }
 
     private static JSONObject stored(Entry entry) throws JSONException {
@@ -219,7 +255,10 @@ final class AuthStore {
                 .put("id", entry.id)
                 .put("label", entry.label == null ? "" : entry.label)
                 .put("accountId", entry.accountId == null ? "" : entry.accountId)
-                .put("secret", SecureStore.protect(entry.secret));
+                .put("secret", SecureStore.protect(entry.secret))
+                .put("digits", entry.digits)
+                .put("algorithm", entry.algorithm)
+                .put("period", entry.period);
     }
 
     /** The stored list, or null when it is damaged. A damaged list is never written over. */
