@@ -107,7 +107,9 @@ public class LinksActivity extends BaseActivity {
             }
             i2 = set.contains(it.next()) ? i + 1 : i;
         }
-        String str = "Opened " + run.openedCount() + " of " + run.total() + "  ·  " + run.waiting() + " waiting  ·  " + i + " floating";
+        boolean complete = run.total() > 0 && run.waiting() == 0 && run.openedCount() >= run.total();
+        String state = complete ? "Complete" : "Processing";
+        String str = state + "  ·  Opened " + run.openedCount() + " of " + run.total() + "  ·  " + run.waiting() + " waiting  ·  " + i + " floating";
         if (run.skipped > 0) {
             return str + "  ·  " + run.skipped + " not signed in";
         }
@@ -343,25 +345,16 @@ public class LinksActivity extends BaseActivity {
         holdButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // Only this link. Stop closes its open windows and holds its waiting pages; Restart opens them again.
+                // Only this link: Stop closes all its open windows together; Restart opens the waiting pages.
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 final boolean nowHeld = !Prefs.isLinkHeld(LinksActivity.this, savedLink.id);
                 final String linkId = savedLink.id;
                 final Context app = LinksActivity.this.getApplicationContext();
                 BgWork.run(() -> {
-                    Prefs.setLinkHeld(app, linkId, nowHeld);
                     if (nowHeld) {
-                        java.util.Set<String> owners = Popups.floatingOwners(app);
-                        for (RunStore.Run run : RunStore.all(app)) {
-                            if (run.linkId.equals(linkId)) {
-                                for (String accountId : run.ids) {
-                                    if (owners.contains(accountId)) {
-                                        Popups.close(app, accountId);
-                                    }
-                                }
-                            }
-                        }
+                        Popups.stopLink(app, linkId);
                     } else {
-                        Popups.pump(app, 0);
+                        Popups.restartLink(app, linkId);
                     }
                 });
                 Ui.toast(LinksActivity.this, nowHeld ? R.string.link_held_toast : R.string.link_resumed_toast);
@@ -371,6 +364,22 @@ public class LinksActivity extends BaseActivity {
         LinearLayout.LayoutParams holdParams = new LinearLayout.LayoutParams(-2, Ui.dp(this, 38.0f));
         holdParams.leftMargin = Ui.dp(this, 8.0f);
         linearLayout4.addView(holdButton, holdParams);
+        if (savedLink.phone != null) {
+            ImageButton whatsApp = new ImageButton(this);
+            whatsApp.setImageResource(R.drawable.ic_whatsapp);
+            whatsApp.setBackground(Ui.card(this, Ui.RADIUS_CARD));
+            whatsApp.setPadding(Ui.dp(this, 9.0f), Ui.dp(this, 9.0f), Ui.dp(this, 9.0f), Ui.dp(this, 9.0f));
+            whatsApp.setContentDescription(getString(R.string.whatsapp_send));
+            whatsApp.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showWhatsAppChoice(savedLink);
+                }
+            });
+            LinearLayout.LayoutParams waParams = new LinearLayout.LayoutParams(Ui.dp(this, 42.0f), Ui.dp(this, 38.0f));
+            waParams.leftMargin = Ui.dp(this, 8.0f);
+            linearLayout4.addView(whatsApp, waParams);
+        }
         LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams3.topMargin = Ui.dp(this, 10.0f);
         layoutParams3.rightMargin = Ui.dp(this, 8.0f);
@@ -386,8 +395,49 @@ public class LinksActivity extends BaseActivity {
         return text == null ? "" : text.replaceAll("[^0-9]", "");
     }
 
+    /**
+     * Full international form for WhatsApp. A typed local number gets the country code automatically:
+     * 01XXXXXXXXX -> 8801XXXXXXXXX, 1XXXXXXXXX (10 digits) -> 8801XXXXXXXXX. A number that already has 880 is kept.
+     */
+    static String fullNumber(String typed) {
+        String digits = digitsOnly(typed);
+        if (digits.startsWith("00")) {
+            digits = digits.substring(2);
+        }
+        if (digits.startsWith("880")) {
+            return digits;
+        }
+        if (digits.startsWith("0")) {
+            return "880" + digits.substring(1);
+        }
+        if (digits.length() == 10) {
+            return "880" + digits;
+        }
+        return digits;
+    }
+
+    /** Two choices: the order submission message, or the completion message. Nothing is sent until the user confirms in WhatsApp. */
+    private void showWhatsAppChoice(final SavedLink savedLink) {
+        if (savedLink.orderId == null) {
+            Ui.toast(this, R.string.order_need_phone);
+            return;
+        }
+        String[] labels = {getString(R.string.wa_send_submitted), getString(R.string.wa_send_completed)};
+        new android.app.AlertDialog.Builder(this).setTitle(savedLink.orderId).setItems(labels, new android.content.DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(android.content.DialogInterface dialog, int which) {
+                if (which == 0) {
+                    openWhatsApp(savedLink.phone, getString(R.string.order_submitted_msg, savedLink.orderId));
+                } else {
+                    openWhatsApp(savedLink.phone, getString(R.string.order_completed_msg, savedLink.orderId));
+                }
+            }
+        }).show();
+    }
+
     /** Opens WhatsApp with the message ready to send. */
     private void openWhatsApp(String phone, String message) {
+        phone = fullNumber(phone);
         try {
             String url = "https://wa.me/" + phone + "?text=" + java.net.URLEncoder.encode(message, "UTF-8");
             startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
@@ -405,8 +455,6 @@ public class LinksActivity extends BaseActivity {
         menu.add(0, 3, 3, R.string.menu_remove_link);
         final boolean held = Prefs.isLinkHeld(this, savedLink.id);
         menu.add(0, 5, 4, held ? R.string.link_resume : R.string.link_hold);
-        menu.add(0, 7, 5, R.string.menu_send_order);
-        menu.add(0, 8, 6, R.string.menu_send_done);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.LinksActivity.7
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
             public boolean onMenuItemClick(MenuItem menuItem) {
@@ -416,18 +464,6 @@ public class LinksActivity extends BaseActivity {
                         return true;
                     case 4:
                         LinksActivity.this.showDetails(savedLink);
-                        return true;
-                    case 7:
-                    case 8:
-                        final boolean done = menuItem.getItemId() == 8;
-                        if (savedLink.phone == null || savedLink.orderId == null) {
-                            Ui.toast(LinksActivity.this, R.string.order_need_phone);
-                            return true;
-                        }
-                        String message = done
-                                ? getString(R.string.order_done_msg, savedLink.orderId)
-                                : getString(R.string.order_msg, savedLink.orderId, savedLink.url);
-                        openWhatsApp(savedLink.phone, message);
                         return true;
                     case 5:
                         final boolean nowHeld = !Prefs.isLinkHeld(LinksActivity.this, savedLink.id);
@@ -597,7 +633,7 @@ public class LinksActivity extends BaseActivity {
                 if (trim.length() > 60) {
                     trim = trim.substring(0, 60);
                 }
-                final String phone = digitsOnly(phoneField.getText().toString());
+                final String phone = fullNumber(phoneField.getText().toString());
                 if (phone.length() > 0 && phone.length() < 8) {
                     Ui.toast(LinksActivity.this, R.string.links_phone_invalid);
                     return;

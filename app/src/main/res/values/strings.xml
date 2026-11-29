@@ -245,4 +245,9 @@
     <string name="order_msg">Order %1$s
 %2$s</string>
     <string name="order_done_msg">Your order %s is complete. Thank you!</string>
+    <string name="whatsapp_send">Send WhatsApp message</string>
+    <string name="wa_send_submitted">Send order submitted message</string>
+    <string name="wa_send_completed">Send completion message</string>
+    <string name="order_submitted_msg">Your order %s has been successfully submitted to our server. Work is currently in progress. You will be notified once it is complete.</string>
+    <string name="order_completed_msg">Dear customer, your order %s has been successfully completed. Thank you for your trust and patience. If you need anything else, please let us know.</string>
 </resources>

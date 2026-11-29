@@ -302,13 +302,19 @@ public abstract class PopupService extends Service {
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // Closes only this window. The link's Stop/Restart box controls its other windows.
+                // Stops every open window of this link together, and holds its waiting pages.
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 final Context app = PopupService.this.getApplicationContext();
                 final String id = PopupService.this.accountId;
                 BgWork.run(new Runnable() {
                     @Override
                     public void run() {
-                        Popups.close(app, id);
+                        String linkId = Popups.linkOf(app, id);
+                        if (linkId != null) {
+                            Popups.stopLink(app, linkId);
+                        } else {
+                            Popups.close(app, id);
+                        }
                     }
                 });
             }
@@ -326,6 +332,7 @@ public abstract class PopupService extends Service {
         barButton4.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.6
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 PopupService.this.stopSelf();
             }
         });

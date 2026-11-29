@@ -597,6 +597,40 @@ final class Popups {
         }
     }
 
+    /** The Work Place link a floating window belongs to, or null when it is not part of a run. */
+    public static String linkOf(Context context, String accountId) {
+        if (accountId == null) {
+            return null;
+        }
+        for (RunStore.Run run : RunStore.all(context)) {
+            if (run.ids.contains(accountId)) {
+                return run.linkId;
+            }
+        }
+        return null;
+    }
+
+    /** Stops one link: its open windows close together and its waiting pages are held. */
+    public static void stopLink(Context context, String linkId) {
+        Prefs.setLinkHeld(context, linkId, true);
+        Set<String> owners = floatingOwners(context);
+        for (RunStore.Run run : RunStore.all(context)) {
+            if (run.linkId.equals(linkId)) {
+                for (String accountId : run.ids) {
+                    if (owners.contains(accountId)) {
+                        close(context, accountId);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Restarts one link: only its pages that were not opened yet open, one by one. */
+    public static void restartLink(Context context, String linkId) {
+        Prefs.setLinkHeld(context, linkId, false);
+        pump(context, 0);
+    }
+
     public static void close(Context context, String str) {
         int slotOf = slotOf(context, str);
         if (slotOf != 0) {
