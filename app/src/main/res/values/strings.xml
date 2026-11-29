@@ -218,4 +218,19 @@
     <string name="account_check_auto_6h">Every 6 hours</string>
     <string name="account_check_auto_24h">Every 24 hours</string>
     <string name="account_check_auto_pick">Check accounts automatically</string>
+    <string name="dash_summary">%1$d links · opened %2$d of %3$d · waiting %4$d · floating %5$d</string>
+    <string name="dash_stopped">Paused. Waiting pages resume from where they stopped.</string>
+    <string name="dash_outside">Outside the work window (%s). Waiting pages start automatically.</string>
+    <string name="dash_running">Running now</string>
+    <string name="dash_held">%d held</string>
+    <string name="link_hold">Hold this link</string>
+    <string name="link_resume">Resume this link</string>
+    <string name="link_held_toast">Link held. Its waiting pages will not open.</string>
+    <string name="link_resumed_toast">Link resumed.</string>
+    <string name="work_window">Work window</string>
+    <string name="work_window_desc">Floating runs only during this time each day. Outside it, the queue waits.</string>
+    <string name="work_window_time">%1$s – %2$s</string>
+    <string name="float_resume">Resume floating</string>
+    <string name="float_pause_now">Pause floating</string>
+    <string name="float_paused_now">Floating paused</string>
 </resources>

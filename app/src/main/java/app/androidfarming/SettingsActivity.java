@@ -193,6 +193,36 @@ public class SettingsActivity extends BaseActivity {
                 Prefs.setDataSaver(SettingsActivity.this, z);
             }
         });
+        final Switch windowSwitch = new Switch(this);
+        windowSwitch.setChecked(Prefs.windowOn(this));
+        final int from = Prefs.windowStart(this);
+        final int to = Prefs.windowEnd(this);
+        windowSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean z) {
+                Prefs.setWindow(SettingsActivity.this, z, Prefs.windowStart(SettingsActivity.this), Prefs.windowEnd(SettingsActivity.this));
+                final Context app = getApplicationContext();
+                BgWork.run(new Runnable() {
+                    @Override
+                    public void run() {
+                        FloatSchedule.apply(app);
+                        FloatSchedule.reschedule(app);
+                    }
+                });
+            }
+        });
+        group4.addView(row(getString(R.string.work_window), getString(R.string.work_window_desc), windowSwitch, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                windowSwitch.toggle();
+            }
+        }));
+        group4.addView(row(getString(R.string.work_window_time), String.format(java.util.Locale.US, "%02d:%02d – %02d:%02d", from / 60, from % 60, to / 60, to % 60), null, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                pickWindow();
+            }
+        }));
         final Switch pauseSwitch = new Switch(this);
         pauseSwitch.setChecked(Prefs.floatPaused(this));
         pauseSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -657,4 +687,30 @@ public class SettingsActivity extends BaseActivity {
                 .show();
     }
 
+
+    /** Asks for the window start and then its end, saves it, and applies it. */
+    private void pickWindow() {
+        final int start = Prefs.windowStart(this);
+        new android.app.TimePickerDialog(this, new android.app.TimePickerDialog.OnTimeSetListener() {
+            @Override
+            public void onTimeSet(android.widget.TimePicker picker, final int h1, final int m1) {
+                final int startMinutes = h1 * 60 + m1;
+                new android.app.TimePickerDialog(SettingsActivity.this, new android.app.TimePickerDialog.OnTimeSetListener() {
+                    @Override
+                    public void onTimeSet(android.widget.TimePicker p2, int h2, int m2) {
+                        Prefs.setWindow(SettingsActivity.this, Prefs.windowOn(SettingsActivity.this), startMinutes, h2 * 60 + m2);
+                        final Context app = getApplicationContext();
+                        BgWork.run(new Runnable() {
+                            @Override
+                            public void run() {
+                                FloatSchedule.apply(app);
+                                FloatSchedule.reschedule(app);
+                            }
+                        });
+                        recreate();
+                    }
+                }, Prefs.windowEnd(SettingsActivity.this) / 60, Prefs.windowEnd(SettingsActivity.this) % 60, true).show();
+            }
+        }, start / 60, start % 60, true).show();
+    }
 }

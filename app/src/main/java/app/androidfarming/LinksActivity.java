@@ -2,6 +2,7 @@ package app.androidfarming;
 
 import android.app.Dialog;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.ClipboardManager;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -112,7 +113,43 @@ public class LinksActivity extends BaseActivity {
         return str;
     }
 
+    /** Live dashboard at the top of the Work Place: totals of every link here, refreshed with the statuses. */
+    private void updateDashboard() {
+        if (this.dashView == null) {
+            return;
+        }
+        final int linkCount = LinkStore.inPlace(this.links.all(), this.place).size();
+        BgWork.run(() -> {
+            int opened = 0;
+            int total = 0;
+            int waiting = 0;
+            int held = 0;
+            for (RunStore.Run run : RunStore.all(this)) {
+                opened += run.openedCount();
+                total += run.total();
+                waiting += run.waiting();
+            }
+            int floating = Popups.floatingOwners(this).size();
+            held = Prefs.heldLinks(this).size();
+            String line1 = getString(R.string.dash_summary, linkCount, opened, total, waiting, floating);
+            String line2;
+            if (Prefs.floatPaused(this)) {
+                line2 = getString(R.string.dash_stopped);
+            } else if (!Popups.inWindow(this)) {
+                line2 = getString(R.string.dash_outside, String.format(java.util.Locale.US, "%02d:%02d–%02d:%02d", Prefs.windowStart(this) / 60, Prefs.windowStart(this) % 60, Prefs.windowEnd(this) / 60, Prefs.windowEnd(this) % 60));
+            } else {
+                line2 = getString(R.string.dash_running);
+            }
+            if (held > 0) {
+                line2 = line2 + "  ·  " + getString(R.string.dash_held, held);
+            }
+            final String text = line1 + "\n" + line2;
+            ticker.post(() -> this.dashView.setText(text));
+        });
+    }
+
     public void updateStatus() {
+        updateDashboard();
         BgWork.run(() -> {
             Set<String> floatingOwners = Popups.floatingOwners(this);
             HashMap<String, RunStore.Run> hashMap = new HashMap<>();
@@ -131,6 +168,25 @@ public class LinksActivity extends BaseActivity {
                 }
             });
         });
+    }
+
+    private TextView dashView;
+    private TextView pauseButton;
+
+    /** Pauses or resumes all floating windows. Waiting pages keep their place and resume from it. */
+    private void togglePause() {
+        final boolean paused = Prefs.floatPaused(this);
+        final Context app = getApplicationContext();
+        BgWork.run(() -> Popups.setPaused(app, !paused));
+        updatePauseButton(!paused);
+        updateDashboard();
+        Ui.toast(this, paused ? R.string.float_restarted : R.string.float_paused_now);
+    }
+
+    private void updatePauseButton(boolean paused) {
+        if (this.pauseButton != null) {
+            this.pauseButton.setText(getString(paused ? R.string.float_resume : R.string.float_pause_now));
+        }
     }
 
     private View buildUi() {
@@ -185,6 +241,29 @@ public class LinksActivity extends BaseActivity {
         searchParams.rightMargin = Ui.sidePad(this, 16.0f);
         searchParams.bottomMargin = Ui.dp(this, 6.0f);
         linearLayout.addView(this.searchView, searchParams);
+        this.dashView = Ui.text(this, "", 14.0f, R.color.text, false);
+        this.dashView.setBackground(Ui.card(this, Ui.RADIUS_CARD));
+        this.dashView.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 16.0f), Ui.dp(this, 12.0f));
+        LinearLayout.LayoutParams dashParams = new LinearLayout.LayoutParams(-1, -2);
+        dashParams.leftMargin = Ui.sidePad(this, 16.0f);
+        dashParams.rightMargin = Ui.sidePad(this, 16.0f);
+        dashParams.bottomMargin = Ui.dp(this, 8.0f);
+        linearLayout.addView(this.dashView, dashParams);
+        this.pauseButton = Ui.textButton(this, "", R.color.primary_text);
+        this.pauseButton.setGravity(17);
+        this.pauseButton.setBackground(Ui.card(this, Ui.RADIUS_CARD));
+        this.pauseButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                togglePause();
+            }
+        });
+        LinearLayout.LayoutParams pauseParams = new LinearLayout.LayoutParams(-1, -2);
+        pauseParams.leftMargin = Ui.sidePad(this, 16.0f);
+        pauseParams.rightMargin = Ui.sidePad(this, 16.0f);
+        pauseParams.bottomMargin = Ui.dp(this, 8.0f);
+        linearLayout.addView(this.pauseButton, pauseParams);
+        updatePauseButton(Prefs.floatPaused(this));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         scrollView.setVerticalScrollBarEnabled(false);
@@ -352,6 +431,8 @@ public class LinksActivity extends BaseActivity {
         menu.add(0, 2, 1, R.string.menu_copy_link);
         menu.add(0, 4, 2, "Details");
         menu.add(0, 3, 3, R.string.menu_remove_link);
+        final boolean held = Prefs.isLinkHeld(this, savedLink.id);
+        menu.add(0, 5, 4, held ? R.string.link_resume : R.string.link_hold);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.LinksActivity.7
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
             public boolean onMenuItemClick(MenuItem menuItem) {
@@ -361,6 +442,18 @@ public class LinksActivity extends BaseActivity {
                         return true;
                     case 4:
                         LinksActivity.this.showDetails(savedLink);
+                        return true;
+                    case 5:
+                        final boolean nowHeld = !Prefs.isLinkHeld(LinksActivity.this, savedLink.id);
+                        final Context app = LinksActivity.this.getApplicationContext();
+                        BgWork.run(() -> {
+                            Prefs.setLinkHeld(app, savedLink.id, nowHeld);
+                            if (!nowHeld) {
+                                Popups.pump(app, 0);
+                            }
+                        });
+                        Ui.toast(LinksActivity.this, nowHeld ? R.string.link_held_toast : R.string.link_resumed_toast);
+                        LinksActivity.this.refresh();
                         return true;
                     case 2:
                         ClipboardManager clipboardManager = (ClipboardManager) LinksActivity.this.getSystemService("clipboard");

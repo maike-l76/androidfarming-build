@@ -10,6 +10,10 @@ import java.util.Set;
 final class Prefs {
     private static final String DATA_SAVER = "data_saver";
     private static final String FLOAT_PAUSED = "float_paused";
+    private static final String HELD_LINKS = "held_links";
+    private static final String WIN_ON = "win_on";
+    private static final String WIN_START = "win_start";
+    private static final String WIN_END = "win_end";
     private static final String DESKTOP_MODE = "desktop_mode";
     private static final String FILE = "settings";
     private static final String FLOAT_MAX = "float_max";
@@ -43,6 +47,42 @@ final class Prefs {
 
     public static void setDataSaver(Context context, boolean z) {
         sp(context).edit().putBoolean(DATA_SAVER, z).apply();
+    }
+
+    /** Work Places' target links held back by the user: their waiting pages are not opened until resumed. */
+    public static Set<String> heldLinks(Context context) {
+        return new HashSet(sp(context).getStringSet(HELD_LINKS, new HashSet()));
+    }
+
+    public static boolean isLinkHeld(Context context, String id) {
+        return id != null && sp(context).getStringSet(HELD_LINKS, new HashSet()).contains(id);
+    }
+
+    public static void setLinkHeld(Context context, String id, boolean held) {
+        Set<String> set = heldLinks(context);
+        if (held) {
+            set.add(id);
+        } else {
+            set.remove(id);
+        }
+        sp(context).edit().putStringSet(HELD_LINKS, set).commit();
+    }
+
+    /** Daily work window: floating runs only between start and end (minutes from midnight). */
+    public static boolean windowOn(Context context) {
+        return sp(context).getBoolean(WIN_ON, false);
+    }
+
+    public static int windowStart(Context context) {
+        return sp(context).getInt(WIN_START, 20 * 60);
+    }
+
+    public static int windowEnd(Context context) {
+        return sp(context).getInt(WIN_END, 21 * 60);
+    }
+
+    public static void setWindow(Context context, boolean on, int startMinutes, int endMinutes) {
+        sp(context).edit().putBoolean(WIN_ON, on).putInt(WIN_START, startMinutes).putInt(WIN_END, endMinutes).commit();
     }
 
     /** True while floating windows are paused: no new window opens, and the queue waits until resumed. */

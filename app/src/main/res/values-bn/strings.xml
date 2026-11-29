@@ -218,4 +218,19 @@
     <string name="account_check_auto_6h">প্রতি ৬ ঘণ্টায়</string>
     <string name="account_check_auto_24h">প্রতি ২৪ ঘণ্টায়</string>
     <string name="account_check_auto_pick">অ্যাকাউন্ট স্বয়ংক্রিয়ভাবে চেক করুন</string>
+    <string name="dash_summary">%1$dটি লিংক · খোলা %2$d / %3$d · অপেক্ষায় %4$d · ফ্লোটিং %5$d</string>
+    <string name="dash_stopped">বিরতিতে আছে। অপেক্ষারত পেজগুলো যেখানে থেমেছিল সেখান থেকে শুরু হবে।</string>
+    <string name="dash_outside">কাজের সময়ের বাইরে (%s)। অপেক্ষারত পেজগুলো নিজে থেকে শুরু হবে।</string>
+    <string name="dash_running">এখন চলছে</string>
+    <string name="dash_held">%d টি আটকানো</string>
+    <string name="link_hold">এই লিংক আটকান</string>
+    <string name="link_resume">এই লিংক চালু করুন</string>
+    <string name="link_held_toast">লিংক আটকানো হয়েছে। এর অপেক্ষারত পেজগুলো খুলবে না।</string>
+    <string name="link_resumed_toast">লিংক চালু হয়েছে।</string>
+    <string name="work_window">কাজের সময়</string>
+    <string name="work_window_desc">প্রতিদিন এই সময়ে ফ্লোটিং চলবে। এর বাইরে সারি অপেক্ষা করবে।</string>
+    <string name="work_window_time">%1$s – %2$s</string>
+    <string name="float_resume">ফ্লোটিং চালু করুন</string>
+    <string name="float_pause_now">ফ্লোটিং বিরতি দিন</string>
+    <string name="float_paused_now">ফ্লোটিং বিরতিতে আছে</string>
 </resources>

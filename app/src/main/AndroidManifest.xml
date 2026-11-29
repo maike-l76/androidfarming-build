@@ -343,5 +343,8 @@
             android:name="app.androidfarming.WarmService16"
             android:exported="false"
             android:process=":acc16"/>
+            <receiver
+            android:name="app.androidfarming.FloatScheduleReceiver"
+            android:exported="false"/>
     </application>
 </manifest>

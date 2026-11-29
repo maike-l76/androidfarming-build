@@ -310,11 +310,15 @@ public final class RunStore {
         if (!accountsKnown) {
             return arrayList;
         }
+        final Set<String> held = Prefs.heldLinks(context);
         edit(context, new Edit() { // from class: app.androidfarming.RunStore.3
             @Override // app.androidfarming.RunStore.Edit
             public boolean apply(List<Run> list) {
                 boolean z = false;
                 for (Run run : list) {
+                    if (held.contains(run.linkId)) {
+                        continue; // held back by the user: waits until resumed
+                    }
                     int i2 = 0;
                     boolean z2 = z;
                     while (i2 < run.ids.size() && arrayList.size() < i) {
