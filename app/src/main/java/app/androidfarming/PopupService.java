@@ -302,13 +302,12 @@ public abstract class PopupService extends Service {
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // Closes only this window. Other windows and every other link keep running.
+                // Stops every floating window. Pages already opened stay opened; Restart on Work Place opens the rest.
                 final Context app = PopupService.this.getApplicationContext();
-                final String id = PopupService.this.accountId;
                 BgWork.run(new Runnable() {
                     @Override
                     public void run() {
-                        Popups.close(app, id);
+                        Popups.stopAll(app);
                     }
                 });
             }

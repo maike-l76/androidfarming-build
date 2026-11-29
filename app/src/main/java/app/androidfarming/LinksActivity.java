@@ -169,6 +169,29 @@ public class LinksActivity extends BaseActivity {
     }
 
     private TextView dashView;
+    private TextView pauseButton;
+
+    /** Stops every floating window, or restarts them: only the pages that were not opened yet open, one by one. */
+    private void togglePause() {
+        final boolean paused = Prefs.floatPaused(this);
+        final Context app = getApplicationContext();
+        BgWork.run(() -> {
+            if (paused) {
+                Popups.setPaused(app, false);
+            } else {
+                Popups.stopAll(app);
+            }
+        });
+        updatePauseButton(!paused);
+        updateDashboard();
+        Ui.toast(this, paused ? R.string.float_restarted : R.string.float_stopped);
+    }
+
+    private void updatePauseButton(boolean paused) {
+        if (this.pauseButton != null) {
+            this.pauseButton.setText(getString(paused ? R.string.float_restart : R.string.float_stop));
+        }
+    }
 
     private View buildUi() {
         FrameLayout frameLayout = new FrameLayout(this);
@@ -230,6 +253,19 @@ public class LinksActivity extends BaseActivity {
         dashParams.rightMargin = Ui.sidePad(this, 16.0f);
         dashParams.bottomMargin = Ui.dp(this, 8.0f);
         linearLayout.addView(this.dashView, dashParams);
+        this.pauseButton = Ui.tonalButton(this, "");
+        this.pauseButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                togglePause();
+            }
+        });
+        LinearLayout.LayoutParams pauseParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f));
+        pauseParams.leftMargin = Ui.sidePad(this, 16.0f);
+        pauseParams.rightMargin = Ui.sidePad(this, 16.0f);
+        pauseParams.bottomMargin = Ui.dp(this, 8.0f);
+        linearLayout.addView(this.pauseButton, pauseParams);
+        updatePauseButton(Prefs.floatPaused(this));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         scrollView.setVerticalScrollBarEnabled(false);
