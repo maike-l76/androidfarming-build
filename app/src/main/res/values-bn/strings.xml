@@ -233,4 +233,6 @@
     <string name="float_resume">ফ্লোটিং চালু করুন</string>
     <string name="float_pause_now">ফ্লোটিং বিরতি দিন</string>
     <string name="float_paused_now">ফ্লোটিং বিরতিতে আছে</string>
+    <string name="link_pause_short">বিরতি</string>
+    <string name="link_resume_short">চালু</string>
 </resources>

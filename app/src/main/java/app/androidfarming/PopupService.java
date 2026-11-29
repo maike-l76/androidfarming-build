@@ -302,12 +302,13 @@ public abstract class PopupService extends Service {
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // Emergency stop for every floating window; the queue waits, and Restart on the main screen resumes it.
+                // Closes only this window. Other windows and every other link keep running.
                 final Context app = PopupService.this.getApplicationContext();
+                final String id = PopupService.this.accountId;
                 BgWork.run(new Runnable() {
                     @Override
                     public void run() {
-                        Popups.stopAll(app);
+                        Popups.close(app, id);
                     }
                 });
             }

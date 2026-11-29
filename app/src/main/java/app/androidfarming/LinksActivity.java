@@ -171,23 +171,6 @@ public class LinksActivity extends BaseActivity {
     }
 
     private TextView dashView;
-    private TextView pauseButton;
-
-    /** Pauses or resumes all floating windows. Waiting pages keep their place and resume from it. */
-    private void togglePause() {
-        final boolean paused = Prefs.floatPaused(this);
-        final Context app = getApplicationContext();
-        BgWork.run(() -> Popups.setPaused(app, !paused));
-        updatePauseButton(!paused);
-        updateDashboard();
-        Ui.toast(this, paused ? R.string.float_restarted : R.string.float_paused_now);
-    }
-
-    private void updatePauseButton(boolean paused) {
-        if (this.pauseButton != null) {
-            this.pauseButton.setText(getString(paused ? R.string.float_resume : R.string.float_pause_now));
-        }
-    }
 
     private View buildUi() {
         FrameLayout frameLayout = new FrameLayout(this);
@@ -249,21 +232,6 @@ public class LinksActivity extends BaseActivity {
         dashParams.rightMargin = Ui.sidePad(this, 16.0f);
         dashParams.bottomMargin = Ui.dp(this, 8.0f);
         linearLayout.addView(this.dashView, dashParams);
-        this.pauseButton = Ui.textButton(this, "", R.color.primary_text);
-        this.pauseButton.setGravity(17);
-        this.pauseButton.setBackground(Ui.card(this, Ui.RADIUS_CARD));
-        this.pauseButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                togglePause();
-            }
-        });
-        LinearLayout.LayoutParams pauseParams = new LinearLayout.LayoutParams(-1, -2);
-        pauseParams.leftMargin = Ui.sidePad(this, 16.0f);
-        pauseParams.rightMargin = Ui.sidePad(this, 16.0f);
-        pauseParams.bottomMargin = Ui.dp(this, 8.0f);
-        linearLayout.addView(this.pauseButton, pauseParams);
-        updatePauseButton(Prefs.floatPaused(this));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         scrollView.setVerticalScrollBarEnabled(false);
@@ -414,6 +382,27 @@ public class LinksActivity extends BaseActivity {
         LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(-2, Ui.dp(this, 38.0f));
         detailsParams.leftMargin = Ui.dp(this, 8.0f);
         linearLayout4.addView(detailsButton, detailsParams);
+        final boolean heldNow = Prefs.isLinkHeld(this, savedLink.id);
+        TextView holdButton = Ui.tonalButton(this, getString(heldNow ? R.string.link_resume_short : R.string.link_pause_short));
+        holdButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                // Only this link: its waiting pages stop or continue. Other links are not affected.
+                final boolean nowHeld = !Prefs.isLinkHeld(LinksActivity.this, savedLink.id);
+                final Context app = LinksActivity.this.getApplicationContext();
+                BgWork.run(() -> {
+                    Prefs.setLinkHeld(app, savedLink.id, nowHeld);
+                    if (!nowHeld) {
+                        Popups.pump(app, 0);
+                    }
+                });
+                Ui.toast(LinksActivity.this, nowHeld ? R.string.link_held_toast : R.string.link_resumed_toast);
+                LinksActivity.this.refresh();
+            }
+        });
+        LinearLayout.LayoutParams holdParams = new LinearLayout.LayoutParams(-2, Ui.dp(this, 38.0f));
+        holdParams.leftMargin = Ui.dp(this, 8.0f);
+        linearLayout4.addView(holdButton, holdParams);
         LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams3.topMargin = Ui.dp(this, 10.0f);
         layoutParams3.rightMargin = Ui.dp(this, 8.0f);
