@@ -623,12 +623,13 @@ final class Popups {
     public static void stopLink(Context context, String linkId) {
         Prefs.setLinkHeld(context, linkId, true);
         Set<String> stopped = Prefs.stoppedIds(context, linkId);
+        Set<String> owners = floatingOwners(context); // one process-list read for the whole link
         for (RunStore.Run run : RunStore.all(context)) {
             if (!run.linkId.equals(linkId)) {
                 continue;
             }
             for (String accountId : run.ids) {
-                if (slotOf(context, accountId) != 0) {
+                if (owners.contains(accountId)) {
                     close(context, accountId);
                     stopped.add(accountId);
                     RunStore.unclaim(context, linkId, accountId);

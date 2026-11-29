@@ -187,7 +187,9 @@ public abstract class PopupService extends Service {
         final File slotFile = Popups.slotFile(this, slot());
         // Queued on the same background thread as the slot file write, so the order is kept.
         BgWork.run(() -> slotFile.delete());
-        Popups.pump(this, slot());
+        final Context app = getApplicationContext();
+        final int mySlot = slot();
+        BgWork.run(() -> Popups.pump(app, mySlot));
         super.onDestroy();
     }
 

@@ -1053,8 +1053,14 @@ public class MainActivity extends BaseActivity {
     }
 
     public void togglePopup(Account account) {
-        if (Popups.slotOf(this, account.id) != 0) {
-            Popups.close(this, account.id);
+        final Context app = getApplicationContext();
+        final String accountId = account.id;
+        BgWork.run(() -> {
+            if (Popups.slotOf(app, accountId) != 0) {
+                Popups.close(app, accountId);
+            }
+        });
+        if (true) {
             return;
         }
         ArrayList arrayList = new ArrayList();

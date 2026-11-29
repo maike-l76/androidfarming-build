@@ -36,11 +36,15 @@ final class FloatSchedule {
         if (!Prefs.windowOn(c)) {
             return;
         }
-        if (Popups.inWindow(c)) {
-            Popups.pump(c, 0);
-        } else {
-            Popups.closeAll(c);
-        }
+        final Context app = c.getApplicationContext();
+        final boolean inside = Popups.inWindow(c);
+        BgWork.run(() -> {
+            if (inside) {
+                Popups.pump(app, 0);
+            } else {
+                Popups.closeAll(app);
+            }
+        });
     }
 
     private static PendingIntent pending(Context c) {
