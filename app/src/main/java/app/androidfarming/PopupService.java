@@ -298,6 +298,21 @@ public abstract class PopupService extends Service {
             }
         });
         linearLayout.addView(barButton2);
+        ImageButton stopButton = barButton(R.drawable.ic_stop, R.string.float_stop, R.color.text);
+        stopButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                // Emergency stop for every floating window; the queue waits, and Restart on the main screen resumes it.
+                final Context app = PopupService.this.getApplicationContext();
+                BgWork.run(new Runnable() {
+                    @Override
+                    public void run() {
+                        Popups.stopAll(app);
+                    }
+                });
+            }
+        });
+        linearLayout.addView(stopButton);
         ImageButton barButton3 = barButton(R.drawable.ic_minimize, R.string.minimize, R.color.text);
         barButton3.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.5
             @Override // android.view.View.OnClickListener
