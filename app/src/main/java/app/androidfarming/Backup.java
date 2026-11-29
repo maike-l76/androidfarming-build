@@ -123,8 +123,11 @@ final class Backup {
     /** @param extras optional {"workPlaces": [...], "links": [...]} saved next to the accounts. */
     public static byte[] create(List<Account> list, Set<String> marked, JSONObject settings, JSONObject extras, String pin) throws GeneralSecurityException, JSONException {
         JSONArray accounts = new JSONArray();
+        HashSet<String> ids = new HashSet<>();
         for (Account account : list) {
-            if (!account.isEmpty()) {
+            // Only accounts that open() would keep, so the self-check compares like with like.
+            if (!account.isEmpty() && account.id.length() > 0 && account.id.length() <= 40
+                    && Platform.known(account.platform) && ids.add(account.id)) {
                 accounts.put(account.toJson());
             }
         }
