@@ -23,6 +23,10 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Read version from build.gradle
+        id: ver
+        run: echo "name=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> "$GITHUB_OUTPUT"
+
       # Only the release build is produced: one signed, shrunk, obfuscated APK — no separate
       # debug APK, so there is only ever a single file to install.
       # Diagnostic: prints only the public certificate fingerprints (not the passwords)
@@ -41,17 +45,17 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AndroidFarming-1.9.5-apk
+          name: AndroidFarming-${{ steps.ver.outputs.name }}-apk
           path: app/build/outputs/apk/release/*.apk
 
       - name: Publish APK to dist branch
         run: |
           mkdir -p /tmp/out
-          cp app/build/outputs/apk/release/app-release.apk /tmp/out/AndroidFarming-1.9.5.apk
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/AndroidFarming-${{ steps.ver.outputs.name }}.apk
           git config user.name "build" && git config user.email "build@example.com"
           git checkout --orphan dist
           git rm -rf . -q
-          cp /tmp/out/AndroidFarming-1.9.5.apk .
-          git add AndroidFarming-1.9.5.apk
-          git commit -qm "APK 1.9.5"
+          cp /tmp/out/AndroidFarming-${{ steps.ver.outputs.name }}.apk .
+          git add AndroidFarming-${{ steps.ver.outputs.name }}.apk
+          git commit -qm "APK ${{ steps.ver.outputs.name }}"
           git push -f origin dist
