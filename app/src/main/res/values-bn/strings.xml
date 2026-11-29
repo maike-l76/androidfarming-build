@@ -237,4 +237,12 @@
     <string name="link_resume_short">চালু</string>
     <string name="link_stop_short">বন্ধ</string>
     <string name="link_restart_short">আবার চালু</string>
+    <string name="links_phone_hint">WhatsApp নম্বর (ঐচ্ছিক)</string>
+    <string name="links_phone_invalid">দেশের কোড সহ সঠিক WhatsApp নম্বর লিখুন</string>
+    <string name="order_need_phone">আগে এই লিংকে একটি WhatsApp নম্বর যোগ করুন</string>
+    <string name="menu_send_order">WhatsApp-এ অর্ডার পাঠান</string>
+    <string name="menu_send_done">কমপ্লিট বার্তা পাঠান</string>
+    <string name="order_msg">অর্ডার %1$s
+%2$s</string>
+    <string name="order_done_msg">আপনার অর্ডার %s সম্পন্ন হয়েছে। ধন্যবাদ!</string>
 </resources>

@@ -237,4 +237,12 @@
     <string name="link_resume_short">Resume</string>
     <string name="link_stop_short">Stop</string>
     <string name="link_restart_short">Restart</string>
+    <string name="links_phone_hint">WhatsApp number (optional)</string>
+    <string name="links_phone_invalid">Enter a valid WhatsApp number, with country code</string>
+    <string name="order_need_phone">Add a WhatsApp number to this link first</string>
+    <string name="menu_send_order">Send order to WhatsApp</string>
+    <string name="menu_send_done">Send completion message</string>
+    <string name="order_msg">Order %1$s
+%2$s</string>
+    <string name="order_done_msg">Your order %s is complete. Thank you!</string>
 </resources>

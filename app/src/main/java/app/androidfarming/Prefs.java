@@ -94,6 +94,13 @@ final class Prefs {
         sp(context).edit().putBoolean(FLOAT_PAUSED, z).commit();
     }
 
+    /** Takes the next order number (1, 2, 3 …) and saves the counter. Never gives the same number twice. */
+    public static synchronized int takeOrderNumber(Context context) {
+        int next = sp(context).getInt("order_seq", 0) + 1;
+        sp(context).edit().putInt("order_seq", next).commit();
+        return next;
+    }
+
     public static boolean desktopMode(Context context) {
         return sp(context).getBoolean(DESKTOP_MODE, false);
     }

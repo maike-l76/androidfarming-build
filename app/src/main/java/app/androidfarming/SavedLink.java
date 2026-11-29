@@ -11,6 +11,10 @@ public final class SavedLink {
     String url;
     /** The Work Place this link belongs to. Never null after loading. */
     String workPlace = WorkPlaceStore.DEFAULT_ID;
+    /** Customer WhatsApp number (digits with country code), or null when not given. */
+    String phone;
+    /** Order id such as AF-0001, created when a number is added. Null when there is no number. */
+    String orderId;
 
     public String display() {
         return (this.title == null || this.title.length() <= 0) ? Links.label(this.url) : this.title;
@@ -23,6 +27,8 @@ public final class SavedLink {
         jSONObject.put("url", this.url);
         jSONObject.put("created", this.created);
         jSONObject.put("workPlace", this.workPlace == null ? WorkPlaceStore.DEFAULT_ID : this.workPlace);
+        jSONObject.put("phone", this.phone == null ? "" : this.phone);
+        jSONObject.put("orderId", this.orderId == null ? "" : this.orderId);
         return jSONObject;
     }
 
@@ -38,6 +44,10 @@ public final class SavedLink {
         savedLink.created = jSONObject.optLong("created");
         String place = jSONObject.optString("workPlace");
         savedLink.workPlace = place.length() == 0 ? WorkPlaceStore.DEFAULT_ID : place;
+        String phone = jSONObject.optString("phone");
+        savedLink.phone = phone.length() == 0 ? null : phone;
+        String order = jSONObject.optString("orderId");
+        savedLink.orderId = order.length() == 0 ? null : order;
         return savedLink;
     }
 }

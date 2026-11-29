@@ -260,6 +260,67 @@ public final class LinkStore {
     }
 
     /** Returns ADDED, EXISTS or FULL, or 0 when the link could not be saved. */
+    /** Adds a link. A customer number (digits only, may be null) gives it an order id such as AF-0001. */
+    public int add(final Context context, final String str, final String str2, final String place, final String phone) {
+        final int[] iArr = new int[ADDED];
+        boolean saved = edit(new Edit() { // from class: app.androidfarming.LinkStore.9
+            @Override // app.androidfarming.LinkStore.Edit
+            public boolean apply(List<SavedLink> list) {
+                for (SavedLink existing : list) {
+                    if (existing.url.equals(str2) && place.equals(existing.workPlace)) {
+                        iArr[0] = LinkStore.EXISTS;
+                        return false;
+                    }
+                }
+                if (countIn(list, place) >= LinkStore.MAX) {
+                    iArr[0] = LinkStore.FULL;
+                    return false;
+                }
+                SavedLink savedLink = new SavedLink();
+                savedLink.id = UUID.randomUUID().toString().substring(0, 8);
+                savedLink.title = (str == null || str.length() <= 0) ? null : str;
+                savedLink.url = str2;
+                savedLink.workPlace = place;
+                savedLink.created = System.currentTimeMillis();
+                if (phone != null && phone.length() > 0) {
+                    savedLink.phone = phone;
+                    savedLink.orderId = orderIdFor(Prefs.takeOrderNumber(context));
+                }
+                list.add(0, savedLink);
+                iArr[0] = LinkStore.ADDED;
+                return true;
+            }
+        });
+        if (iArr[0] == ADDED && !saved) {
+            return 0;
+        }
+        return iArr[0];
+    }
+
+    /** Order ids look like AF-0001, AF-0002 … AF-9999, AF-10000. */
+    public static String orderIdFor(int number) {
+        return String.format(java.util.Locale.US, "AF-%04d", number);
+    }
+
+    /** Sets the customer number of a link. The first number given also creates its order id. */
+    public void setContact(final String id, final String phone, final Context context) {
+        edit(new Edit() { // from class: app.androidfarming.LinkStore.10
+            @Override // app.androidfarming.LinkStore.Edit
+            public boolean apply(List<SavedLink> list) {
+                for (SavedLink savedLink : list) {
+                    if (savedLink.id.equals(id)) {
+                        savedLink.phone = (phone == null || phone.length() == 0) ? null : phone;
+                        if (savedLink.phone != null && savedLink.orderId == null) {
+                            savedLink.orderId = orderIdFor(Prefs.takeOrderNumber(context));
+                        }
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
+    }
+
     public int add(final String str, final String str2, final String place) {
         final int[] iArr = new int[ADDED];
         boolean saved = edit(new Edit() { // from class: app.androidfarming.LinkStore.1

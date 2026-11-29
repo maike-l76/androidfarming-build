@@ -285,7 +285,7 @@ public class LinksActivity extends BaseActivity {
         text.setSingleLine(true);
         text.setEllipsize(TextUtils.TruncateAt.END);
         linearLayout3.addView(text);
-        TextView text2 = Ui.text(this, Links.label(savedLink.url), 13.0f, R.color.muted, false);
+        TextView text2 = Ui.text(this, Links.label(savedLink.url) + (savedLink.orderId != null ? "  ·  " + savedLink.orderId : ""), 13.0f, R.color.muted, false);
         text2.setSingleLine(true);
         text2.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
@@ -380,6 +380,21 @@ public class LinksActivity extends BaseActivity {
         return linearLayout;
     }
 
+    /** Keeps only the digits of a typed number, so 017… and +880 17… both work with wa.me. */
+    static String digitsOnly(String text) {
+        return text == null ? "" : text.replaceAll("[^0-9]", "");
+    }
+
+    /** Opens WhatsApp with the message ready to send. */
+    private void openWhatsApp(String phone, String message) {
+        try {
+            String url = "https://wa.me/" + phone + "?text=" + java.net.URLEncoder.encode(message, "UTF-8");
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Exception e) {
+            Ui.toast(this, R.string.no_browser);
+        }
+    }
+
     public void showMenu(View view, final SavedLink savedLink) {
         PopupMenu popupMenu = new PopupMenu(this, view);
         Menu menu = popupMenu.getMenu();
@@ -389,6 +404,8 @@ public class LinksActivity extends BaseActivity {
         menu.add(0, 3, 3, R.string.menu_remove_link);
         final boolean held = Prefs.isLinkHeld(this, savedLink.id);
         menu.add(0, 5, 4, held ? R.string.link_resume : R.string.link_hold);
+        menu.add(0, 7, 5, R.string.menu_send_order);
+        menu.add(0, 8, 6, R.string.menu_send_done);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.LinksActivity.7
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
             public boolean onMenuItemClick(MenuItem menuItem) {
@@ -398,6 +415,18 @@ public class LinksActivity extends BaseActivity {
                         return true;
                     case 4:
                         LinksActivity.this.showDetails(savedLink);
+                        return true;
+                    case 7:
+                    case 8:
+                        final boolean done = menuItem.getItemId() == 8;
+                        if (savedLink.phone == null || savedLink.orderId == null) {
+                            Ui.toast(LinksActivity.this, R.string.order_need_phone);
+                            return true;
+                        }
+                        String message = done
+                                ? getString(R.string.order_done_msg, savedLink.orderId)
+                                : getString(R.string.order_msg, savedLink.orderId, savedLink.url);
+                        openWhatsApp(savedLink.phone, message);
                         return true;
                     case 5:
                         final boolean nowHeld = !Prefs.isLinkHeld(LinksActivity.this, savedLink.id);
@@ -513,10 +542,15 @@ public class LinksActivity extends BaseActivity {
         dialogBox.addView(Ui.text(this, getString(savedLink == null ? R.string.links_new_title : R.string.links_edit_title), 19.0f, R.color.text, true));
         final EditText field = field(getString(R.string.links_url_hint), true);
         final EditText field2 = field(getString(R.string.links_name_hint), false);
+        final EditText phoneField = field(getString(R.string.links_phone_hint), false);
+        phoneField.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         if (savedLink != null) {
             field.setText(savedLink.url);
             if (savedLink.title != null) {
                 field2.setText(savedLink.title);
+            }
+            if (savedLink.phone != null) {
+                phoneField.setText(savedLink.phone);
             }
         } else {
             String clipboardLink = clipboardLink();
@@ -530,6 +564,9 @@ public class LinksActivity extends BaseActivity {
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams2.topMargin = Ui.dp(this, 10.0f);
         dialogBox.addView(field2, layoutParams2);
+        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams3.topMargin = Ui.dp(this, 10.0f);
+        dialogBox.addView(phoneField, layoutParams3);
         LinearLayout buttonRow = buttonRow();
         TextView textButton = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
         TextView primaryButton = Ui.primaryButton(this, getString(R.string.save), R.color.primary);
@@ -559,8 +596,13 @@ public class LinksActivity extends BaseActivity {
                 if (trim.length() > 60) {
                     trim = trim.substring(0, 60);
                 }
+                final String phone = digitsOnly(phoneField.getText().toString());
+                if (phone.length() > 0 && phone.length() < 8) {
+                    Ui.toast(LinksActivity.this, R.string.links_phone_invalid);
+                    return;
+                }
                 if (savedLink == null) {
-                    int add = LinksActivity.this.links.add(trim, normalize, LinksActivity.this.place);
+                    int add = LinksActivity.this.links.add(LinksActivity.this.getApplicationContext(), trim, normalize, LinksActivity.this.place, phone.length() > 0 ? phone : null);
                     if (add == 2) {
                         Ui.toast(LinksActivity.this, R.string.link_exists);
                         return;
@@ -574,6 +616,9 @@ public class LinksActivity extends BaseActivity {
                         LinkHistory.clear(LinksActivity.this, savedLink.id);
                     }
                     LinksActivity.this.links.update(savedLink.id, trim, normalize);
+                    final String linkId = savedLink.id;
+                    final Context app = LinksActivity.this.getApplicationContext();
+                    BgWork.run(() -> LinkStore.get(app).setContact(linkId, phone.length() > 0 ? phone : null, app));
                 }
                 modal.dismiss();
                 LinksActivity.this.refresh();
