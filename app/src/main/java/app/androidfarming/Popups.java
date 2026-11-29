@@ -562,6 +562,15 @@ final class Popups {
         }
     }
 
+    /**
+     * Emergency stop: closes every floating window and pauses the queue. Pages that were already opened
+     * stay marked as opened, so restarting opens only the ones that are still waiting, one by one.
+     */
+    public static void stopAll(Context context) {
+        Prefs.setFloatPaused(context, true);
+        closeAll(context);
+    }
+
     /** Closes every floating account window and clears queued opens. Used when the app lock engages. */
     public static void closeAll(Context context) {
         for (int i = 1; i <= SLOTS; i++) {

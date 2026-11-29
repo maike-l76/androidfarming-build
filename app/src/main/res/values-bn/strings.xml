@@ -17,6 +17,10 @@
     <string name="clear_cache">ক্যাশ মুছুন</string>
     <string name="clear_cache_desc">জায়গা খালি করে। আপনি সাইন-ইন থাকবেন।</string>
     <string name="close">বন্ধ করুন</string>
+    <string name="float_stop">ফ্লোটিং বন্ধ করুন</string>
+    <string name="float_restart">আবার চালু: বাকি পেজগুলো একে একে খুলবে</string>
+    <string name="float_stopped">ফ্লোটিং বন্ধ হয়েছে। আগে খোলা পেজগুলো বন্ধই থাকবে।</string>
+    <string name="float_restarted">আবার চালু হচ্ছে। শুধু বাকি পেজগুলো একে একে খুলবে।</string>
     <string name="float_pause">ফ্লোটিং উইন্ডো বিরতি দিন</string>
     <string name="float_pause_desc">নতুন উইন্ডো খোলা বন্ধ থাকবে। কাজের সারি অপেক্ষা করবে, এটি বন্ধ করলে আবার চলবে।</string>
     <string name="data_saver">ডেটা সেভার</string>

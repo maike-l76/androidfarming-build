@@ -60,6 +60,7 @@ public class MainActivity extends BaseActivity {
     private List<Account> headerAll = new ArrayList();
     private final HashMap<String, Integer> counts = new HashMap<>();
     private ImageButton[] headerIcons = new ImageButton[3];
+    private ImageButton floatToggle;
     private boolean animateTiles = true;
     private String tab = "accounts";
     private final TextView[] tabViews = new TextView[3];
@@ -213,6 +214,31 @@ public class MainActivity extends BaseActivity {
         return iconButton;
     }
 
+    /** Emergency stop when floating windows run; restart (only the waiting pages) when they are stopped. */
+    private void toggleFloating() {
+        final boolean paused = Prefs.floatPaused(this);
+        final Context app = getApplicationContext();
+        BgWork.run(new Runnable() {
+            @Override
+            public void run() {
+                if (paused) {
+                    Popups.setPaused(app, false);
+                } else {
+                    Popups.stopAll(app);
+                }
+            }
+        });
+        updateFloatToggle(!paused);
+        Ui.toast(this, paused ? R.string.float_restarted : R.string.float_stopped);
+    }
+
+    private void updateFloatToggle(boolean paused) {
+        if (this.floatToggle != null) {
+            this.floatToggle.setImageResource(paused ? R.drawable.ic_play : R.drawable.ic_stop);
+            this.floatToggle.setContentDescription(getString(paused ? R.string.float_restart : R.string.float_stop));
+        }
+    }
+
     private View buildUi() {
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setBackgroundColor(Ui.color(this, R.color.bg));
@@ -243,6 +269,13 @@ public class MainActivity extends BaseActivity {
         this.subtitleView.setSingleLine(true);
         linearLayout3.addView(this.subtitleView);
         linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        this.floatToggle = plainIcon(Prefs.floatPaused(this) ? R.drawable.ic_play : R.drawable.ic_stop, R.string.float_stop, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.toggleFloating();
+            }
+        });
+        linearLayout2.addView(this.floatToggle, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         this.usersIcon = plainIcon(R.drawable.ic_users, R.string.page_control_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.3
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {

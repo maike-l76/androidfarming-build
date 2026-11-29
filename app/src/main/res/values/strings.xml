@@ -17,6 +17,10 @@
     <string name="clear_cache">Clear cache</string>
     <string name="clear_cache_desc">Frees up space. You stay signed in.</string>
     <string name="close">Close</string>
+    <string name="float_stop">Stop floating windows</string>
+    <string name="float_restart">Restart: open the waiting pages one by one</string>
+    <string name="float_stopped">Floating stopped. Pages already opened stay closed.</string>
+    <string name="float_restarted">Restarting. Only the waiting pages will open, one by one.</string>
     <string name="float_pause">Pause floating windows</string>
     <string name="float_pause_desc">Stops opening new windows. Your queue waits, and resumes when you turn this off.</string>
     <string name="data_saver">Data saver</string>
