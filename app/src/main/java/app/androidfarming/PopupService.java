@@ -639,49 +639,23 @@ public abstract class PopupService extends Service {
         return true;
     }
 
-    /** Grows the window from the floating button's rectangle to its final place and size. */
+    /** Shows the window at its final place and size at once. No growing animation, so it is ready sooner. */
     private void animateOpen(final int toX, final int toY, final int toW, final int toH) {
         if (this.openAnim != null) {
             this.openAnim.cancel();
+            this.openAnim = null;
         }
-        final int fromX = this.winParams.x;
-        final int fromY = this.winParams.y;
-        final int fromW = this.winParams.width;
-        final int fromH = this.winParams.height;
-        this.openAnim = ValueAnimator.ofFloat(0.0f, 1.0f);
-        this.openAnim.setDuration(320L);
-        this.openAnim.setInterpolator(new DecelerateInterpolator(1.6f));
-        this.openAnim.addUpdateListener(a -> {
-            float t = (Float) a.getAnimatedValue();
-            this.winParams.x = Math.round(fromX + (toX - fromX) * t);
-            this.winParams.y = Math.round(fromY + (toY - fromY) * t);
-            this.winParams.width = Math.max(1, Math.round(fromW + (toW - fromW) * t));
-            this.winParams.height = Math.max(1, Math.round(fromH + (toH - fromH) * t));
-            this.winParams.alpha = Math.min(1.0f, t * 2.5f);
-            if (this.windowShown && this.window != null) {
-                try {
-                    this.wm.updateViewLayout(this.window, this.winParams);
-                } catch (Throwable ignored) {
-                }
+        this.winParams.x = toX;
+        this.winParams.y = toY;
+        this.winParams.width = toW;
+        this.winParams.height = toH;
+        this.winParams.alpha = 1.0f;
+        if (this.windowShown && this.window != null) {
+            try {
+                this.wm.updateViewLayout(this.window, this.winParams);
+            } catch (Throwable ignored) {
             }
-        });
-        this.openAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(android.animation.Animator animation) {
-                winParams.x = toX;
-                winParams.y = toY;
-                winParams.width = toW;
-                winParams.height = toH;
-                winParams.alpha = 1.0f;
-                if (windowShown && window != null) {
-                    try {
-                        wm.updateViewLayout(window, winParams);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-        });
-        this.openAnim.start();
+        }
     }
 
     private void unhide() {
