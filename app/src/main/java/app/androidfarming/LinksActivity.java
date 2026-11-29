@@ -219,27 +219,9 @@ public class LinksActivity extends BaseActivity {
     }
 
     private View buildEmpty() {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setGravity(1);
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 44.0f)));
-        frameLayout.addView(Ui.icon(this, R.drawable.ic_link, 40, R.color.primary_text), new FrameLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f), 17));
-        linearLayout.addView(frameLayout, new LinearLayout.LayoutParams(Ui.dp(this, 88.0f), Ui.dp(this, 88.0f)));
-        TextView text = Ui.text(this, getString(R.string.links_empty_title), 20.0f, R.color.text, true);
-        text.setGravity(17);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams.topMargin = Ui.dp(this, 24.0f);
-        linearLayout.addView(text, layoutParams);
-        TextView text2 = Ui.text(this, getString(R.string.links_empty_body), 15.0f, R.color.muted, false);
-        text2.setGravity(17);
-        text2.setLineSpacing(0.0f, 1.25f);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams2.topMargin = Ui.dp(this, 10.0f);
-        layoutParams2.leftMargin = Ui.dp(this, 12.0f);
-        layoutParams2.rightMargin = Ui.dp(this, 12.0f);
-        linearLayout.addView(text2, layoutParams2);
-        return linearLayout;
+        TextView title = Ui.text(this, getString(R.string.links_empty_title), Ui.TEXT_HEADLINE, R.color.text, true);
+        TextView body = Ui.text(this, getString(R.string.links_empty_body), Ui.TEXT_BODY + 1f, R.color.muted, false);
+        return Ui.emptyState(this, R.drawable.ic_link, title, body);
     }
 
     /** Name of the Work Place shown in the title. */
@@ -291,7 +273,7 @@ public class LinksActivity extends BaseActivity {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 8.0f), Ui.dp(this, 14.0f));
-        linearLayout.setBackground(Ui.card(this, 10.0f));
+        linearLayout.setBackground(Ui.card(this, Ui.RADIUS_CARD));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(0);
         linearLayout2.setGravity(16);
@@ -343,7 +325,7 @@ public class LinksActivity extends BaseActivity {
             }
         });
         linearLayout4.addView(primaryButton, new LinearLayout.LayoutParams(0, Ui.dp(this, 38.0f), 1.0f));
-        TextView detailsButton = Ui.primaryButton(this, "Details", R.color.primary);
+        TextView detailsButton = Ui.tonalButton(this, "Details");
         detailsButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {

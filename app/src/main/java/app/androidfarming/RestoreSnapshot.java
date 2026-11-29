@@ -29,7 +29,7 @@ final class RestoreSnapshot {
 
     /** Writes a copy of the current accounts and marked pages. Throws if it cannot be verified. */
     static File save(Context c) throws Exception {
-        List<Account> all = AccountStore.get(c).all();
+        List<Account> all = AccountStore.get(c).allForBackup(); // throws when the accounts are damaged: no copy of nothing
         JSONArray accounts = new JSONArray();
         for (Account account : all) {
             accounts.put(account.toJson());
@@ -86,7 +86,9 @@ final class RestoreSnapshot {
             for (int i = 0; i < accounts.length(); i++) {
                 list.add(Account.fromJson(accounts.getJSONObject(i)));
             }
-            AccountStore.get(c).replaceAll(list);
+            if (!AccountStore.get(c).replaceAll(list)) {
+                return false;
+            }
             JSONArray places = root.optJSONArray("workPlaces");
             if (places != null) {
                 List<WorkPlaceStore.WorkPlace> restored = new ArrayList<>();
@@ -98,7 +100,9 @@ final class RestoreSnapshot {
                     place.created = o.optLong("created");
                     restored.add(place);
                 }
-                WorkPlaceStore.replaceAll(c, restored);
+                if (!WorkPlaceStore.replaceAll(c, restored)) {
+                    return false;
+                }
             }
             JSONArray savedLinks = root.optJSONArray("links");
             if (savedLinks != null) {
@@ -106,11 +110,13 @@ final class RestoreSnapshot {
                 for (int i = 0; i < savedLinks.length(); i++) {
                     links.add(SavedLink.fromJson(savedLinks.getJSONObject(i)));
                 }
-                LinkStore.get(c).replaceAll(links);
+                if (!LinkStore.get(c).replaceAll(links)) {
+                    return false;
+                }
             }
             JSONArray history = root.optJSONArray("history");
-            if (history != null) {
-                LinkHistory.replaceAll(c, history);
+            if (history != null && !LinkHistory.replaceAll(c, history)) {
+                return false;
             }
             JSONArray marks = root.optJSONArray("marked");
             List<String> ids = new ArrayList<>();

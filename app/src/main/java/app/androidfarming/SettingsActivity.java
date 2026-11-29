@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.GradientDrawable;
@@ -72,7 +73,7 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         linearLayout2.addView(iconButton);
-        TextView text = Ui.text(this, getString(R.string.settings), 20.0f, R.color.text, true);
+        TextView text = Ui.screenTitle(this, getString(R.string.settings));
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
         layoutParams.leftMargin = Ui.dp(this, 8.0f);
         linearLayout2.addView(text, layoutParams);
@@ -317,16 +318,7 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private TextView sectionTitleText(String str) {
-        TextView text = Ui.text(this, str, 13.0f, R.color.muted, true);
-        text.setAllCaps(true);
-        text.setLetterSpacing(0.06f);
-        text.setTextSize(2, 12.0f);
-        text.setPadding(Ui.dp(this, 4.0f), 0, 0, 0);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(this, 16.0f);
-        layoutParams.bottomMargin = Ui.dp(this, 8.0f);
-        text.setLayoutParams(layoutParams);
-        return text;
+        return Ui.sectionTitle(this, str);
     }
 
     private View permRow(String str, String str2, boolean z, View.OnClickListener onClickListener) {
@@ -343,22 +335,13 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private TextView sectionTitle(int i) {
-        TextView text = Ui.text(this, getString(i), 13.0f, R.color.muted, true);
-        text.setAllCaps(true);
-        text.setLetterSpacing(0.06f);
-        text.setTextSize(2, 12.0f);
-        text.setPadding(Ui.dp(this, 4.0f), 0, 0, 0);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(this, 24.0f);
-        layoutParams.bottomMargin = Ui.dp(this, 8.0f);
-        text.setLayoutParams(layoutParams);
-        return text;
+        return Ui.sectionTitle(this, getString(i));
     }
 
     private LinearLayout group() {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
-        linearLayout.setBackground(Ui.card(this, 12.0f));
+        linearLayout.setBackground(Ui.card(this, Ui.RADIUS_CARD));
         return linearLayout;
     }
 
@@ -371,12 +354,12 @@ public class SettingsActivity extends BaseActivity {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setMinimumHeight(Ui.dp(this, 52.0f));
+        linearLayout.setMinimumHeight(Ui.dp(this, 56.0f));
         linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 10.0f), Ui.dp(this, 16.0f), Ui.dp(this, 10.0f));
-        linearLayout.setBackground(Ui.ripple(this, null, 12.0f));
+        linearLayout.setBackground(Ui.ripple(this, null, Ui.RADIUS_CARD));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(1);
-        linearLayout2.addView(Ui.text(this, str, 15.0f, R.color.text, false));
+        linearLayout2.addView(Ui.text(this, str, Ui.TEXT_LARGE, R.color.text, false));
         if (str2 != null) {
             TextView text = Ui.text(this, str2, 13.0f, R.color.muted, false);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
@@ -445,14 +428,16 @@ public class SettingsActivity extends BaseActivity {
         return logo;
     }
 
-    /** Uploads the backup now, off the UI thread, and reports the result. */
+    /** Uploads the backup now, off the UI thread, and reports the result (toast and notification). */
     private void backupNow() {
         driveToast("Backing up...");
+        final Context appContext = getApplicationContext();
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
                     DriveSync.upload(SettingsActivity.this);
+                    Notifier.backupDone(appContext, "Accounts and pages saved to Google Drive");
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -460,6 +445,7 @@ public class SettingsActivity extends BaseActivity {
                         }
                     });
                 } catch (final Exception e) {
+                    Notifier.backupFailed(appContext, e.getMessage() == null ? "Unknown error" : e.getMessage());
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -533,6 +519,7 @@ public class SettingsActivity extends BaseActivity {
     /** Verifies the passphrase against Drive and loads the data, showing each step. */
     private void runDriveConnect(final String pass) {
         final Ui.Busy dialog = new Ui.Busy(this, "Google Drive", "Connecting...");
+        final Context appContext = getApplicationContext();
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -558,6 +545,10 @@ public class SettingsActivity extends BaseActivity {
                             : "Google Drive connected. " + result[0] + " accounts restored, "
                               + result[2] + " still signed in, " + result[3] + " Work Places and "
                               + result[4] + " links restored.";
+                    if (result[1] != 1) {
+                        // Data was loaded from Drive: that is a restore
+                        Notifier.restoreDone(appContext, result[0] + " accounts and " + result[4] + " links restored from Google Drive");
+                    }
                 } catch (DriveSync.WrongPassphrase e) {
                     DriveSync.forgetPassphrase(SettingsActivity.this);
                     SettingsActivity.this.ui.post(new Runnable() {
@@ -570,6 +561,7 @@ public class SettingsActivity extends BaseActivity {
                     });
                     return;
                 } catch (Exception e) {
+                    Notifier.restoreFailed(appContext, e.getMessage() == null ? "Unknown error" : e.getMessage());
                     SettingsActivity.this.ui.post(new Runnable() {
                         @Override
                         public void run() {

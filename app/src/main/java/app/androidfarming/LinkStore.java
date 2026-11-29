@@ -36,6 +36,12 @@ public final class LinkStore {
         boolean apply(List<SavedLink> list);
     }
 
+    /** The links read from disk. dropped is true when a stored entry failed validation (it is not in list). */
+    private static final class Loaded {
+        final List<SavedLink> list = new ArrayList<>();
+        boolean dropped;
+    }
+
     public static synchronized LinkStore get(Context context) {
         LinkStore linkStore;
         synchronized (LinkStore.class) {
@@ -55,40 +61,53 @@ public final class LinkStore {
         this.lockFile = new File(filesDir, "links_v1.lock");
     }
 
+    /** The saved links for display. Empty when the file cannot be read. */
     public List<SavedLink> all() {
-        List<SavedLink> read = read();
-        return read == null ? new ArrayList() : read;
+        Loaded loaded = read();
+        return loaded == null ? new ArrayList<SavedLink>() : loaded.list;
     }
 
-    private List<SavedLink> read() {
-        if (!this.dataFile.exists()) {
-            return new ArrayList();
+    /** Every saved link for a backup. Throws when the file is damaged, so a backup never replaces the links with an empty list. */
+    public List<SavedLink> allForBackup() {
+        Loaded loaded = read();
+        if (loaded == null) {
+            throw new IllegalStateException("Saved links could not be read");
         }
-        List<SavedLink> list = parse(readText(this.dataFile));
-        if (list == null) {
+        return loaded.list;
+    }
+
+    /** Null when the file exists but cannot be read (the main copy and the backup both fail). */
+    private Loaded read() {
+        if (!this.dataFile.exists()) {
+            return new Loaded();
+        }
+        Loaded loaded = parse(readText(this.dataFile));
+        if (loaded == null) {
             // main file damaged: fall back to the last good copy so saved pages are not lost
             File bak = backupFile();
             if (bak.exists()) {
-                list = parse(readText(bak));
+                loaded = parse(readText(bak));
             }
         }
-        return list;
+        return loaded;
     }
 
-    private List<SavedLink> parse(String readText) {
+    private Loaded parse(String readText) {
         if (readText == null) {
             return null;
         }
-        ArrayList arrayList = new ArrayList();
         try {
             JSONArray jSONArray = new JSONObject(readText).getJSONArray("links");
+            Loaded out = new Loaded();
             for (int i = 0; i < jSONArray.length(); i += ADDED) {
                 SavedLink fromJson = SavedLink.fromJson(jSONArray.getJSONObject(i));
                 if (fromJson.id.length() > 0 && Links.safe(fromJson.url) != null) {
-                    arrayList.add(fromJson);
+                    out.list.add(fromJson);
+                } else {
+                    out.dropped = true;
                 }
             }
-            return arrayList;
+            return out;
         } catch (JSONException e) {
             return null;
         }
@@ -198,17 +217,24 @@ public final class LinkStore {
         }
     }
 
-    private void edit(Edit edit) {
+    /**
+     * Applies a change and saves it. Returns true only when the file was written.
+     * Nothing is written when the file cannot be read, or when it holds entries that a write would drop.
+     */
+    private boolean edit(Edit edit) {
+        boolean saved = false;
         synchronized (MONITOR) {
             RandomAccessFile raf = null;
             FileLock lock = null;
             try {
                 raf = new RandomAccessFile(this.lockFile, "rw");
                 lock = raf.getChannel().lock();
-                List<SavedLink> data = read();
-                if (data != null && edit.apply(data)) {
-                    write(data);
-                    DriveSync.onChanged(this.app); // saved links are part of the Drive backup
+                Loaded loaded = read();
+                if (loaded == null || loaded.dropped) {
+                    Log.w("LinkStore", "Saved links not changed: the stored file could not be read in full");
+                } else if (edit.apply(loaded.list)) {
+                    write(loaded.list);
+                    saved = true;
                 }
             } catch (Throwable th) {
                 Log.e("LinkStore", "Could not update saved links", th);
@@ -227,11 +253,16 @@ public final class LinkStore {
                 }
             }
         }
+        if (saved) {
+            DriveSync.onChanged(this.app); // saved links are part of the Drive backup
+        }
+        return saved;
     }
 
+    /** Returns ADDED, EXISTS or FULL, or 0 when the link could not be saved. */
     public int add(final String str, final String str2, final String place) {
         final int[] iArr = new int[ADDED];
-        edit(new Edit() { // from class: app.androidfarming.LinkStore.1
+        boolean saved = edit(new Edit() { // from class: app.androidfarming.LinkStore.1
             @Override // app.androidfarming.LinkStore.Edit
             public boolean apply(List<SavedLink> list) {
                 for (SavedLink existing : list) {
@@ -255,6 +286,9 @@ public final class LinkStore {
                 return true;
             }
         });
+        if (iArr[0] == ADDED && !saved) {
+            return 0;
+        }
         return iArr[0];
     }
 
@@ -274,9 +308,9 @@ public final class LinkStore {
         });
     }
 
-    /** Replaces every saved link (used to put back a safety copy after a failed restore). */
-    public void replaceAll(final List<SavedLink> incoming) {
-        edit(new Edit() {
+    /** Replaces every saved link (used to put back a safety copy after a failed restore). Returns true when saved. */
+    public boolean replaceAll(final List<SavedLink> incoming) {
+        return edit(new Edit() {
             @Override
             public boolean apply(List<SavedLink> list) {
                 list.clear();
@@ -289,12 +323,18 @@ public final class LinkStore {
     /**
      * Adds links from a backup. Links already saved here (same id, or same address in the same
      * Work Place) are kept as they are. Returns how many were added.
+     * Throws when there are links to add but the file cannot be read or saved, so the restore fails instead of skipping them.
      */
     public int importAll(final List<SavedLink> incoming) {
+        if (incoming.isEmpty()) {
+            return 0;
+        }
         final int[] added = new int[1];
-        edit(new Edit() {
+        final boolean[] ready = new boolean[1];
+        boolean saved = edit(new Edit() {
             @Override
             public boolean apply(List<SavedLink> list) {
+                ready[0] = true;
                 for (SavedLink link : incoming) {
                     if (link.id == null || link.id.isEmpty() || link.url == null || link.url.isEmpty()) {
                         continue;
@@ -315,6 +355,12 @@ public final class LinkStore {
                 return added[0] > 0;
             }
         });
+        if (!ready[0]) {
+            throw new IllegalStateException("Saved links could not be read");
+        }
+        if (added[0] > 0 && !saved) {
+            throw new IllegalStateException("Saved links could not be saved");
+        }
         return added[0];
     }
 

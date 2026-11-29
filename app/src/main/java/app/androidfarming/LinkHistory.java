@@ -37,6 +37,12 @@ final class LinkHistory {
         long time;
     }
 
+    /** The records as read from disk. dropped is true when a stored record was not valid (it is not in list). */
+    private static final class Loaded {
+        final List<Entry> list = new ArrayList<>();
+        boolean dropped;
+    }
+
     private interface Edit {
         boolean apply(List<Entry> list);
     }
@@ -56,8 +62,9 @@ final class LinkHistory {
         return new File(context.getFilesDir(), "link_history.lock");
     }
 
-    private static List<Entry> read(Context context) {
-        ArrayList<Entry> out = new ArrayList<>();
+    /** Null when the file exists but cannot be read; writers then leave it alone. */
+    private static Loaded read(Context context) {
+        Loaded out = new Loaded();
         File file = dataFile(context);
         if (!file.exists()) {
             return out;
@@ -80,16 +87,25 @@ final class LinkHistory {
                     e.accountName = o.optString("name");
                     e.time = o.optLong("time", 0L);
                     if (e.linkId.length() > 0 && e.accountId.length() > 0) {
-                        out.add(e);
+                        out.list.add(e);
+                    } else {
+                        out.dropped = true;
                     }
                 }
+                return out;
             } finally {
                 in.close();
             }
         } catch (Throwable th) {
             Log.e("LinkHistory", "read failed", th);
+            return null;
         }
-        return out;
+    }
+
+    /** The records for reading. Empty when the file cannot be read. */
+    private static List<Entry> readable(Context context) {
+        Loaded loaded = read(context);
+        return loaded == null ? new ArrayList<Entry>() : loaded.list;
     }
 
     private static void write(Context context, List<Entry> list) throws Exception {
@@ -116,16 +132,21 @@ final class LinkHistory {
         }
     }
 
-    private static void edit(Context context, Edit edit) {
+    /** Returns true only when the change was written. Nothing is written over an unreadable or partly read file. */
+    private static boolean edit(Context context, Edit edit) {
+        boolean saved = false;
         synchronized (MONITOR) {
             RandomAccessFile raf = null;
             FileLock lock = null;
             try {
                 raf = new RandomAccessFile(lockFile(context), "rw");
                 lock = raf.getChannel().lock();
-                List<Entry> list = read(context);
-                if (edit.apply(list)) {
-                    write(context, list);
+                Loaded loaded = read(context);
+                if (loaded == null || loaded.dropped) {
+                    Log.w("LinkHistory", "History not changed: the stored file could not be read in full");
+                } else if (edit.apply(loaded.list)) {
+                    write(context, loaded.list);
+                    saved = true;
                 }
             } catch (Throwable th) {
                 Log.e("LinkHistory", "edit failed", th);
@@ -144,6 +165,7 @@ final class LinkHistory {
                 }
             }
         }
+        return saved;
     }
 
     /** Save "this page opened this link now". Safe to call from any process. */
@@ -182,7 +204,7 @@ final class LinkHistory {
     /** All records of one link, newest first. */
     static List<Entry> forLink(Context context, String linkId) {
         ArrayList<Entry> out = new ArrayList<>();
-        for (Entry e : read(context.getApplicationContext())) {
+        for (Entry e : readable(context.getApplicationContext())) {
             if (e.linkId.equals(linkId)) {
                 out.add(0, e);
             }
@@ -193,7 +215,7 @@ final class LinkHistory {
     /** Ids of the pages that already opened this link. */
     static Set<String> usedAccountIds(Context context, String linkId) {
         HashSet<String> out = new HashSet<>();
-        for (Entry e : read(context.getApplicationContext())) {
+        for (Entry e : readable(context.getApplicationContext())) {
             if (e.linkId.equals(linkId)) {
                 out.add(e.accountId);
             }
@@ -201,10 +223,17 @@ final class LinkHistory {
         return out;
     }
 
-    /** Every record, as JSON, for a backup. */
+    /**
+     * Every record, as JSON, for a backup. Throws when the file is damaged,
+     * so a backup never replaces the history with an empty list.
+     */
     static JSONArray toJsonArray(Context context) throws org.json.JSONException {
+        Loaded loaded = read(context.getApplicationContext());
+        if (loaded == null) {
+            throw new IllegalStateException("Link history could not be read");
+        }
         JSONArray arr = new JSONArray();
-        for (Entry e : read(context.getApplicationContext())) {
+        for (Entry e : loaded.list) {
             JSONObject o = new JSONObject();
             o.put("link", e.linkId);
             o.put("account", e.accountId);
@@ -241,10 +270,10 @@ final class LinkHistory {
         return out;
     }
 
-    /** Puts the records of a backup in place of the current ones (used by the safety copy restore). */
-    static void replaceAll(Context context, final JSONArray arr) {
+    /** Puts the records of a backup in place of the current ones (used by the safety copy restore). Returns true when saved. */
+    static boolean replaceAll(Context context, final JSONArray arr) {
         final List<Entry> incoming = parseJson(arr);
-        edit(context.getApplicationContext(), new Edit() {
+        return edit(context.getApplicationContext(), new Edit() {
             @Override
             public boolean apply(List<Entry> list) {
                 list.clear();

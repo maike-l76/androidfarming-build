@@ -162,6 +162,12 @@ public abstract class BrowserActivity extends BaseActivity {
             recreate();
         } else if (this.accountId != null) {
             this.store.touch(this.accountId);
+            // The window is already open: a target link sent to it must still be opened.
+            String target = Links.safe(intent.getStringExtra("url"));
+            if (target != null && this.web != null) {
+                hideError();
+                this.web.loadUrl(Links.forMode(target, this.desktop));
+            }
         }
     }
 
@@ -593,7 +599,8 @@ public abstract class BrowserActivity extends BaseActivity {
                 webView2.setWebViewClient(new WebViewClient() { // from class: app.androidfarming.BrowserActivity.7.2
                     @Override // android.webkit.WebViewClient
                     public boolean shouldOverrideUrlLoading(final WebView webView3, String str) {
-                        if (!BrowserActivity.this.handleUrl(str) && BrowserActivity.this.web != null) {
+                        // Only real https pages go into the main view; about:, blob: and data: popups are ignored.
+                        if (!BrowserActivity.this.handleUrl(str) && BrowserActivity.this.web != null && BrowserActivity.isHttps(str)) {
                             BrowserActivity.this.web.loadUrl(str);
                         }
                         webView3.post(new Runnable() { // from class: app.androidfarming.BrowserActivity.7.2.1
@@ -1082,6 +1089,11 @@ public abstract class BrowserActivity extends BaseActivity {
         Menu menu = popupMenu.getMenu();
         menu.add(0, 13, 0, R.string.menu_page_session);
         menu.add(0, 14, 0, R.string.menu_save_page);
+        menu.add(0, 3, 0, R.string.page_control_open_browser);
+        menu.add(0, 4, 0, R.string.menu_copy_link);
+        menu.add(0, 5, 0, R.string.menu_share_link);
+        menu.add(0, 9, 0, R.string.menu_save_link);
+        menu.add(0, 10, 0, R.string.menu_saved_links);
         menu.add(0, 1, 1, R.string.switch_account);
         menu.add(0, 15, 2, R.string.menu_authenticator);
         menu.add(0, 6, 2, R.string.menu_rename);
@@ -1265,7 +1277,7 @@ public abstract class BrowserActivity extends BaseActivity {
         if (add == 1) {
             i = R.string.link_saved;
         } else {
-            i = add == 2 ? R.string.link_exists : R.string.link_full;
+            i = add == LinkStore.EXISTS ? R.string.link_exists : add == LinkStore.FULL ? R.string.link_full : R.string.link_save_failed;
         }
         Ui.toast(this, i);
     }
@@ -1617,12 +1629,21 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
+    static boolean isHttps(String str) {
+        if (str == null) {
+            return false;
+        }
+        Uri parse = Uri.parse(str);
+        return "https".equalsIgnoreCase(parse.getScheme());
+    }
+
     private boolean isTrustedMediaOrigin(Uri uri) {
         if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) {
             return false;
         }
         String host = uri.getHost();
-        Uri parse = this.web == null ? null : Uri.parse(this.web.getUrl());
+        String current = this.web == null ? null : this.web.getUrl();
+        Uri parse = current == null ? null : Uri.parse(current);
         String host2 = parse != null ? parse.getHost() : null;
         return host != null && host2 != null && host.equalsIgnoreCase(host2) && isAppHost(host.toLowerCase(Locale.US));
     }

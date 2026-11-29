@@ -204,4 +204,6 @@
     <string name="account_check_all_good">All accounts are active</string>
     <string name="account_check_problems">Some accounts need attention</string>
     <string name="account_check_counts">Active: %1$d · Problems: %2$d</string>
+    <string name="link_save_failed">Could not save this link. Try again.</string>
+    <string name="menu_save_link">Save as target link</string>
 </resources>

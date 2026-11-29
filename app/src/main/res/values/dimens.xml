@@ -10,12 +10,17 @@
     <!-- Corner radius (dp) -->
     <dimen name="radius_s">10dp</dimen>
     <dimen name="radius_m">14dp</dimen>
+    <dimen name="radius_card">16dp</dimen>
     <dimen name="radius_l">20dp</dimen>
     <!-- Touch target height (dp) -->
     <dimen name="touch_min">44dp</dimen>
-    <!-- Type scale (sp) -->
+    <!-- Type scale (sp): caption, small, body, large, title, headline, screen, display -->
     <dimen name="text_caption">12sp</dimen>
+    <dimen name="text_small">13sp</dimen>
     <dimen name="text_body">14sp</dimen>
+    <dimen name="text_large">16sp</dimen>
     <dimen name="text_title">17sp</dimen>
     <dimen name="text_headline">20sp</dimen>
+    <dimen name="text_screen">22sp</dimen>
+    <dimen name="text_display">26sp</dimen>
 </resources>

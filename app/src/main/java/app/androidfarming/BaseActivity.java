@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.view.Window;
 import android.widget.FrameLayout;
 
 /* loaded from: classes.dex */
@@ -102,12 +101,6 @@ abstract class BaseActivity extends Activity {
     }
 
     public void styleSystemBars() {
-        Window window = getWindow();
-        int color = Ui.color(this, R.color.bg);
-        window.setStatusBarColor(color);
-        window.setNavigationBarColor(color);
-        View decorView = window.getDecorView();
-        int systemUiVisibility = decorView.getSystemUiVisibility();
-        decorView.setSystemUiVisibility(isNight() ? systemUiVisibility & (-17) : systemUiVisibility | 16);
+        Ui.styleBars(this);
     }
 }

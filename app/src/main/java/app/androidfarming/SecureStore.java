@@ -67,7 +67,8 @@ final class SecureStore {
         return unprotect(str) != null;
     }
 
-    private static SecretKey key(boolean create) throws Exception {
+    /** Synchronized so two threads cannot each create a key and overwrite the other (data sealed with the lost key is gone). */
+    private static synchronized SecretKey key(boolean create) throws Exception {
         KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         keyStore.load(null);
         Key key = keyStore.getKey(ALIAS, null);

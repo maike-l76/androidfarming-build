@@ -31,6 +31,9 @@ import java.util.List;
 public class MainActivity extends BaseActivity {
     static final int REQ_PIN_REMOVE = 91;
     static final int REQ_CREDENTIALS = 92;
+    /** Saved across process death, so a PIN screen that returns later still finds its account. */
+    private static final String STATE_PENDING_REMOVE = "pending_remove";
+    private static final String STATE_PENDING_CREDENTIALS = "pending_credentials";
     private Account pendingRemove;
     private Account pendingCredentials;
     private TextView addButton;
@@ -151,6 +154,11 @@ public class MainActivity extends BaseActivity {
         this.store = AccountStore.get(this);
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
         this.store.discardDrafts();
+        if (bundle != null) {
+            // The process was killed while a PIN screen was open: find the accounts it was acting on again
+            this.pendingRemove = findSaved(bundle.getString(STATE_PENDING_REMOVE));
+            this.pendingCredentials = findSaved(bundle.getString(STATE_PENDING_CREDENTIALS));
+        }
         DriveSync.startPeriodic(this);
         String tab = Prefs.tab(this);
         if (!"pages".equals(tab)) {
@@ -175,6 +183,22 @@ public class MainActivity extends BaseActivity {
         super.onResume();
         this.opening = false;
         refresh();
+    }
+
+    @Override // android.app.Activity
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (this.pendingRemove != null) {
+            outState.putString(STATE_PENDING_REMOVE, this.pendingRemove.id);
+        }
+        if (this.pendingCredentials != null) {
+            outState.putString(STATE_PENDING_CREDENTIALS, this.pendingCredentials.id);
+        }
+    }
+
+    /** The saved account with this id, or null when there is no id or the account was removed. */
+    private Account findSaved(String id) {
+        return id == null ? null : this.store.find(id);
     }
 
     private ImageButton plainIcon(int i, int i2, View.OnClickListener onClickListener) {
@@ -392,7 +416,7 @@ public class MainActivity extends BaseActivity {
         for (int i = 0; i < 3; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
-            this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 18.0f)));
+            this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 12.0f)));
         }
     }
 
@@ -450,27 +474,9 @@ public class MainActivity extends BaseActivity {
     }
 
     private View buildEmpty() {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setGravity(1);
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 40.0f)));
-        frameLayout.addView(Ui.icon(this, R.drawable.ic_users, 32, R.color.primary_text), new FrameLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f), 17));
-        linearLayout.addView(frameLayout, new LinearLayout.LayoutParams(Ui.dp(this, 72.0f), Ui.dp(this, 72.0f)));
-        this.emptyTitle = Ui.text(this, "", 20.0f, R.color.text, true);
-        this.emptyTitle.setTypeface(Typeface.create("sans-serif-medium", 1));
-        this.emptyTitle.setGravity(17);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams.topMargin = Ui.dp(this, 16.0f);
-        linearLayout.addView(this.emptyTitle, layoutParams);
-        this.emptyBody = Ui.text(this, "", 16.0f, R.color.muted, true);
-        this.emptyBody.setGravity(17);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams2.topMargin = Ui.dp(this, 8.0f);
-        layoutParams2.leftMargin = Ui.dp(this, 16.0f);
-        layoutParams2.rightMargin = Ui.dp(this, 16.0f);
-        linearLayout.addView(this.emptyBody, layoutParams2);
-        return linearLayout;
+        this.emptyTitle = Ui.text(this, "", Ui.TEXT_TITLE, R.color.text, true);
+        this.emptyBody = Ui.text(this, "", Ui.TEXT_BODY, R.color.muted, false);
+        return Ui.emptyState(this, R.drawable.ic_users, this.emptyTitle, this.emptyBody);
     }
 
     public void refresh() {
@@ -622,27 +628,6 @@ public class MainActivity extends BaseActivity {
         return R.color.danger;
     }
 
-    /** Cards sink slightly while pressed and spring back on release. Clicks still go through unchanged. */
-    private void attachPressFeedback(final View view) {
-        view.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, android.view.MotionEvent event) {
-                switch (event.getActionMasked()) {
-                    case android.view.MotionEvent.ACTION_DOWN:
-                        v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(110L).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                        break;
-                    case android.view.MotionEvent.ACTION_UP:
-                    case android.view.MotionEvent.ACTION_CANCEL:
-                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(260L).setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
-                        break;
-                    default:
-                        break;
-                }
-                return false;
-            }
-        });
-    }
-
     /** "2 days 3 hr", "5 hr" or "40 min" for a length of time. */
     private static String limitedFor(long ms) {
         long mins = Math.max(0L, ms / 60000L);
@@ -676,15 +661,14 @@ public class MainActivity extends BaseActivity {
         int i = 0;
         for (View view : list) {
             float floatValue = view.getTag() instanceof Float ? ((Float) view.getTag()).floatValue() : 1.0f;
-            view.setAlpha(floatValue);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-            layoutParams.bottomMargin = Ui.dp(this, 14.0f);
+            layoutParams.bottomMargin = Ui.dp(this, 12.0f);
             this.list.addView(view, layoutParams);
-            attachPressFeedback(view);
+            Ui.pressFeedback(view);
             if (this.animateTiles) {
-                view.setAlpha(0.0f);
-                view.setTranslationY(Ui.dp(this, 10.0f));
-                view.animate().alpha(floatValue).translationY(0.0f).setStartDelay(Math.min(i, 8) * 30).setDuration(220L).start();
+                Ui.enterTo(view, i, floatValue);
+            } else {
+                view.setAlpha(floatValue);
             }
             i++;
         }

@@ -6,8 +6,11 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 import java.io.File;
-import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
@@ -21,14 +24,56 @@ import java.util.Set;
 /* loaded from: classes.dex */
 final class Popups {
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
+    /** Serializes slot choice in this process; the file lock below does the same across processes. */
+    private static final Object SLOT_MONITOR = new Object();
     private static final long PENDING_MS = 4000;
     static final int SLOTS = 16;
     private static final long STAGGER_MS = 700;
-    static int forceFree;
+    static volatile int forceFree;
+
+    private interface Work<T> {
+        T run();
+    }
+
+    private Popups() {
+    }
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static int maxFloats(Context context) {
         return Prefs.floatMax(context);
+    }
+
+    /**
+     * Runs work while holding the slot lock, so the popup process and the main process never pick the
+     * same free slot. If the lock file cannot be opened, the work still runs under the in-process lock.
+     */
+    private static <T> T withSlotLock(Context context, Work<T> work) {
+        synchronized (SLOT_MONITOR) {
+            RandomAccessFile raf = null;
+            FileLock lock = null;
+            try {
+                raf = new RandomAccessFile(new File(context.getCacheDir(), "popup_slots.lock"), "rw");
+                lock = raf.getChannel().lock();
+            } catch (Throwable th) {
+                Log.e("Popups", "slot lock unavailable", th);
+            }
+            try {
+                return work.run();
+            } finally {
+                if (lock != null) {
+                    try {
+                        lock.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+                if (raf != null) {
+                    try {
+                        raf.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+            }
+        }
     }
 
     private static File pendingFile(Context context, int i) {
@@ -125,8 +170,18 @@ final class Popups {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public static void pump(Context context, int i) {
+    /**
+     * Opens the next waiting items when a window closes (slot {@code i}) or when a run starts (i = 0).
+     * Also announces runs that have just finished.
+     */
+    static void pump(Context context, final int i) {
+        withSlotLock(context, () -> {
+            pumpLocked(context, i);
+            return null;
+        });
+    }
+
+    private static void pumpLocked(Context context, int i) {
         try {
             boolean[] running = running(context);
             if (i > 0) {
@@ -155,58 +210,96 @@ final class Popups {
             int max = Math.max(0, maxFloats - i3);
             int min = Math.min(Math.max(0, Math.min(Prefs.preloadMax(context), Math.max(0, 16 - maxFloats)) - i2) + max, 16 - (i3 + i2));
             if (min > 0) {
-                HashMap hashMap = new HashMap();
+                HashMap<String, Account> hashMap = new HashMap<>();
                 for (Account account : AccountStore.get(context).all()) {
                     if (account.plat() == Platform.FACEBOOK && account.isPage() && account.signedIn()) {
                         hashMap.put(account.id, account);
                     }
                 }
-                List<String[]> claim = RunStore.claim(context, min, hashMap.keySet());
+                // An empty account list may mean the accounts could not be read: do not treat the queue as "not signed in".
+                List<String[]> claim = RunStore.claim(context, min, hashMap.keySet(), !hashMap.isEmpty());
                 if (!claim.isEmpty()) {
                     forceFree = i;
-                    int i6 = 0;
-                    int i7 = 0;
-                    for (String[] strArr : claim) {
-                        ArrayList arrayList = new ArrayList();
-                        arrayList.add((Account) hashMap.get(strArr[2]));
-                        boolean z = i6 >= max;
-                        int i8 = !z ? i6 + 1 : i6;
-                        i7 += openInternal(context, arrayList, strArr[1], i7, strArr[0], z)[0];
-                        i6 = i8;
+                    try {
+                        int i6 = 0;
+                        int i7 = 0;
+                        for (String[] strArr : claim) {
+                            ArrayList<Account> arrayList = new ArrayList<>();
+                            arrayList.add(hashMap.get(strArr[2]));
+                            boolean z = i6 >= max;
+                            int i8 = !z ? i6 + 1 : i6;
+                            int got = openLocked(context, arrayList, strArr[1], i7, strArr[0], z)[0];
+                            if (got == 0) {
+                                // No window could be opened: put the item back so a later pump retries it.
+                                RunStore.unclaim(context, strArr[0], strArr[2]);
+                            }
+                            i7 += got;
+                            i6 = i8;
+                        }
+                    } finally {
+                        forceFree = 0;
                     }
-                    forceFree = 0;
                 }
             }
         } catch (Throwable th) {
+            Log.e("Popups", "pump failed", th);
+        } finally {
             forceFree = 0;
+        }
+        notifyFinished(context, i);
+    }
+
+    /** Sends the "run complete" notice for each run that has nothing left and no open window. */
+    private static void notifyFinished(Context context, int closingSlot) {
+        try {
+            boolean[] running = running(context);
+            Set<String> floating = new HashSet<>();
+            for (int s = 1; s <= SLOTS; s++) {
+                if (s != closingSlot && running[s]) {
+                    String owner = ownerOf(context, s);
+                    if (owner != null) {
+                        floating.add(owner);
+                    }
+                }
+            }
+            for (RunStore.Finished done : RunStore.markFinished(context, floating)) {
+                Notifier.runDone(context, done.title, done.opened, done.failed);
+            }
+        } catch (Throwable th) {
+            Log.e("Popups", "run completion check failed", th);
         }
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static int[] startRun(Context context, String str, String str2, String str3, String str4, List<Account> list) {
-        ArrayList arrayList = new ArrayList();
-        int i = 0;
+    public static int[] startRun(Context context, final String str, final String str2, String str3, final String str4, List<Account> list) {
+        final ArrayList<String> ids = new ArrayList<>();
+        int skipped = 0;
         for (Account account : list) {
             if (account.plat() == Platform.FACEBOOK) {
                 if (account.signedIn()) {
-                    arrayList.add(account.id);
+                    ids.add(account.id);
                 } else {
-                    i++;
+                    skipped++;
                 }
             }
         }
-        String safe = str3 == null ? null : Links.safe(str3);
-        if (!arrayList.isEmpty()) {
-            RunStore.start(context, str, str2, safe, str4, arrayList, i);
-            pump(context, 0);
+        final int notSignedIn = skipped;
+        final Context app = context.getApplicationContext();
+        final String safe = str3 == null ? null : Links.safe(str3);
+        if (!ids.isEmpty()) {
+            // The run file lock and fsync happen off the UI thread; the counts below are known now.
+            BgWork.run(() -> {
+                RunStore.start(app, str, str2, safe, str4, ids, notSignedIn);
+                pump(app, 0);
+            });
         }
-        return new int[]{arrayList.size(), i};
+        return new int[]{ids.size(), notSignedIn};
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static Set<String> floatingOwners(Context context) {
         String ownerOf;
-        HashSet hashSet = new HashSet();
+        HashSet<String> hashSet = new HashSet<>();
         boolean[] running = running(context);
         for (int i = 1; i <= SLOTS; i++) {
             if (running[i] && (ownerOf = ownerOf(context, i)) != null) {
@@ -214,9 +307,6 @@ final class Popups {
             }
         }
         return hashSet;
-    }
-
-    private Popups() {
     }
 
     public static boolean supported() {
@@ -308,14 +398,9 @@ final class Popups {
             return null;
         }
         try {
-            FileInputStream fileInputStream = new FileInputStream(slotFile);
-            try {
-                byte[] bArr = new byte[64];
-                int read = fileInputStream.read(bArr);
-                return read <= 0 ? null : new String(bArr, 0, read, "UTF-8");
-            } finally {
-                fileInputStream.close();
-            }
+            // The slot file is always replaced by rename, so a read sees the old or the new owner, never a partial one.
+            String owner = new String(Files.readAllBytes(slotFile.toPath()), "UTF-8").trim();
+            return owner.isEmpty() ? null : owner;
         } catch (Exception e) {
             return null;
         }
@@ -350,87 +435,116 @@ final class Popups {
         return openInternal(context, list, str, i, str2, false);
     }
 
-    private static int[] openInternal(Context context, List<Account> list, String str, int i, String str2, boolean z) {
+    private static int[] openInternal(final Context context, final List<Account> list, final String str, final int i, final String str2, final boolean z) {
+        return withSlotLock(context, () -> openLocked(context, list, str, i, str2, z));
+    }
+
+    /**
+     * Returns {opened, not signed in, no free slot or failed to start}. Must run under the slot lock.
+     */
+    private static int[] openLocked(Context context, List<Account> list, String str, int i, String str2, boolean z) {
         final Context applicationContext = context.getApplicationContext();
         String safe = str == null ? null : Links.safe(str);
-        int i2 = 0;
-        int i3 = 0;
+        int opened = 0;
+        int notSignedIn = 0;
+        int failed = 0;
+        int stagger = i;
         boolean[] running = running(context);
         boolean[] zArr = new boolean[17];
-        int i4 = 0;
-        Iterator<Account> it = list.iterator();
-        while (true) {
-            int i5 = i4;
-            if (it.hasNext()) {
-                Account next = it.next();
-                if (next.plat() == Platform.FACEBOOK) {
-                    if (!next.signedIn()) {
-                        i3++;
-                    } else {
-                        int i6 = 0;
-                        for (int i7 = 1; i7 <= SLOTS && i6 == 0; i7++) {
-                            if (running[i7] && !zArr[i7] && next.id.equals(ownerOf(context, i7))) {
-                                i6 = i7;
-                            }
-                        }
-                        for (int i8 = 1; i8 <= SLOTS && i6 == 0; i8++) {
-                            if (!running[i8] && !zArr[i8]) {
-                                i6 = i8;
-                            }
-                        }
-                        if (i6 == 0) {
-                            i5++;
-                        } else {
-                            zArr[i6] = true;
-                            long j = i * STAGGER_MS;
-                            setPending(context, i6, next.id, System.currentTimeMillis() + j);
-                            final Intent intent = new Intent(context, cls(i6));
-                            intent.putExtra("id", next.id);
-                            intent.putExtra("name", next.name);
-                            intent.putExtra("cookies", next.cookies);
-                            intent.putExtra("desktop", next.desktop);
-                            if (str2 != null) {
-                                intent.putExtra("run", str2);
-                            }
-                            if (safe != null) {
-                                intent.putExtra("url", safe);
-                            }
-                            if (z) {
-                                intent.putExtra("hold", true);
-                                setHold(context, i6, next.id, str2);
-                            } else {
-                                clearHold(context, i6);
-                            }
-                            if (j == 0) {
-                                start(applicationContext, intent);
-                            } else {
-                                HANDLER.postDelayed(new Runnable() { // from class: app.androidfarming.Popups.1
-                                    @Override // java.lang.Runnable
-                                    public void run() {
-                                        Popups.start(applicationContext, intent);
-                                    }
-                                }, j);
-                            }
-                            AccountStore.get(context).touch(next.id);
-                            if (str2 != null && safe != null) {
-                                LinkHistory.record(context, str2, next.id, next.name, System.currentTimeMillis());
-                            }
-                            i++;
-                            i2++;
-                        }
-                    }
-                }
-                i4 = i5;
-            } else {
-                return new int[]{i2, i3, i5};
+        for (Account next : list) {
+            if (next.plat() != Platform.FACEBOOK) {
+                continue;
             }
+            if (!next.signedIn()) {
+                notSignedIn++;
+                continue;
+            }
+            int slot = 0;
+            for (int s = 1; s <= SLOTS && slot == 0; s++) {
+                if (running[s] && !zArr[s] && next.id.equals(ownerOf(context, s))) {
+                    slot = s;
+                }
+            }
+            // A window already running for this account is reused rather than started again.
+            boolean reused = slot != 0;
+            for (int s = 1; s <= SLOTS && slot == 0; s++) {
+                if (!running[s] && !zArr[s]) {
+                    slot = s;
+                }
+            }
+            if (slot == 0) {
+                failed++;
+                continue;
+            }
+            zArr[slot] = true;
+            final long delay = stagger * STAGGER_MS;
+            setPending(context, slot, next.id, System.currentTimeMillis() + delay);
+            final Intent intent = new Intent(context, cls(slot));
+            intent.putExtra("id", next.id);
+            intent.putExtra("name", next.name);
+            intent.putExtra("cookies", next.cookies);
+            intent.putExtra("desktop", next.desktop);
+            if (str2 != null) {
+                intent.putExtra("run", str2);
+            }
+            if (safe != null) {
+                intent.putExtra("url", safe);
+            }
+            if (z) {
+                intent.putExtra("hold", true);
+                // A reused window is already visible or already held: only a new window takes a new hold mark.
+                if (!reused) {
+                    setHold(context, slot, next.id, str2);
+                }
+            } else {
+                clearHold(context, slot);
+            }
+            final String runId = str2;
+            final String accountId = next.id;
+            final int slotNo = slot;
+            boolean started;
+            if (delay == 0) {
+                started = start(applicationContext, intent);
+            } else {
+                // The start is delayed for the stagger; a failure then is handled on the background thread.
+                started = true;
+                HANDLER.postDelayed(() -> {
+                    if (!start(applicationContext, intent)) {
+                        BgWork.run(() -> startFailed(applicationContext, slotNo, runId, accountId));
+                    }
+                }, delay);
+            }
+            if (!started) {
+                startFailed(context, slot, str2, next.id);
+                failed++;
+                continue;
+            }
+            AccountStore.get(context).touch(next.id);
+            if (str2 != null && safe != null) {
+                LinkHistory.record(context, str2, next.id, next.name, System.currentTimeMillis());
+            }
+            stagger++;
+            opened++;
+        }
+        return new int[]{opened, notSignedIn, failed};
+    }
+
+    /** Clears what was set up for a window that did not start, and puts its item back in the queue. */
+    private static void startFailed(Context context, int slot, String runId, String accountId) {
+        clearPending(context, slot);
+        clearHold(context, slot);
+        if (runId != null) {
+            RunStore.unclaim(context, runId, accountId);
         }
     }
 
-    public static void start(Context context, Intent intent) {
+    /** Starts a popup service. Returns false when the system refused the start. */
+    public static boolean start(Context context, Intent intent) {
         try {
-            context.startService(intent);
+            return context.startService(intent) != null;
         } catch (Exception e) {
+            Log.e("Popups", "start refused", e);
+            return false;
         }
     }
 

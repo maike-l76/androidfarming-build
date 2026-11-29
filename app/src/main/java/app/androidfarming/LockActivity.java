@@ -6,7 +6,10 @@ import android.content.Intent;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -22,23 +25,34 @@ public class LockActivity extends Activity {
     static final String DISABLE = "disable";
     static final String MODE = "mode";
     static final String SETUP = "setup";
+    static final String VERIFY = "verify";
     private static final int S_CONFIRM = 2;
     private static final int S_NEW = 1;
     private static final int S_VERIFY = 0;
-    static final String VERIFY = "verify";
     private LinearLayout dots;
     private String firstPin;
     private TextView hint;
     private TextView title;
+    /** Fingerprint/face key; only shown while biometrics are on and the PIN is not locked out. */
+    private View bioKey;
     private String mode = VERIFY;
     private int stage = S_VERIFY;
     private final StringBuilder entry = new StringBuilder();
     private int pinLen = AppLock.PIN_LEN;
+    /** How many dots were filled on the last draw, so only a newly typed digit animates. */
+    private int shownFilled;
+    /** Redraws once a second while the PIN is locked out, so the countdown and keys stay current. */
+    private final Runnable lockTick = new Runnable() {
+        @Override
+        public void run() {
+            render();
+        }
+    };
 
     @Override // android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        getWindow().setFlags(8192, 8192);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         String stringExtra = getIntent().getStringExtra(MODE);
         if (stringExtra == null) {
             stringExtra = VERIFY;
@@ -47,12 +61,10 @@ public class LockActivity extends Activity {
         this.stage = SETUP.equals(this.mode) ? S_NEW : S_VERIFY;
         // New PIN (setup/change) uses the length the user picked; checking uses the saved PIN's length
         this.pinLen = AppLock.clampLength(getIntent().getIntExtra("len", AppLock.pinLength(this)));
-        int color = Ui.color(this, R.color.bg);
-        getWindow().setStatusBarColor(color);
-        getWindow().setNavigationBarColor(color);
+        Ui.styleBars(this);
         setContentView(build());
         render();
-        if (VERIFY.equals(this.mode) && AppLock.biometric(this)) {
+        if (VERIFY.equals(this.mode) && AppLock.biometric(this) && AppLock.lockedForMs(this) <= 0) {
             getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.LockActivity.1
                 @Override // java.lang.Runnable
                 public void run() {
@@ -62,85 +74,119 @@ public class LockActivity extends Activity {
         }
     }
 
+    @Override // android.app.Activity
+    protected void onDestroy() {
+        getWindow().getDecorView().removeCallbacks(this.lockTick);
+        super.onDestroy();
+    }
+
     private View build() {
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackgroundColor(Ui.color(this, R.color.bg));
-        frameLayout.setFilterTouchesWhenObscured(true);
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(S_NEW);
-        linearLayout.setGravity(S_NEW);
-        linearLayout.setPadding(Ui.dp(this, 28.0f), Ui.dp(this, 48.0f), Ui.dp(this, 28.0f), Ui.dp(this, 24.0f));
-        FrameLayout frameLayout2 = new FrameLayout(this);
-        frameLayout2.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 36.0f)));
-        frameLayout2.addView(Ui.icon(this, R.drawable.ic_lock, 32, R.color.primary_text), new FrameLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f), 17));
-        linearLayout.addView(frameLayout2, new LinearLayout.LayoutParams(Ui.dp(this, 72.0f), Ui.dp(this, 72.0f)));
-        this.title = Ui.text(this, "", 22.0f, R.color.text, true);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams.topMargin = Ui.dp(this, 20.0f);
-        linearLayout.addView(this.title, layoutParams);
-        this.hint = Ui.text(this, "", 14.0f, R.color.muted, false);
-        this.hint.setGravity(17);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams2.topMargin = Ui.dp(this, 6.0f);
-        linearLayout.addView(this.hint, layoutParams2);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(Ui.color(this, R.color.bg));
+        frame.setFilterTouchesWhenObscured(true);
+
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(Gravity.CENTER_HORIZONTAL);
+        column.setPadding(Ui.dp(this, 28.0f), Ui.dp(this, 40.0f), Ui.dp(this, 28.0f), Ui.dp(this, 20.0f));
+
+        FrameLayout badge = new FrameLayout(this);
+        badge.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 36.0f)));
+        badge.addView(Ui.icon(this, R.drawable.ic_lock, 32, R.color.primary_text),
+                new FrameLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f), Gravity.CENTER));
+        column.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 72.0f), Ui.dp(this, 72.0f)));
+
+        this.title = Ui.text(this, "", Ui.TEXT_SCREEN, R.color.text, true);
+        this.title.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        titleParams.topMargin = Ui.dp(this, 20.0f);
+        column.addView(this.title, titleParams);
+
+        this.hint = Ui.text(this, "", Ui.TEXT_BODY, R.color.muted, false);
+        this.hint.setGravity(Gravity.CENTER_HORIZONTAL);
+        this.hint.setLineSpacing(0.0f, 1.2f);
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hintParams.topMargin = Ui.dp(this, 6.0f);
+        column.addView(this.hint, hintParams);
+
         this.dots = new LinearLayout(this);
-        this.dots.setOrientation(S_VERIFY);
-        this.dots.setGravity(17);
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams3.topMargin = Ui.dp(this, 28.0f);
-        layoutParams3.bottomMargin = Ui.dp(this, 20.0f);
-        linearLayout.addView(this.dots, layoutParams3);
-        linearLayout.addView(new View(this), new LinearLayout.LayoutParams(S_NEW, S_VERIFY, 1.0f));
-        String[][] strArr = {new String[]{"1", "2", "3"}, new String[]{"4", "5", "6"}, new String[]{"7", "8", "9"}, new String[]{"bio", "0", "del"}};
-        int length = strArr.length;
-        for (int i = S_VERIFY; i < length; i += S_NEW) {
-            String[] strArr2 = strArr[i];
-            LinearLayout linearLayout2 = new LinearLayout(this);
-            linearLayout2.setOrientation(S_VERIFY);
-            linearLayout2.setGravity(17);
-            int length2 = strArr2.length;
-            for (int i2 = S_VERIFY; i2 < length2; i2 += S_NEW) {
-                linearLayout2.addView(key(strArr2[i2]), new LinearLayout.LayoutParams(Ui.dp(this, 76.0f), Ui.dp(this, 64.0f)));
+        this.dots.setOrientation(LinearLayout.HORIZONTAL);
+        this.dots.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dotsParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dotsParams.topMargin = Ui.dp(this, 28.0f);
+        dotsParams.bottomMargin = Ui.dp(this, 20.0f);
+        column.addView(this.dots, dotsParams);
+
+        // Pushes the keypad to the bottom of the screen
+        column.addView(new View(this), new LinearLayout.LayoutParams(Ui.MATCH, 0, 1.0f));
+
+        String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"bio", "0", "del"}};
+        for (String[] row : rows) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setGravity(Gravity.CENTER);
+            for (String key : row) {
+                LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(Ui.dp(this, 72.0f), Ui.dp(this, 72.0f));
+                keyParams.leftMargin = Ui.dp(this, 10.0f);
+                keyParams.rightMargin = Ui.dp(this, 10.0f);
+                keyParams.topMargin = Ui.dp(this, 4.0f);
+                keyParams.bottomMargin = Ui.dp(this, 4.0f);
+                line.addView(key(key), keyParams);
             }
-            linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-2, -2));
+            column.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
-        frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
-        return frameLayout;
+        frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        return frame;
     }
 
     private View key(final String str) {
         if ("bio".equals(str)) {
-            if (VERIFY.equals(this.mode) && AppLock.biometric(this)) {
-                TextView text = Ui.text(this, "Bio", 15.0f, R.color.primary_text, true);
-                text.setGravity(17);
-                text.setClickable(true);
-                text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LockActivity.2
-                    @Override // android.view.View.OnClickListener
-                    public void onClick(View view) {
-                        LockActivity.this.promptBiometric();
-                    }
-                });
-                return text;
+            if (!VERIFY.equals(this.mode) || !AppLock.biometric(this)) {
+                return new View(this);
             }
-            return new View(this);
+            FrameLayout cell = keyCell(Ui.icon(this, R.drawable.ic_fingerprint, 28, R.color.primary_text), R.color.primary_soft);
+            cell.setContentDescription("Unlock with biometrics");
+            cell.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LockActivity.2
+                @Override // android.view.View.OnClickListener
+                public void onClick(View view) {
+                    LockActivity.this.promptBiometric();
+                }
+            });
+            this.bioKey = cell;
+            return cell;
         }
-        TextView text2 = Ui.text(this, "del".equals(str) ? "⌫" : str, 26.0f, R.color.text, false);
-        text2.setGravity(17);
-        text2.setClickable(true);
-        text2.setBackground(Ui.ripple(this, null, 32.0f));
-        text2.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LockActivity.3
+        boolean delete = "del".equals(str);
+        TextView glyph = Ui.text(this, delete ? "⌫" : str, Ui.TEXT_DISPLAY, R.color.text, false);
+        glyph.setGravity(Gravity.CENTER);
+        FrameLayout cell = keyCell(glyph, delete ? 0 : R.color.chip);
+        cell.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LockActivity.3
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 LockActivity.this.press(str);
             }
         });
-        return text2;
+        return cell;
+    }
+
+    /** A round key: a filled circle (or none, for delete) with a ripple and a press squeeze. */
+    private FrameLayout keyCell(View content, int fillRes) {
+        FrameLayout cell = new FrameLayout(this);
+        cell.setClickable(true);
+        cell.setBackground(Ui.ripple(this, fillRes == 0 ? null : Ui.shape(Ui.color(this, fillRes), Ui.dp(this, 36.0f)), 36.0f));
+        cell.addView(content, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        Ui.pressFeedback(cell);
+        return cell;
+    }
+
+    /** Biometrics may be used only in the verify step, with no PIN lockout running. */
+    private boolean biometricAllowed() {
+        return VERIFY.equals(this.mode) && this.stage == S_VERIFY && AppLock.biometric(this) && AppLock.lockedForMs(this) <= 0;
     }
 
     private void render() {
         String str;
         String str2;
-        if (this.stage == 0) {
+        if (this.stage == S_VERIFY) {
             str2 = "Enter your " + this.pinLen + "-digit PIN";
             if (VERIFY.equals(this.mode)) {
                 str = "Android Farming is locked";
@@ -161,26 +207,42 @@ public class LockActivity extends Activity {
         }
         this.title.setText(str);
         long lockedForMs = AppLock.lockedForMs(this);
-        if (this.stage == 0 && lockedForMs > 0) {
+        boolean locked = this.stage == S_VERIFY && lockedForMs > 0;
+        if (locked) {
             str2 = "Too many attempts. Try again in " + ((lockedForMs + 999) / 1000) + "s";
+            View decor = getWindow().getDecorView();
+            decor.removeCallbacks(this.lockTick);
+            decor.postDelayed(this.lockTick, 1000L);
         }
         this.hint.setText(str2);
+        this.hint.setTextColor(Ui.color(this, locked ? R.color.danger : R.color.muted));
+        if (this.bioKey != null) {
+            this.bioKey.setVisibility(biometricAllowed() ? View.VISIBLE : View.INVISIBLE);
+        }
+
+        int filled = this.entry.length();
+        boolean grew = filled > this.shownFilled;
+        this.shownFilled = filled;
         this.dots.removeAllViews();
-        int i = S_VERIFY;
-        while (true) {
-            int i2 = i;
-            if (i2 < this.pinLen) {
-                View view = new View(this);
-                view.setBackground(Ui.shape(Ui.color(this, i2 < this.entry.length() ? R.color.primary : R.color.outline), Ui.dp(this, 7.0f)));
-                LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(Ui.dp(this, 14.0f), Ui.dp(this, 14.0f));
-                layoutParams.leftMargin = Ui.dp(this, 8.0f);
-                layoutParams.rightMargin = Ui.dp(this, 8.0f);
-                this.dots.addView(view, layoutParams);
-                i = i2 + S_NEW;
-            } else {
-                return;
+        for (int i = 0; i < this.pinLen; i++) {
+            View dot = new View(this);
+            dot.setBackground(Ui.shape(Ui.color(this, i < filled ? R.color.primary : R.color.outline_strong), Ui.dp(this, 7.0f)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 14.0f), Ui.dp(this, 14.0f));
+            lp.leftMargin = Ui.dp(this, 8.0f);
+            lp.rightMargin = Ui.dp(this, 8.0f);
+            this.dots.addView(dot, lp);
+            if (grew && i == filled - 1 && Ui.motionOn()) {
+                dot.setScaleX(0.4f);
+                dot.setScaleY(0.4f);
+                dot.animate().scaleX(1.0f).scaleY(1.0f).setDuration(180L)
+                        .setInterpolator(new OvershootInterpolator(2.0f)).start();
             }
         }
+    }
+
+    private void showError(String message) {
+        this.hint.setText(message);
+        this.hint.setTextColor(Ui.color(this, R.color.danger));
     }
 
     public void press(String str) {
@@ -190,7 +252,7 @@ public class LockActivity extends Activity {
             }
             render();
         } else {
-            if (this.stage == 0 && AppLock.lockedForMs(this) > 0) {
+            if (this.stage == S_VERIFY && AppLock.lockedForMs(this) > 0) {
                 render();
                 return;
             }
@@ -212,7 +274,7 @@ public class LockActivity extends Activity {
 
     public void submit(String str) {
         this.entry.setLength(S_VERIFY);
-        if (this.stage == 0) {
+        if (this.stage == S_VERIFY) {
             if (ENTER.equals(this.mode)) {
                 done(str);
                 return;
@@ -238,7 +300,7 @@ public class LockActivity extends Activity {
                 }
             }
             render();
-            this.hint.setText(AppLock.lockedForMs(this) > 0 ? "Too many attempts. Try again later" : "Wrong PIN, try again");
+            showError(AppLock.lockedForMs(this) > 0 ? "Too many attempts. Try again later" : "Wrong PIN, try again");
             return;
         }
         if (this.stage == S_NEW) {
@@ -246,14 +308,21 @@ public class LockActivity extends Activity {
             this.stage = S_CONFIRM;
             render();
         } else if (str.equals(this.firstPin)) {
-            AppLock.setPin(this, str);
-            AppLock.touch(this);
-            done(str);
+            // Only a PIN that was really saved may be handed back to the caller
+            if (AppLock.setPin(this, str)) {
+                AppLock.touch(this);
+                done(str);
+            } else {
+                this.firstPin = null;
+                this.stage = S_NEW;
+                render();
+                showError(getString(R.string.pin_save_failed));
+            }
         } else {
             this.stage = S_NEW;
             this.firstPin = null;
             render();
-            this.hint.setText("PINs did not match. Start again");
+            showError("PINs did not match. Start again");
         }
     }
 
@@ -270,6 +339,11 @@ public class LockActivity extends Activity {
     }
 
     public void promptBiometric() {
+        // Biometrics never bypass a PIN lockout, whatever the caller
+        if (!biometricAllowed()) {
+            render();
+            return;
+        }
         try {
             new BiometricPrompt.Builder(this).setTitle("Unlock Android Farming").setNegativeButton("Use PIN", getMainExecutor(), new DialogInterface.OnClickListener() { // from class: app.androidfarming.LockActivity.6
                 @Override // android.content.DialogInterface.OnClickListener
@@ -278,6 +352,10 @@ public class LockActivity extends Activity {
             }).build().authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() { // from class: app.androidfarming.LockActivity.5
                 @Override // android.hardware.biometrics.BiometricPrompt.AuthenticationCallback
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult authenticationResult) {
+                    if (AppLock.lockedForMs(LockActivity.this) > 0) {
+                        LockActivity.this.render();
+                        return;
+                    }
                     LockActivity.this.success();
                 }
             });

@@ -3,7 +3,9 @@ package app.androidfarming;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -39,10 +41,13 @@ final class AuthStore {
         return context.getSharedPreferences(FILE, 0);
     }
 
-    /** All entries, in the order they were added. */
+    /** All entries, in the order they were added. Empty when the list cannot be read. */
     static synchronized List<Entry> all(Context context) {
         List<Entry> list = new ArrayList<>();
         JSONArray array = readArray(context);
+        if (array == null) {
+            return list;
+        }
         for (int i = 0; i < array.length(); i++) {
             Entry entry = fromStored(array.optJSONObject(i));
             if (entry != null) {
@@ -63,30 +68,42 @@ final class AuthStore {
         return out;
     }
 
-    /** Adds an entry. The secret must already be checked with Totp.validSecret. Returns false when full or unsaved. */
+    /**
+     * Adds an entry. The secret must already be checked with Totp.validSecret.
+     * Returns false when the list is full, the secret is already saved, the list cannot be read, or nothing was saved.
+     */
     static synchronized boolean add(Context context, String accountId, String label, String secret) {
+        if (!Totp.validSecret(secret)) {
+            return false;
+        }
+        String normalized = normalize(secret);
         JSONArray array = readArray(context);
-        if (array.length() >= MAX) {
+        if (array == null || array.length() >= MAX || hasSecret(array, normalized)) {
             return false;
         }
         Entry entry = new Entry();
         entry.id = UUID.randomUUID().toString();
         entry.label = label;
         entry.accountId = accountId;
-        if (!Totp.validSecret(secret)) {
-            return false;
-        }
-        entry.secret = secret.replace(" ", "").replace("-", "").replace("=", "").toUpperCase(java.util.Locale.ROOT);
+        entry.secret = normalized;
         try {
             array.put(stored(entry));
-            return write(context, array);
         } catch (Exception e) {
             return false;
         }
+        if (!write(context, array)) {
+            return false;
+        }
+        DriveSync.onChanged(context); // authenticator entries are part of the Drive backup
+        return true;
     }
 
-    static synchronized void remove(Context context, String id) {
+    /** Removes one entry. Returns false when the list cannot be read or nothing was saved. */
+    static synchronized boolean remove(Context context, String id) {
         JSONArray array = readArray(context);
+        if (array == null) {
+            return false;
+        }
         JSONArray kept = new JSONArray();
         for (int i = 0; i < array.length(); i++) {
             JSONObject item = array.optJSONObject(i);
@@ -94,11 +111,21 @@ final class AuthStore {
                 kept.put(item);
             }
         }
-        write(context, kept);
+        if (!write(context, kept)) {
+            return false;
+        }
+        DriveSync.onChanged(context);
+        return true;
     }
 
-    /** Entries as they go into a backup: plain secrets, inside the encrypted backup file only. */
+    /**
+     * Entries as they go into a backup: plain secrets, inside the encrypted backup file only.
+     * Throws when the stored list is damaged, so a backup never replaces the entries with an empty list.
+     */
     static JSONArray toBackupJson(Context context) throws JSONException {
+        if (readArray(context) == null) {
+            throw new JSONException("authenticator entries could not be read");
+        }
         JSONArray out = new JSONArray();
         for (Entry entry : all(context)) {
             out.put(new JSONObject()
@@ -111,18 +138,26 @@ final class AuthStore {
     }
 
     /**
-     * Adds the entries of a backup that this phone does not have yet (same id = same entry).
+     * Adds the entries of a backup that this phone does not have yet (same id, or same secret, is the same entry).
      * Entries already here are kept as they are. Entries with a bad secret are skipped.
+     * Returns false when the list cannot be read or saved; the caller must then stop the restore.
      */
-    static synchronized void restoreFromBackup(Context context, JSONArray items) throws JSONException {
-        if (items == null) {
-            return;
-        }
+    static synchronized boolean restoreFromBackup(Context context, JSONArray items) throws JSONException {
         JSONArray array = readArray(context);
-        java.util.HashSet<String> have = new java.util.HashSet<>();
-        for (int i = 0; i < array.length(); i++) {
-            have.add(array.optJSONObject(i) == null ? "" : array.optJSONObject(i).optString("id"));
+        if (array == null) {
+            return false;
         }
+        if (items == null) {
+            return true;
+        }
+        HashSet<String> have = new HashSet<>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject item = array.optJSONObject(i);
+            if (item != null) {
+                have.add(item.optString("id"));
+            }
+        }
+        boolean added = false;
         for (int i = 0; i < items.length() && array.length() < MAX; i++) {
             JSONObject item = items.optJSONObject(i);
             if (item == null) {
@@ -136,10 +171,31 @@ final class AuthStore {
             if (entry.id.isEmpty() || have.contains(entry.id) || !Totp.validSecret(entry.secret)) {
                 continue;
             }
+            entry.secret = normalize(entry.secret);
+            if (hasSecret(array, entry.secret)) {
+                continue;
+            }
             have.add(entry.id);
             array.put(stored(entry));
+            added = true;
         }
-        write(context, array);
+        return !added || write(context, array);
+    }
+
+    /** Cleans a typed secret: no spaces, dashes or padding, upper case. */
+    private static String normalize(String secret) {
+        return secret.replace(" ", "").replace("-", "").replace("=", "").toUpperCase(Locale.ROOT);
+    }
+
+    /** True when a stored entry already has this secret (normalized). */
+    private static boolean hasSecret(JSONArray array, String normalized) {
+        for (int i = 0; i < array.length(); i++) {
+            Entry have = fromStored(array.optJSONObject(i));
+            if (have != null && normalize(have.secret).equals(normalized)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Entry fromStored(JSONObject item) {
@@ -166,11 +222,12 @@ final class AuthStore {
                 .put("secret", SecureStore.protect(entry.secret));
     }
 
+    /** The stored list, or null when it is damaged. A damaged list is never written over. */
     private static JSONArray readArray(Context context) {
         try {
             return new JSONArray(sp(context).getString(KEY, "[]"));
         } catch (JSONException e) {
-            return new JSONArray();
+            return null;
         }
     }
 

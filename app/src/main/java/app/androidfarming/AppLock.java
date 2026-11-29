@@ -74,12 +74,14 @@ final class AppLock {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static void setPin(Context context, String str) {
+    /** Saves the PIN. Returns true only when it was committed; false means the lock is NOT enabled. */
+    public static boolean setPin(Context context, String str) {
         try {
             byte[] bArr = new byte[16];
             new SecureRandom().nextBytes(bArr);
-            sp(context).edit().putString("pin", SecureStore.protect(Base64.encodeToString(bArr, 2) + ":" + Base64.encodeToString(hash(str, bArr), 2))).putBoolean("on", true).putInt("fails", 0).putLong("until", 0L).putInt("len", clampLength(str.length())).apply();
+            return sp(context).edit().putString("pin", SecureStore.protect(Base64.encodeToString(bArr, 2) + ":" + Base64.encodeToString(hash(str, bArr), 2))).putBoolean("on", true).putInt("fails", 0).putLong("until", 0L).putInt("len", clampLength(str.length())).commit();
         } catch (Exception e) {
+            return false;
         }
     }
 
@@ -90,18 +92,28 @@ final class AppLock {
             if (string == null) {
                 return false;
             }
-            String[] split = SecureStore.unprotect(string).split(":");
+            String stored = SecureStore.unprotect(string);
+            String[] split = stored == null ? new String[0] : stored.split(":");
+            if (split.length != 2) {
+                // Unreadable PIN (for example the key was lost): counts as a failed attempt.
+                recordFailure(context);
+                return false;
+            }
             boolean isEqual = MessageDigest.isEqual(Base64.decode(split[1], 2), hash(str, Base64.decode(split[0], 2)));
             if (isEqual) {
                 sp(context).edit().putInt("fails", 0).putLong("until", 0L).apply();
             } else {
-                int i = sp(context).getInt("fails", 0) + 1;
-                sp(context).edit().putInt("fails", i).putLong("until", i >= 5 ? System.currentTimeMillis() + Math.min(600000L, 30000 << Math.min(i - 5, 5)) : 0L).apply();
+                recordFailure(context);
             }
             return isEqual;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private static void recordFailure(Context context) {
+        int i = sp(context).getInt("fails", 0) + 1;
+        sp(context).edit().putInt("fails", i).putLong("until", i >= 5 ? System.currentTimeMillis() + Math.min(600000L, 30000 << Math.min(i - 5, 5)) : 0L).apply();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */

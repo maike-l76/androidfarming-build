@@ -28,6 +28,10 @@ final class Totp {
         if (clean.isEmpty()) {
             throw new IllegalArgumentException("secret is empty");
         }
+        // Real keys are 80 or 160 bits. Any other length is a truncated or mistyped key: refuse it.
+        if (clean.length() != 16 && clean.length() != 32) {
+            throw new IllegalArgumentException("secret must be 16 or 32 characters");
+        }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         int buffer = 0;
         int bits = 0;

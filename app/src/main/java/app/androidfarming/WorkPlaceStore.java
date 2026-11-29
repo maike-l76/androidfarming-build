@@ -31,20 +31,32 @@ final class WorkPlaceStore {
         long created;
     }
 
+    /** The Work Places as read from disk. dropped is true when a stored entry failed validation (it is not in list). */
+    private static final class Loaded {
+        final List<WorkPlace> list = new ArrayList<>();
+        boolean dropped;
+    }
+
     private WorkPlaceStore() {
     }
 
     /** All Work Places, the default one first. Never returns an empty list. */
     static List<WorkPlace> all(Context c) {
         synchronized (LOCK) {
-            List<WorkPlace> list = read(c);
-            if (list == null) {
-                list = new ArrayList<>(); // unreadable file: show the default only, never overwrite it
+            Loaded loaded = load(c);
+            // unreadable file: show the default only, never overwrite it
+            return withDefault(loaded == null ? new ArrayList<WorkPlace>() : loaded.list);
+        }
+    }
+
+    /** Every Work Place for a backup. Throws when the file is damaged, so a backup never drops them. */
+    static List<WorkPlace> allForBackup(Context c) {
+        synchronized (LOCK) {
+            Loaded loaded = load(c);
+            if (loaded == null) {
+                throw new IllegalStateException("Work Places could not be read");
             }
-            if (find(list, DEFAULT_ID) == null) {
-                list.add(0, defaultPlace());
-            }
-            return list;
+            return withDefault(loaded.list);
         }
     }
 
@@ -145,6 +157,13 @@ final class WorkPlaceStore {
         return place;
     }
 
+    private static List<WorkPlace> withDefault(List<WorkPlace> list) {
+        if (find(list, DEFAULT_ID) == null) {
+            list.add(0, defaultPlace());
+        }
+        return list;
+    }
+
     private static WorkPlace find(List<WorkPlace> list, String id) {
         for (WorkPlace place : list) {
             if (place.id.equals(id)) {
@@ -154,24 +173,21 @@ final class WorkPlaceStore {
         return null;
     }
 
-    /** Loads the list for a change. Null when the file is damaged, so a change never overwrites it. */
+    /** Loads the list for a change. Null when the file is damaged or holds entries a save would drop. */
     private static List<WorkPlace> write0(Context c) {
-        List<WorkPlace> list = read(c);
-        if (list == null) {
+        Loaded loaded = load(c);
+        if (loaded == null || loaded.dropped) {
             return null;
         }
-        if (find(list, DEFAULT_ID) == null) {
-            list.add(0, defaultPlace());
-        }
-        return list;
+        return withDefault(loaded.list);
     }
 
     /** Null when the file exists but cannot be read. */
-    private static List<WorkPlace> read(Context c) {
-        List<WorkPlace> list = new ArrayList<>();
+    private static Loaded load(Context c) {
+        Loaded out = new Loaded();
         File file = new File(c.getFilesDir(), FILE);
         if (!file.exists()) {
-            return list;
+            return out;
         }
         String text = LinkStore.readFile(file);
         if (text == null) {
@@ -179,17 +195,22 @@ final class WorkPlaceStore {
         }
         try {
             JSONArray array = new JSONObject(text).getJSONArray("places");
+            if (array.length() > 200) {
+                out.dropped = true;
+            }
             for (int i = 0; i < array.length() && i < 200; i++) {
                 JSONObject o = array.getJSONObject(i);
                 WorkPlace place = new WorkPlace();
                 place.id = o.optString("id");
                 place.name = o.optString("name");
                 place.created = o.optLong("created");
-                if (place.id.length() > 0 && place.id.length() <= 40 && clean(place.name) != null && find(list, place.id) == null) {
-                    list.add(place);
+                if (place.id.length() > 0 && place.id.length() <= 40 && clean(place.name) != null && find(out.list, place.id) == null) {
+                    out.list.add(place);
+                } else {
+                    out.dropped = true;
                 }
             }
-            return list;
+            return out;
         } catch (JSONException e) {
             return null;
         }
@@ -200,23 +221,26 @@ final class WorkPlaceStore {
         synchronized (LOCK) {
             List<WorkPlace> list = new ArrayList<>();
             for (WorkPlace place : incoming) {
-                if (find(list, place.id) == null && place.id != null && place.id.length() > 0) {
+                if (place.id != null && place.id.length() > 0 && find(list, place.id) == null) {
                     list.add(place);
                 }
             }
-            if (find(list, DEFAULT_ID) == null) {
-                list.add(0, defaultPlace());
-            }
-            return save(c, list);
+            return save(c, withDefault(list));
         }
     }
 
-    /** Adds Work Places from a backup that are not here yet. Returns how many were added. */
+    /**
+     * Adds Work Places from a backup that are not here yet. Returns how many were added.
+     * Throws when there are places to add but the file cannot be read or saved, so the restore fails instead of skipping them.
+     */
     static int importAll(Context c, List<WorkPlace> incoming) {
+        if (incoming.isEmpty()) {
+            return 0;
+        }
         synchronized (LOCK) {
             List<WorkPlace> list = write0(c);
             if (list == null) {
-                return 0;
+                throw new IllegalStateException("Work Places could not be read");
             }
             int added = 0;
             for (WorkPlace place : incoming) {
@@ -229,7 +253,10 @@ final class WorkPlaceStore {
                 list.add(place);
                 added++;
             }
-            return added > 0 && save(c, list) ? added : 0;
+            if (added > 0 && !save(c, list)) {
+                throw new IllegalStateException("Work Places could not be saved");
+            }
+            return added;
         }
     }
 

@@ -38,6 +38,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import app.androidfarming.RunStore;
+import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Locale;
 import java.util.Set;
@@ -83,12 +84,19 @@ public abstract class PopupService extends Service {
     private final Runnable statsTick = new Runnable() { // from class: app.androidfarming.PopupService.1
         @Override // java.lang.Runnable
         public void run() {
-            PopupService.this.updateStats();
-            PopupService.this.handler.postDelayed(this, 2000L);
+            // Only while the window is on screen: a hidden window has nothing to show.
+            if (PopupService.this.windowShown) {
+                PopupService.this.updateStats();
+            }
+            PopupService.this.handler.postDelayed(this, 5000L);
         }
     };
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int sizeStep = 1;
+    private static final long REBUILD_WINDOW_MS = 60000L;
+    /** Times of the last three renderer rebuilds; used to stop a page that keeps crashing. */
+    private final long[] rebuildTimes = new long[3];
+    private int rebuildNext;
 
     abstract int slot();
 
@@ -161,28 +169,52 @@ public abstract class PopupService extends Service {
 
     @Override // android.app.Service
     public void onDestroy() {
+        // Keep the login before the popup's cookies are wiped below.
+        final String savedId = this.accountId;
+        String captured = null;
+        if (savedId != null && this.web != null) {
+            try {
+                captured = SessionManager.capture(Platform.FACEBOOK);
+            } catch (Throwable ignored) {
+            }
+        }
         closeViews();
         try {
             SessionManager.restore(null, null);
         } catch (Throwable th) {
         }
-        Popups.slotFile(this, slot()).delete();
+        saveLogin(savedId, captured);
+        final File slotFile = Popups.slotFile(this, slot());
+        // Queued on the same background thread as the slot file write, so the order is kept.
+        BgWork.run(() -> slotFile.delete());
         Popups.pump(this, slot());
         super.onDestroy();
     }
 
+    /** Writes this slot's owner to a temp file and renames it, so a reader never sees a partial file. */
     private void writeSlotFile() {
-        try {
-            FileOutputStream fileOutputStream = new FileOutputStream(Popups.slotFile(this, slot()));
-            try {
-                fileOutputStream.write(this.accountId.getBytes("UTF-8"));
-                fileOutputStream.close();
-            } catch (Throwable th) {
-                fileOutputStream.close();
-                throw th;
-            }
-        } catch (Exception e) {
+        final File target = Popups.slotFile(this, slot());
+        final String id = this.accountId;
+        if (id == null) {
+            return;
         }
+        BgWork.run(() -> {
+            File tmp = new File(target.getPath() + ".tmp");
+            try {
+                FileOutputStream out = new FileOutputStream(tmp);
+                try {
+                    out.write(id.getBytes("UTF-8"));
+                    out.getFD().sync();
+                } finally {
+                    out.close();
+                }
+                if (!tmp.renameTo(target)) {
+                    tmp.delete();
+                }
+            } catch (Exception e) {
+                tmp.delete();
+            }
+        });
     }
 
     private boolean build() {
@@ -346,8 +378,10 @@ public abstract class PopupService extends Service {
                         PopupService.this.winParams.width = Math.max(PopupService.this.minWidth(), Math.min(rawX, screen2.widthPixels - PopupService.this.winParams.x));
                         PopupService.this.winParams.height = Math.max(PopupService.this.minHeight(), Math.min(rawY, screen2.heightPixels - PopupService.this.winParams.y));
                         if (PopupService.this.windowShown) {
-                            PopupService.this.wm.updateViewLayout(PopupService.this.window, PopupService.this.winParams);
-                            return true;
+                            try {
+                                PopupService.this.wm.updateViewLayout(PopupService.this.window, PopupService.this.winParams);
+                            } catch (Exception ignored) {
+                            }
                         }
                         return true;
                     default:
@@ -539,13 +573,6 @@ public abstract class PopupService extends Service {
     }
 
     public boolean showWindow() {
-        if (this.bubbleShown) {
-            try {
-                this.wm.removeView(this.bubble);
-            } catch (Exception e) {
-            }
-            this.bubbleShown = false;
-        }
         if (!this.windowShown && this.window != null) {
             try {
                 boolean animate = !this.hold && this.bubbleParams != null;
@@ -577,6 +604,14 @@ public abstract class PopupService extends Service {
                 Ui.toast(this.ui, R.string.popup_need_permission);
                 return false;
             }
+        }
+        // The bubble goes away only once the window is really on screen.
+        if (this.windowShown && this.bubbleShown) {
+            try {
+                this.wm.removeView(this.bubble);
+            } catch (Exception e) {
+            }
+            this.bubbleShown = false;
         }
         return true;
     }
@@ -773,17 +808,7 @@ public abstract class PopupService extends Service {
                     if (capture.length() > 0) {
                         PopupService.this.cookies = capture;
                         // keep the saved login fresh if this window refreshed it
-                        if (Platform.FACEBOOK.loggedIn(capture) && PopupService.this.accountId != null) {
-                            try {
-                                Account stored = AccountStore.get(PopupService.this).find(PopupService.this.accountId);
-                                if (stored != null && stored.signedIn() && !capture.equals(stored.cookies)
-                                        && SessionManager.value(capture, "c_user") != null
-                                        && SessionManager.value(capture, "c_user").equals(SessionManager.value(stored.cookies, "c_user"))) {
-                                    AccountStore.get(PopupService.this).updateSession(PopupService.this.accountId, capture, null);
-                                }
-                            } catch (Throwable ignored) {
-                            }
-                        }
+                        PopupService.this.saveLogin(PopupService.this.accountId, capture);
                     }
                 }
             }
@@ -854,6 +879,25 @@ public abstract class PopupService extends Service {
         settings.setLoadWithOverviewMode(this.desktop);
     }
 
+    /** Saves a captured login for this account, only when it belongs to the same user. Runs off the UI thread. */
+    private void saveLogin(final String id, final String capture) {
+        if (id == null || capture == null || capture.isEmpty()) {
+            return;
+        }
+        BgWork.run(() -> {
+            try {
+                Account stored = AccountStore.get(this).find(id);
+                String storedUser = stored == null ? null : SessionManager.value(stored.cookies, "c_user");
+                String user = SessionManager.value(capture, "c_user");
+                if (stored != null && stored.signedIn() && Platform.FACEBOOK.loggedIn(capture)
+                        && !capture.equals(stored.cookies) && user != null && user.equals(storedUser)) {
+                    AccountStore.get(this).updateSession(id, capture, null);
+                }
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
     public String homeUrl() {
         return this.desktop ? HOME_DESKTOP : HOME_MOBILE;
     }
@@ -861,7 +905,9 @@ public abstract class PopupService extends Service {
     public void toggleDesktop() {
         if (this.web != null) {
             this.desktop = !this.desktop;
-            AccountStore.get(this).setDesktop(this.accountId, this.desktop);
+            final String id = this.accountId;
+            final boolean mode = this.desktop;
+            BgWork.run(() -> AccountStore.get(this).setDesktop(id, mode));
             if (this.desktopBtn != null) {
                 this.desktopBtn.setImageTintList(ColorStateList.valueOf(Ui.color(this.ui, this.desktop ? R.color.primary_text : R.color.text)));
             }
@@ -877,6 +923,16 @@ public abstract class PopupService extends Service {
 
     public void rebuildWeb() {
         if (this.web != null && this.content != null) {
+            long now = System.currentTimeMillis();
+            long oldest = this.rebuildTimes[this.rebuildNext];
+            this.rebuildTimes[this.rebuildNext] = now;
+            this.rebuildNext = (this.rebuildNext + 1) % this.rebuildTimes.length;
+            if (oldest != 0 && now - oldest < REBUILD_WINDOW_MS) {
+                // The page keeps crashing its renderer: stop here instead of rebuilding forever.
+                Ui.toast(this.ui, R.string.error_title);
+                stopSelf();
+                return;
+            }
             this.content.removeView(this.web);
             this.web.destroy();
             this.web = null;

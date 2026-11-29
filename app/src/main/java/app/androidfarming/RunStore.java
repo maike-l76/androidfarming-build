@@ -30,11 +30,25 @@ public final class RunStore {
         boolean apply(List<Run> list);
     }
 
+    /** A run that has just finished: every item was handled and no window of it is still open. */
+    static final class Finished {
+        final String title;
+        final int opened;
+        final int failed;
+
+        Finished(String title, int opened, int failed) {
+            this.title = title;
+            this.opened = opened;
+            this.failed = failed;
+        }
+    }
+
     /* JADX INFO: Access modifiers changed from: package-private */
     /* loaded from: classes.dex */
     public static final class Run {
         String linkId;
         String mainId;
+        boolean notified;
         int skipped;
         long started;
         String title;
@@ -85,12 +99,20 @@ public final class RunStore {
         return new File(context.getFilesDir(), "link_runs.lock");
     }
 
+    /**
+     * Reads the saved runs. Returns null when the file exists but cannot be read, so callers never
+     * treat a damaged file as "no runs" and never write over it. A file that cannot be parsed is
+     * moved aside (kept for recovery) so the next save starts a fresh file.
+     */
     private static List<Run> read(Context context) {
-        ArrayList arrayList = new ArrayList();
         File dataFile = dataFile(context);
-        if (dataFile.exists()) {
+        if (!dataFile.exists()) {
+            return new ArrayList<>();
+        }
+        String text;
+        try {
+            FileInputStream fileInputStream = new FileInputStream(dataFile);
             try {
-                FileInputStream fileInputStream = new FileInputStream(dataFile);
                 ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
                 byte[] bArr = new byte[4096];
                 while (true) {
@@ -100,36 +122,44 @@ public final class RunStore {
                     }
                     byteArrayOutputStream.write(bArr, 0, read);
                 }
+                text = new String(byteArrayOutputStream.toByteArray(), StandardCharsets.UTF_8);
+            } finally {
                 fileInputStream.close();
-                JSONArray jSONArray = new JSONObject(new String(byteArrayOutputStream.toByteArray(), StandardCharsets.UTF_8)).getJSONArray("runs");
-                for (int i = 0; i < jSONArray.length(); i++) {
-                    JSONObject jSONObject = jSONArray.getJSONObject(i);
-                    Run run = new Run();
-                    run.linkId = jSONObject.getString("link");
-                    run.title = jSONObject.optString("title", "");
-                    run.url = jSONObject.isNull("url") ? null : jSONObject.optString("url", null);
-                    run.mainId = jSONObject.isNull("main") ? null : jSONObject.optString("main", null);
-                    run.started = jSONObject.optLong("started", 0L);
-                    run.skipped = jSONObject.optInt("skipped", 0);
-                    JSONArray optJSONArray = jSONObject.optJSONArray("ids");
-                    for (int i2 = 0; optJSONArray != null && i2 < optJSONArray.length(); i2++) {
-                        run.ids.add(optJSONArray.getString(i2));
-                    }
-                    JSONArray optJSONArray2 = jSONObject.optJSONArray("opened");
-                    for (int i3 = 0; optJSONArray2 != null && i3 < optJSONArray2.length(); i3++) {
-                        run.opened.add(optJSONArray2.getString(i3));
-                    }
-                    arrayList.add(run);
-                }
-            } catch (Throwable th) {
-                Log.e("RunStore", "read failed", th);
-                // A half-read list must never be written back over the damaged file (that deleted the
-                // rest of the runs). Move the damaged file aside for recovery and start clean.
-                arrayList.clear();
-                dataFile.renameTo(new File(dataFile.getPath() + ".damaged"));
             }
+        } catch (IOException e) {
+            Log.e("RunStore", "read failed", e);
+            return null;
         }
-        return arrayList;
+        try {
+            ArrayList<Run> arrayList = new ArrayList<>();
+            JSONArray jSONArray = new JSONObject(text).getJSONArray("runs");
+            for (int i = 0; i < jSONArray.length(); i++) {
+                JSONObject jSONObject = jSONArray.getJSONObject(i);
+                Run run = new Run();
+                run.linkId = jSONObject.getString("link");
+                run.title = jSONObject.optString("title", "");
+                run.url = jSONObject.isNull("url") ? null : jSONObject.optString("url", null);
+                run.mainId = jSONObject.isNull("main") ? null : jSONObject.optString("main", null);
+                run.started = jSONObject.optLong("started", 0L);
+                run.skipped = jSONObject.optInt("skipped", 0);
+                // Runs saved before this flag existed were never announced; they must not notify now.
+                run.notified = jSONObject.optBoolean("notified", true);
+                JSONArray optJSONArray = jSONObject.optJSONArray("ids");
+                for (int i2 = 0; optJSONArray != null && i2 < optJSONArray.length(); i2++) {
+                    run.ids.add(optJSONArray.getString(i2));
+                }
+                JSONArray optJSONArray2 = jSONObject.optJSONArray("opened");
+                for (int i3 = 0; optJSONArray2 != null && i3 < optJSONArray2.length(); i3++) {
+                    run.opened.add(optJSONArray2.getString(i3));
+                }
+                arrayList.add(run);
+            }
+            return arrayList;
+        } catch (Exception e) {
+            Log.e("RunStore", "parse failed", e);
+            dataFile.renameTo(new File(dataFile.getPath() + ".damaged"));
+            return null;
+        }
     }
 
     private static void write(Context context, List<Run> list) throws Exception {
@@ -142,6 +172,7 @@ public final class RunStore {
             jSONObject.put("main", run.mainId == null ? JSONObject.NULL : run.mainId);
             jSONObject.put("started", run.started);
             jSONObject.put("skipped", run.skipped);
+            jSONObject.put("notified", run.notified);
             jSONObject.put("ids", new JSONArray((Collection) run.ids));
             jSONObject.put("opened", new JSONArray((Collection) run.opened));
             jSONArray.put(jSONObject);
@@ -162,7 +193,8 @@ public final class RunStore {
         }
     }
 
-    private static void edit(Context context, Edit edit) {
+    /** Applies one change under the file lock. Returns false when the change was not saved. */
+    private static boolean edit(Context context, Edit edit) {
         synchronized (MONITOR) {
             RandomAccessFile raf = null;
             FileLock lock = null;
@@ -170,11 +202,17 @@ public final class RunStore {
                 raf = new RandomAccessFile(lockFile(context), "rw");
                 lock = raf.getChannel().lock();
                 List<Run> data = read(context);
+                if (data == null) {
+                    // The file could not be read: never write a list built from nothing over it.
+                    return false;
+                }
                 if (edit.apply(data)) {
                     write(context, data);
                 }
+                return true;
             } catch (Throwable th) {
                 Log.e("RunStore", "edit failed", th);
+                return false;
             } finally {
                 if (lock != null) {
                     try {
@@ -194,12 +232,13 @@ public final class RunStore {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static List<Run> all(Context context) {
-        return read(context);
+        List<Run> runs = read(context);
+        return runs == null ? new ArrayList<Run>() : runs;
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static Run find(Context context, String str) {
-        for (Run run : read(context)) {
+        for (Run run : all(context)) {
             if (run.linkId.equals(str)) {
                 return run;
             }
@@ -224,6 +263,7 @@ public final class RunStore {
                 run.mainId = str4;
                 run.started = System.currentTimeMillis();
                 run.skipped = i;
+                run.notified = false;
                 run.ids.addAll(list);
                 list2.add(run);
                 return true;
@@ -249,6 +289,7 @@ public final class RunStore {
                     run.url = str3;
                     run.mainId = str4;
                     run.started = System.currentTimeMillis();
+                    run.notified = false;
                     list.add(run);
                 }
                 if (!run.ids.contains(str5)) {
@@ -259,9 +300,16 @@ public final class RunStore {
         });
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public static List<String[]> claim(Context context, final int i, final Set<String> set) {
-        final ArrayList arrayList = new ArrayList();
+    /**
+     * Takes up to {@code i} waiting items and marks them opened. Items whose account is not in
+     * {@code set} are removed as "not signed in", but only when {@code accountsKnown} is true: an
+     * account list that could not be read must not discard the queue.
+     */
+    static List<String[]> claim(Context context, final int i, final Set<String> set, final boolean accountsKnown) {
+        final ArrayList<String[]> arrayList = new ArrayList<>();
+        if (!accountsKnown) {
+            return arrayList;
+        }
         edit(context, new Edit() { // from class: app.androidfarming.RunStore.3
             @Override // app.androidfarming.RunStore.Edit
             public boolean apply(List<Run> list) {
@@ -290,6 +338,58 @@ public final class RunStore {
             }
         });
         return arrayList;
+    }
+
+    /** Puts one claimed item back in the queue, used when no window could be opened for it. */
+    static void unclaim(Context context, final String str, final String str2) {
+        edit(context, new Edit() { // from class: app.androidfarming.RunStore.6
+            @Override // app.androidfarming.RunStore.Edit
+            public boolean apply(List<Run> list) {
+                boolean changed = false;
+                for (Run run : list) {
+                    if (run.linkId.equals(str)) {
+                        changed |= run.opened.remove(str2);
+                    }
+                }
+                return changed;
+            }
+        });
+    }
+
+    /**
+     * Finds runs that have nothing left to open and no window still open, marks each one as
+     * notified, and returns them. A run is returned at most once, because the mark is saved in the
+     * same locked step. {@code floating} holds the account ids that still have an open window.
+     */
+    static List<Finished> markFinished(Context context, final Set<String> floating) {
+        final ArrayList<Finished> done = new ArrayList<>();
+        boolean saved = edit(context, new Edit() { // from class: app.androidfarming.RunStore.7
+            @Override // app.androidfarming.RunStore.Edit
+            public boolean apply(List<Run> list) {
+                boolean changed = false;
+                for (Run run : list) {
+                    if (run.notified || run.waiting() > 0) {
+                        continue;
+                    }
+                    int opened = run.openedCount();
+                    if (opened == 0 && run.skipped == 0) {
+                        continue;
+                    }
+                    boolean stillOpen = false;
+                    for (String id : run.opened) {
+                        stillOpen |= floating.contains(id);
+                    }
+                    if (stillOpen) {
+                        continue;
+                    }
+                    run.notified = true;
+                    done.add(new Finished(run.title, opened, run.skipped));
+                    changed = true;
+                }
+                return changed;
+            }
+        });
+        return saved ? done : new ArrayList<Finished>();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */

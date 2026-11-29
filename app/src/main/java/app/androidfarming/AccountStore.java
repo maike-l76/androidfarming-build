@@ -69,6 +69,21 @@ public final class AccountStore {
         return saved;
     }
 
+    /** Saved accounts for a backup. Throws when the account data cannot be read, so a backup never replaces the accounts with an empty list. */
+    public synchronized List<Account> allForBackup() {
+        List<Account> read = read();
+        if (read == null) {
+            throw new IllegalStateException("Saved accounts could not be read");
+        }
+        List<Account> saved = new ArrayList<>();
+        for (Account account : read) {
+            if (!account.draft) {
+                saved.add(account);
+            }
+        }
+        return saved;
+    }
+
     private List<Account> allIncludingDrafts() {
         List<Account> read;
         read = read();
@@ -299,7 +314,9 @@ public final class AccountStore {
         }
     }
 
-    private void edit(Edit edit) {
+    /** Applies a change and saves it. Returns true only when the file was written. */
+    private boolean edit(Edit edit) {
+        boolean saved = false;
         synchronized (MONITOR) {
             RandomAccessFile raf = null;
             FileLock lock = null;
@@ -309,7 +326,7 @@ public final class AccountStore {
                 List<Account> data = read();
                 if (data != null && edit.apply(data)) {
                     write(data);
-                    DriveSync.onChanged(this.f0app);
+                    saved = true;
                 }
             } catch (Throwable th) {
                 Log.e("AccountStore", "Could not update account data", th);
@@ -328,6 +345,10 @@ public final class AccountStore {
                 }
             }
         }
+        if (saved) {
+            DriveSync.onChanged(this.f0app); // accounts are part of the Drive backup
+        }
+        return saved;
     }
 
     /**
@@ -394,7 +415,7 @@ public final class AccountStore {
     public Account create(Context context, String str) {
         final Account[] accountArr = new Account[1];
         final Platform platform = Platform.get(str);
-        edit(new Edit() { // from class: app.androidfarming.AccountStore.1
+        boolean saved = edit(new Edit() { // from class: app.androidfarming.AccountStore.1
             @Override // app.androidfarming.AccountStore.Edit
             public boolean apply(List<Account> list) {
                 int freeSlot = AccountStore.freeSlot(list);
@@ -423,7 +444,7 @@ public final class AccountStore {
                 }
             }
         });
-        return accountArr[0];
+        return saved ? accountArr[0] : null; // null when the account could not be saved
     }
 
     public static boolean nameTaken(List<Account> list, String str) {
@@ -442,7 +463,8 @@ public final class AccountStore {
         // user saves it with the page's id.
         final Account[] accountArr = new Account[1];
         final String str3 = (!account.isPage() || account.parentId == null) ? account.id : account.parentId;
-        edit(new Edit() { // from class: app.androidfarming.AccountStore.2
+        final boolean[] added = new boolean[1];
+        boolean saved = edit(new Edit() { // from class: app.androidfarming.AccountStore.2
             @Override // app.androidfarming.AccountStore.Edit
             public boolean apply(List<Account> list) {
                 // A fresh session on the plain login (str is the account's own user id) must always
@@ -478,10 +500,14 @@ public final class AccountStore {
                 account3.name = str4;
                 list.add(account3);
                 accountArr[0] = account3;
+                added[0] = true;
                 return true;
             }
         });
-        return accountArr[0];
+        if (added[0]) {
+            return saved ? accountArr[0] : null; // null when the new page could not be saved
+        }
+        return accountArr[0]; // the page already existed
     }
 
     public void remove(final String str) {
@@ -781,9 +807,11 @@ public final class AccountStore {
     public int[] importAccounts(final List<Account> list) {
         final int[] iArr = new int[2];
         if (list != null && !list.isEmpty()) {
-            edit(new Edit() {
+            final boolean[] ready = new boolean[1];
+            boolean saved = edit(new Edit() {
                 @Override
                 public boolean apply(List<Account> list2) {
+                    ready[0] = true;
                     // main accounts first, so a page can follow its account if that kept another id here
                     java.util.ArrayList<Account> ordered = new java.util.ArrayList<>();
                     for (Account account : list) {
@@ -797,7 +825,9 @@ public final class AccountStore {
                         }
                     }
                     java.util.HashMap<String, String> remap = new java.util.HashMap<>();
-                    for (Account account : ordered) {
+                    for (Account source : ordered) {
+                        // Work on a copy: the caller's objects keep their ids, so its marked-page check still works.
+                        Account account = source.copy();
                         if (account.id == null || account.id.length() == 0 || account.id.length() > 40 || !Platform.known(account.platform)) {
                             iArr[1]++;
                             continue;
@@ -845,13 +875,19 @@ public final class AccountStore {
                     return iArr[0] > 0;
                 }
             });
+            if (!ready[0]) {
+                throw new IllegalStateException("Saved accounts could not be read");
+            }
+            if (iArr[0] > 0 && !saved) {
+                throw new IllegalStateException("Saved accounts could not be saved");
+            }
         }
         return iArr;
     }
 
     /** Replaces the whole account list in one write. Used to put a safety copy back after a failed restore. */
-    public void replaceAll(final List<Account> list) {
-        edit(new Edit() {
+    public boolean replaceAll(final List<Account> list) {
+        return edit(new Edit() {
             @Override
             public boolean apply(List<Account> current) {
                 current.clear();

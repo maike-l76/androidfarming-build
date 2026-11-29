@@ -3,13 +3,16 @@ package app.androidfarming;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PersistableBundle;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -39,10 +42,20 @@ public class AuthenticatorActivity extends BaseActivity {
     static final int REQ_PIN = 93;
     private static final int WARN_SECONDS = 5;
     private static final int NO_ACCOUNT = 0;
+    /** How long a copied code stays on the clipboard before it is cleared. */
+    private static final long CLIPBOARD_CLEAR_MS = 30000L;
 
     private static String pendingAccountId;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** The code most recently copied from this screen; null once it has been cleared or replaced. */
+    private String copiedCode;
+    private final Runnable clearCopied = new Runnable() {
+        @Override
+        public void run() {
+            clearCopiedCode();
+        }
+    };
     private final List<Row> rows = new ArrayList<>();
     private final Runnable ticker = new Runnable() {
         @Override
@@ -412,9 +425,39 @@ public class AuthenticatorActivity extends BaseActivity {
         }
         ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("code", row.current));
+            ClipData clip = ClipData.newPlainText("code", row.current);
+            if (Build.VERSION.SDK_INT >= 33) {
+                // Keeps the code out of the clipboard preview and clipboard-sync suggestions (Android 13+)
+                PersistableBundle flags = new PersistableBundle();
+                flags.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+                clip.getDescription().setExtras(flags);
+            }
+            clipboard.setPrimaryClip(clip);
+            this.copiedCode = row.current;
+            this.handler.removeCallbacks(this.clearCopied);
+            this.handler.postDelayed(this.clearCopied, CLIPBOARD_CLEAR_MS);
         }
         Toast.makeText(this, R.string.auth_copied, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Empties the clipboard about 30 seconds after a copy, but only while it still holds that same code. */
+    private void clearCopiedCode() {
+        String code = this.copiedCode;
+        this.copiedCode = null;
+        if (code == null) {
+            return;
+        }
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip()) {
+            return;
+        }
+        ClipData current = clipboard.getPrimaryClip();
+        if (current == null || current.getItemCount() == 0 || current.getItemAt(0).getText() == null) {
+            return;
+        }
+        if (code.equals(current.getItemAt(0).getText().toString())) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("", ""));
+        }
     }
 
     /** Adds an entry: label, setup key and the account it belongs to. The key is never shown again. */

@@ -26,6 +26,8 @@ public abstract class WarmService extends Service {
                 this.web = null;
             }
         }
+        // Drop the stop from an earlier start, so it cannot stop this newer start early.
+        this.handler.removeCallbacksAndMessages(null);
         this.handler.postDelayed(new Runnable() { // from class: app.androidfarming.WarmService.1
             @Override // java.lang.Runnable
             public void run() {

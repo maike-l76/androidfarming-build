@@ -1,18 +1,27 @@
 package app.androidfarming;
 
+import android.animation.ValueAnimator;
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.os.Build;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,17 +31,23 @@ final class Ui {
     static final int WRAP = -2;
 
     // Design tokens (dp / sp). Mirrored in res/values/dimens.xml.
+    static final float SPACE_XS = 4f;
     static final float SPACE_S = 8f;
     static final float SPACE_M = 12f;
     static final float SPACE_L = 16f;
     static final float RADIUS_S = 10f;
     static final float RADIUS_M = 14f;
+    static final float RADIUS_CARD = 16f;
     static final float RADIUS_L = 20f;
     static final float TOUCH_MIN = 44f;
     static final float TEXT_CAPTION = 12f;
+    static final float TEXT_SMALL = 13f;
     static final float TEXT_BODY = 14f;
+    static final float TEXT_LARGE = 16f;
     static final float TEXT_TITLE = 17f;
     static final float TEXT_HEADLINE = 20f;
+    static final float TEXT_SCREEN = 22f;
+    static final float TEXT_DISPLAY = 26f;
 
     private Ui() {
     }
@@ -67,6 +82,16 @@ final class Ui {
         return context.getResources().getColor(i, context.getTheme());
     }
 
+    /** True when the system is in its dark theme. The colour tokens already switch; this is for system bar icons. */
+    static boolean isNight(Context context) {
+        return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** False when the user turned animations off in system settings (or the device is in a test harness). */
+    static boolean motionOn() {
+        return ValueAnimator.areAnimatorsEnabled();
+    }
+
     public static GradientDrawable shape(int i, float f) {
         GradientDrawable gradientDrawable = new GradientDrawable();
         gradientDrawable.setColor(i);
@@ -74,6 +99,7 @@ final class Ui {
         return gradientDrawable;
     }
 
+    /** A white card with a hairline border. */
     public static GradientDrawable card(Context context, float f) {
         GradientDrawable shape = shape(color(context, R.color.surface), dp(context, f));
         shape.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
@@ -95,6 +121,26 @@ final class Ui {
         textView.setTextColor(color(context, i));
         textView.setTypeface(Typeface.create(z ? "sans-serif-medium" : "sans-serif", 0));
         return textView;
+    }
+
+    /** Screen header text: the largest size on a screen, one line, bold. */
+    public static TextView screenTitle(Context context, CharSequence charSequence) {
+        TextView text = text(context, charSequence, TEXT_SCREEN, R.color.text, true);
+        text.setSingleLine(true);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return text;
+    }
+
+    /** Group heading above a list of cards or rows: small, muted, medium weight, with air above it. */
+    public static TextView sectionTitle(Context context, CharSequence charSequence) {
+        TextView text = text(context, charSequence, TEXT_SMALL, R.color.muted, true);
+        text.setLetterSpacing(0.01f);
+        text.setPadding(dp(context, 4.0f), 0, 0, 0);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(MATCH, WRAP);
+        params.topMargin = dp(context, 22.0f);
+        params.bottomMargin = dp(context, SPACE_S);
+        text.setLayoutParams(params);
+        return text;
     }
 
     public static ImageView icon(Context context, int i, int i2, int i3) {
@@ -123,15 +169,19 @@ final class Ui {
     public static void pressFeedback(final View view) {
         view.setOnTouchListener(new View.OnTouchListener() {
             @Override
-            public boolean onTouch(View v, android.view.MotionEvent event) {
+            public boolean onTouch(View v, MotionEvent event) {
+                if (!motionOn()) {
+                    return false;
+                }
                 switch (event.getActionMasked()) {
-                    case android.view.MotionEvent.ACTION_DOWN:
-                        v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90L).start();
+                    case MotionEvent.ACTION_DOWN:
+                        v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90L)
+                                .setInterpolator(new DecelerateInterpolator()).start();
                         break;
-                    case android.view.MotionEvent.ACTION_UP:
-                    case android.view.MotionEvent.ACTION_CANCEL:
-                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(180L)
-                                .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f)).start();
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(220L)
+                                .setInterpolator(new OvershootInterpolator(1.2f)).start();
                         break;
                     default:
                         break;
@@ -141,28 +191,41 @@ final class Ui {
         });
     }
 
-    /** Entrance: the view rises and fades in; later items start a little after earlier ones. Long lists stay light. */
+    /** Staggered entrance: the view rises and fades in; later items start a little after earlier ones. */
     public static void enter(View view, int index) {
-        if (index >= 8) {
+        enterTo(view, index, 1.0f);
+    }
+
+    /** Same as enter, ending at the given alpha (used for dimmed rows during selection). */
+    public static void enterTo(View view, int index, float endAlpha) {
+        if (!motionOn() || index >= 10) {
+            view.setAlpha(endAlpha);
+            view.setTranslationY(0.0f);
             return;
         }
         view.setAlpha(0.0f);
-        view.setTranslationY(dp(view.getContext(), 14.0f));
-        view.animate().alpha(1.0f).translationY(0.0f).setStartDelay(index * 45L).setDuration(260L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        view.setTranslationY(dp(view.getContext(), 12.0f));
+        view.animate().alpha(endAlpha).translationY(0.0f).setStartDelay(index * 40L).setDuration(280L)
+                .setInterpolator(new DecelerateInterpolator()).start();
     }
 
+    /** Main call-to-action: filled with the given colour, white (or night-dark) text. */
     public static TextView primaryButton(Context context, CharSequence charSequence, int i) {
-        boolean z = i == R.color.primary;
-        TextView text = text(context, charSequence, 14.0f, z ? R.color.primary_text : R.color.on_primary, true);
+        return button(context, charSequence, R.color.on_primary, i);
+    }
+
+    /** Secondary action: soft tint with brand-coloured text. */
+    public static TextView tonalButton(Context context, CharSequence charSequence) {
+        return button(context, charSequence, R.color.primary_text, R.color.primary_light);
+    }
+
+    private static TextView button(Context context, CharSequence charSequence, int textColor, int fillColor) {
+        TextView text = text(context, charSequence, TEXT_LARGE - 1f, textColor, true);
         text.setGravity(17);
         text.setClickable(true);
         text.setMinHeight(dp(context, TOUCH_MIN));
         text.setPadding(dp(context, 18.0f), dp(context, SPACE_S), dp(context, 18.0f), dp(context, SPACE_S));
-        if (z) {
-            i = R.color.primary_light;
-        }
-        text.setBackground(ripple(context, shape(color(context, i), dp(context, RADIUS_S)), RADIUS_S));
+        text.setBackground(ripple(context, shape(color(context, fillColor), dp(context, RADIUS_M)), RADIUS_M));
         text.setElevation(0.0f);
         pressFeedback(text);
         return text;
@@ -174,12 +237,12 @@ final class Ui {
     }
 
     public static TextView textButton(Context context, CharSequence charSequence, int i) {
-        TextView text = text(context, charSequence, 15.0f, i, true);
+        TextView text = text(context, charSequence, TEXT_BODY + 1f, i, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, 48.0f));
-        text.setPadding(dp(context, 18.0f), dp(context, 12.0f), dp(context, 18.0f), dp(context, 12.0f));
-        text.setBackground(ripple(context, null, 16.0f));
+        text.setMinHeight(dp(context, TOUCH_MIN));
+        text.setPadding(dp(context, 16.0f), dp(context, 10.0f), dp(context, 16.0f), dp(context, 10.0f));
+        text.setBackground(ripple(context, null, RADIUS_M));
         return text;
     }
 
@@ -191,10 +254,10 @@ final class Ui {
     }
 
     public static TextView pill(Context context, CharSequence charSequence, int i, int i2) {
-        TextView text = text(context, charSequence, 12.0f, i2, true);
+        TextView text = text(context, charSequence, TEXT_CAPTION, i2, true);
         text.setGravity(17);
         text.setPadding(dp(context, 10.0f), dp(context, 4.0f), dp(context, 10.0f), dp(context, 4.0f));
-        text.setBackground(shape(color(context, i), dp(context, 12.0f)));
+        text.setBackground(shape(color(context, i), dp(context, RADIUS_S)));
         return text;
     }
 
@@ -213,12 +276,38 @@ final class Ui {
         Toast.makeText(context, i, 0).show();
     }
 
+    /**
+     * Empty state: a soft badge with an icon, a title and a short explanation, centred.
+     * The caller owns the two text views, so it can change their text later (as the Accounts screen does).
+     */
+    public static LinearLayout emptyState(Context context, int iconRes, TextView title, TextView body) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(1);
+        box.setGravity(17);
+        int pad = dp(context, 24.0f);
+        box.setPadding(pad, 0, pad, 0);
+        FrameLayout badge = new FrameLayout(context);
+        badge.setBackground(shape(color(context, R.color.primary_soft), dp(context, 40.0f)));
+        badge.addView(icon(context, iconRes, 36, R.color.primary_text), new FrameLayout.LayoutParams(dp(context, 36.0f), dp(context, 36.0f), 17));
+        box.addView(badge, new LinearLayout.LayoutParams(dp(context, 80.0f), dp(context, 80.0f)));
+        title.setGravity(17);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(WRAP, WRAP);
+        titleParams.topMargin = dp(context, 18.0f);
+        box.addView(title, titleParams);
+        body.setGravity(17);
+        body.setLineSpacing(0.0f, 1.25f);
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(WRAP, WRAP);
+        bodyParams.topMargin = dp(context, 6.0f);
+        box.addView(body, bodyParams);
+        return box;
+    }
+
     /** A loading row: a small spinner in the app colour with a message beside it. */
     public static LinearLayout loading(Context context, CharSequence message) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(0);
         row.setGravity(16);
-        android.widget.ProgressBar spinner = new android.widget.ProgressBar(context);
+        ProgressBar spinner = new ProgressBar(context);
         spinner.setIndeterminate(true);
         spinner.setIndeterminateTintList(ColorStateList.valueOf(color(context, R.color.primary)));
         row.addView(spinner, new LinearLayout.LayoutParams(dp(context, 24.0f), dp(context, 24.0f)));
@@ -271,11 +360,13 @@ final class Ui {
             lp.topMargin = dp(context, i == 0 ? 0.0f : SPACE_M);
             box.addView(bar, lp);
         }
-        android.animation.ObjectAnimator pulse = android.animation.ObjectAnimator.ofFloat(box, View.ALPHA, 0.45f, 1.0f);
-        pulse.setDuration(900L);
-        pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-        pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        pulse.start();
+        if (motionOn()) {
+            android.animation.ObjectAnimator pulse = android.animation.ObjectAnimator.ofFloat(box, View.ALPHA, 0.45f, 1.0f);
+            pulse.setDuration(900L);
+            pulse.setRepeatMode(ValueAnimator.REVERSE);
+            pulse.setRepeatCount(ValueAnimator.INFINITE);
+            pulse.start();
+        }
         return box;
     }
 
@@ -314,5 +405,26 @@ final class Ui {
             window.setGravity(80);
         }
         return dialog;
+    }
+
+    /**
+     * Colours the status and navigation bars for the current theme: dark icons on the light
+     * background, light icons on the night one. Every activity that shows the app's surface calls this.
+     */
+    static void styleBars(Activity activity) {
+        Window window = activity.getWindow();
+        int bg = color(activity, R.color.bg);
+        window.setStatusBarColor(bg);
+        window.setNavigationBarColor(bg);
+        boolean night = isNight(activity);
+        View decor = window.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if (Build.VERSION.SDK_INT >= 23) {
+            flags = night ? (flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            flags = night ? (flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+        decor.setSystemUiVisibility(flags);
     }
 }

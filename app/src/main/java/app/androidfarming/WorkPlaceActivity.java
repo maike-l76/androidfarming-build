@@ -50,7 +50,7 @@ public class WorkPlaceActivity extends BaseActivity {
         header.addView(back);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
         titleParams.leftMargin = Ui.dp(this, 8.0f);
-        header.addView(Ui.text(this, "Work Place", 20.0f, R.color.text, true), titleParams);
+        header.addView(Ui.screenTitle(this, "Work Place"), titleParams);
         column.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
 
         ScrollView scroll = new ScrollView(this);
@@ -60,6 +60,7 @@ public class WorkPlaceActivity extends BaseActivity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(1);
         body.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 88.0f));
+        body.addView(Ui.sectionTitle(this, "Your Work Places"));
         this.list = new LinearLayout(this);
         this.list.setOrientation(1);
         body.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
@@ -100,18 +101,36 @@ public class WorkPlaceActivity extends BaseActivity {
 
     private View card(final WorkPlaceStore.WorkPlace place, int count) {
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(1);
+        row.setOrientation(0);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClickable(true);
-        row.setBackground(Ui.ripple(this, Ui.card(this, 14.0f), 14.0f));
-        row.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
-        row.addView(Ui.text(this, place.name, 17.0f, R.color.text, true));
+        row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
+        row.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 14.0f), Ui.dp(this, 12.0f), Ui.dp(this, 14.0f));
+
+        FrameLayout badge = new FrameLayout(this);
+        badge.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 12.0f)));
+        badge.addView(Ui.icon(this, R.drawable.ic_place, 22, R.color.primary_text),
+                new FrameLayout.LayoutParams(Ui.dp(this, 22.0f), Ui.dp(this, 22.0f), Gravity.CENTER));
+        row.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(1);
+        TextView name = Ui.text(this, place.name, Ui.TEXT_LARGE, R.color.text, true);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.addView(name);
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-2, -2);
         subParams.topMargin = Ui.dp(this, 3.0f);
         String detail = count + " target link" + (count == 1 ? "" : "s");
         if (place.created > 0) {
             detail += "  ·  created " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(place.created));
         }
-        row.addView(Ui.text(this, detail, 13.0f, R.color.muted, false), subParams);
+        text.addView(Ui.text(this, detail, Ui.TEXT_SMALL, R.color.muted, false), subParams);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        textParams.leftMargin = Ui.dp(this, 12.0f);
+        row.addView(text, textParams);
+
+        row.addView(Ui.icon(this, R.drawable.ic_forward, 20, R.color.muted), new LinearLayout.LayoutParams(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f)));
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {

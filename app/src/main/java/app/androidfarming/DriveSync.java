@@ -38,6 +38,11 @@ final class DriveSync {
     private static final String KEY_PASS = "pass";
     private static final String KEY_HASH = "last_hash";
     private static final String KEY_AUTO = "auto";
+    /** MD5 of the Drive file as this phone last saw it (after its own upload or its download). */
+    private static final String KEY_MD5 = "last_md5";
+    /** A failed automatic upload is tried again after this long. */
+    private static final long RETRY_MS = 5 * 60 * 1000L;
+    private static final String CHANGED_MESSAGE = "Drive backup was changed on another device. Open Settings and reconnect to merge.";
     private static final long DEBOUNCE_MS = 20000L;
     /** While the app is open, the backup is checked once a minute (it uploads only when something changed). */
     private static final long PERIOD_MS = 60000L;
@@ -49,16 +54,22 @@ final class DriveSync {
         @Override
         public void run() {
             final Context c = appCtx;
-            if (c == null) {
+            if (c == null || !autoReady(c)) {
                 return;
             }
             new Thread(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        uploadIfChanged(c);
-                    } catch (Exception ignored) {
-                        // Retried on the next change; the local data is never touched.
+                        if (uploadInternal(c, false)) {
+                            Notifier.driveDone(c, "Backup saved to Google Drive");
+                        }
+                    } catch (IOException e) {
+                        // Network trouble: try again in 5 minutes. The local data is never touched.
+                        Notifier.driveFailed(c, shortReason(e));
+                        MAIN.postDelayed(UPLOAD_TASK, RETRY_MS);
+                    } catch (Exception e) {
+                        Notifier.driveFailed(c, shortReason(e));
                     }
                 }
             }).start();
@@ -116,14 +127,17 @@ final class DriveSync {
         public void run() {
             final Context c = appCtx;
             if (c != null) {
-                if (signedIn(c) != null && hasPassphrase(c) && autoBackup(c)) {
+                if (autoReady(c)) {
                     new Thread(new Runnable() {
                         @Override
                         public void run() {
                             try {
-                                uploadIfChanged(c);
-                            } catch (Exception ignored) {
-                                // Tried again at the next check.
+                                if (uploadInternal(c, false)) {
+                                    Notifier.driveDone(c, "Backup saved to Google Drive");
+                                }
+                            } catch (Exception e) {
+                                // Tried again at the next check (once a minute while the app is open).
+                                Notifier.driveFailed(c, shortReason(e));
                             }
                         }
                     }).start();
@@ -160,7 +174,8 @@ final class DriveSync {
         uploadInternal(c, false);
     }
 
-    private static void uploadInternal(Context c, boolean force) throws Exception {
+    /** Returns true when a file was uploaded, false when nothing had changed. */
+    private static synchronized boolean uploadInternal(Context c, boolean force) throws Exception {
         GoogleSignInAccount account = signedIn(c);
         String pass = passphrase(c);
         if (account == null || pass == null) {
@@ -168,13 +183,14 @@ final class DriveSync {
         }
         String hash = fingerprint(c);
         if (!force && hash.equals(prefs(c).getString(KEY_HASH, null))) {
-            return;
+            return false;
         }
         String token = token(c, account);
-        byte[] data = Backup.create(AccountStore.get(c).all(), Prefs.marked(c), Backup.settingsOf(c), extrasOf(c), pass);
+        byte[] data = Backup.create(AccountStore.get(c).allForBackup(), Prefs.marked(c), Backup.settingsOf(c), extrasOf(c), pass);
         String folder = folderId(token, true);
         String fileId = fileId(token, folder);
         if (fileId != null) {
+            checkNotChanged(c, token, fileId);
             send("POST", "https://www.googleapis.com/upload/drive/v3/files/" + fileId + "?uploadType=media",
                     token, "application/octet-stream", "PATCH", data);
         } else {
@@ -191,7 +207,68 @@ final class DriveSync {
             send("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
                     token, "multipart/related; boundary=" + boundary, null, body.toByteArray());
         }
-        prefs(c).edit().putString(KEY_HASH, hash).apply();
+        prefs(c).edit().putString(KEY_HASH, hash).putString(KEY_MD5, md5Hex(data)).apply();
+        return true;
+    }
+
+    /**
+     * Refuses to overwrite the Drive file when it changed since this phone last uploaded or downloaded it
+     * (another phone wrote it). A phone with no saved checksum must reconnect first, which downloads the file.
+     */
+    private static void checkNotChanged(Context c, String token, String fileId) throws Exception {
+        String saved = prefs(c).getString(KEY_MD5, null);
+        byte[] reply = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?fields=md5Checksum",
+                token, null, null, null);
+        String remote = new JSONObject(new String(reply, StandardCharsets.UTF_8)).optString("md5Checksum", "");
+        if (saved == null || !saved.equals(remote)) {
+            throw new IllegalStateException(CHANGED_MESSAGE);
+        }
+    }
+
+    private static String md5Hex(byte[] data) throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("MD5").digest(data);
+        StringBuilder hex = new StringBuilder(digest.length * 2);
+        for (byte b : digest) {
+            hex.append(String.format("%02x", b & 0xff));
+        }
+        return hex.toString();
+    }
+
+    /** A short text for the notification: the message only, never a stack trace. */
+    private static String shortReason(Exception e) {
+        String text = e.getMessage();
+        if (text == null || text.isEmpty()) {
+            text = e.getClass().getSimpleName();
+        }
+        return text.length() > 120 ? text.substring(0, 120) : text;
+    }
+
+    /**
+     * Points each authenticator entry at this phone's copy of its account. The backup names accounts by the
+     * backup phone's ids, which this phone may not use (AccountStore keeps its own id for a login it already has).
+     */
+    private static JSONArray remapAuthenticator(JSONArray items, java.util.Map<String, String> idMap) throws JSONException {
+        if (items == null) {
+            return null;
+        }
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject o = items.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            String mine = idMap.get(o.optString("accountId"));
+            if (mine != null) {
+                o.put("accountId", mine);
+            }
+            out.put(o);
+        }
+        return out;
+    }
+
+    /** Automatic backup can run: connected to Drive, passphrase saved, automatic backup switched on. */
+    private static boolean autoReady(Context c) {
+        return signedIn(c) != null && hasPassphrase(c) && autoBackup(c);
     }
 
     /** SHA-256 of the account data (plain JSON, never stored or sent). Changes only when data changes. */
@@ -231,6 +308,23 @@ final class DriveSync {
      * Returns {accounts loaded, 1 if the backup was created here, else 0}.
      */
     static int[] connectAndLoad(Context c, String pass, Progress progress) throws Exception {
+        int[] result;
+        try {
+            result = connectInternal(c, pass, progress);
+        } catch (Exception e) {
+            Notifier.restoreFailed(c, shortReason(e));
+            throw e;
+        }
+        if (result[1] == 1) {
+            Notifier.driveDone(c, "Backup created on Google Drive");
+        } else {
+            Notifier.restoreDone(c, result[0] + " accounts restored from Google Drive");
+        }
+        return result;
+    }
+
+    /** The steps of connectAndLoad. */
+    private static int[] connectInternal(Context c, String pass, Progress progress) throws Exception {
         GoogleSignInAccount account = signedIn(c);
         if (account == null) {
             throw new IllegalStateException("Not signed in");
@@ -265,6 +359,8 @@ final class DriveSync {
             throw new IllegalStateException("The backup file is damaged or incomplete: " + e.getMessage(), e);
         }
         savePassphrase(c, pass);
+        // The file that was just opened is the baseline: a later upload is refused if Drive has changed since.
+        prefs(c).edit().putString(KEY_MD5, md5Hex(file)).apply();
         progress.step("Saving a safety copy of this device...");
         // Nothing is changed until the safety copy is written and checked. If the restore fails
         // after this point, the copy is put back, so the device never keeps a half-restored state.
@@ -285,6 +381,8 @@ final class DriveSync {
             // Read the list back from disk: every valid account of the file must really be stored.
             List<Account> now = AccountStore.get(c).all();
             int missing = 0;
+            // backup id -> the id this phone uses for the same account (it may differ, see importAccounts)
+            java.util.Map<String, String> idMap = new java.util.HashMap<>();
             for (Account item : data.accounts) {
                 if (item.id == null || item.id.isEmpty() || item.id.length() > 40 || !Platform.known(item.platform)) {
                     continue; // refused as invalid, already counted above
@@ -294,6 +392,7 @@ final class DriveSync {
                     missing++;
                     continue;
                 }
+                idMap.put(item.id, found.id);
                 if (data.marked.contains(item.id)) {
                     Prefs.setMarked(c, found.id, true); // the id this phone uses may differ from the backup's
                 }
@@ -325,7 +424,9 @@ final class DriveSync {
                 }
                 linksAdded = LinkStore.get(c).importAll(links);
             }
-            AuthStore.restoreFromBackup(c, data.authenticator);
+            if (!AuthStore.restoreFromBackup(c, remapAuthenticator(data.authenticator, idMap))) {
+                throw new IllegalStateException("Authenticator entries could not be saved");
+            }
             if (data.history != null) {
                 LinkHistory.mergeFrom(c, remapHistory(c, data.history));
             }

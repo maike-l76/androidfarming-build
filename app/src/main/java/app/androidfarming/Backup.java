@@ -79,10 +79,10 @@ final class Backup {
                 .put("preloadMax", Prefs.preloadMax(c));
     }
 
-    /** Work Places and their target links, as JSON, for a backup. */
+    /** Work Places and their target links, as JSON, for a backup. Throws when they cannot be read. */
     static JSONArray workPlacesJson(Context c) throws JSONException {
         JSONArray array = new JSONArray();
-        for (WorkPlaceStore.WorkPlace place : WorkPlaceStore.all(c)) {
+        for (WorkPlaceStore.WorkPlace place : WorkPlaceStore.allForBackup(c)) {
             array.put(new JSONObject().put("id", place.id).put("name", place.name).put("created", place.created));
         }
         return array;
@@ -90,10 +90,30 @@ final class Backup {
 
     static JSONArray linksJson(Context c) throws JSONException {
         JSONArray array = new JSONArray();
-        for (SavedLink link : LinkStore.get(c).all()) {
+        for (SavedLink link : LinkStore.get(c).allForBackup()) {
             array.put(link.toJson());
         }
         return array;
+    }
+
+    /** True when a backup with no accounts still holds something worth keeping: authenticator entries, target links or a Work Place of its own. */
+    private static boolean hasOtherData(JSONObject extras) {
+        if (extras == null) {
+            return false;
+        }
+        JSONArray authenticator = extras.optJSONArray("authenticator");
+        JSONArray links = extras.optJSONArray("links");
+        JSONArray places = extras.optJSONArray("workPlaces");
+        if ((authenticator != null && authenticator.length() > 0) || (links != null && links.length() > 0)) {
+            return true;
+        }
+        for (int i = 0; places != null && i < places.length(); i++) {
+            JSONObject place = places.optJSONObject(i);
+            if (place != null && !WorkPlaceStore.DEFAULT_ID.equals(place.optString("id"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static byte[] create(List<Account> list, Set<String> marked, String pin) throws GeneralSecurityException, JSONException {
@@ -108,7 +128,7 @@ final class Backup {
                 accounts.put(account.toJson());
             }
         }
-        if (accounts.length() == 0) {
+        if (accounts.length() == 0 && !hasOtherData(extras)) {
             throw new GeneralSecurityException("nothing to back up");
         }
         JSONArray marks = new JSONArray();
