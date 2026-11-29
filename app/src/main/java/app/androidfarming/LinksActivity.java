@@ -133,9 +133,7 @@ public class LinksActivity extends BaseActivity {
             held = Prefs.heldLinks(this).size();
             String line1 = getString(R.string.dash_summary, linkCount, opened, total, waiting, floating);
             String line2;
-            if (Prefs.floatPaused(this)) {
-                line2 = getString(R.string.dash_stopped);
-            } else if (!Popups.inWindow(this)) {
+            if (!Popups.inWindow(this)) {
                 line2 = getString(R.string.dash_outside, String.format(java.util.Locale.US, "%02d:%02d–%02d:%02d", Prefs.windowStart(this) / 60, Prefs.windowStart(this) % 60, Prefs.windowEnd(this) / 60, Prefs.windowEnd(this) % 60));
             } else {
                 line2 = getString(R.string.dash_running);

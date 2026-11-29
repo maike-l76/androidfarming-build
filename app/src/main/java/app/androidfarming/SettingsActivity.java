@@ -223,26 +223,6 @@ public class SettingsActivity extends BaseActivity {
                 pickWindow();
             }
         }));
-        final Switch pauseSwitch = new Switch(this);
-        pauseSwitch.setChecked(Prefs.floatPaused(this));
-        pauseSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton compoundButton, final boolean z) {
-                // Runs off the main thread: opening the queue reads and writes shared state.
-                BgWork.run(new Runnable() {
-                    @Override
-                    public void run() {
-                        Popups.setPaused(SettingsActivity.this.getApplicationContext(), z);
-                    }
-                });
-            }
-        });
-        group4.addView(row(getString(R.string.float_pause), getString(R.string.float_pause_desc), pauseSwitch, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                pauseSwitch.toggle();
-            }
-        }));
         group4.addView(row(getString(R.string.data_saver), getString(R.string.data_saver_desc), r53, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.13
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {

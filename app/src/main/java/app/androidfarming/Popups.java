@@ -188,7 +188,7 @@ final class Popups {
                 running[i] = false;
                 clearHold(context, i);
             }
-            if (AppLock.needsUnlock(context) || Prefs.floatPaused(context) || !inWindow(context)) {
+            if (AppLock.needsUnlock(context) || !inWindow(context)) {
                 return;
             }
             int i2 = 0;
