@@ -113,41 +113,7 @@ public class LinksActivity extends BaseActivity {
         return str;
     }
 
-    /** Live dashboard at the top of the Work Place: totals of every link here, refreshed with the statuses. */
-    private void updateDashboard() {
-        if (this.dashView == null) {
-            return;
-        }
-        final int linkCount = LinkStore.inPlace(this.links.all(), this.place).size();
-        BgWork.run(() -> {
-            int opened = 0;
-            int total = 0;
-            int waiting = 0;
-            int held = 0;
-            for (RunStore.Run run : RunStore.all(this)) {
-                opened += run.openedCount();
-                total += run.total();
-                waiting += run.waiting();
-            }
-            int floating = Popups.floatingOwners(this).size();
-            held = Prefs.heldLinks(this).size();
-            String line1 = getString(R.string.dash_summary, linkCount, opened, total, waiting, floating);
-            String line2;
-            if (!Popups.inWindow(this)) {
-                line2 = getString(R.string.dash_outside, String.format(java.util.Locale.US, "%02d:%02d–%02d:%02d", Prefs.windowStart(this) / 60, Prefs.windowStart(this) % 60, Prefs.windowEnd(this) / 60, Prefs.windowEnd(this) % 60));
-            } else {
-                line2 = getString(R.string.dash_running);
-            }
-            if (held > 0) {
-                line2 = line2 + "  ·  " + getString(R.string.dash_held, held);
-            }
-            final String text = line1 + "\n" + line2;
-            ticker.post(() -> this.dashView.setText(text));
-        });
-    }
-
     public void updateStatus() {
-        updateDashboard();
         BgWork.run(() -> {
             Set<String> floatingOwners = Popups.floatingOwners(this);
             HashMap<String, RunStore.Run> hashMap = new HashMap<>();
@@ -168,30 +134,6 @@ public class LinksActivity extends BaseActivity {
         });
     }
 
-    private TextView dashView;
-    private TextView pauseButton;
-
-    /** Stops every floating window, or restarts them: only the pages that were not opened yet open, one by one. */
-    private void togglePause() {
-        final boolean paused = Prefs.floatPaused(this);
-        final Context app = getApplicationContext();
-        BgWork.run(() -> {
-            if (paused) {
-                Popups.setPaused(app, false);
-            } else {
-                Popups.stopAll(app);
-            }
-        });
-        updatePauseButton(!paused);
-        updateDashboard();
-        Ui.toast(this, paused ? R.string.float_restarted : R.string.float_stopped);
-    }
-
-    private void updatePauseButton(boolean paused) {
-        if (this.pauseButton != null) {
-            this.pauseButton.setText(getString(paused ? R.string.float_restart : R.string.float_stop));
-        }
-    }
 
     private View buildUi() {
         FrameLayout frameLayout = new FrameLayout(this);
@@ -245,27 +187,6 @@ public class LinksActivity extends BaseActivity {
         searchParams.rightMargin = Ui.sidePad(this, 16.0f);
         searchParams.bottomMargin = Ui.dp(this, 6.0f);
         linearLayout.addView(this.searchView, searchParams);
-        this.dashView = Ui.text(this, "", 14.0f, R.color.text, false);
-        this.dashView.setBackground(Ui.card(this, Ui.RADIUS_CARD));
-        this.dashView.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 16.0f), Ui.dp(this, 12.0f));
-        LinearLayout.LayoutParams dashParams = new LinearLayout.LayoutParams(-1, -2);
-        dashParams.leftMargin = Ui.sidePad(this, 16.0f);
-        dashParams.rightMargin = Ui.sidePad(this, 16.0f);
-        dashParams.bottomMargin = Ui.dp(this, 8.0f);
-        linearLayout.addView(this.dashView, dashParams);
-        this.pauseButton = Ui.tonalButton(this, "");
-        this.pauseButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                togglePause();
-            }
-        });
-        LinearLayout.LayoutParams pauseParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f));
-        pauseParams.leftMargin = Ui.sidePad(this, 16.0f);
-        pauseParams.rightMargin = Ui.sidePad(this, 16.0f);
-        pauseParams.bottomMargin = Ui.dp(this, 8.0f);
-        linearLayout.addView(this.pauseButton, pauseParams);
-        updatePauseButton(Prefs.floatPaused(this));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         scrollView.setVerticalScrollBarEnabled(false);
@@ -417,16 +338,28 @@ public class LinksActivity extends BaseActivity {
         detailsParams.leftMargin = Ui.dp(this, 8.0f);
         linearLayout4.addView(detailsButton, detailsParams);
         final boolean heldNow = Prefs.isLinkHeld(this, savedLink.id);
-        TextView holdButton = Ui.tonalButton(this, getString(heldNow ? R.string.link_resume_short : R.string.link_pause_short));
+        TextView holdButton = Ui.tonalButton(this, getString(heldNow ? R.string.link_restart_short : R.string.link_stop_short));
         holdButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // Only this link: its waiting pages stop or continue. Other links are not affected.
+                // Only this link. Stop closes its open windows and holds its waiting pages; Restart opens them again.
                 final boolean nowHeld = !Prefs.isLinkHeld(LinksActivity.this, savedLink.id);
+                final String linkId = savedLink.id;
                 final Context app = LinksActivity.this.getApplicationContext();
                 BgWork.run(() -> {
-                    Prefs.setLinkHeld(app, savedLink.id, nowHeld);
-                    if (!nowHeld) {
+                    Prefs.setLinkHeld(app, linkId, nowHeld);
+                    if (nowHeld) {
+                        java.util.Set<String> owners = Popups.floatingOwners(app);
+                        for (RunStore.Run run : RunStore.all(app)) {
+                            if (run.linkId.equals(linkId)) {
+                                for (String accountId : run.ids) {
+                                    if (owners.contains(accountId)) {
+                                        Popups.close(app, accountId);
+                                    }
+                                }
+                            }
+                        }
+                    } else {
                         Popups.pump(app, 0);
                     }
                 });

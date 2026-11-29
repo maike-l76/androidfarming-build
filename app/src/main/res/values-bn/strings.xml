@@ -235,4 +235,6 @@
     <string name="float_paused_now">ফ্লোটিং বিরতিতে আছে</string>
     <string name="link_pause_short">বিরতি</string>
     <string name="link_resume_short">চালু</string>
+    <string name="link_stop_short">বন্ধ</string>
+    <string name="link_restart_short">আবার চালু</string>
 </resources>

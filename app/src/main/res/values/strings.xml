@@ -235,4 +235,6 @@
     <string name="float_paused_now">Floating paused</string>
     <string name="link_pause_short">Pause</string>
     <string name="link_resume_short">Resume</string>
+    <string name="link_stop_short">Stop</string>
+    <string name="link_restart_short">Restart</string>
 </resources>
