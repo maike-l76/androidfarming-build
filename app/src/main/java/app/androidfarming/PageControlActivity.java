@@ -38,9 +38,19 @@ public final class PageControlActivity extends BaseActivity {
         super.setContentView(view);
     }
 
+    private final Handler openHandler = new Handler(Looper.getMainLooper());
+
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onResume() {
         super.onResume();
+        refreshPages();
+    }
+
+    @Override // android.app.Activity
+    protected void onDestroy() {
+        // Cancel the staggered opens still waiting in the queue so they do not run after leaving this screen.
+        openHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     @Override // app.androidfarming.BaseActivity
@@ -290,7 +300,7 @@ public final class PageControlActivity extends BaseActivity {
                 return;
             }
         }
-        Handler handler = new Handler(Looper.getMainLooper());
+        Handler handler = openHandler;
         int i = 0;
         while (true) {
             int i2 = i;

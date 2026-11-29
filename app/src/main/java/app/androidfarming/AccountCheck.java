@@ -33,6 +33,36 @@ final class AccountCheck {
         return context.getSharedPreferences(PREFS, 0);
     }
 
+    /** The automatic check interval in millis (0 = off). */
+    static long interval(Context context) {
+        return sp(context).getLong("interval_ms", 0L);
+    }
+
+    static void setInterval(Context context, long millis) {
+        sp(context).edit().putLong("interval_ms", millis).commit();
+        schedule(context);
+    }
+
+    /** Sets (or cancels) the repeating alarm that starts a background check. */
+    static void schedule(Context context) {
+        try {
+            android.app.AlarmManager alarms = (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(context, 4202,
+                    new android.content.Intent(context, AccountCheckReceiver.class),
+                    android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+            long every = interval(context);
+            if (alarms == null) {
+                return;
+            }
+            if (every <= 0L) {
+                alarms.cancel(pending);
+                return;
+            }
+            alarms.setInexactRepeating(android.app.AlarmManager.RTC, System.currentTimeMillis() + every, every, pending);
+        } catch (Throwable ignored) {
+        }
+    }
+
     static boolean running(Context context) {
         SharedPreferences prefs = sp(context);
         return prefs.getBoolean(KEY_RUNNING, false)

@@ -200,6 +200,27 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         group4.addView(Ui.divider(this));
+        final long[] intervals = {0L, 6L * 3600000L, 24L * 3600000L};
+        final String[] names = {getString(R.string.account_check_auto_off), getString(R.string.account_check_auto_6h), getString(R.string.account_check_auto_24h)};
+        long current = AccountCheck.interval(this);
+        String currentName = current == intervals[1] ? names[1] : current == intervals[2] ? names[2] : names[0];
+        group4.addView(row(getString(R.string.account_check_auto), currentName, null, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                new android.app.AlertDialog.Builder(SettingsActivity.this)
+                        .setTitle(R.string.account_check_auto_pick)
+                        .setItems(names, new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                AccountCheck.setInterval(SettingsActivity.this, intervals[which]);
+                                recreate();
+                            }
+                        })
+                        .show();
+            }
+        }));
+        group4.addView(Ui.divider(this));
+        group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.account_check), getString(R.string.account_check_desc), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {

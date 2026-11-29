@@ -160,7 +160,7 @@ final class Ui {
         int dp = dp(context, 10.0f);
         imageButton.setPadding(dp, dp, dp, dp);
         imageButton.setBackground(ripple(context, null, 22.0f));
-        imageButton.setLayoutParams(new LinearLayout.LayoutParams(dp(context, 44.0f), dp(context, 44.0f)));
+        imageButton.setLayoutParams(new LinearLayout.LayoutParams(dp(context, 48.0f), dp(context, 48.0f)));
         pressFeedback(imageButton);
         return imageButton;
     }

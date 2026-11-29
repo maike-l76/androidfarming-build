@@ -57,6 +57,13 @@
         <activity
             android:name="app.androidfarming.AccountCheckActivity"
             android:exported="false"/>
+        <receiver
+            android:name="app.androidfarming.AccountCheckReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
         <service
             android:name="app.androidfarming.AccountCheckService"
             android:exported="false"/>

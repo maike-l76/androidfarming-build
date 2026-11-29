@@ -154,6 +154,12 @@ public class MainActivity extends BaseActivity {
         this.store = AccountStore.get(this);
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
         this.store.discardDrafts();
+        // Ask for notification permission once, on the first start (Android 13+).
+        android.content.SharedPreferences uiPrefs = getSharedPreferences("ui", 0);
+        if (!uiPrefs.getBoolean("notif_asked", false) && !Perms.notifications(this)) {
+            uiPrefs.edit().putBoolean("notif_asked", true).apply();
+            Perms.askNotifications(this);
+        }
         if (bundle != null) {
             // The process was killed while a PIN screen was open: find the accounts it was acting on again
             this.pendingRemove = findSaved(bundle.getString(STATE_PENDING_REMOVE));

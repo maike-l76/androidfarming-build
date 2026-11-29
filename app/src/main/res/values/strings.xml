@@ -207,4 +207,9 @@
     <string name="link_save_failed">Could not save this link. Try again.</string>
     <string name="menu_save_link">Save as target link</string>
     <string name="pin_save_failed">Could not save the PIN. Try again.</string>
+    <string name="account_check_auto">Automatic check</string>
+    <string name="account_check_auto_off">Off</string>
+    <string name="account_check_auto_6h">Every 6 hours</string>
+    <string name="account_check_auto_24h">Every 24 hours</string>
+    <string name="account_check_auto_pick">Check accounts automatically</string>
 </resources>
