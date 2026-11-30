@@ -253,4 +253,8 @@
     <string name="restart_title">Restart this link</string>
     <string name="restart_only_stopped">Open only the windows that were stopped</string>
     <string name="restart_with_server">Open the stopped windows and the remaining pages on the server</string>
+    <string name="last_error_title">Last error</string>
+    <string name="last_error_desc">The most recent crash or background error, to send to support</string>
+    <string name="last_error_none">No error has been recorded.</string>
+    <string name="last_error_share">Share</string>
 </resources>

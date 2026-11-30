@@ -258,6 +258,12 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         group4.addView(Ui.divider(this));
+        group4.addView(row(getString(R.string.last_error_title), getString(R.string.last_error_desc), null, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                showLastError();
+            }
+        }));
         group4.addView(row(getString(R.string.clear_cache), getString(R.string.clear_cache_desc), null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.14
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -398,6 +404,26 @@ public class SettingsActivity extends BaseActivity {
 
     private TextView valueText(String str) {
         return Ui.text(this, str, 15.0f, R.color.primary_text, true);
+    }
+
+    /** Shows the last recorded error so it can be copied or shared with support. Nothing is sent automatically. */
+    private void showLastError() {
+        String text = CrashLog.last(this);
+        final String body = text == null ? getString(R.string.last_error_none) : text;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.last_error_title)
+                .setMessage(body)
+                .setPositiveButton(R.string.last_error_share, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                        send.setType("text/plain");
+                        send.putExtra(android.content.Intent.EXTRA_TEXT, body);
+                        startActivity(android.content.Intent.createChooser(send, getString(R.string.last_error_share)));
+                    }
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
     }
 
     private View row(String str, String str2, View view, View.OnClickListener onClickListener) {
