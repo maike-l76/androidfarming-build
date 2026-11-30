@@ -326,7 +326,6 @@ final class SmmPanelView extends ScrollView {
         refresh();
         refreshStats();
         fetchBalance();
-        syncCharges(false);
         renderHistory();
     }
 
@@ -428,20 +427,13 @@ final class SmmPanelView extends ScrollView {
         LinearLayout balanceCard = statCard(R.drawable.ic_s_wallet, "#10B981", "#059669", heroAmount, heroHint, actions);
 
         spentText = statValue();
-        LinearLayout spentCard = statCard(R.drawable.ic_s_card, "#F59E0B", "#EF4444", spentText, null, null);
         ordersText = statValue();
-        LinearLayout ordersCard = statCard(R.drawable.ic_s_box, "#8B5CF6", "#EC4899", ordersText, null, null);
 
         LinearLayout row1 = new LinearLayout(host);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.addView(panelCard, weight(0, 5));
         row1.addView(balanceCard, weight(5, 0));
-        LinearLayout row2 = new LinearLayout(host);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        row2.addView(spentCard, weight(0, 5));
-        row2.addView(ordersCard, weight(5, 0));
-        grid.addView(row1, lp(-1, -2, 0, 0, 0, 10));
-        grid.addView(row2, lp(-1, -2, 0, 0, 0, 0));
+        grid.addView(row1, lp(-1, -2, 0, 0, 0, 0));
         return grid;
     }
 
@@ -977,8 +969,7 @@ final class SmmPanelView extends ScrollView {
             refresh();
             refreshStats();
             fetchBalance();
-            syncCharges(false);
-            renderHistory();
+                renderHistory();
         });
     }
 
@@ -1319,8 +1310,7 @@ final class SmmPanelView extends ScrollView {
                     }
                     refreshStats();
                     fetchBalance();
-                    syncCharges(false);
-                    renderHistory();
+                                renderHistory();
                 } else if (oc == OUT_NO_BALANCE) {
                     balanceRaw = fBal;
                     balanceValue = leadingNumber(fBal);
