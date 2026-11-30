@@ -461,4 +461,6 @@
     <string name="smm_use_mass">একাধিক লিংক? মাস অর্ডার ব্যবহার করুন।</string>
     <string name="smm_no_match">কোনো সার্ভিস পাওয়া যায়নি</string>
     <string name="smm_platforms">প্ল্যাটফর্ম</string>
+    <string name="smm_field_category">ক্যাটাগরি</string>
+    <string name="smm_all_categories">সব ক্যাটাগরি</string>
 </resources>

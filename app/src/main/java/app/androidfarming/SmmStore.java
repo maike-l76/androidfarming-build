@@ -62,6 +62,8 @@ final class SmmStore {
         String panelOrderId;
         String lastStatus;
         String phone;
+        /** What the panel charged for this order, in the panel's own currency; null until it has been read. */
+        String charge;
         long createdAt;
     }
 
@@ -268,6 +270,7 @@ final class SmmStore {
                 x.panelOrderId = nz(o.optString("panelOrderId"));
                 x.lastStatus = nz(o.optString("lastStatus"));
                 x.phone = o.optString("phone");
+                x.charge = nz(o.optString("charge"));
                 x.createdAt = o.optLong("createdAt");
                 if (PENDING.equals(x.status) && now - x.createdAt > STALE_MS) {
                     x.status = UNKNOWN;
@@ -325,6 +328,22 @@ final class SmmStore {
         writeOrders(c, list);
     }
 
+    /** Stores what the panel reported for an order; an empty value leaves the old one in place. */
+    static synchronized void setStatusInfo(Context c, String localId, String lastStatus, String charge) {
+        List<Order> list = orders(c);
+        for (Order x : list) {
+            if (x.id.equals(localId)) {
+                if (lastStatus != null && !lastStatus.isEmpty()) {
+                    x.lastStatus = lastStatus;
+                }
+                if (charge != null && !charge.isEmpty()) {
+                    x.charge = charge;
+                }
+            }
+        }
+        writeOrders(c, list);
+    }
+
     private static void writeOrders(Context c, List<Order> list) {
         JSONArray arr = new JSONArray();
         try {
@@ -342,6 +361,7 @@ final class SmmStore {
                 o.put("panelOrderId", str(x.panelOrderId));
                 o.put("lastStatus", str(x.lastStatus));
                 o.put("phone", str(x.phone));
+                o.put("charge", str(x.charge));
                 o.put("createdAt", x.createdAt);
                 arr.put(o);
             }

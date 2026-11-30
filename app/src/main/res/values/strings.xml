@@ -461,4 +461,6 @@ Link: %3$s</string>
     <string name="smm_use_mass">More than one link? Use Mass Order.</string>
     <string name="smm_no_match">No service found</string>
     <string name="smm_platforms">Platforms</string>
+    <string name="smm_field_category">Category</string>
+    <string name="smm_all_categories">All categories</string>
 </resources>
