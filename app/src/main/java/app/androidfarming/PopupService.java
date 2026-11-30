@@ -611,6 +611,9 @@ public abstract class PopupService extends Service {
                 if (this.hold) {
                     this.winParams.alpha = 0.0f;
                     this.winParams.flags |= 16;
+                    if (this.web != null) {
+                        this.web.onPause();
+                    }
                 }
                 if (animate) {
                     // Start on the floating button and grow out of it to the window's own place.
@@ -661,6 +664,9 @@ public abstract class PopupService extends Service {
     }
 
     private void unhide() {
+        if (this.web != null) {
+            this.web.onResume();
+        }
         if (this.hold) {
             this.hold = false;
             if (this.winParams != null) {
@@ -679,6 +685,9 @@ public abstract class PopupService extends Service {
     public void minimize() {
         if (this.openAnim != null) {
             this.openAnim.cancel();
+        }
+        if (this.web != null) {
+            this.web.onPause();
         }
         if (this.windowShown) {
             try {

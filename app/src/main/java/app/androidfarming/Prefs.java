@@ -191,7 +191,7 @@ final class Prefs {
     }
 
     public static int preloadMax(Context context) {
-        return Math.max(0, Math.min(15, sp(context).getInt(PRELOAD_MAX, 5)));
+        return Math.max(0, Math.min(15, sp(context).getInt(PRELOAD_MAX, 2)));
     }
 
     public static void setPreloadMax(Context context, int i) {
