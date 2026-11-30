@@ -374,4 +374,22 @@ Link: %3$s</string>
     <string name="smm_name_required">Enter a panel name</string>
     <string name="smm_settings_row">SMM panels</string>
     <string name="smm_settings_desc">Connect panel APIs and order from this app</string>
+    <string name="smm_add_service">Add service</string>
+    <string name="smm_services_title">Services</string>
+    <string name="smm_no_service_list">No services added yet. Add a service by its ID from the panel site.</string>
+    <string name="smm_service_line">#%1$s · your price: %2$s / 1000</string>
+    <string name="smm_service_id">Service ID (from the panel site)</string>
+    <string name="smm_service_name">Name for you</string>
+    <string name="smm_price">Your price per 1000</string>
+    <string name="smm_min_optional">Min (optional)</string>
+    <string name="smm_max_optional">Max (optional)</string>
+    <string name="smm_bad_service_id">Enter the service ID (numbers only)</string>
+    <string name="smm_bad_price">Enter your price as a number</string>
+    <string name="smm_duplicate_service">This service ID is already added</string>
+    <string name="smm_service_saved">Service added</string>
+    <string name="smm_estimate">Estimated: %s</string>
+    <string name="smm_service_name_required">Enter a name for this service</string>
+    <string name="smm_service_delete_title">Remove “%s”?</string>
+    <string name="smm_service_delete_body">Orders already placed stay in the history.</string>
+    <string name="smm_delete_service">Remove</string>
 </resources>

@@ -9,7 +9,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Saved SMM panels (API keys stay encrypted), each panel's service list, and the order history. */
+/** Saved SMM panels (API keys stay encrypted), the services the user added by ID, and the order history. */
 final class SmmStore {
     static final String PENDING = "pending";
     static final String ORDERED = "ordered";
@@ -18,6 +18,7 @@ final class SmmStore {
 
     private static final String PREFS = "smm_store";
     private static final String K_PANELS = "panels";
+    private static final String K_SERVICES = "services";
     private static final String K_ORDERS = "orders";
     private static final int MAX_ORDERS = 200;
     /** A pending order this old was interrupted (the app closed mid-request), so it needs a check on the panel. */
@@ -37,12 +38,24 @@ final class SmmStore {
         }
     }
 
+    /** A service the user added by its ID from the panel site, with the user's own price per 1000. */
+    static final class Service {
+        String id;
+        String panelId;
+        String serviceId;
+        String name;
+        String price;
+        long min;
+        long max;
+    }
+
     static final class Order {
         String id;
         String panelId;
         String panelName;
         String serviceId;
         String serviceName;
+        String price;
         String link;
         int qty;
         String status;
@@ -71,6 +84,8 @@ final class SmmStore {
     static String key(Panel p) {
         return p.hasKey() ? SecureStore.unprotect(p.keyEnc) : "";
     }
+
+    // ---- panels ----
 
     static synchronized List<Panel> panels(Context c) {
         List<Panel> out = new ArrayList<>();
@@ -106,6 +121,7 @@ final class SmmStore {
         writePanels(c, list);
     }
 
+    /** Removes the panel and the services added under it. Order history is kept. */
     static synchronized void deletePanel(Context c, String id) {
         List<Panel> kept = new ArrayList<>();
         for (Panel p : panels(c)) {
@@ -114,7 +130,14 @@ final class SmmStore {
             }
         }
         writePanels(c, kept);
-        prefs(c).edit().remove("svc_" + id).apply();
+        List<Service> services = allServices(c);
+        List<Service> keptServices = new ArrayList<>();
+        for (Service s : services) {
+            if (!s.panelId.equals(id)) {
+                keptServices.add(s);
+            }
+        }
+        writeServices(c, keptServices);
     }
 
     private static void writePanels(Context c, List<Panel> list) {
@@ -135,22 +158,79 @@ final class SmmStore {
         prefs(c).edit().putString(K_PANELS, arr.toString()).apply();
     }
 
-    static synchronized void saveServices(Context c, String panelId, JSONArray arr) {
-        prefs(c).edit().putString("svc_" + panelId, arr.toString()).apply();
+    // ---- services (added by ID) ----
+
+    /** Services of one panel, in the order they were added. */
+    static synchronized List<Service> services(Context c, String panelId) {
+        List<Service> out = new ArrayList<>();
+        for (Service s : allServices(c)) {
+            if (s.panelId.equals(panelId)) {
+                out.add(s);
+            }
+        }
+        return out;
     }
 
-    /** Returns the cached service list, or null when it has not been loaded yet. */
-    static synchronized JSONArray services(Context c, String panelId) {
-        String raw = prefs(c).getString("svc_" + panelId, null);
-        if (raw == null) {
-            return null;
-        }
-        try {
-            return new JSONArray(raw);
-        } catch (JSONException e) {
-            return null;
-        }
+    static synchronized void addService(Context c, Service s) {
+        List<Service> list = allServices(c);
+        list.add(s);
+        writeServices(c, list);
     }
+
+    static synchronized void deleteService(Context c, String localId) {
+        List<Service> kept = new ArrayList<>();
+        for (Service s : allServices(c)) {
+            if (!s.id.equals(localId)) {
+                kept.add(s);
+            }
+        }
+        writeServices(c, kept);
+    }
+
+    private static List<Service> allServices(Context c) {
+        List<Service> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(prefs(c).getString(K_SERVICES, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                Service s = new Service();
+                s.id = o.optString("id");
+                s.panelId = o.optString("panelId");
+                s.serviceId = o.optString("serviceId");
+                s.name = o.optString("name");
+                s.price = o.optString("price");
+                s.min = o.optLong("min");
+                s.max = o.optLong("max");
+                out.add(s);
+            }
+        } catch (JSONException e) {
+            CrashLog.record("smm services", e);
+        }
+        return out;
+    }
+
+    private static void writeServices(Context c, List<Service> list) {
+        JSONArray arr = new JSONArray();
+        try {
+            for (Service s : list) {
+                JSONObject o = new JSONObject();
+                o.put("id", s.id);
+                o.put("panelId", s.panelId);
+                o.put("serviceId", s.serviceId);
+                o.put("name", s.name);
+                o.put("price", s.price);
+                o.put("min", s.min);
+                o.put("max", s.max);
+                arr.put(o);
+            }
+        } catch (JSONException e) {
+            CrashLog.record("smm services", e);
+            return;
+        }
+        prefs(c).edit().putString(K_SERVICES, arr.toString()).apply();
+    }
+
+    // ---- orders ----
 
     /** Newest first. */
     static synchronized List<Order> orders(Context c) {
@@ -166,6 +246,7 @@ final class SmmStore {
                 x.panelName = o.optString("panelName");
                 x.serviceId = o.optString("serviceId");
                 x.serviceName = o.optString("serviceName");
+                x.price = o.optString("price");
                 x.link = o.optString("link");
                 x.qty = o.optInt("qty");
                 x.status = o.optString("status", UNKNOWN);
@@ -183,13 +264,14 @@ final class SmmStore {
         return out;
     }
 
-    static synchronized Order addOrder(Context c, Panel p, String serviceId, String serviceName, String link, int qty) {
+    static synchronized Order addOrder(Context c, Panel p, Service s, String link, int qty) {
         Order x = new Order();
         x.id = newId();
         x.panelId = p.id;
         x.panelName = p.name;
-        x.serviceId = serviceId;
-        x.serviceName = serviceName;
+        x.serviceId = s.serviceId;
+        x.serviceName = s.name;
+        x.price = s.price;
         x.link = link;
         x.qty = qty;
         x.status = PENDING;
@@ -236,6 +318,7 @@ final class SmmStore {
                 o.put("panelName", str(x.panelName));
                 o.put("serviceId", str(x.serviceId));
                 o.put("serviceName", str(x.serviceName));
+                o.put("price", str(x.price));
                 o.put("link", str(x.link));
                 o.put("qty", x.qty);
                 o.put("status", x.status);

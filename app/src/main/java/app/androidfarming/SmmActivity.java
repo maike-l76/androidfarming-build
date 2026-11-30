@@ -6,7 +6,9 @@ import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
@@ -19,17 +21,20 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** SMM panels: connect each panel's API, load its services, and place orders from this app. */
+/**
+ * SMM panels: connect a panel's API, add the services you want by their ID (with your own price),
+ * and order a chosen service from here.
+ */
 public class SmmActivity extends BaseActivity {
     private static final int MAX_SHOWN_ORDERS = 50;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    /** Panels with a balance or service request in flight. */
+    /** Panels with a balance request in flight. */
     private final Set<String> busy = new HashSet<>();
     private final Map<String, String> balances = new HashMap<>();
     private boolean refreshing;
@@ -75,7 +80,7 @@ public class SmmActivity extends BaseActivity {
     private void render() {
         content.removeAllViews();
         TextView add = Ui.primaryButton(this, getString(R.string.smm_add), R.color.primary);
-        add.setOnClickListener(v -> showEditor(null));
+        add.setOnClickListener(v -> showPanelEditor(null));
         content.addView(add, lp(-1, -2, 0, 0, 0, 12));
 
         List<SmmStore.Panel> panels = SmmStore.panels(this);
@@ -115,43 +120,60 @@ public class SmmActivity extends BaseActivity {
 
         card.addView(CardUi.label(this, p.name, 17.0f, R.color.text, true));
         card.addView(CardUi.label(this, p.url, 13.0f, R.color.muted, false));
-
-        JSONArray svc = SmmStore.services(this, p.id);
         String keyState = p.hasKey() ? getString(R.string.smm_key_set) : getString(R.string.smm_key_missing);
-        String svcState = svc == null ? getString(R.string.smm_no_services) : getString(R.string.smm_services_count, svc.length());
-        String line = keyState + "  ·  " + svcState;
         String bal = balances.get(p.id);
-        if (bal != null) {
-            line = line + "\n" + getString(R.string.smm_balance_result, bal);
-        }
+        String line = bal == null ? keyState : keyState + "\n" + getString(R.string.smm_balance_result, bal);
         card.addView(CardUi.label(this, line, 13.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
 
         boolean idle = !busy.contains(p.id);
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout row1 = hRow();
         TextView balanceBtn = Ui.tonalButton(this, getString(R.string.smm_balance));
         balanceBtn.setEnabled(idle);
         balanceBtn.setOnClickListener(v -> checkBalance(p));
         addWeighted(row1, balanceBtn, 8);
-        TextView servicesBtn = Ui.tonalButton(this, getString(R.string.smm_fetch_services));
-        servicesBtn.setEnabled(idle);
-        servicesBtn.setOnClickListener(v -> loadServices(p));
-        addWeighted(row1, servicesBtn, 0);
+        TextView editBtn = Ui.tonalButton(this, getString(R.string.smm_edit));
+        editBtn.setOnClickListener(v -> showPanelEditor(p));
+        addWeighted(row1, editBtn, 8);
+        TextView deleteBtn = Ui.textButton(this, getString(R.string.smm_delete), R.color.danger);
+        deleteBtn.setOnClickListener(v -> confirmDeletePanel(p));
+        addWeighted(row1, deleteBtn, 0);
         card.addView(row1, lp(-1, -2, 0, 12, 0, 0));
 
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        TextView orderBtn = Ui.primaryButton(this, getString(R.string.smm_order), R.color.primary);
-        orderBtn.setOnClickListener(v -> chooseService(p));
-        addWeighted(row2, orderBtn, 8);
-        TextView editBtn = Ui.tonalButton(this, getString(R.string.smm_edit));
-        editBtn.setOnClickListener(v -> showEditor(p));
-        addWeighted(row2, editBtn, 8);
-        TextView deleteBtn = Ui.textButton(this, getString(R.string.smm_delete), R.color.danger);
-        deleteBtn.setOnClickListener(v -> confirmDelete(p));
-        addWeighted(row2, deleteBtn, 0);
-        card.addView(row2, lp(-1, -2, 0, 8, 0, 0));
+        card.addView(Ui.sectionTitle(this, getString(R.string.smm_services_title)), lp(-1, -2, 0, 14, 0, 6));
+        List<SmmStore.Service> services = SmmStore.services(this, p.id);
+        if (services.isEmpty()) {
+            card.addView(CardUi.label(this, getString(R.string.smm_no_service_list), 13.0f, R.color.muted, false));
+        }
+        for (SmmStore.Service s : services) {
+            card.addView(serviceRow(p, s), lp(-1, -2, 0, 0, 0, 8));
+        }
+        TextView addService = Ui.tonalButton(this, getString(R.string.smm_add_service));
+        addService.setOnClickListener(v -> showServiceEditor(p));
+        card.addView(addService, lp(-1, -2, 0, 4, 0, 0));
         return card;
+    }
+
+    private View serviceRow(final SmmStore.Panel p, final SmmStore.Service s) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(Ui.card(this, 12.0f));
+        int pad = Ui.dp(this, 12.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.addView(CardUi.label(this, s.name, 15.0f, R.color.text, true));
+        box.addView(CardUi.label(this, getString(R.string.smm_service_line, s.serviceId, s.price), 13.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 0));
+        if (s.min > 0 || s.max > 0) {
+            String range = getString(R.string.smm_qty_range, String.valueOf(s.min), s.max > 0 ? String.valueOf(s.max) : "-");
+            box.addView(CardUi.label(this, range, 12.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 0));
+        }
+        LinearLayout row = hRow();
+        TextView order = Ui.primaryButton(this, getString(R.string.smm_order), R.color.primary);
+        order.setOnClickListener(v -> showOrderForm(p, s));
+        addWeighted(row, order, 8);
+        TextView remove = Ui.textButton(this, getString(R.string.smm_delete_service), R.color.danger);
+        remove.setOnClickListener(v -> confirmDeleteService(s));
+        addWeighted(row, remove, 0);
+        box.addView(row, lp(-1, -2, 0, 8, 0, 0));
+        return box;
     }
 
     private View orderCard(SmmStore.Order o) {
@@ -199,6 +221,8 @@ public class SmmActivity extends BaseActivity {
         return R.color.primary;
     }
 
+    // ---- panel connection ----
+
     private void checkBalance(final SmmStore.Panel p) {
         if (!requireKey(p) || busy.contains(p.id)) {
             return;
@@ -232,86 +256,183 @@ public class SmmActivity extends BaseActivity {
         });
     }
 
-    private void loadServices(final SmmStore.Panel p) {
-        if (!requireKey(p) || busy.contains(p.id)) {
-            return;
+    private void showPanelEditor(final SmmStore.Panel existing) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 20.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.addView(CardUi.label(this, getString(existing == null ? R.string.smm_add : R.string.smm_edit), 20.0f, R.color.text, true));
+
+        final EditText name = field(getString(R.string.smm_name), false);
+        final EditText url = field(getString(R.string.smm_url), false);
+        url.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        final EditText key = field(getString(R.string.smm_key), true);
+        if (existing != null) {
+            name.setText(existing.name);
+            url.setText(existing.url);
         }
-        busy.add(p.id);
-        render();
-        final String key = SmmStore.key(p);
-        final Context app = getApplicationContext();
-        BgWork.run(() -> {
-            JSONArray list = null;
-            String error = null;
-            try {
-                list = SmmApi.services(p.url, key);
-                SmmStore.saveServices(app, p.id, list);
-            } catch (SmmApi.ApiException e) {
-                error = errorText(e);
+        box.addView(name, lp(-1, -2, 0, 12, 0, 0));
+        box.addView(url, lp(-1, -2, 0, 8, 0, 0));
+        box.addView(key, lp(-1, -2, 0, 8, 0, 0));
+
+        LinearLayout row = hRow();
+        TextView cancel = Ui.textButton(this, getString(R.string.smm_cancel), R.color.muted);
+        TextView save = Ui.primaryButton(this, getString(R.string.smm_save), R.color.primary);
+        addWeighted(row, cancel, 8);
+        addWeighted(row, save, 0);
+        box.addView(row, lp(-1, -2, 0, 16, 0, 0));
+
+        final Dialog modal = Ui.modal(this, box);
+        cancel.setOnClickListener(v -> modal.dismiss());
+        save.setOnClickListener(v -> {
+            String n = name.getText().toString().trim();
+            String u = url.getText().toString().trim();
+            String k = key.getText().toString().trim();
+            if (n.isEmpty()) {
+                showText(getString(R.string.smm_name_required));
+                return;
             }
-            final JSONArray done = list;
-            final String err = error;
-            ui.post(() -> {
-                busy.remove(p.id);
-                if (isFinishing()) {
-                    return;
-                }
-                if (done != null) {
-                    showText(getString(R.string.smm_services_loaded, done.length()));
-                } else {
-                    showText(err);
-                }
-                render();
-            });
+            if (!u.startsWith("https://") || u.length() < 12) {
+                showText(getString(R.string.smm_invalid_url));
+                return;
+            }
+            SmmStore.Panel p = new SmmStore.Panel();
+            p.id = existing == null ? SmmStore.newId() : existing.id;
+            p.name = n;
+            p.url = u;
+            if (k.isEmpty()) {
+                p.keyEnc = existing == null ? "" : existing.keyEnc;
+            } else {
+                p.keyEnc = SecureStore.protect(k);
+            }
+            SmmStore.savePanel(this, p);
+            modal.dismiss();
+            render();
         });
+        modal.show();
     }
 
-    private void chooseService(final SmmStore.Panel p) {
-        final JSONArray arr = SmmStore.services(this, p.id);
-        if (arr == null || arr.length() == 0) {
-            showText(getString(R.string.smm_need_services));
-            return;
-        }
-        if (!requireKey(p)) {
-            return;
-        }
-        final List<JSONObject> items = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject s = arr.optJSONObject(i);
-            if (s == null) {
-                continue;
-            }
-            items.add(s);
-            labels.add(s.optString("service") + "  " + s.optString("name") + "\n" + getString(R.string.smm_rate, s.optString("rate")));
-        }
+    private void confirmDeletePanel(final SmmStore.Panel p) {
         new AlertDialog.Builder(this)
-                .setTitle(R.string.smm_pick_service)
-                .setItems(labels.toArray(new String[0]), (d, which) -> showOrderForm(p, items.get(which)))
+                .setTitle(getString(R.string.smm_delete_title, p.name))
+                .setMessage(R.string.smm_delete_body)
+                .setNegativeButton(R.string.smm_cancel, null)
+                .setPositiveButton(R.string.smm_delete, (d, w) -> {
+                    SmmStore.deletePanel(this, p.id);
+                    balances.remove(p.id);
+                    render();
+                })
                 .show();
     }
 
-    private void showOrderForm(final SmmStore.Panel p, final JSONObject svc) {
-        final String serviceId = svc.optString("service");
-        final String serviceName = svc.optString("name");
-        final long min = parseLong(svc.optString("min"), 1);
-        final long max = parseLong(svc.optString("max"), 0);
+    // ---- services added by ID ----
+
+    private void showServiceEditor(final SmmStore.Panel p) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 20.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.addView(CardUi.label(this, getString(R.string.smm_add_service), 20.0f, R.color.text, true));
+        box.addView(CardUi.label(this, p.name, 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+
+        final EditText sid = field(getString(R.string.smm_service_id), false);
+        sid.setInputType(InputType.TYPE_CLASS_NUMBER);
+        final EditText sname = field(getString(R.string.smm_service_name), false);
+        final EditText price = field(getString(R.string.smm_price), false);
+        price.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        final EditText min = field(getString(R.string.smm_min_optional), false);
+        min.setInputType(InputType.TYPE_CLASS_NUMBER);
+        final EditText max = field(getString(R.string.smm_max_optional), false);
+        max.setInputType(InputType.TYPE_CLASS_NUMBER);
+        box.addView(sid, lp(-1, -2, 0, 12, 0, 0));
+        box.addView(sname, lp(-1, -2, 0, 8, 0, 0));
+        box.addView(price, lp(-1, -2, 0, 8, 0, 0));
+        box.addView(min, lp(-1, -2, 0, 8, 0, 0));
+        box.addView(max, lp(-1, -2, 0, 8, 0, 0));
+
+        LinearLayout row = hRow();
+        TextView cancel = Ui.textButton(this, getString(R.string.smm_cancel), R.color.muted);
+        TextView save = Ui.primaryButton(this, getString(R.string.smm_save), R.color.primary);
+        addWeighted(row, cancel, 8);
+        addWeighted(row, save, 0);
+        box.addView(row, lp(-1, -2, 0, 16, 0, 0));
+
+        final Dialog modal = Ui.modal(this, box);
+        cancel.setOnClickListener(v -> modal.dismiss());
+        save.setOnClickListener(v -> {
+            String id = sid.getText().toString().trim();
+            String n = sname.getText().toString().trim();
+            String pr = price.getText().toString().trim();
+            if (!id.matches("\\d+")) {
+                showText(getString(R.string.smm_bad_service_id));
+                return;
+            }
+            if (n.isEmpty()) {
+                showText(getString(R.string.smm_service_name_required));
+                return;
+            }
+            if (parseDouble(pr, -1) < 0) {
+                showText(getString(R.string.smm_bad_price));
+                return;
+            }
+            for (SmmStore.Service existing : SmmStore.services(this, p.id)) {
+                if (existing.serviceId.equals(id)) {
+                    showText(getString(R.string.smm_duplicate_service));
+                    return;
+                }
+            }
+            SmmStore.Service s = new SmmStore.Service();
+            s.id = SmmStore.newId();
+            s.panelId = p.id;
+            s.serviceId = id;
+            s.name = n;
+            s.price = pr;
+            s.min = parseLong(min.getText().toString().trim(), 0);
+            s.max = parseLong(max.getText().toString().trim(), 0);
+            SmmStore.addService(this, s);
+            modal.dismiss();
+            showText(getString(R.string.smm_service_saved));
+            render();
+        });
+        modal.show();
+    }
+
+    private void confirmDeleteService(final SmmStore.Service s) {
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.smm_service_delete_title, s.name))
+                .setMessage(R.string.smm_service_delete_body)
+                .setNegativeButton(R.string.smm_cancel, null)
+                .setPositiveButton(R.string.smm_delete_service, (d, w) -> {
+                    SmmStore.deleteService(this, s.id);
+                    render();
+                })
+                .show();
+    }
+
+    // ---- ordering ----
+
+    private void showOrderForm(final SmmStore.Panel p, final SmmStore.Service s) {
+        final long min = s.min > 0 ? s.min : 1;
+        final long max = s.max;
+        final double unit = parseDouble(s.price, 0);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 20.0f);
         box.setPadding(pad, pad, pad, pad);
-        box.addView(CardUi.label(this, serviceName, 18.0f, R.color.text, true));
-        box.addView(CardUi.label(this, "#" + serviceId + "  ·  " + getString(R.string.smm_rate, svc.optString("rate")), 13.0f, R.color.muted, false));
+        box.addView(CardUi.label(this, s.name, 18.0f, R.color.text, true));
+        box.addView(CardUi.label(this, getString(R.string.smm_service_line, s.serviceId, s.price), 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
         String range = getString(R.string.smm_qty_range, String.valueOf(min), max > 0 ? String.valueOf(max) : "-");
-        box.addView(CardUi.label(this, range, 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+        box.addView(CardUi.label(this, range, 13.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 0));
 
         final EditText link = field(getString(R.string.smm_link), false);
         link.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         final EditText qty = field(getString(R.string.smm_quantity), false);
         qty.setInputType(InputType.TYPE_CLASS_NUMBER);
+        final TextView estimate = CardUi.label(this, "", 14.0f, R.color.primary_text, true);
         box.addView(link, lp(-1, -2, 0, 12, 0, 0));
         box.addView(qty, lp(-1, -2, 0, 8, 0, 0));
+        box.addView(estimate, lp(-1, -2, 0, 10, 0, 0));
 
         LinearLayout row = hRow();
         TextView cancel = Ui.textButton(this, getString(R.string.smm_cancel), R.color.muted);
@@ -319,6 +440,24 @@ public class SmmActivity extends BaseActivity {
         addWeighted(row, cancel, 8);
         addWeighted(row, submit, 0);
         box.addView(row, lp(-1, -2, 0, 16, 0, 0));
+
+        qty.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence cs, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence cs, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable e) {
+                long q = parseLong(e.toString().trim(), 0);
+                estimate.setText(q > 0
+                        ? getString(R.string.smm_estimate, String.format(Locale.US, "%.2f", unit * q / 1000.0))
+                        : "");
+            }
+        });
 
         final Dialog modal = Ui.modal(this, box);
         cancel.setOnClickListener(v -> modal.dismiss());
@@ -334,27 +473,31 @@ public class SmmActivity extends BaseActivity {
                 return;
             }
             modal.dismiss();
-            confirm(p, serviceId, serviceName, l, (int) Math.min(q, Integer.MAX_VALUE));
+            confirm(p, s, l, (int) Math.min(q, Integer.MAX_VALUE));
         });
         modal.show();
     }
 
-    private void confirm(final SmmStore.Panel p, final String serviceId, final String serviceName, final String link, final int qty) {
+    private void confirm(final SmmStore.Panel p, final SmmStore.Service s, final String link, final int qty) {
+        double unit = parseDouble(s.price, 0);
+        String body = getString(R.string.smm_confirm_body, s.name, String.valueOf(qty), link)
+                + "\n" + getString(R.string.smm_estimate, String.format(Locale.US, "%.2f", unit * qty / 1000.0));
         new AlertDialog.Builder(this)
                 .setTitle(R.string.smm_confirm_title)
-                .setMessage(getString(R.string.smm_confirm_body, serviceName, String.valueOf(qty), link))
+                .setMessage(body)
                 .setNegativeButton(R.string.smm_cancel, null)
-                .setPositiveButton(R.string.smm_confirm_yes, (d, w) -> submit(p, serviceId, serviceName, link, qty))
+                .setPositiveButton(R.string.smm_confirm_yes, (d, w) -> submit(p, s, link, qty))
                 .show();
     }
 
-    private void submit(final SmmStore.Panel p, final String serviceId, final String serviceName, final String link, final int qty) {
+    private void submit(final SmmStore.Panel p, final SmmStore.Service s, final String link, final int qty) {
         if (!requireKey(p)) {
             return;
         }
-        final SmmStore.Order order = SmmStore.addOrder(this, p, serviceId, serviceName, link, qty);
+        final SmmStore.Order order = SmmStore.addOrder(this, p, s, link, qty);
         render();
         final String key = SmmStore.key(p);
+        final String serviceId = s.serviceId;
         final Context app = getApplicationContext();
         BgWork.run(() -> {
             String message;
@@ -428,74 +571,7 @@ public class SmmActivity extends BaseActivity {
         });
     }
 
-    private void confirmDelete(final SmmStore.Panel p) {
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.smm_delete_title, p.name))
-                .setMessage(R.string.smm_delete_body)
-                .setNegativeButton(R.string.smm_cancel, null)
-                .setPositiveButton(R.string.smm_delete, (d, w) -> {
-                    SmmStore.deletePanel(this, p.id);
-                    balances.remove(p.id);
-                    render();
-                })
-                .show();
-    }
-
-    private void showEditor(final SmmStore.Panel existing) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 20.0f);
-        box.setPadding(pad, pad, pad, pad);
-        box.addView(CardUi.label(this, getString(existing == null ? R.string.smm_add : R.string.smm_edit), 20.0f, R.color.text, true));
-
-        final EditText name = field(getString(R.string.smm_name), false);
-        final EditText url = field(getString(R.string.smm_url), false);
-        url.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
-        final EditText key = field(getString(R.string.smm_key), true);
-        if (existing != null) {
-            name.setText(existing.name);
-            url.setText(existing.url);
-        }
-        box.addView(name, lp(-1, -2, 0, 12, 0, 0));
-        box.addView(url, lp(-1, -2, 0, 8, 0, 0));
-        box.addView(key, lp(-1, -2, 0, 8, 0, 0));
-
-        LinearLayout row = hRow();
-        TextView cancel = Ui.textButton(this, getString(R.string.smm_cancel), R.color.muted);
-        TextView save = Ui.primaryButton(this, getString(R.string.smm_save), R.color.primary);
-        addWeighted(row, cancel, 8);
-        addWeighted(row, save, 0);
-        box.addView(row, lp(-1, -2, 0, 16, 0, 0));
-
-        final Dialog modal = Ui.modal(this, box);
-        cancel.setOnClickListener(v -> modal.dismiss());
-        save.setOnClickListener(v -> {
-            String n = name.getText().toString().trim();
-            String u = url.getText().toString().trim();
-            String k = key.getText().toString().trim();
-            if (n.isEmpty()) {
-                showText(getString(R.string.smm_name_required));
-                return;
-            }
-            if (!u.startsWith("https://") || u.length() < 12) {
-                showText(getString(R.string.smm_invalid_url));
-                return;
-            }
-            SmmStore.Panel p = new SmmStore.Panel();
-            p.id = existing == null ? SmmStore.newId() : existing.id;
-            p.name = n;
-            p.url = u;
-            if (k.isEmpty()) {
-                p.keyEnc = existing == null ? "" : existing.keyEnc;
-            } else {
-                p.keyEnc = SecureStore.protect(k);
-            }
-            SmmStore.savePanel(this, p);
-            modal.dismiss();
-            render();
-        });
-        modal.show();
-    }
+    // ---- helpers ----
 
     private boolean requireKey(SmmStore.Panel p) {
         if (!p.hasKey()) {
@@ -519,6 +595,14 @@ public class SmmActivity extends BaseActivity {
     private static long parseLong(String s, long fallback) {
         try {
             return Long.parseLong(s.trim());
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private static double parseDouble(String s, double fallback) {
+        try {
+            return Double.parseDouble(s.trim());
         } catch (Exception e) {
             return fallback;
         }

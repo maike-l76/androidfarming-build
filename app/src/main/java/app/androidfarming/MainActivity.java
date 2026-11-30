@@ -62,7 +62,7 @@ public class MainActivity extends BaseActivity {
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[3];
+    private final TextView[] tabViews = new TextView[4];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -381,9 +381,9 @@ public class MainActivity extends BaseActivity {
         this.tabBar = new LinearLayout(this);
         this.tabBar.setOrientation(0);
         this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        String[] strArr = {"accounts", "pages", "links"};
-        String[] strArr2 = {"Accounts", "Pages", "Work Place"};
-        for (int i = 0; i < 3; i++) {
+        String[] strArr = {"smm", "accounts", "pages", "links"};
+        String[] strArr2 = {"Panel", "Accounts", "Pages", "Work Place"};
+        for (int i = 0; i < 4; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
             text.setSingleLine(true);
@@ -393,6 +393,10 @@ public class MainActivity extends BaseActivity {
             text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
+                    if ("smm".equals(str)) {
+                        MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) SmmActivity.class));
+                        return;
+                    }
                     if (!"links".equals(str)) {
                         if (!MainActivity.this.tab.equals(str)) {
                             MainActivity.this.tab = str;
@@ -418,8 +422,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"accounts", "pages", "links"};
-        for (int i = 0; i < 3; i++) {
+        String[] strArr = {"smm", "accounts", "pages", "links"};
+        for (int i = 0; i < 4; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 12.0f)));
