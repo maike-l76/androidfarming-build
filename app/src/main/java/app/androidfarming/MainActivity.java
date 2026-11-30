@@ -45,6 +45,7 @@ public class MainActivity extends BaseActivity {
     private ImageButton linkIcon;
     private LinearLayout list;
     private SmmPanelView smmView;
+    private WorkPlaceView workView;
     private View listScroll;
     private boolean smmActive;
     private int markedCount;
@@ -252,11 +253,7 @@ public class MainActivity extends BaseActivity {
         ImageButton plainIcon = plainIcon(R.drawable.ic_link, R.string.links_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.4
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
-                Intent intent = new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class);
-                if (MainActivity.this.parentId != null) {
-                    intent.putExtra("main_id", MainActivity.this.parentId);
-                }
-                MainActivity.this.startActivity(intent);
+                MainActivity.this.openWorkPlace();
             }
         });
         this.linkIcon = plainIcon;
@@ -323,6 +320,9 @@ public class MainActivity extends BaseActivity {
         this.smmView = new SmmPanelView(this);
         this.smmView.setVisibility(8);
         linearLayout.addView(this.smmView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        this.workView = new WorkPlaceView(this);
+        this.workView.setVisibility(8);
+        linearLayout.addView(this.workView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout frameLayout2 = new FrameLayout(this);
@@ -405,18 +405,13 @@ public class MainActivity extends BaseActivity {
             text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
-                    if (!"links".equals(str)) {
-                        if (!MainActivity.this.tab.equals(str)) {
+                    if (!MainActivity.this.tab.equals(str)) {
                             MainActivity.this.tab = str;
                             Prefs.setTab(MainActivity.this, str);
                             MainActivity.this.animateTiles = true;
                             MainActivity.this.exitSelectionQuiet();
                             MainActivity.this.refresh();
-                            return;
-                        }
-                        return;
                     }
-                    MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class));
                 }
             });
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 40.0f), 1.0f);
@@ -497,11 +492,29 @@ public class MainActivity extends BaseActivity {
         return Ui.emptyState(this, R.drawable.ic_users, this.emptyTitle, this.emptyBody);
     }
 
+    /** Opens the Work Place tab on this screen, the same way the Panel, Accounts and Pages tabs open. */
+    private void openWorkPlace() {
+        if (!"links".equals(this.tab)) {
+            this.tab = "links";
+            Prefs.setTab(this, "links");
+            this.animateTiles = true;
+            exitSelectionQuiet();
+        }
+        refresh();
+    }
+
     public void refresh() {
         boolean smm = "smm".equals(this.tab);
-        this.listScroll.setVisibility(smm ? 8 : 0);
+        boolean links = "links".equals(this.tab);
+        this.listScroll.setVisibility(smm || links ? 8 : 0);
         this.smmView.setVisibility(smm ? 0 : 8);
-        this.bottomBar.setVisibility(smm ? 8 : 0);
+        this.workView.setVisibility(links ? 0 : 8);
+        this.bottomBar.setVisibility(smm || links ? 8 : 0);
+        if (links) {
+            this.workView.refresh();
+            styleTabs();
+            return;
+        }
         if (smm) {
             if (!this.smmActive) {
                 this.smmActive = true;

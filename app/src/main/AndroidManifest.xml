@@ -150,9 +150,6 @@
             android:name="app.androidfarming.LinksActivity"
             android:exported="false"/>
         <activity
-            android:name="app.androidfarming.WorkPlaceActivity"
-            android:exported="false"/>
-        <activity
             android:name="app.androidfarming.PageControlActivity"
             android:enabled="false"
             android:exported="false"/>
