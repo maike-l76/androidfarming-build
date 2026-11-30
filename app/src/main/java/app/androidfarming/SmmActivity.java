@@ -136,7 +136,7 @@ public class SmmActivity extends BaseActivity {
     private View serviceRow(final SmmStore.Service s) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
-        row.setBackground(Ui.shape(getColor(R.color.chip), Ui.dp(this, 12.0f)));
+        row.setBackground(Ui.shape(colorOf(R.color.chip), Ui.dp(this, 12.0f)));
         int pad = Ui.dp(this, 12.0f);
         row.setPadding(pad, pad, pad, pad);
 
@@ -350,7 +350,7 @@ public class SmmActivity extends BaseActivity {
 
     // ---- helpers ----
 
-    private int getColor(int res) {
+    private int colorOf(int res) {
         return Ui.color(this, res);
     }
 
