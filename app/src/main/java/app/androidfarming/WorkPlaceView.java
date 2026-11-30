@@ -283,13 +283,13 @@ public class WorkPlaceView extends FrameLayout {
                 }
                 boolean ok;
                 if (place == null) {
-                    ok = WorkPlaceStore.add(WorkPlaceView.this, name) != null;
+                    ok = WorkPlaceStore.add(WorkPlaceView.this.getContext(), name) != null;
                     if (!ok) {
                         say(getContext().getString(R.string.ui_wp_limit, WorkPlaceStore.MAX));
                         return;
                     }
                 } else {
-                    ok = WorkPlaceStore.rename(WorkPlaceView.this, place.id, name);
+                    ok = WorkPlaceStore.rename(WorkPlaceView.this.getContext(), place.id, name);
                     if (!ok) {
                         say(getContext().getString(R.string.ui_save_failed));
                         return;
@@ -339,10 +339,10 @@ public class WorkPlaceView extends FrameLayout {
             @Override
             public void onClick(View view) {
                 if (count > 0) {
-                    LinkStore.get(WorkPlaceView.this).removeIn(place.id);
+                    LinkStore.get(WorkPlaceView.this.getContext()).removeIn(place.id);
                 }
                 modal.dismiss();
-                if (WorkPlaceStore.remove(WorkPlaceView.this, place.id)) {
+                if (WorkPlaceStore.remove(WorkPlaceView.this.getContext(), place.id)) {
                     refresh();
                 } else {
                     say(getContext().getString(R.string.ui_delete_failed));
