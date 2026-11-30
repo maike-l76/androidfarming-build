@@ -50,7 +50,7 @@ public class WorkPlaceActivity extends BaseActivity {
         header.addView(back);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
         titleParams.leftMargin = Ui.dp(this, 8.0f);
-        header.addView(Ui.screenTitle(this, "Work Place"), titleParams);
+        header.addView(Ui.screenTitle(this, getString(R.string.ui_work_place)), titleParams);
         column.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
 
         ScrollView scroll = new ScrollView(this);
@@ -60,7 +60,7 @@ public class WorkPlaceActivity extends BaseActivity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(1);
         body.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 88.0f));
-        body.addView(Ui.sectionTitle(this, "Your Work Places"));
+        body.addView(Ui.sectionTitle(this, getString(R.string.ui_your_work_places)));
         this.list = new LinearLayout(this);
         this.list.setOrientation(1);
         body.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
@@ -147,7 +147,7 @@ public class WorkPlaceActivity extends BaseActivity {
         box.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
         box.addView(Ui.text(this, place.name, 19.0f, R.color.text, true));
         final Dialog[] holder = new Dialog[1];
-        box.addView(option("Target Link", "Save and manage the links of this Work Place", new Runnable() {
+        box.addView(option(getString(R.string.ui_target_link), getString(R.string.ui_opt_links), new Runnable() {
             @Override
             public void run() {
                 holder[0].dismiss();
@@ -155,7 +155,7 @@ public class WorkPlaceActivity extends BaseActivity {
             }
         }));
         box.addView(Ui.divider(this));
-        box.addView(option("Rename", "Change the name of this Work Place", new Runnable() {
+        box.addView(option(getString(R.string.ui_rename), getString(R.string.ui_opt_rename), new Runnable() {
             @Override
             public void run() {
                 holder[0].dismiss();
@@ -163,7 +163,7 @@ public class WorkPlaceActivity extends BaseActivity {
             }
         }));
         box.addView(Ui.divider(this));
-        box.addView(option("Delete", "Remove this Work Place and its target links", new Runnable() {
+        box.addView(option(getString(R.string.ui_delete), getString(R.string.ui_opt_delete), new Runnable() {
             @Override
             public void run() {
                 holder[0].dismiss();
@@ -200,7 +200,7 @@ public class WorkPlaceActivity extends BaseActivity {
     private void runEachLinkInOwnWindow(WorkPlaceStore.WorkPlace place) {
         final List<SavedLink> links = LinkStore.inPlace(LinkStore.get(this).all(), place.id);
         if (links.isEmpty()) {
-            say("Add a target link to this Work Place first");
+            say(getString(R.string.ui_need_link));
             return;
         }
         List<Account> pages = new java.util.ArrayList<>();
@@ -210,7 +210,7 @@ public class WorkPlaceActivity extends BaseActivity {
             }
         }
         if (pages.isEmpty()) {
-            say("No signed-in pages to open");
+            say(getString(R.string.ui_no_pages));
             return;
         }
         // A page that already opened a link is never sent to that link again (even after a restore).
@@ -247,7 +247,7 @@ public class WorkPlaceActivity extends BaseActivity {
             started += Popups.startRun(this, link.id, link.display(), link.url, null, groups.get(j))[0];
         }
         if (started == 0) {
-            say(skipped > 0 ? "Every signed-in page already opened these links" : "Sign in to the pages first");
+            say(skipped > 0 ? "Every signed-in page already opened these links" : getString(R.string.ui_sign_in_first));
         } else {
             String note = skipped > 0 ? " (" + skipped + " skipped, already opened)" : "";
             say(started + " pages queued" + note + ", " + Popups.maxFloats(this) + " windows at a time");
@@ -266,10 +266,10 @@ public class WorkPlaceActivity extends BaseActivity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(1);
         box.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
-        box.addView(Ui.text(this, place == null ? "New Work Place" : "Rename Work Place", 19.0f, R.color.text, true));
+        box.addView(Ui.text(this, place == null ? getString(R.string.ui_new_wp) : getString(R.string.ui_rename_wp), 19.0f, R.color.text, true));
         final EditText field = new EditText(this);
         field.setSingleLine(true);
-        field.setHint("Work Place name");
+        field.setHint(getString(R.string.ui_wp_name_hint));
         field.setHintTextColor(Ui.color(this, R.color.muted));
         field.setTextColor(Ui.color(this, R.color.text));
         if (place != null) {
@@ -281,8 +281,8 @@ public class WorkPlaceActivity extends BaseActivity {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(0);
         buttons.setGravity(Gravity.END);
-        final TextView cancel = Ui.textButton(this, "Cancel", R.color.muted);
-        final TextView save = Ui.primaryButton(this, "Save", R.color.primary);
+        final TextView cancel = Ui.textButton(this, getString(R.string.ui_cancel), R.color.muted);
+        final TextView save = Ui.primaryButton(this, getString(R.string.ui_save), R.color.primary);
         buttons.addView(cancel);
         buttons.addView(save);
         LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(-1, -2);
@@ -300,20 +300,20 @@ public class WorkPlaceActivity extends BaseActivity {
             public void onClick(View view) {
                 String name = field.getText().toString().trim();
                 if (name.length() == 0) {
-                    say("Enter a name");
+                    say(getString(R.string.ui_enter_name));
                     return;
                 }
                 boolean ok;
                 if (place == null) {
                     ok = WorkPlaceStore.add(WorkPlaceActivity.this, name) != null;
                     if (!ok) {
-                        say("You can have up to " + WorkPlaceStore.MAX + " Work Places");
+                        say(getString(R.string.ui_wp_limit, WorkPlaceStore.MAX));
                         return;
                     }
                 } else {
                     ok = WorkPlaceStore.rename(WorkPlaceActivity.this, place.id, name);
                     if (!ok) {
-                        say("Could not save. Try again");
+                        say(getString(R.string.ui_save_failed));
                         return;
                     }
                 }
@@ -327,24 +327,24 @@ public class WorkPlaceActivity extends BaseActivity {
 
     private void confirmDelete(final WorkPlaceStore.WorkPlace place) {
         if (WorkPlaceStore.DEFAULT_ID.equals(place.id)) {
-            say("The first Work Place cannot be deleted");
+            say(getString(R.string.ui_first_locked));
             return;
         }
         final int count = LinkStore.countIn(LinkStore.get(this).all(), place.id);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(1);
         box.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
-        box.addView(Ui.text(this, "Delete \u201c" + place.name + "\u201d?", 19.0f, R.color.text, true));
+        box.addView(Ui.text(this, getString(R.string.ui_delete_title, place.name), 19.0f, R.color.text, true));
         LinearLayout.LayoutParams msgParams = new LinearLayout.LayoutParams(-1, -2);
         msgParams.topMargin = Ui.dp(this, 8.0f);
         box.addView(Ui.text(this, count == 0
-                ? "This Work Place has no links."
-                : "Its " + count + " target link" + (count == 1 ? "" : "s") + " will be deleted too.", 14.0f, R.color.muted, false), msgParams);
+                ? getString(R.string.ui_delete_nolinks)
+                : getString(R.string.ui_delete_links, count), 14.0f, R.color.muted, false), msgParams);
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(0);
         buttons.setGravity(Gravity.END);
-        final TextView cancel = Ui.textButton(this, "Cancel", R.color.muted);
-        final TextView delete = Ui.primaryButton(this, "Delete", R.color.danger);
+        final TextView cancel = Ui.textButton(this, getString(R.string.ui_cancel), R.color.muted);
+        final TextView delete = Ui.primaryButton(this, getString(R.string.ui_delete), R.color.danger);
         buttons.addView(cancel);
         buttons.addView(delete);
         LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(-1, -2);
@@ -367,7 +367,7 @@ public class WorkPlaceActivity extends BaseActivity {
                 if (WorkPlaceStore.remove(WorkPlaceActivity.this, place.id)) {
                     refresh();
                 } else {
-                    say("Could not delete. Try again");
+                    say(getString(R.string.ui_delete_failed));
                 }
             }
         });

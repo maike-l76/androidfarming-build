@@ -96,24 +96,41 @@ public class LinksActivity extends BaseActivity {
         super.onPause();
     }
 
-    private static String statusText(RunStore.Run run, Set<String> set) {
-        int i;
-        int i2 = 0;
-        Iterator<String> it = run.ids.iterator();
-        while (true) {
-            i = i2;
-            if (!it.hasNext()) {
-                break;
+    /** One line for a link box: state, counts, and the reason when some pages are waiting. */
+    private static String statusText(Context c, RunStore.Run run, Set<String> set) {
+        int floating = 0;
+        for (String id : run.ids) {
+            if (set.contains(id)) {
+                floating++;
             }
-            i2 = set.contains(it.next()) ? i + 1 : i;
         }
         boolean complete = run.total() > 0 && run.waiting() == 0 && run.openedCount() >= run.total();
-        String state = complete ? "Complete" : "Processing";
-        String str = state + "  ·  Opened " + run.openedCount() + " of " + run.total() + "  ·  " + run.waiting() + " waiting  ·  " + i + " floating";
-        if (run.skipped > 0) {
-            return str + "  ·  " + run.skipped + " not signed in";
+        String state = c.getString(complete ? R.string.ui_complete : R.string.ui_processing);
+        String text = state + "  ·  " + c.getString(R.string.status_counts, run.openedCount(), run.total(), run.waiting(), floating);
+        if (!complete && run.waiting() > 0) {
+            String reason = waitingReason(c, run, floating);
+            if (reason != null) {
+                text += "\n" + reason;
+            }
         }
-        return str;
+        if (run.skipped > 0) {
+            text += "  ·  " + c.getString(R.string.status_skipped, run.skipped);
+        }
+        return text;
+    }
+
+    /** Why pages are waiting, in plain words. Null when they will open on their own. */
+    private static String waitingReason(Context c, RunStore.Run run, int floating) {
+        if (Prefs.isLinkHeld(c, run.linkId)) {
+            return c.getString(R.string.status_reason_held);
+        }
+        if (Prefs.windowOn(c) && !Popups.inWindow(c)) {
+            return c.getString(R.string.status_reason_window);
+        }
+        if (floating >= Popups.maxFloats(c)) {
+            return c.getString(R.string.status_reason_full);
+        }
+        return null;
     }
 
     public void updateStatus() {
@@ -129,7 +146,7 @@ public class LinksActivity extends BaseActivity {
                     if (run2 == null || run2.total() == 0) {
                         entry.getValue().setVisibility(8);
                     } else {
-                        entry.getValue().setText(statusText(run2, floatingOwners));
+                        entry.getValue().setText(statusText(this, run2, floatingOwners));
                         entry.getValue().setVisibility(0);
                     }
                 }
@@ -163,7 +180,7 @@ public class LinksActivity extends BaseActivity {
         linearLayout2.addView(this.countView);
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
         this.searchView = new EditText(this);
-        this.searchView.setHint("Search target links");
+        this.searchView.setHint(getString(R.string.ui_search_links));
         this.searchView.setHintTextColor(Ui.color(this, R.color.muted));
         this.searchView.setTextColor(Ui.color(this, R.color.text));
         this.searchView.setTextSize(15.0f);
@@ -232,7 +249,7 @@ public class LinksActivity extends BaseActivity {
     /** Name of the Work Place shown in the title. */
     private String placeName() {
         WorkPlaceStore.WorkPlace found = WorkPlaceStore.find(this, this.place);
-        return found == null ? "Target Link" : found.name;
+        return found == null ? getString(R.string.ui_target_link) : found.name;
     }
 
     /** Links of this Work Place, filtered by the search text (title or URL). */
@@ -267,7 +284,7 @@ public class LinksActivity extends BaseActivity {
             this.list.addView(buildCard(it.next()));
         }
         if (!all.isEmpty() && shown.isEmpty()) {
-            TextView none = Ui.text(this, "No links match your search", 14.0f, R.color.muted, false);
+            TextView none = Ui.text(this, getString(R.string.ui_no_match), 14.0f, R.color.muted, false);
             none.setGravity(17);
             this.list.addView(none, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -330,7 +347,7 @@ public class LinksActivity extends BaseActivity {
             }
         });
         linearLayout4.addView(primaryButton, new LinearLayout.LayoutParams(0, Ui.dp(this, 38.0f), 1.0f));
-        TextView detailsButton = Ui.tonalButton(this, "Details");
+        TextView detailsButton = Ui.tonalButton(this, getString(R.string.ui_details));
         detailsButton.setOnClickListener(new View.OnClickListener() {
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -463,7 +480,7 @@ public class LinksActivity extends BaseActivity {
         Menu menu = popupMenu.getMenu();
         menu.add(0, 1, 0, R.string.menu_edit);
         menu.add(0, 2, 1, R.string.menu_copy_link);
-        menu.add(0, 4, 2, "Details");
+        menu.add(0, 4, 2, getString(R.string.ui_details));
         menu.add(0, 3, 3, R.string.menu_remove_link);
         final boolean held = Prefs.isLinkHeld(this, savedLink.id);
         menu.add(0, 5, 4, held ? R.string.link_resume : R.string.link_hold);
@@ -950,7 +967,7 @@ public class LinksActivity extends BaseActivity {
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
             layoutParams.topMargin = Ui.dp(this, 4.0f);
             dialogBox.addView(label, layoutParams);
-            TextView text = Ui.text(this, statusText(find, floatingOwners) + "\nMax " + Popups.maxFloats(this) + " floating at a time", 15.0f, R.color.text, true);
+            TextView text = Ui.text(this, statusText(this, find, floatingOwners) + "\nMax " + Popups.maxFloats(this) + " floating at a time", 15.0f, R.color.text, true);
             text.setLineSpacing(0.0f, 1.2f);
             LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
             layoutParams2.topMargin = Ui.dp(this, 12.0f);
@@ -991,7 +1008,7 @@ public class LinksActivity extends BaseActivity {
             LinearLayout buttonRow = buttonRow();
             TextView textButton = Ui.textButton(this, "Reset", R.color.danger);
             TextView textButton2 = Ui.textButton(this, "Stop waiting", R.color.danger);
-            TextView primaryButton = Ui.primaryButton(this, getString(R.string.cancel).equals("Cancel") ? "Close" : "Close", R.color.primary);
+            TextView primaryButton = Ui.primaryButton(this, getString(R.string.cancel).equals(getString(R.string.ui_cancel)) ? "Close" : "Close", R.color.primary);
             buttonRow.addView(textButton);
             if (find.waiting() > 0) {
                 buttonRow.addView(textButton2);
