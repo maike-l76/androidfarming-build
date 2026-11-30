@@ -408,4 +408,16 @@
     <string name="smm_copy">কপি করুন</string>
     <string name="smm_copied">অর্ডার আইডি কপি হয়েছে</string>
     <string name="smm_summary_qty">পরিমাণ: %s</string>
+    <string name="smm_section_subtitle">অর্ডার দিন ও ট্র্যাক করুন</string>
+    <string name="smm_balance_label">ব্যালেন্স</string>
+    <string name="smm_add_panel_hint">সেটিংস → SMM প্যানেল থেকে প্যানেল যোগ করুন</string>
+    <string name="smm_ready_to_order">অর্ডার দেওয়া যাবে</string>
+    <string name="smm_tab_order">নতুন অর্ডার</string>
+    <string name="smm_tab_history">হিস্ট্রি</string>
+    <string name="smm_filter_all">সব</string>
+    <string name="smm_filter_ordered">পাঠানো</string>
+    <string name="smm_filter_failed">ব্যর্থ</string>
+    <string name="smm_filter_check">যাচাই</string>
+    <string name="smm_order_details">লিংক ও পরিমাণ</string>
+    <string name="smm_no_order_id">অর্ডার আইডি এখনো নেই</string>
 </resources>

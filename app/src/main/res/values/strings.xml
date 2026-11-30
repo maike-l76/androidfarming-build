@@ -408,4 +408,16 @@ Link: %3$s</string>
     <string name="smm_copy">Copy</string>
     <string name="smm_copied">Order ID copied</string>
     <string name="smm_summary_qty">Quantity: %s</string>
+    <string name="smm_section_subtitle">Place and track your orders</string>
+    <string name="smm_balance_label">Balance</string>
+    <string name="smm_add_panel_hint">Add a panel in Settings → SMM panels</string>
+    <string name="smm_ready_to_order">Ready to order</string>
+    <string name="smm_tab_order">New order</string>
+    <string name="smm_tab_history">History</string>
+    <string name="smm_filter_all">All</string>
+    <string name="smm_filter_ordered">Sent</string>
+    <string name="smm_filter_failed">Failed</string>
+    <string name="smm_filter_check">Check</string>
+    <string name="smm_order_details">Link &amp; quantity</string>
+    <string name="smm_no_order_id">No order ID yet</string>
 </resources>

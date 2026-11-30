@@ -10,8 +10,8 @@ android {
         applicationId 'app.androidfarming'
         minSdk 28
         targetSdk 34
-        versionCode 60
-        versionName '1.10.23'
+        versionCode 61
+        versionName '1.10.24'
     }
 
     // Fixed signing keys (same SHA-1 on every build), so new builds install over the old app

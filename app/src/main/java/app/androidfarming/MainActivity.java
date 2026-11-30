@@ -44,6 +44,9 @@ public class MainActivity extends BaseActivity {
     private View emptyView;
     private ImageButton linkIcon;
     private LinearLayout list;
+    private SmmPanelView smmView;
+    private View listScroll;
+    private boolean smmActive;
     private int markedCount;
     private EditText searchBox;
     private String pageQuery = "";
@@ -166,11 +169,7 @@ public class MainActivity extends BaseActivity {
             this.pendingCredentials = findSaved(bundle.getString(STATE_PENDING_CREDENTIALS));
         }
         DriveSync.startPeriodic(this);
-        String tab = Prefs.tab(this);
-        if (!"pages".equals(tab)) {
-            tab = "accounts";
-        }
-        this.tab = tab;
+        this.tab = "smm";
         setContentView(buildUi());
         if (bundle == null) {
             getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.MainActivity.1
@@ -188,6 +187,7 @@ public class MainActivity extends BaseActivity {
     public void onResume() {
         super.onResume();
         this.opening = false;
+        this.smmActive = false;
         refresh();
     }
 
@@ -316,6 +316,10 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = Ui.dp(this, 64.0f);
         linearLayout4.addView(this.emptyView, layoutParams);
+        this.listScroll = scrollView;
+        this.smmView = new SmmPanelView(this);
+        this.smmView.setVisibility(8);
+        linearLayout.addView(this.smmView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout frameLayout2 = new FrameLayout(this);
@@ -393,10 +397,6 @@ public class MainActivity extends BaseActivity {
             text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
-                    if ("smm".equals(str)) {
-                        MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) SmmOrderActivity.class));
-                        return;
-                    }
                     if (!"links".equals(str)) {
                         if (!MainActivity.this.tab.equals(str)) {
                             MainActivity.this.tab = str;
@@ -490,6 +490,19 @@ public class MainActivity extends BaseActivity {
     }
 
     public void refresh() {
+        boolean smm = "smm".equals(this.tab);
+        this.listScroll.setVisibility(smm ? 8 : 0);
+        this.smmView.setVisibility(smm ? 0 : 8);
+        this.bottomBar.setVisibility(smm ? 8 : 0);
+        if (smm) {
+            if (!this.smmActive) {
+                this.smmActive = true;
+                this.smmView.activate();
+            }
+            styleTabs();
+            return;
+        }
+        this.smmActive = false;
         for (Account account : this.store.all()) {
             if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
                     && (account.isPage() || this.store.pageCountOf(account.id) == 0)) {
