@@ -102,7 +102,6 @@ final class SmmPanelView extends ScrollView {
         content.setPadding(side, Ui.dp(host, 14.0f), side, Ui.dp(host, 32.0f));
         addView(content, new ScrollView.LayoutParams(-1, -2));
 
-        content.addView(title());
         panelSpinner = spinner();
         content.addView(panelSpinner, lp(-1, -2, 0, 12, 0, 0));
         noPanelText = CardUi.label(host, s(R.string.smm_no_panels_yet), 14.0f, R.color.muted, false);
@@ -215,22 +214,27 @@ final class SmmPanelView extends ScrollView {
 
     private LinearLayout buildHero() {
         heroCard = new LinearLayout(host);
-        heroCard.setOrientation(LinearLayout.VERTICAL);
-        heroCard.setBackground(Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 22.0f)));
-        int pad = Ui.dp(host, 20.0f);
-        heroCard.setPadding(pad, pad, pad, pad);
+        heroCard.setOrientation(LinearLayout.HORIZONTAL);
+        heroCard.setGravity(Gravity.CENTER_VERTICAL);
+        heroCard.setBackground(Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)));
+        int pad = Ui.dp(host, 14.0f);
+        heroCard.setPadding(pad, Ui.dp(host, 12.0f), pad, Ui.dp(host, 12.0f));
 
-        heroLabel = Ui.text(host, s(R.string.smm_balance_label), 13.0f, R.color.on_primary, false);
+        LinearLayout left = new LinearLayout(host);
+        left.setOrientation(LinearLayout.VERTICAL);
+        heroLabel = Ui.text(host, s(R.string.smm_balance_label), 12.0f, R.color.on_primary, false);
         heroLabel.setAlpha(0.85f);
-        heroCard.addView(heroLabel);
-        heroAmount = Ui.text(host, "", 32.0f, R.color.on_primary, true);
-        heroCard.addView(heroAmount, lp(-1, -2, 0, 4, 0, 0));
-        heroHint = Ui.text(host, "", 13.0f, R.color.on_primary, false);
+        left.addView(heroLabel);
+        heroAmount = Ui.text(host, "", 20.0f, R.color.on_primary, true);
+        left.addView(heroAmount);
+        heroHint = Ui.text(host, "", 12.0f, R.color.on_primary, false);
         heroHint.setAlpha(0.9f);
-        heroCard.addView(heroHint, lp(-1, -2, 0, 4, 0, 0));
-        heroRefresh = Ui.textButton(host, s(R.string.smm_check_balance), R.color.on_primary);
+        left.addView(heroHint);
+        heroCard.addView(left, new LinearLayout.LayoutParams(0, -2, 1.0f));
+
+        heroRefresh = Ui.tonalButton(host, s(R.string.smm_check_balance));
         heroRefresh.setOnClickListener(v -> fetchBalance());
-        heroCard.addView(heroRefresh, lp(-2, -2, 0, 8, 0, 0));
+        heroCard.addView(heroRefresh);
         return heroCard;
     }
 
@@ -281,7 +285,7 @@ final class SmmPanelView extends ScrollView {
         LinearLayout pane = new LinearLayout(host);
         pane.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout serviceCard = sectionCard(s(R.string.smm_services_title));
+        LinearLayout serviceCard = sectionCard(null);
         noServiceText = CardUi.label(host, s(R.string.smm_no_services_yet), 14.0f, R.color.muted, false);
         serviceCard.addView(noServiceText);
         serviceSpinner = spinner();
@@ -290,7 +294,7 @@ final class SmmPanelView extends ScrollView {
         serviceCard.addView(serviceInfo, lp(-1, -2, 0, 10, 0, 0));
         pane.addView(serviceCard);
 
-        linkBox = sectionCard(s(R.string.smm_order_details));
+        linkBox = sectionCard(null);
         linkField = field(s(R.string.smm_link), false);
         linkField.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         linkField.addTextChangedListener(watcher());
@@ -362,7 +366,9 @@ final class SmmPanelView extends ScrollView {
         card.setBackground(Ui.card(host, 18.0f));
         int pad = Ui.dp(host, 16.0f);
         card.setPadding(pad, pad, pad, pad);
-        card.addView(CardUi.label(host, title, 13.0f, R.color.muted, true));
+        if (title != null) {
+            card.addView(CardUi.label(host, title, 13.0f, R.color.muted, true));
+        }
         return card;
     }
 
@@ -375,7 +381,7 @@ final class SmmPanelView extends ScrollView {
         int selected = 0;
         for (int i = 0; i < services.size(); i++) {
             SmmStore.Service s = services.get(i);
-            labels.add(s.name + "  ·  #" + s.serviceId);
+            labels.add(s.name);
             if (service != null && service.id.equals(s.id)) {
                 selected = i + 1;
             }
@@ -398,11 +404,10 @@ final class SmmPanelView extends ScrollView {
         serviceSpinner.setVisibility(hasSvc ? VISIBLE : GONE);
 
         boolean picked = service != null;
-        serviceInfo.setVisibility(picked ? VISIBLE : GONE);
+        serviceInfo.setVisibility(GONE);
         linkBox.setVisibility(picked ? VISIBLE : GONE);
         if (picked) {
-            String range = s(R.string.smm_qty_range, String.valueOf(minOf(service)), service.max > 0 ? String.valueOf(service.max) : "-");
-            serviceInfo.setText(s(R.string.smm_service_line, service.serviceId, service.price) + "\n" + range);
+            qtyField.setHint(s(R.string.smm_qty_range, String.valueOf(minOf(service)), service.max > 0 ? String.valueOf(service.max) : "-"));
         }
 
         boolean linkOk = picked && linkValid(linkField.getText().toString().trim());
@@ -801,7 +806,9 @@ final class SmmPanelView extends ScrollView {
 
     private Spinner spinner() {
         Spinner sp = new Spinner(host);
-        sp.setBackground(Ui.shape(Ui.color(host, R.color.surface), Ui.dp(host, 12.0f)));
+        sp.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
+        sp.setMinimumHeight(Ui.dp(host, 52.0f));
+        sp.setPadding(Ui.dp(host, 14.0f), 0, Ui.dp(host, 8.0f), 0);
         return sp;
     }
 
