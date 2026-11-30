@@ -329,6 +329,32 @@ final class SmmPanelView extends ScrollView {
         renderHistory();
     }
 
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            if (!isAttachedToWindow()) {
+                return;
+            }
+            if (isShown() && !host.isFinishing()) {
+                fetchBalance(true);
+            }
+            ui.postDelayed(this, 5000L);
+        }
+    };
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ui.removeCallbacks(ticker);
+        ui.postDelayed(ticker, 5000L);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        ui.removeCallbacks(ticker);
+        super.onDetachedFromWindow();
+    }
+
     // ---------- small builders ----------
 
     private ImageView iconView(int res, int sizeDp, int color) {
@@ -393,6 +419,8 @@ final class SmmPanelView extends ScrollView {
                 statLabel(s(R.string.smm_stat_panel)), null);
 
         heroAmount = statValue();
+        heroAmount.setEllipsize(null);
+        heroAmount.setTextSize(16.0f);
         heroHint = statLabel("");
         heroRefresh = Ui.textButton(host, "↻", R.color.primary);
         heroRefresh.setPadding(0, 0, 0, 0);
@@ -422,7 +450,6 @@ final class SmmPanelView extends ScrollView {
         tools.setOrientation(LinearLayout.HORIZONTAL);
         tools.setGravity(Gravity.CENTER_VERTICAL);
         tools.addView(eyeBtn, new LinearLayout.LayoutParams(Ui.dp(host, 28.0f), Ui.dp(host, 28.0f)));
-        tools.addView(heroRefresh, new LinearLayout.LayoutParams(Ui.dp(host, 28.0f), Ui.dp(host, 28.0f)));
         actions.addView(tools, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout balanceCard = statCard(R.drawable.ic_s_wallet, "#10B981", "#059669", heroAmount, heroHint, actions);
 
@@ -431,8 +458,12 @@ final class SmmPanelView extends ScrollView {
 
         LinearLayout row1 = new LinearLayout(host);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.addView(panelCard, weight(0, 5));
-        row1.addView(balanceCard, weight(5, 0));
+        LinearLayout.LayoutParams pw = weight(0, 5);
+        pw.weight = 0.8f;
+        LinearLayout.LayoutParams bw = weight(5, 0);
+        bw.weight = 1.2f;
+        row1.addView(panelCard, pw);
+        row1.addView(balanceCard, bw);
         grid.addView(row1, lp(-1, -2, 0, 0, 0, 0));
         return grid;
     }
@@ -1143,13 +1174,22 @@ final class SmmPanelView extends ScrollView {
     }
 
     private void fetchBalance() {
+        fetchBalance(false);
+    }
+
+    /** silent = background refresh: no "checking" flicker and a failed try keeps the last balance. */
+    private void fetchBalance(final boolean silent) {
         final SmmStore.Panel p = panel;
         if (p == null || !p.hasKey() || checkingBalance) {
-            showBalance();
+            if (!silent) {
+                showBalance();
+            }
             return;
         }
         checkingBalance = true;
-        showBalance();
+        if (!silent) {
+            showBalance();
+        }
         final String key = SmmStore.key(p);
         BgWork.run(() -> {
             String raw = null;
@@ -1166,6 +1206,9 @@ final class SmmPanelView extends ScrollView {
             ui.post(() -> {
                 checkingBalance = false;
                 if (host.isFinishing()) {
+                    return;
+                }
+                if (silent && er != null) {
                     return;
                 }
                 if (panel == p) {
