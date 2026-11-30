@@ -756,7 +756,7 @@ public class LinksActivity extends BaseActivity {
         int i;
         List<Account> everyPage = allPages();
         if (everyPage.isEmpty()) {
-            Toast.makeText(this, "No pages found. Add a page to an account first.", 1).show();
+            Toast.makeText(this, getString(R.string.ui_no_pages_found), 1).show();
             return;
         }
         // pages that already opened this link are left out; only the rest are offered
@@ -769,7 +769,7 @@ public class LinksActivity extends BaseActivity {
         }
         final int usedCount = everyPage.size() - allPages.size();
         if (allPages.isEmpty()) {
-            Toast.makeText(this, "All " + everyPage.size() + " pages already opened this link. Reset in Details to open again.", 1).show();
+            Toast.makeText(this, getString(R.string.ui_all_used, everyPage.size()), 1).show();
             showDetails(savedLink);
             return;
         }
@@ -784,8 +784,8 @@ public class LinksActivity extends BaseActivity {
             }
         }
         final SharedPreferences sharedPreferences = getSharedPreferences("target_run", 0);
-        LinearLayout pickerBox = pickerBox("Open target", savedLink);
-        View label = CardUi.label(this, (usedCount > 0 ? "Remaining pages: " + allPages.size() + " (" + usedCount + " already used)" : "Total pages: " + allPages.size()) + "   ·   Signed in: " + i, 16.0f, R.color.text, true);
+        LinearLayout pickerBox = pickerBox(getString(R.string.ui_open_target), savedLink);
+        View label = CardUi.label(this, (usedCount > 0 ? getString(R.string.ui_remaining_used, allPages.size(), usedCount) : getString(R.string.ui_total_pages, allPages.size())) + "   ·   " + getString(R.string.ui_signed_in_count, i), 16.0f, R.color.text, true);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = Ui.dp(this, 16.0f);
         pickerBox.addView(label, layoutParams);
@@ -800,7 +800,7 @@ public class LinksActivity extends BaseActivity {
         field3.setText(String.valueOf(Prefs.floatMax(this)));
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(0);
-        String[] strArr = {"Start from", "Pages to open", "At a time"};
+        String[] strArr = {getString(R.string.ui_start_from), getString(R.string.ui_pages_to_open), getString(R.string.ui_at_a_time)};
         EditText[] editTextArr = {field, field2, field3};
         for (int i3 = 0; i3 < 3; i3++) {
             LinearLayout linearLayout2 = new LinearLayout(this);
@@ -822,7 +822,7 @@ public class LinksActivity extends BaseActivity {
         pickerBox.addView(label2, layoutParams4);
         LinearLayout buttonRow = buttonRow();
         TextView textButton = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
-        final TextView primaryButton = Ui.primaryButton(this, "Open", R.color.primary);
+        final TextView primaryButton = Ui.primaryButton(this, getString(R.string.ui_open), R.color.primary);
         buttonRow.addView(textButton);
         buttonRow.addView(primaryButton);
         pickerBox.addView(buttonRow);
@@ -841,8 +841,8 @@ public class LinksActivity extends BaseActivity {
                 } catch (Exception e) {
                     i4 = 1;
                 }
-                label2.setText("Will open " + selectionOf.size() + " of " + allPages.size() + "  (" + (selectionOf.isEmpty() ? "none" : i4 + "–" + ((i4 + selectionOf.size()) - 1)) + "), one by one");
-                primaryButton.setText("Open " + i5);
+                label2.setText(getString(R.string.ui_will_open, selectionOf.size(), allPages.size(), selectionOf.isEmpty() ? getString(R.string.ui_none) : i4 + "–" + ((i4 + selectionOf.size()) - 1)));
+                primaryButton.setText(getString(R.string.ui_open_count, i5));
                 primaryButton.setEnabled(i5 > 0);
                 primaryButton.setAlpha(i5 > 0 ? 1.0f : 0.5f);
             }
@@ -882,7 +882,7 @@ public class LinksActivity extends BaseActivity {
                     i4 = 0;
                 }
                 if (i4 < 1 || i4 > 16) {
-                    Toast.makeText(LinksActivity.this, "At a time: enter 1 to 16", 0).show();
+                    Toast.makeText(LinksActivity.this, getString(R.string.ui_at_a_time_range), 0).show();
                     return;
                 }
                 modal.dismiss();
@@ -898,7 +898,7 @@ public class LinksActivity extends BaseActivity {
                 if (startRun[0] == 0) {
                     Ui.toast(LinksActivity.this, R.string.popup_signin_first);
                 } else {
-                    Toast.makeText(LinksActivity.this, startRun[0] + " pages: " + Math.min(i4, startRun[0]) + " open now, the rest one by one as windows close.", 1).show();
+                    Toast.makeText(LinksActivity.this, getString(R.string.ui_run_started, startRun[0], Math.min(i4, startRun[0])), 1).show();
                 }
                 LinksActivity.this.updateStatus();
             }
@@ -962,12 +962,12 @@ public class LinksActivity extends BaseActivity {
             List<Account> all = AccountStore.get(this).all();
             final Dialog[] dialogArr = new Dialog[1];
             LinearLayout dialogBox = dialogBox();
-            dialogBox.addView(CardUi.label(this, "Floating progress", 20.0f, R.color.text, true));
+            dialogBox.addView(CardUi.label(this, getString(R.string.ui_floating_progress), 20.0f, R.color.text, true));
             View label = CardUi.label(this, savedLink.display(), 14.0f, R.color.muted, false);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
             layoutParams.topMargin = Ui.dp(this, 4.0f);
             dialogBox.addView(label, layoutParams);
-            TextView text = Ui.text(this, statusText(this, find, floatingOwners) + "\nMax " + Popups.maxFloats(this) + " floating at a time", 15.0f, R.color.text, true);
+            TextView text = Ui.text(this, statusText(this, find, floatingOwners) + "\n" + getString(R.string.ui_max_floating, Popups.maxFloats(this)), 15.0f, R.color.text, true);
             text.setLineSpacing(0.0f, 1.2f);
             LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
             layoutParams2.topMargin = Ui.dp(this, 12.0f);
@@ -978,13 +978,13 @@ public class LinksActivity extends BaseActivity {
                 Account byId = AccountStore.byId(all, str2);
                 String str3 = byId == null ? str2 : byId.name;
                 if (floatingOwners.contains(str2)) {
-                    str = "Floating";
+                    str = getString(R.string.ui_floating);
                     i = R.color.success;
                 } else if (find.opened.contains(str2)) {
-                    str = "Opened";
+                    str = getString(R.string.ui_opened);
                     i = R.color.primary_text;
                 } else {
-                    str = "Waiting";
+                    str = getString(R.string.ui_waiting);
                     i = R.color.muted;
                 }
                 LinearLayout linearLayout2 = new LinearLayout(this);
@@ -1006,9 +1006,9 @@ public class LinksActivity extends BaseActivity {
             layoutParams3.topMargin = Ui.dp(this, 10.0f);
             dialogBox.addView(scrollView, layoutParams3);
             LinearLayout buttonRow = buttonRow();
-            TextView textButton = Ui.textButton(this, "Reset", R.color.danger);
-            TextView textButton2 = Ui.textButton(this, "Stop waiting", R.color.danger);
-            TextView primaryButton = Ui.primaryButton(this, getString(R.string.cancel).equals(getString(R.string.ui_cancel)) ? "Close" : "Close", R.color.primary);
+            TextView textButton = Ui.textButton(this, getString(R.string.ui_reset), R.color.danger);
+            TextView textButton2 = Ui.textButton(this, getString(R.string.ui_stop_waiting), R.color.danger);
+            TextView primaryButton = Ui.primaryButton(this, getString(R.string.ui_close), R.color.primary);
             buttonRow.addView(textButton);
             if (find.waiting() > 0) {
                 buttonRow.addView(textButton2);
@@ -1058,14 +1058,14 @@ public class LinksActivity extends BaseActivity {
             usedIds.add(entry.accountId);
         }
         LinearLayout dialogBox = dialogBox();
-        dialogBox.addView(CardUi.label(this, "Link details", 20.0f, R.color.text, true));
+        dialogBox.addView(CardUi.label(this, getString(R.string.ui_link_details), 20.0f, R.color.text, true));
         TextView name = CardUi.label(this, savedLink.display(), 14.0f, R.color.muted, false);
         LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
         nameParams.topMargin = Ui.dp(this, 4.0f);
         dialogBox.addView(name, nameParams);
         String summary;
         if (history.isEmpty()) {
-            summary = "Not opened by any page yet.";
+            summary = getString(R.string.ui_not_opened_yet);
         } else {
             int usedExisting = 0;
             for (Account page : allPages()) {
@@ -1074,7 +1074,7 @@ public class LinksActivity extends BaseActivity {
                 }
             }
             int remaining = Math.max(0, totalPages - usedExisting);
-            summary = "Used pages: " + usedExisting + " of " + totalPages + "  ·  Remaining: " + remaining + "\nTotal opens: " + history.size();
+            summary = getString(R.string.ui_used_summary, usedExisting, totalPages, remaining, history.size());
         }
         TextView summaryView = Ui.text(this, summary, 15.0f, R.color.text, true);
         summaryView.setLineSpacing(0.0f, 1.2f);
@@ -1085,7 +1085,7 @@ public class LinksActivity extends BaseActivity {
         rows.setOrientation(1);
         for (LinkHistory.Entry entry : history) {
             Account account = AccountStore.byId(accounts, entry.accountId);
-            String pageName = account != null && account.name != null && account.name.length() > 0 ? account.name : (entry.accountName != null && entry.accountName.length() > 0 ? entry.accountName : "(removed page)");
+            String pageName = account != null && account.name != null && account.name.length() > 0 ? account.name : (entry.accountName != null && entry.accountName.length() > 0 ? entry.accountName : getString(R.string.ui_removed_page));
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(1);
             row.setPadding(0, Ui.dp(this, 8.0f), 0, Ui.dp(this, 8.0f));
@@ -1106,8 +1106,8 @@ public class LinksActivity extends BaseActivity {
             dialogBox.addView(scrollView, listParams);
         }
         LinearLayout buttonRow = buttonRow();
-        final TextView resetButton = Ui.textButton(this, "Reset", R.color.danger);
-        TextView closeButton = Ui.primaryButton(this, "Close", R.color.primary);
+        final TextView resetButton = Ui.textButton(this, getString(R.string.ui_reset), R.color.danger);
+        TextView closeButton = Ui.primaryButton(this, getString(R.string.ui_close), R.color.primary);
         if (!history.isEmpty()) {
             buttonRow.addView(resetButton);
         }
@@ -1120,12 +1120,12 @@ public class LinksActivity extends BaseActivity {
             public void onClick(View view) {
                 if (!armed[0]) {
                     armed[0] = true;
-                    resetButton.setText("Tap again to reset");
+                    resetButton.setText(getString(R.string.ui_tap_reset_again));
                     return;
                 }
                 LinkHistory.clear(LinksActivity.this, savedLink.id);
                 modal.dismiss();
-                Toast.makeText(LinksActivity.this, "History reset. All pages can open this link again.", 0).show();
+                Toast.makeText(LinksActivity.this, getString(R.string.ui_history_reset), 0).show();
             }
         });
         closeButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.20

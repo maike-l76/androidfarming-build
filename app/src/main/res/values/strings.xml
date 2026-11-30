@@ -291,4 +291,34 @@
     <string name="ui_wp_limit">You can have up to %d Work Places</string>
     <string name="ui_delete_title">Delete “%s”?</string>
     <string name="ui_delete_links">Its %d target links will be deleted too.</string>
+    <string name="ui_no_pages_found">No pages found. Add a page to an account first.</string>
+    <string name="ui_all_used">All %1$d pages already opened this link. Reset in Details to open again.</string>
+    <string name="ui_open_target">Open target</string>
+    <string name="ui_remaining_used">Remaining pages: %1$d (%2$d already used)</string>
+    <string name="ui_total_pages">Total pages: %d</string>
+    <string name="ui_signed_in_count">Signed in: %d</string>
+    <string name="ui_start_from">Start from</string>
+    <string name="ui_pages_to_open">Pages to open</string>
+    <string name="ui_at_a_time">At a time</string>
+    <string name="ui_open">Open</string>
+    <string name="ui_open_count">Open %d</string>
+    <string name="ui_will_open">Will open %1$d of %2$d (%3$s), one by one</string>
+    <string name="ui_none">none</string>
+    <string name="ui_at_a_time_range">At a time: enter 1 to 16</string>
+    <string name="ui_run_started">%1$d pages: %2$d open now, the rest one by one as windows close.</string>
+    <string name="ui_floating_progress">Floating progress</string>
+    <string name="ui_max_floating">Max %d floating at a time</string>
+    <string name="ui_floating">Floating</string>
+    <string name="ui_opened">Opened</string>
+    <string name="ui_waiting">Waiting</string>
+    <string name="ui_reset">Reset</string>
+    <string name="ui_stop_waiting">Stop waiting</string>
+    <string name="ui_close">Close</string>
+    <string name="ui_link_details">Link details</string>
+    <string name="ui_not_opened_yet">Not opened by any page yet.</string>
+    <string name="ui_used_summary">Used pages: %1$d of %2$d  ·  Remaining: %3$d
+Total opens: %4$d</string>
+    <string name="ui_tap_reset_again">Tap again to reset</string>
+    <string name="ui_history_reset">History reset. All pages can open this link again.</string>
+    <string name="ui_removed_page">(removed page)</string>
 </resources>

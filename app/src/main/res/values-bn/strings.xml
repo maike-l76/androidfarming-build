@@ -291,4 +291,34 @@
     <string name="ui_wp_limit">আপনি সর্বোচ্চ %d টি ওয়ার্ক প্লেস রাখতে পারবেন</string>
     <string name="ui_delete_title">“%s” মুছবেন?</string>
     <string name="ui_delete_links">এর %d টি টার্গেট লিংকও মুছে যাবে।</string>
+    <string name="ui_no_pages_found">কোনো পেজ পাওয়া যায়নি। আগে কোনো অ্যাকাউন্টে পেজ যোগ করুন।</string>
+    <string name="ui_all_used">এই লিংকে সব %1$d টি পেজ আগেই খোলা হয়েছে। আবার খুলতে বিস্তারিত থেকে রিসেট করুন।</string>
+    <string name="ui_open_target">টার্গেট খুলুন</string>
+    <string name="ui_remaining_used">বাকি পেজ: %1$d (%2$d টি আগে ব্যবহৃত)</string>
+    <string name="ui_total_pages">মোট পেজ: %d</string>
+    <string name="ui_signed_in_count">সাইন-ইন আছে: %d</string>
+    <string name="ui_start_from">কোথা থেকে শুরু</string>
+    <string name="ui_pages_to_open">কতটি পেজ খুলবেন</string>
+    <string name="ui_at_a_time">একসাথে কতটি</string>
+    <string name="ui_open">খুলুন</string>
+    <string name="ui_open_count">খুলুন %d</string>
+    <string name="ui_will_open">%2$d টির মধ্যে %1$d টি খোলা হবে (%3$s), একটি একটি করে</string>
+    <string name="ui_none">কোনোটি নয়</string>
+    <string name="ui_at_a_time_range">একসাথে: ১ থেকে ১৬ এর মধ্যে লিখুন</string>
+    <string name="ui_run_started">%1$d টি পেজ: এখন %2$d টি খোলা, বাকিগুলো উইন্ডো বন্ধ হলে একটি একটি করে।</string>
+    <string name="ui_floating_progress">ফ্লোটিং অগ্রগতি</string>
+    <string name="ui_max_floating">একসাথে সর্বোচ্চ %d টি ফ্লোটিং</string>
+    <string name="ui_floating">ফ্লোটিং</string>
+    <string name="ui_opened">খোলা হয়েছে</string>
+    <string name="ui_waiting">অপেক্ষায়</string>
+    <string name="ui_reset">রিসেট</string>
+    <string name="ui_stop_waiting">অপেক্ষা বন্ধ করুন</string>
+    <string name="ui_close">বন্ধ করুন</string>
+    <string name="ui_link_details">লিংকের বিবরণ</string>
+    <string name="ui_not_opened_yet">এখনো কোনো পেজ দিয়ে খোলা হয়নি।</string>
+    <string name="ui_used_summary">ব্যবহৃত পেজ: %1$d/%2$d  ·  বাকি: %3$d
+মোট খোলা: %4$d</string>
+    <string name="ui_tap_reset_again">নিশ্চিত করতে আবার চাপুন</string>
+    <string name="ui_history_reset">ইতিহাস রিসেট হয়েছে। সব পেজ আবার এই লিংক খুলতে পারবে।</string>
+    <string name="ui_removed_page">(মুছে ফেলা পেজ)</string>
 </resources>
