@@ -205,6 +205,8 @@ final class SmmPanelView extends ScrollView {
     private boolean refreshing;
     private boolean syncing;
     private boolean showBdt;
+    private boolean balanceHidden;
+    private ImageView eyeBtn;
     private String balanceRaw;
     private String balanceError;
     private String balanceCur = "USD";
@@ -289,6 +291,7 @@ final class SmmPanelView extends ScrollView {
         historyPane = buildHistoryPane();
         content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
 
+        balanceHidden = SmmStore.balanceHidden(host);
         select(SEC_NEW);
         setFilter(FILTER_ALL);
     }
@@ -407,7 +410,21 @@ final class SmmPanelView extends ScrollView {
         actions.setOrientation(LinearLayout.VERTICAL);
         actions.setGravity(Gravity.CENTER_HORIZONTAL);
         actions.addView(curToggle, new LinearLayout.LayoutParams(-2, -2));
-        actions.addView(heroRefresh, new LinearLayout.LayoutParams(Ui.dp(host, 36.0f), Ui.dp(host, 28.0f)));
+        eyeBtn = iconView(R.drawable.ic_s_eye, 20, Ui.color(host, R.color.muted));
+        eyeBtn.setPadding(Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f));
+        eyeBtn.setClickable(true);
+        eyeBtn.setContentDescription(s(R.string.smm_balance_label));
+        eyeBtn.setOnClickListener(v -> {
+            balanceHidden = !balanceHidden;
+            SmmStore.setBalanceHidden(host, balanceHidden);
+            showBalance();
+        });
+        LinearLayout tools = new LinearLayout(host);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        tools.addView(eyeBtn, new LinearLayout.LayoutParams(Ui.dp(host, 28.0f), Ui.dp(host, 28.0f)));
+        tools.addView(heroRefresh, new LinearLayout.LayoutParams(Ui.dp(host, 28.0f), Ui.dp(host, 28.0f)));
+        actions.addView(tools, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout balanceCard = statCard(R.drawable.ic_s_wallet, "#10B981", "#059669", heroAmount, heroHint, actions);
 
         spentText = statValue();
@@ -1101,6 +1118,7 @@ final class SmmPanelView extends ScrollView {
     }
 
     private void showBalance() {
+        eyeBtn.setImageResource(balanceHidden ? R.drawable.ic_s_eye_off : R.drawable.ic_s_eye);
         curToggle.setVisibility(GONE);
         heroRefresh.setVisibility(panel == null ? GONE : VISIBLE);
         showSpent();
@@ -1126,7 +1144,7 @@ final class SmmPanelView extends ScrollView {
             heroAmount.setText("—");
             heroHint.setText(s(R.string.smm_balance_unreadable));
         } else {
-            heroAmount.setText(money(balanceValue));
+            heroAmount.setText(balanceHidden ? "••••••" : money(balanceValue));
             heroHint.setText(s(R.string.smm_balance_label));
             curToggle.setText(showBdt ? "BDT" : "USD");
             curToggle.setVisibility(VISIBLE);

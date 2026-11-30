@@ -243,6 +243,14 @@ final class SmmStore {
         }
     }
 
+    static boolean balanceHidden(Context c) {
+        return prefs(c).getBoolean("balance_hidden", false);
+    }
+
+    static void setBalanceHidden(Context c, boolean hidden) {
+        prefs(c).edit().putBoolean("balance_hidden", hidden).apply();
+    }
+
     static void setUsdRate(Context c, double rate) {
         prefs(c).edit().putString("usd_rate", String.valueOf(rate)).apply();
     }
