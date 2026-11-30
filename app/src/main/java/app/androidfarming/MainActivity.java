@@ -275,7 +275,10 @@ public class MainActivity extends BaseActivity {
         }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 64.0f)));
         linearLayout.addView(Ui.divider(this));
-        linearLayout.addView(buildTabs(), new LinearLayout.LayoutParams(-1, -2));
+        View tabsView = buildTabs();
+        LinearLayout.LayoutParams tabsParams = new LinearLayout.LayoutParams(-1, -2);
+        tabsParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
+        linearLayout.addView(tabsView, tabsParams);
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         scrollView.setVerticalScrollBarEnabled(false);
@@ -385,6 +388,11 @@ public class MainActivity extends BaseActivity {
         this.tabBar = new LinearLayout(this);
         this.tabBar.setOrientation(0);
         this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
+        this.tabBar.setBackground(Ui.card(this, 18.0f));
+        this.tabBar.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f));
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
+        barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
+        this.tabBar.setLayoutParams(barParams);
         String[] strArr = {"smm", "accounts", "pages", "links"};
         String[] strArr2 = {"Panel", "Accounts", "Pages", "Work Place"};
         for (int i = 0; i < 4; i++) {
@@ -411,10 +419,7 @@ public class MainActivity extends BaseActivity {
                     MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class));
                 }
             });
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 36.0f), 1.0f);
-            if (i > 0) {
-                layoutParams.leftMargin = Ui.dp(this, 8.0f);
-            }
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 40.0f), 1.0f);
             this.tabViews[i] = text;
             this.tabBar.addView(text, layoutParams);
         }
@@ -426,7 +431,10 @@ public class MainActivity extends BaseActivity {
         for (int i = 0; i < 4; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
-            this.tabViews[i].setBackground(Ui.shape(equals ? Ui.color(this, R.color.primary_soft) : 0, Ui.dp(this, 12.0f)));
+            this.tabViews[i].setBackground(equals
+                    ? Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 12.0f))
+                    : Ui.shape(0, Ui.dp(this, 12.0f)));
+            this.tabViews[i].setElevation(equals ? Ui.dp(this, 2.0f) : 0f);
         }
     }
 

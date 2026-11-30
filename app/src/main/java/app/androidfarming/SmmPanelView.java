@@ -175,7 +175,11 @@ final class SmmPanelView extends ScrollView {
     private LinearLayout buildHero() {
         LinearLayout hero = new LinearLayout(host);
         hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setBackground(Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)));
+        android.graphics.drawable.GradientDrawable grad = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{Ui.color(host, R.color.primary), Ui.color(host, R.color.primary_text)});
+        grad.setCornerRadius(Ui.dp(host, 20.0f));
+        hero.setBackground(grad);
         int pad = Ui.dp(host, 16.0f);
         hero.setPadding(pad, Ui.dp(host, 14.0f), pad, Ui.dp(host, 14.0f));
 

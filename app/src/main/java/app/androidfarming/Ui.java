@@ -101,7 +101,7 @@ final class Ui {
 
     /** A white card with a hairline border. */
     public static GradientDrawable card(Context context, float f) {
-        GradientDrawable shape = shape(color(context, R.color.surface), dp(context, f));
+        GradientDrawable shape = shape(color(context, R.color.surface), dp(context, Math.max(f, RADIUS_CARD)));
         shape.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         return shape;
     }
@@ -223,9 +223,10 @@ final class Ui {
         TextView text = text(context, charSequence, TEXT_LARGE - 1f, textColor, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, TOUCH_MIN));
-        text.setPadding(dp(context, 18.0f), dp(context, SPACE_S), dp(context, 18.0f), dp(context, SPACE_S));
-        text.setBackground(ripple(context, shape(color(context, fillColor), dp(context, RADIUS_M)), RADIUS_M));
+        text.setMinHeight(dp(context, 52.0f));
+        text.setLetterSpacing(0.01f);
+        text.setPadding(dp(context, 20.0f), dp(context, SPACE_S), dp(context, 20.0f), dp(context, SPACE_S));
+        text.setBackground(ripple(context, shape(color(context, fillColor), dp(context, 16.0f)), 16.0f));
         text.setElevation(0.0f);
         pressFeedback(text);
         return text;
@@ -257,7 +258,7 @@ final class Ui {
         TextView text = text(context, charSequence, TEXT_CAPTION, i2, true);
         text.setGravity(17);
         text.setPadding(dp(context, 10.0f), dp(context, 4.0f), dp(context, 10.0f), dp(context, 4.0f));
-        text.setBackground(shape(color(context, i), dp(context, RADIUS_S)));
+        text.setBackground(shape(color(context, i), dp(context, 50.0f)));
         return text;
     }
 
