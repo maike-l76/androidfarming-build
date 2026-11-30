@@ -258,6 +258,13 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         group4.addView(Ui.divider(this));
+        group4.addView(row(getString(R.string.smm_settings_row), getString(R.string.smm_settings_desc), null, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(SettingsActivity.this, SmmActivity.class));
+            }
+        }));
+        group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.last_error_title), getString(R.string.last_error_desc), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {

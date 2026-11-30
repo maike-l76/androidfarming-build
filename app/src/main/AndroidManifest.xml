@@ -143,6 +143,9 @@
             android:name="app.androidfarming.SettingsActivity"
             android:exported="false"/>
         <activity
+            android:name="app.androidfarming.SmmActivity"
+            android:exported="false"/>
+        <activity
             android:name="app.androidfarming.LinksActivity"
             android:exported="false"/>
         <activity
