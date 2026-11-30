@@ -463,4 +463,22 @@ Link: %3$s</string>
     <string name="smm_platforms">Platforms</string>
     <string name="smm_field_category">Category</string>
     <string name="smm_all_categories">All categories</string>
+    <string name="smm_resend">Re-send</string>
+    <string name="smm_refill">Refill</string>
+    <string name="smm_refill_title">Refill this order?</string>
+    <string name="smm_refill_msg">The panel will refill this order. It may charge again.</string>
+    <string name="smm_refill_ok">Refill accepted. Refill ID: %s</string>
+    <string name="smm_cancel_order">Cancel order</string>
+    <string name="smm_cancel_title">Cancel this order?</string>
+    <string name="smm_cancel_msg">The panel will try to cancel this order. Charges may be refunded by the panel.</string>
+    <string name="smm_cancel_ok">Cancel request accepted by the panel.</string>
+    <string name="smm_delete_order">Delete</string>
+    <string name="smm_delete_order_title">Delete this order?</string>
+    <string name="smm_delete_order_msg">It is removed from this phone only. The panel is not changed.</string>
+    <string name="smm_clear_history">Clear history</string>
+    <string name="smm_clear_title">Clear order history?</string>
+    <string name="smm_clear_msg">Every order shown here is removed from this phone. The panel is not changed.</string>
+    <string name="smm_resend_ready">Order loaded. Change the link if needed, then submit.</string>
+    <string name="smm_resend_pick">Order loaded, but its service is not on the panel now. Pick a service.</string>
+    <string name="smm_resend_gone">That panel is no longer on this phone.</string>
 </resources>

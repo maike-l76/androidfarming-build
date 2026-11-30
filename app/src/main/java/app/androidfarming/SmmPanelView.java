@@ -707,6 +707,13 @@ final class SmmPanelView extends ScrollView {
         historyRefreshBtn.setOnClickListener(v -> refreshStatuses());
         pane.addView(historyRefreshBtn, lp(-1, -2, 0, 0, 0, 12));
 
+        TextView clearHistory = Ui.textButton(host, s(R.string.smm_clear_history), R.color.danger);
+        clearHistory.setOnClickListener(v -> confirm(s(R.string.smm_clear_title), s(R.string.smm_clear_msg), s(R.string.smm_clear_history), () -> {
+            SmmStore.clearOrders(host, panel == null ? null : panel.id);
+            renderHistory();
+        }));
+        pane.addView(clearHistory, lp(-1, -2, 0, 0, 0, 12));
+
         historyList = new LinearLayout(host);
         historyList.setOrientation(LinearLayout.VERTICAL);
         pane.addView(historyList, lp(-1, -2, 0, 0, 0, 0));
@@ -1494,7 +1501,103 @@ final class SmmPanelView extends ScrollView {
             }
             card.addView(wa, lp(-1, -2, 0, 10, 0, 0));
         }
+
+        LinearLayout actions = new LinearLayout(host);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        TextView resend = Ui.tonalButton(host, s(R.string.smm_resend));
+        resend.setOnClickListener(v -> resendOrder(o));
+        actions.addView(resend, weight(0, 8));
+        if (o.panelOrderId != null && isCompleted(o)) {
+            TextView refill = Ui.tonalButton(host, s(R.string.smm_refill));
+            refill.setOnClickListener(v -> confirm(s(R.string.smm_refill_title), s(R.string.smm_refill_msg), s(R.string.smm_refill), () -> panelAction(o, true)));
+            actions.addView(refill, weight(0, 8));
+        } else if (o.panelOrderId != null) {
+            TextView cancel = Ui.tonalButton(host, s(R.string.smm_cancel_order));
+            cancel.setOnClickListener(v -> confirm(s(R.string.smm_cancel_title), s(R.string.smm_cancel_msg), s(R.string.smm_cancel_order), () -> panelAction(o, false)));
+            actions.addView(cancel, weight(0, 8));
+        }
+        TextView remove = Ui.tonalButton(host, s(R.string.smm_delete_order));
+        remove.setOnClickListener(v -> confirm(s(R.string.smm_delete_order_title), s(R.string.smm_delete_order_msg), s(R.string.smm_delete_order), () -> {
+            SmmStore.deleteOrder(host, o.id);
+            renderHistory();
+        }));
+        actions.addView(remove, weight(0, 0));
+        card.addView(actions, lp(-1, -2, 0, 10, 0, 0));
         return card;
+    }
+
+    /** Puts an earlier order back into the New Order form so its link can be changed and sent again. */
+    private void resendOrder(SmmStore.Order o) {
+        SmmStore.Panel found = SmmStore.findPanel(SmmStore.panels(host), o.panelId);
+        if (found == null) {
+            showText(s(R.string.smm_resend_gone));
+            return;
+        }
+        panel = found;
+        loadServices();
+        service = null;
+        for (SmmStore.Service x : services) {
+            if (x.serviceId.equals(o.serviceId)) {
+                service = x;
+                break;
+            }
+        }
+        linksField.setText(o.link);
+        qtyField.setText(String.valueOf(o.qty));
+        select(SEC_NEW);
+        showText(service == null ? s(R.string.smm_resend_pick) : s(R.string.smm_resend_ready));
+    }
+
+    /** Refill or cancel on the panel, run off the UI thread. The local order is updated by the next status check. */
+    private void panelAction(final SmmStore.Order o, final boolean refill) {
+        final SmmStore.Panel p = SmmStore.findPanel(SmmStore.panels(host), o.panelId);
+        if (p == null || !p.hasKey() || o.panelOrderId == null) {
+            showText(s(R.string.smm_need_key));
+            return;
+        }
+        BgWork.run(() -> {
+            String text;
+            try {
+                if (refill) {
+                    text = s(R.string.smm_refill_ok, SmmApi.refill(p.url, SmmStore.key(p), o.panelOrderId));
+                } else {
+                    SmmApi.cancel(p.url, SmmStore.key(p), o.panelOrderId);
+                    text = s(R.string.smm_cancel_ok);
+                }
+            } catch (SmmApi.ApiException e) {
+                text = errorText(e);
+            }
+            final String result = text;
+            ui.post(() -> {
+                if (!host.isFinishing()) {
+                    showText(result);
+                }
+            });
+        });
+    }
+
+    /** Standard confirm dialog for destructive or money-related actions. */
+    private void confirm(String title, String message, String okText, final Runnable onOk) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(host, 20.0f), Ui.dp(host, 20.0f), Ui.dp(host, 20.0f), Ui.dp(host, 16.0f));
+        box.addView(CardUi.label(host, title, 18.0f, R.color.text, true));
+        box.addView(CardUi.label(host, message, 14.0f, R.color.muted, false), lp(-1, -2, 0, 8, 0, 0));
+        LinearLayout buttons = new LinearLayout(host);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        final TextView cancel = Ui.textButton(host, s(R.string.ui_cancel), R.color.muted);
+        final TextView ok = Ui.primaryButton(host, okText, R.color.primary);
+        buttons.addView(cancel);
+        buttons.addView(ok);
+        box.addView(buttons, lp(-1, -2, 0, 14, 0, 0));
+        final Dialog modal = Ui.modal(host, box);
+        cancel.setOnClickListener(v -> modal.dismiss());
+        ok.setOnClickListener(v -> {
+            modal.dismiss();
+            onOk.run();
+        });
+        modal.show();
     }
 
     private boolean isCompleted(SmmStore.Order o) {

@@ -67,6 +67,40 @@ final class SmmApi {
         return id;
     }
 
+    /** Asks the panel to refill a finished order. Returns the refill id. */
+    static String refill(String apiUrl, String key, String orderId) throws ApiException {
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("action", "refill");
+        p.put("order", orderId);
+        JSONObject o = asObject(request(apiUrl, key, p, false));
+        String id = o.optString("refill", "");
+        if (id.isEmpty()) {
+            throw new ApiException(PANEL, o.optString("error", "refill not accepted"), false);
+        }
+        return id;
+    }
+
+    /** Asks the panel to cancel an order. Returns true when the panel accepted it. */
+    static boolean cancel(String apiUrl, String key, String orderId) throws ApiException {
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("action", "cancel");
+        p.put("orders", orderId);
+        Object r = request(apiUrl, key, p, false);
+        if (r instanceof JSONArray) {
+            JSONArray arr = (JSONArray) r;
+            JSONObject o = arr.length() > 0 ? arr.optJSONObject(0) : null;
+            if (o == null) {
+                return false;
+            }
+            if (o.has("error")) {
+                throw new ApiException(PANEL, o.optString("error"), false);
+            }
+            return o.has("cancel");
+        }
+        JSONObject o = asObject(r);
+        throw new ApiException(PANEL, o.optString("error", "cancel not accepted"), false);
+    }
+
     static JSONObject status(String apiUrl, String key, String orderId) throws ApiException {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("action", "status");

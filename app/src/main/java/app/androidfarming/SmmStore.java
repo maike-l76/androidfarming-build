@@ -387,4 +387,26 @@ final class SmmStore {
     private static String nz(String s) {
         return s == null || s.isEmpty() ? null : s;
     }
+
+    /** Removes one order from this phone's history. The panel is not changed. */
+    static synchronized void deleteOrder(Context c, String localId) {
+        List<Order> list = orders(c);
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i).id.equals(localId)) {
+                list.remove(i);
+            }
+        }
+        writeOrders(c, list);
+    }
+
+    /** Clears the history of one panel, or of every panel when panelId is null. The panel is not changed. */
+    static synchronized void clearOrders(Context c, String panelId) {
+        List<Order> list = orders(c);
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (panelId == null || panelId.equals(list.get(i).panelId)) {
+                list.remove(i);
+            }
+        }
+        writeOrders(c, list);
+    }
 }
