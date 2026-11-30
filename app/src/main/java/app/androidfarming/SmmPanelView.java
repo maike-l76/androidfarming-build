@@ -11,9 +11,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -30,8 +32,8 @@ import java.util.Set;
 import org.json.JSONObject;
 
 /**
- * The Panel section on the main screen: balance (USD or BDT), new order for one or many links,
- * and order history. The API/panel details are kept out of this screen.
+ * The Panel section on the main screen, laid out like an SMM dashboard: four stat cards, a platform grid,
+ * New Order / Mass Order / History tabs, and one order form. Panel/API details are not shown here.
  */
 final class SmmPanelView extends ScrollView {
     private static final int OUT_DONE = 1;
@@ -39,13 +41,28 @@ final class SmmPanelView extends ScrollView {
     private static final int OUT_BALANCE_ERROR = 3;
     private static final int MAX_BATCH = 100;
 
-    private static final String SECTION_ORDER = "order";
-    private static final String SECTION_HISTORY = "history";
+    private static final String SEC_NEW = "new";
+    private static final String SEC_MASS = "mass";
+    private static final String SEC_HISTORY = "history";
     private static final String FILTER_ALL = "all";
     private static final String FILTER_OK = "ordered";
     private static final String FILTER_FAILED = "failed";
     private static final String FILTER_CHECK = "check";
     private static final int MAX_HISTORY = 100;
+
+    /** Platform tiles: key, short label, name, accent colour, and words that identify it in a service name. */
+    private static final String[][] PLATFORMS = {
+            {"facebook", "FB", "Facebook", "#1877F2", "facebook", "fb "},
+            {"instagram", "IG", "Instagram", "#E1306C", "instagram", "insta"},
+            {"youtube", "YT", "YouTube", "#FF0000", "youtube", "yt "},
+            {"tiktok", "TT", "TikTok", "#25F4EE", "tiktok", "tik tok"},
+            {"telegram", "TG", "Telegram", "#229ED9", "telegram"},
+            {"twitter", "X", "X / Twitter", "#6B7280", "twitter", "tweet"},
+            {"whatsapp", "WA", "WhatsApp", "#25D366", "whatsapp"},
+            {"spotify", "SP", "Spotify", "#1DB954", "spotify"},
+            {"linkedin", "IN", "LinkedIn", "#0A66C2", "linkedin"},
+            {"other", "•••", "Other", "#6366F1"},
+    };
 
     /** Chooses one entry from a list; called with the chosen index. */
     interface Pick {
@@ -60,6 +77,7 @@ final class SmmPanelView extends ScrollView {
     private List<SmmStore.Service> services = new ArrayList<>();
     private SmmStore.Panel panel;
     private SmmStore.Service service;
+    private String platformKey = "";
     private boolean placing;
     private boolean checkingBalance;
     private boolean refreshing;
@@ -67,28 +85,36 @@ final class SmmPanelView extends ScrollView {
     private String balanceRaw;
     private String balanceError;
     private double balanceValue = Double.NaN;
-    private String section = SECTION_ORDER;
+    private String section = SEC_NEW;
     private String filter = FILTER_ALL;
 
     private TextView panelPick;
     private TextView noPanelText;
+    private TextView panelNameText;
     private TextView heroAmount;
     private TextView heroHint;
     private TextView heroRefresh;
-    private TextView curUsd;
-    private TextView curBdt;
-    private TextView segOrder;
+    private TextView curToggle;
+    private TextView spentText;
+    private TextView ordersText;
+    private LinearLayout platformCard;
+    private LinearLayout platformBox;
+    private TextView segNew;
+    private TextView segMass;
     private TextView segHistory;
     private LinearLayout orderPane;
     private LinearLayout historyPane;
     private TextView servicePick;
+    private TextView serviceLabel;
     private TextView noServiceText;
-    private LinearLayout linkBox;
+    private LinearLayout formRest;
+    private TextView linksLabel;
     private EditText linksField;
     private TextView linkCount;
     private EditText qtyField;
+    private TextView rangeText;
+    private TextView chargeText;
     private EditText phoneField;
-    private TextView estimateText;
     private TextView placeBtn;
     private LinearLayout resultCard;
     private final TextView[] filterViews = new TextView[4];
@@ -116,14 +142,25 @@ final class SmmPanelView extends ScrollView {
         noPanelText = CardUi.label(host, s(R.string.smm_no_panels_yet), 14.0f, R.color.muted, false);
         content.addView(noPanelText, lp(-1, -2, 0, 0, 0, 12));
 
-        content.addView(buildHero(), lp(-1, -2, 0, 0, 0, 12));
-        content.addView(buildSegments(), lp(-1, -2, 0, 0, 0, 14));
+        content.addView(buildStats(), lp(-1, -2, 0, 0, 0, 12));
+
+        platformCard = new LinearLayout(host);
+        platformCard.setOrientation(LinearLayout.VERTICAL);
+        platformCard.setBackground(Ui.card(host, 18.0f));
+        int pp = Ui.dp(host, 12.0f);
+        platformCard.setPadding(pp, pp, pp, pp);
+        platformBox = new LinearLayout(host);
+        platformBox.setOrientation(LinearLayout.VERTICAL);
+        platformCard.addView(platformBox);
+        content.addView(platformCard, lp(-1, -2, 0, 0, 0, 12));
+
+        content.addView(buildSegments(), lp(-1, -2, 0, 0, 0, 12));
         orderPane = buildOrderPane();
         content.addView(orderPane, lp(-1, -2, 0, 0, 0, 0));
         historyPane = buildHistoryPane();
         content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
 
-        select(SECTION_ORDER);
+        select(SEC_NEW);
         setFilter(FILTER_ALL);
     }
 
@@ -152,7 +189,9 @@ final class SmmPanelView extends ScrollView {
             }
             loadServices();
         }
+        renderPlatforms();
         refresh();
+        refreshStats();
         fetchBalance();
         renderHistory();
     }
@@ -165,167 +204,252 @@ final class SmmPanelView extends ScrollView {
         int pad = Ui.dp(host, 14.0f);
         t.setPadding(pad, 0, pad, 0);
         t.setMinHeight(Ui.dp(host, 52.0f));
-        t.setBackground(Ui.shape(Ui.color(host, R.color.surface), Ui.dp(host, 14.0f)));
+        t.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 14.0f)));
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         t.setCompoundDrawablesWithIntrinsicBounds(0, 0, android.R.drawable.arrow_down_float, 0);
         t.setCompoundDrawablePadding(Ui.dp(host, 8.0f));
         t.setClickable(true);
         return t;
     }
 
-    private LinearLayout buildHero() {
-        LinearLayout hero = new LinearLayout(host);
-        hero.setOrientation(LinearLayout.VERTICAL);
-        android.graphics.drawable.GradientDrawable grad = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                new int[]{Ui.color(host, R.color.primary), Ui.color(host, R.color.primary_text)});
-        grad.setCornerRadius(Ui.dp(host, 20.0f));
-        hero.setBackground(grad);
-        int pad = Ui.dp(host, 16.0f);
-        hero.setPadding(pad, Ui.dp(host, 14.0f), pad, Ui.dp(host, 14.0f));
+    /** Two rows of two stat cards: panel, balance, total spent, orders. */
+    private LinearLayout buildStats() {
+        LinearLayout grid = new LinearLayout(host);
+        grid.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout top = new LinearLayout(host);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
+        panelNameText = statValue();
+        LinearLayout panelCard = statCard("P", R.color.primary_light, R.color.primary_text, panelNameText,
+                statLabel(s(R.string.smm_stat_panel)), null);
 
-        LinearLayout left = new LinearLayout(host);
-        left.setOrientation(LinearLayout.VERTICAL);
-        TextView label = Ui.text(host, s(R.string.smm_balance_label), 12.0f, R.color.on_primary, false);
-        label.setAlpha(0.85f);
-        left.addView(label);
-        heroAmount = Ui.text(host, "", 20.0f, R.color.on_primary, true);
-        left.addView(heroAmount);
-        heroHint = Ui.text(host, "", 12.0f, R.color.on_primary, false);
-        heroHint.setAlpha(0.9f);
-        left.addView(heroHint);
-        top.addView(left, new LinearLayout.LayoutParams(0, -2, 1.0f));
-
-        heroRefresh = Ui.tonalButton(host, s(R.string.smm_check_balance));
+        heroAmount = statValue();
+        heroHint = statLabel("");
+        heroRefresh = Ui.textButton(host, "↻", R.color.primary);
+        heroRefresh.setPadding(0, 0, 0, 0);
+        heroRefresh.setMinHeight(0);
+        heroRefresh.setMinimumHeight(0);
         heroRefresh.setOnClickListener(v -> fetchBalance());
-        top.addView(heroRefresh);
-        hero.addView(top);
-
-        LinearLayout currencies = new LinearLayout(host);
-        currencies.setOrientation(LinearLayout.HORIZONTAL);
-        curUsd = currencyChip("USD", false);
-        curBdt = currencyChip(s(R.string.smm_currency_bdt), true);
-        currencies.addView(curUsd, lp(-2, -2, 0, 0, 8, 0));
-        currencies.addView(curBdt, lp(-2, -2, 0, 0, 0, 0));
-        hero.addView(currencies, lp(-2, -2, 0, 10, 0, 0));
-        styleCurrency();
-        return hero;
-    }
-
-    private TextView currencyChip(String text, final boolean bdt) {
-        TextView t = Ui.text(host, text, 12.0f, R.color.on_primary, true);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 4.0f), Ui.dp(host, 12.0f), Ui.dp(host, 4.0f));
-        t.setClickable(true);
-        t.setOnClickListener(v -> {
-            showBdt = bdt;
-            styleCurrency();
+        curToggle = Ui.pill(host, "BDT", R.color.primary_light, R.color.primary_text);
+        curToggle.setClickable(true);
+        curToggle.setOnClickListener(v -> {
+            showBdt = !showBdt;
             showBalance();
         });
+        LinearLayout actions = new LinearLayout(host);
+        actions.setOrientation(LinearLayout.VERTICAL);
+        actions.setGravity(Gravity.CENTER_HORIZONTAL);
+        actions.addView(curToggle, new LinearLayout.LayoutParams(-2, -2));
+        actions.addView(heroRefresh, new LinearLayout.LayoutParams(Ui.dp(host, 36.0f), Ui.dp(host, 28.0f)));
+        LinearLayout balanceCard = statCard("৳", R.color.success_soft, R.color.success, heroAmount, heroHint, actions);
+
+        spentText = statValue();
+        LinearLayout spentCard = statCard("↗", R.color.warn_soft, R.color.warn, spentText,
+                statLabel(s(R.string.smm_stat_spent)), null);
+        ordersText = statValue();
+        LinearLayout ordersCard = statCard("#", R.color.primary_light, R.color.primary_text, ordersText,
+                statLabel(s(R.string.smm_stat_orders)), null);
+
+        LinearLayout row1 = new LinearLayout(host);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        row1.addView(panelCard, weight(0, 5));
+        row1.addView(balanceCard, weight(5, 0));
+        LinearLayout row2 = new LinearLayout(host);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        row2.addView(spentCard, weight(0, 5));
+        row2.addView(ordersCard, weight(5, 0));
+        grid.addView(row1, lp(-1, -2, 0, 0, 0, 10));
+        grid.addView(row2, lp(-1, -2, 0, 0, 0, 0));
+        return grid;
+    }
+
+    private TextView statValue() {
+        TextView t = Ui.text(host, "—", 16.0f, R.color.text, true);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
     }
 
-    private void styleCurrency() {
-        curUsd.setAlpha(showBdt ? 0.6f : 1.0f);
-        curBdt.setAlpha(showBdt ? 1.0f : 0.6f);
+    private TextView statLabel(String text) {
+        TextView t = Ui.text(host, text, 12.0f, R.color.muted, false);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    private LinearLayout statCard(String glyph, int bgRes, int fgRes, TextView value, TextView label, View right) {
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackground(Ui.card(host, 16.0f));
+        int pad = Ui.dp(host, 12.0f);
+        card.setPadding(pad, pad, pad, pad);
+        card.setMinimumHeight(Ui.dp(host, 72.0f));
+
+        TextView icon = Ui.text(host, glyph, 18.0f, fgRes, true);
+        icon.setGravity(Gravity.CENTER);
+        icon.setBackground(Ui.shape(Ui.color(host, bgRes), Ui.dp(host, 12.0f)));
+        card.addView(icon, new LinearLayout.LayoutParams(Ui.dp(host, 40.0f), Ui.dp(host, 40.0f)));
+
+        LinearLayout col = new LinearLayout(host);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(value);
+        col.addView(label);
+        LinearLayout.LayoutParams colParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        colParams.leftMargin = Ui.dp(host, 10.0f);
+        card.addView(col, colParams);
+        if (right != null) {
+            card.addView(right);
+        }
+        return card;
     }
 
     private LinearLayout buildSegments() {
         LinearLayout seg = new LinearLayout(host);
         seg.setOrientation(LinearLayout.HORIZONTAL);
-        seg.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 14.0f)));
+        seg.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 16.0f)));
         seg.setPadding(Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f));
-        segOrder = segment(s(R.string.smm_tab_order));
+        segNew = segment(s(R.string.smm_tab_new));
+        segMass = segment(s(R.string.smm_tab_mass));
         segHistory = segment(s(R.string.smm_tab_history));
-        segOrder.setOnClickListener(v -> select(SECTION_ORDER));
-        segHistory.setOnClickListener(v -> select(SECTION_HISTORY));
-        seg.addView(segOrder, weight(4, 0));
-        seg.addView(segHistory, weight(0, 4));
+        segNew.setOnClickListener(v -> select(SEC_NEW));
+        segMass.setOnClickListener(v -> select(SEC_MASS));
+        segHistory.setOnClickListener(v -> select(SEC_HISTORY));
+        seg.addView(segNew, weight(0, 4));
+        seg.addView(segMass, weight(0, 4));
+        seg.addView(segHistory, weight(0, 0));
         return seg;
     }
 
     private TextView segment(String text) {
-        TextView t = Ui.text(host, text, 14.0f, R.color.muted, true);
+        TextView t = Ui.text(host, text, 13.0f, R.color.muted, true);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(0, Ui.dp(host, 10.0f), 0, Ui.dp(host, 10.0f));
+        t.setSingleLine(true);
+        t.setPadding(Ui.dp(host, 4.0f), Ui.dp(host, 10.0f), Ui.dp(host, 4.0f), Ui.dp(host, 10.0f));
         t.setClickable(true);
         return t;
     }
 
+    private boolean mass() {
+        return SEC_MASS.equals(section);
+    }
+
     private void select(String which) {
         section = which;
-        boolean order = SECTION_ORDER.equals(which);
-        style(segOrder, order);
-        style(segHistory, !order);
+        boolean history = SEC_HISTORY.equals(which);
+        style(segNew, SEC_NEW.equals(which));
+        style(segMass, SEC_MASS.equals(which));
+        style(segHistory, history);
         if (orderPane != null) {
-            orderPane.setVisibility(order ? VISIBLE : GONE);
+            orderPane.setVisibility(history ? GONE : VISIBLE);
         }
         if (historyPane != null) {
-            historyPane.setVisibility(order ? GONE : VISIBLE);
+            historyPane.setVisibility(history ? VISIBLE : GONE);
         }
-        if (!order) {
+        if (history) {
             renderHistory();
+        } else {
+            applyMode();
+            refresh();
         }
     }
 
     private void style(TextView t, boolean on) {
         t.setTextColor(Ui.color(host, on ? R.color.primary_text : R.color.muted));
-        t.setBackground(Ui.shape(Ui.color(host, on ? R.color.surface : R.color.chip), Ui.dp(host, 10.0f)));
+        t.setBackground(on
+                ? Ui.shape(Ui.color(host, R.color.surface), Ui.dp(host, 12.0f))
+                : Ui.shape(0, Ui.dp(host, 12.0f)));
+        t.setElevation(on ? Ui.dp(host, 2.0f) : 0f);
+    }
+
+    /** New Order takes one link on one line; Mass Order takes many, one per line. */
+    private void applyMode() {
+        if (linksField == null) {
+            return;
+        }
+        boolean many = mass();
+        linksLabel.setText(many ? s(R.string.smm_field_links) : s(R.string.smm_field_link));
+        linksField.setHint(many ? s(R.string.smm_links_hint) : "https://");
+        if (many) {
+            linksField.setSingleLine(false);
+            linksField.setMinLines(4);
+            linksField.setGravity(Gravity.TOP);
+            linksField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_URI);
+        } else {
+            linksField.setMinLines(1);
+            linksField.setSingleLine(true);
+            linksField.setGravity(Gravity.CENTER_VERTICAL);
+            linksField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        }
     }
 
     private LinearLayout buildOrderPane() {
         LinearLayout pane = new LinearLayout(host);
         pane.setOrientation(LinearLayout.VERTICAL);
 
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.card(host, 18.0f));
+        int pad = Ui.dp(host, 16.0f);
+        card.setPadding(pad, pad, pad, pad);
+
+        noServiceText = CardUi.label(host, s(R.string.smm_no_services_yet), 14.0f, R.color.muted, false);
+        card.addView(noServiceText);
+
+        serviceLabel = fieldLabel(s(R.string.smm_field_service));
+        card.addView(serviceLabel, lp(-1, -2, 0, 0, 0, 6));
         servicePick = pickerRow();
         servicePick.setText(s(R.string.smm_pick_service));
-        servicePick.setOnClickListener(v -> openServicePicker());
-        pane.addView(servicePick, lp(-1, -2, 0, 0, 0, 0));
-        noServiceText = CardUi.label(host, s(R.string.smm_no_services_yet), 14.0f, R.color.muted, false);
-        pane.addView(noServiceText, lp(-1, -2, 0, 10, 0, 0));
+        servicePick.setOnClickListener(v -> openServiceSheet());
+        card.addView(servicePick, lp(-1, -2, 0, 0, 0, 0));
 
-        linkBox = new LinearLayout(host);
-        linkBox.setOrientation(LinearLayout.VERTICAL);
-        linkBox.setBackground(Ui.card(host, 18.0f));
-        int pad = Ui.dp(host, 16.0f);
-        linkBox.setPadding(pad, pad, pad, pad);
+        formRest = new LinearLayout(host);
+        formRest.setOrientation(LinearLayout.VERTICAL);
 
-        linksField = field(s(R.string.smm_links_hint));
-        linksField.setSingleLine(false);
-        linksField.setMinLines(3);
-        linksField.setGravity(Gravity.TOP);
-        linksField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_URI);
-        linksField.addTextChangedListener(watcher());
-        linkBox.addView(linksField, lp(-1, -2, 0, 0, 0, 0));
-
+        linksLabel = fieldLabel(s(R.string.smm_field_link));
+        formRest.addView(linksLabel, lp(-1, -2, 0, 14, 0, 6));
+        linksField = field("https://");
+        linksField.addTextChangedListener(watcher(this::refresh));
+        formRest.addView(linksField, lp(-1, -2, 0, 0, 0, 0));
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
-        linkBox.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
+        formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
 
-        qtyField = field(s(R.string.smm_quantity));
+        formRest.addView(fieldLabel(s(R.string.smm_field_qty)), lp(-1, -2, 0, 10, 0, 6));
+        qtyField = field("");
         qtyField.setInputType(InputType.TYPE_CLASS_NUMBER);
-        qtyField.addTextChangedListener(watcher());
-        linkBox.addView(qtyField, lp(-1, -2, 0, 12, 0, 0));
+        qtyField.addTextChangedListener(watcher(this::refresh));
+        formRest.addView(qtyField, lp(-1, -2, 0, 0, 0, 0));
+        rangeText = CardUi.label(host, "", 12.0f, R.color.muted, false);
+        formRest.addView(rangeText, lp(-1, -2, 0, 6, 0, 0));
 
+        formRest.addView(fieldLabel(s(R.string.smm_field_charge)), lp(-1, -2, 0, 10, 0, 6));
+        chargeText = Ui.text(host, "—", 16.0f, R.color.primary_text, true);
+        chargeText.setGravity(Gravity.CENTER_VERTICAL);
+        int cp = Ui.dp(host, 12.0f);
+        chargeText.setPadding(cp, cp, cp, cp);
+        chargeText.setMinHeight(Ui.dp(host, 48.0f));
+        chargeText.setBackground(Ui.shape(Ui.color(host, R.color.primary_soft), Ui.dp(host, 12.0f)));
+        formRest.addView(chargeText, lp(-1, -2, 0, 0, 0, 0));
+
+        formRest.addView(fieldLabel(s(R.string.smm_field_phone)), lp(-1, -2, 0, 10, 0, 6));
         phoneField = field(s(R.string.smm_phone_optional));
         phoneField.setInputType(InputType.TYPE_CLASS_PHONE);
-        linkBox.addView(phoneField, lp(-1, -2, 0, 10, 0, 0));
+        formRest.addView(phoneField, lp(-1, -2, 0, 0, 0, 0));
 
-        estimateText = CardUi.label(host, "", 14.0f, R.color.primary_text, true);
-        linkBox.addView(estimateText, lp(-1, -2, 0, 12, 0, 0));
-        pane.addView(linkBox, lp(-1, -2, 0, 12, 0, 0));
-
-        placeBtn = Ui.primaryButton(host, "", R.color.primary);
+        placeBtn = Ui.primaryButton(host, s(R.string.smm_submit), R.color.primary);
         placeBtn.setOnClickListener(v -> placeOrder());
-        pane.addView(placeBtn, lp(-1, Ui.dp(host, 52.0f), 0, 12, 0, 0));
+        formRest.addView(placeBtn, lp(-1, -2, 0, 16, 0, 0));
+        card.addView(formRest);
+        pane.addView(card);
 
         resultCard = new LinearLayout(host);
         resultCard.setOrientation(LinearLayout.VERTICAL);
         resultCard.setVisibility(GONE);
         pane.addView(resultCard, lp(-1, -2, 0, 12, 0, 0));
         return pane;
+    }
+
+    private TextView fieldLabel(String text) {
+        return Ui.text(host, text, 14.0f, R.color.text, true);
     }
 
     private LinearLayout buildHistoryPane() {
@@ -344,7 +468,7 @@ final class SmmPanelView extends ScrollView {
             t.setClickable(true);
             t.setOnClickListener(v -> setFilter(key));
             filterViews[i] = t;
-            filters.addView(t, weight(i == 0 ? 0 : 6, i == filterViews.length - 1 ? 0 : 0));
+            filters.addView(t, weight(i == 0 ? 0 : 6, 0));
         }
         pane.addView(filters, lp(-1, -2, 0, 0, 0, 12));
 
@@ -365,9 +489,121 @@ final class SmmPanelView extends ScrollView {
         for (int i = 0; i < filterViews.length; i++) {
             boolean on = filterKeys[i].equals(key);
             filterViews[i].setTextColor(Ui.color(host, on ? R.color.primary_text : R.color.muted));
-            filterViews[i].setBackground(Ui.shape(Ui.color(host, on ? R.color.surface : R.color.chip), Ui.dp(host, 10.0f)));
+            filterViews[i].setBackground(Ui.shape(Ui.color(host, on ? R.color.primary_light : R.color.chip), Ui.dp(host, 12.0f)));
         }
         renderHistory();
+    }
+
+    // ---------- platform grid ----------
+
+    private static String platformOf(String name) {
+        String n = " " + name.toLowerCase(Locale.US) + " ";
+        for (String[] p : PLATFORMS) {
+            for (int i = 4; i < p.length; i++) {
+                if (n.contains(p[i])) {
+                    return p[0];
+                }
+            }
+        }
+        return "other";
+    }
+
+    private static String[] platform(String key) {
+        for (String[] p : PLATFORMS) {
+            if (p[0].equals(key)) {
+                return p;
+            }
+        }
+        return PLATFORMS[PLATFORMS.length - 1];
+    }
+
+    private List<SmmStore.Service> filtered() {
+        if (platformKey.isEmpty()) {
+            return services;
+        }
+        List<SmmStore.Service> out = new ArrayList<>();
+        for (SmmStore.Service x : services) {
+            if (platformOf(x.name).equals(platformKey)) {
+                out.add(x);
+            }
+        }
+        return out;
+    }
+
+    /** Builds the tiles from the platforms the added services belong to; hidden when there is nothing to choose. */
+    private void renderPlatforms() {
+        platformBox.removeAllViews();
+        List<String> present = new ArrayList<>();
+        for (String[] p : PLATFORMS) {
+            for (SmmStore.Service x : services) {
+                if (platformOf(x.name).equals(p[0])) {
+                    present.add(p[0]);
+                    break;
+                }
+            }
+        }
+        if (present.size() < 2) {
+            platformKey = "";
+            platformCard.setVisibility(GONE);
+            return;
+        }
+        if (!platformKey.isEmpty() && !present.contains(platformKey)) {
+            platformKey = "";
+        }
+        platformCard.setVisibility(VISIBLE);
+        List<String> keys = new ArrayList<>();
+        keys.add("");
+        keys.addAll(present);
+        LinearLayout row = null;
+        for (int i = 0; i < keys.size(); i++) {
+            if (i % 4 == 0) {
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                platformBox.addView(row, lp(-1, -2, 0, i == 0 ? 0 : 8, 0, 0));
+            }
+            row.addView(platformTile(keys.get(i)), weight(i % 4 == 0 ? 0 : 4, 0));
+        }
+        int rest = (4 - keys.size() % 4) % 4;
+        for (int i = 0; i < rest && row != null; i++) {
+            row.addView(new View(host), weight(4, 0));
+        }
+    }
+
+    private View platformTile(final String key) {
+        boolean all = key.isEmpty();
+        String[] p = all ? null : platform(key);
+        boolean on = platformKey.equals(key);
+        LinearLayout tile = new LinearLayout(host);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setClickable(true);
+        tile.setMinimumHeight(Ui.dp(host, 60.0f));
+        int accent = all ? Ui.color(host, R.color.primary_text) : android.graphics.Color.parseColor(p[3]);
+        android.graphics.drawable.GradientDrawable bg = Ui.shape(
+                Ui.color(host, on ? R.color.primary_soft : R.color.chip), Ui.dp(host, 14.0f));
+        if (on) {
+            bg.setStroke(Ui.dp(host, 2.0f), Ui.color(host, R.color.primary));
+        }
+        tile.setBackground(Ui.ripple(host, bg, 14.0f));
+        TextView glyph = Ui.text(host, all ? "★" : p[1], 16.0f, R.color.text, true);
+        glyph.setTextColor(accent);
+        glyph.setGravity(Gravity.CENTER);
+        tile.addView(glyph);
+        TextView name = Ui.text(host, all ? s(R.string.smm_all) : p[2], 11.0f, on ? R.color.primary_text : R.color.muted, true);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.CENTER);
+        tile.addView(name);
+        tile.setOnClickListener(v -> {
+            platformKey = platformKey.equals(key) ? "" : key;
+            if (service != null && !platformKey.isEmpty() && !platformOf(service.name).equals(platformKey)) {
+                service = null;
+            }
+            clearResult();
+            renderPlatforms();
+            refresh();
+        });
+        return tile;
     }
 
     // ---------- pickers (bottom sheets) ----------
@@ -391,37 +627,103 @@ final class SmmPanelView extends ScrollView {
             }
             panel = chosen;
             service = null;
+            platformKey = "";
             balanceRaw = null;
             balanceError = null;
             balanceValue = Double.NaN;
             loadServices();
             clearResult();
+            renderPlatforms();
             refresh();
+            refreshStats();
             fetchBalance();
             renderHistory();
         });
     }
 
-    private void openServicePicker() {
-        if (services.isEmpty()) {
+    /** Service list with a search box: each row shows the ID, the name and your price per 1000. */
+    private void openServiceSheet() {
+        final List<SmmStore.Service> base = filtered();
+        if (base.isEmpty()) {
             return;
         }
-        List<String> labels = new ArrayList<>();
-        int selected = -1;
-        for (int i = 0; i < services.size(); i++) {
-            labels.add(services.get(i).name);
-            if (service != null && services.get(i).id.equals(service.id)) {
-                selected = i;
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(host, 20.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(host, 24.0f));
+        box.addView(Ui.text(host, s(R.string.smm_pick_service), 18.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 10));
+
+        final EditText search = field(s(R.string.smm_search_service));
+        box.addView(search, lp(-1, -2, 0, 0, 0, 8));
+
+        final LinearLayout list = new LinearLayout(host);
+        list.setOrientation(LinearLayout.VERTICAL);
+        final Dialog[] holder = new Dialog[1];
+        final Runnable fill = () -> {
+            list.removeAllViews();
+            String q = search.getText().toString().trim().toLowerCase(Locale.US);
+            int shown = 0;
+            for (SmmStore.Service x : base) {
+                if (!q.isEmpty() && !x.name.toLowerCase(Locale.US).contains(q) && !x.serviceId.contains(q)) {
+                    continue;
+                }
+                list.addView(serviceRow(x, holder));
+                list.addView(Ui.divider(host));
+                shown++;
             }
+            if (shown == 0) {
+                list.addView(CardUi.label(host, s(R.string.smm_no_match), 14.0f, R.color.muted, false), lp(-1, -2, 0, 16, 0, 16));
+            }
+        };
+        search.addTextChangedListener(watcher(fill));
+        fill.run();
+
+        ScrollView scroll = new ScrollView(host);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(list);
+        int maxH = (int) (host.getResources().getDisplayMetrics().heightPixels * 0.5f);
+        box.addView(scroll, new LinearLayout.LayoutParams(-1, Math.min(maxH, Ui.dp(host, 76.0f) * Math.max(1, base.size()))));
+        holder[0] = Ui.sheet(host, box);
+        if (holder[0].getWindow() != null) {
+            holder[0].getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
-        openPicker(s(R.string.smm_pick_service), labels, selected, idx -> {
-            if (idx < 0 || idx >= services.size()) {
-                return;
+        holder[0].show();
+    }
+
+    private View serviceRow(final SmmStore.Service x, final Dialog[] holder) {
+        boolean on = service != null && service.id.equals(x.id);
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setClickable(true);
+        int pad = Ui.dp(host, 10.0f);
+        row.setPadding(pad, pad, pad, pad);
+        if (on) {
+            row.setBackground(Ui.shape(Ui.color(host, R.color.primary_soft), Ui.dp(host, 12.0f)));
+        }
+
+        LinearLayout top = new LinearLayout(host);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.addView(Ui.pill(host, x.serviceId, R.color.primary_light, R.color.primary_text));
+        TextView name = Ui.text(host, x.name, 15.0f, on ? R.color.primary_text : R.color.text, true);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        nameParams.leftMargin = Ui.dp(host, 8.0f);
+        top.addView(name, nameParams);
+        row.addView(top);
+
+        String info = s(R.string.smm_per_1000, x.price);
+        if (x.min > 0 || x.max > 0) {
+            info += "  ·  " + s(R.string.smm_min_max, String.valueOf(x.min > 0 ? x.min : 1), x.max > 0 ? String.valueOf(x.max) : "-");
+        }
+        row.addView(CardUi.label(host, info, 12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
+        row.setOnClickListener(v -> {
+            if (holder[0] != null) {
+                holder[0].dismiss();
             }
-            service = services.get(idx);
+            service = x;
             clearResult();
             refresh();
         });
+        return row;
     }
 
     private void openPicker(String title, List<String> labels, int selected, final Pick pick) {
@@ -480,10 +782,28 @@ final class SmmPanelView extends ScrollView {
         }
     }
 
+    /** Orders and total spent for the chosen panel, using your own prices. */
+    private void refreshStats() {
+        int count = 0;
+        double spent = 0;
+        for (SmmStore.Order o : SmmStore.orders(host)) {
+            if (panel != null && !panel.id.equals(o.panelId)) {
+                continue;
+            }
+            if (SmmStore.ORDERED.equals(o.status)) {
+                count++;
+                spent += parseDouble(o.price, 0) * o.qty / 1000.0;
+            }
+        }
+        ordersText.setText(String.format(Locale.US, "%,d", count));
+        spentText.setText("৳ " + String.format(Locale.US, "%,.2f", spent));
+    }
+
     private void refresh() {
         boolean has = !panels.isEmpty();
         noPanelText.setVisibility(has ? GONE : VISIBLE);
         panelPick.setVisibility(panels.size() > 1 ? VISIBLE : GONE);
+        panelNameText.setText(panel == null ? "—" : panel.name);
         if (panel != null) {
             panelPick.setText(panel.name);
         }
@@ -491,41 +811,51 @@ final class SmmPanelView extends ScrollView {
         boolean hasSvc = !services.isEmpty();
         noServiceText.setVisibility(has && !hasSvc ? VISIBLE : GONE);
         servicePick.setVisibility(hasSvc ? VISIBLE : GONE);
-        servicePick.setText(service != null ? service.name : s(R.string.smm_pick_service));
+        serviceLabel.setVisibility(hasSvc ? VISIBLE : GONE);
+        ((View) servicePick.getParent()).setVisibility(has ? VISIBLE : GONE);
+        servicePick.setText(service != null ? service.serviceId + "  ·  " + service.name : s(R.string.smm_pick_service));
 
         boolean picked = service != null;
-        linkBox.setVisibility(picked ? VISIBLE : GONE);
-        int count = parseLinks(linksField.getText().toString()).size();
-        linkCount.setText(count > 0 ? s(R.string.smm_links_detected, count) : "");
+        formRest.setVisibility(picked ? VISIBLE : GONE);
 
-        if (picked) {
-            qtyField.setHint(s(R.string.smm_qty_range, String.valueOf(minOf(service)), service.max > 0 ? String.valueOf(service.max) : "-"));
+        List<String> links = parseLinks(linksField.getText().toString());
+        int count = links.size();
+        if (mass() && count > 0) {
+            linkCount.setText(s(R.string.smm_links_detected, count));
+        } else if (!mass() && count > 1) {
+            linkCount.setText(s(R.string.smm_use_mass));
+        } else {
+            linkCount.setText("");
         }
-        boolean hasLinks = picked && count > 0;
-        qtyField.setVisibility(hasLinks ? VISIBLE : GONE);
 
         long q = parseLong(qtyField.getText().toString().trim(), -1);
-        boolean qtyOk = hasLinks && qtyValid(service, q);
-        phoneField.setVisibility(qtyOk ? VISIBLE : GONE);
-        estimateText.setVisibility(qtyOk ? VISIBLE : GONE);
-        if (qtyOk) {
-            double total = parseDouble(service.price, 0) * q * count / 1000.0;
-            estimateText.setText(s(R.string.smm_estimate, String.format(Locale.US, "%,.2f", total)));
+        boolean qtyOk = picked && qtyValid(service, q);
+        boolean linksOk = mass() ? count > 0 : count == 1;
+        if (picked) {
+            rangeText.setText(s(R.string.smm_min_max, String.valueOf(minOf(service)), service.max > 0 ? String.valueOf(service.max) : "-"));
+            if (qtyOk && count > 0) {
+                double total = parseDouble(service.price, 0) * q * count / 1000.0;
+                chargeText.setText("৳ " + String.format(Locale.US, "%,.2f", total));
+            } else {
+                chargeText.setText("—");
+            }
         }
-        placeBtn.setVisibility(qtyOk ? VISIBLE : GONE);
-        placeBtn.setEnabled(!placing);
-        placeBtn.setText(placing ? s(R.string.smm_placing) : s(R.string.smm_place_order_n, count));
+        boolean valid = picked && qtyOk && linksOk && !placing;
+        placeBtn.setEnabled(valid);
+        placeBtn.setAlpha(valid || placing ? 1.0f : 0.5f);
+        placeBtn.setText(placing ? s(R.string.smm_placing)
+                : (mass() && count > 1 ? s(R.string.smm_place_order_n, count) : s(R.string.smm_submit)));
         showBalance();
     }
 
     private void showBalance() {
+        curToggle.setVisibility(GONE);
+        heroRefresh.setVisibility(panel == null ? GONE : VISIBLE);
         if (panel == null) {
             heroAmount.setText("—");
-            heroHint.setText(s(R.string.smm_add_panel_hint));
-            heroRefresh.setVisibility(GONE);
+            heroHint.setText(s(R.string.smm_balance_label));
             return;
         }
-        heroRefresh.setVisibility(VISIBLE);
         heroRefresh.setEnabled(!checkingBalance && panel.hasKey());
         if (!panel.hasKey()) {
             heroAmount.setText("—");
@@ -546,9 +876,9 @@ final class SmmPanelView extends ScrollView {
             heroAmount.setText(showBdt
                     ? "৳ " + String.format(Locale.US, "%,.2f", balanceValue * SmmStore.usdRate(host))
                     : "$ " + String.format(Locale.US, "%,.4f", balanceValue));
-            heroHint.setText(balanceValue > 0
-                    ? s(R.string.smm_ready_to_order)
-                    : s(R.string.smm_load_balance));
+            heroHint.setText(s(R.string.smm_balance_label));
+            curToggle.setText(showBdt ? "BDT" : "USD");
+            curToggle.setVisibility(VISIBLE);
         }
     }
 
@@ -597,7 +927,7 @@ final class SmmPanelView extends ScrollView {
         }
         final List<String> links = parseLinks(linksField.getText().toString());
         final long q = parseLong(qtyField.getText().toString().trim(), -1);
-        if (links.isEmpty() || !qtyValid(s, q)) {
+        if (links.isEmpty() || !qtyValid(s, q) || (!mass() && links.size() != 1)) {
             return;
         }
         if (links.size() > MAX_BATCH) {
@@ -676,6 +1006,7 @@ final class SmmPanelView extends ScrollView {
                         linksField.setText("");
                         qtyField.setText("");
                     }
+                    refreshStats();
                     fetchBalance();
                     renderHistory();
                 } else if (oc == OUT_NO_BALANCE) {
@@ -805,7 +1136,7 @@ final class SmmPanelView extends ScrollView {
         }
         card.addView(idRow, lp(-1, -2, 0, 8, 0, 0));
 
-        if (!o.phone.isEmpty() && o.panelOrderId != null) {
+        if (o.phone != null && !o.phone.isEmpty() && o.panelOrderId != null) {
             LinearLayout wa = new LinearLayout(host);
             wa.setOrientation(LinearLayout.HORIZONTAL);
             TextView sent = Ui.tonalButton(host, s(R.string.smm_wa_submitted));
@@ -950,7 +1281,7 @@ final class SmmPanelView extends ScrollView {
         return new ArrayList<>(seen);
     }
 
-    private TextWatcher watcher() {
+    private TextWatcher watcher(final Runnable after) {
         return new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence cs, int a, int b, int c) {
@@ -962,7 +1293,7 @@ final class SmmPanelView extends ScrollView {
 
             @Override
             public void afterTextChanged(Editable e) {
-                refresh();
+                after.run();
             }
         };
     }

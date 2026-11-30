@@ -442,4 +442,23 @@
     <string name="smm_change">পরিবর্তন</string>
     <string name="smm_rate_saved">রেট সেভ হয়েছে</string>
     <string name="smm_bad_rate">সঠিক রেট দিন, যেমন 122</string>
+    <string name="smm_tab_new">নতুন অর্ডার</string>
+    <string name="smm_tab_mass">মাস অর্ডার</string>
+    <string name="smm_stat_panel">প্যানেল</string>
+    <string name="smm_stat_spent">মোট খরচ</string>
+    <string name="smm_stat_orders">অর্ডার</string>
+    <string name="smm_all">সব</string>
+    <string name="smm_field_service">সার্ভিস</string>
+    <string name="smm_field_link">লিংক</string>
+    <string name="smm_field_links">লিংকসমূহ</string>
+    <string name="smm_field_qty">পরিমাণ</string>
+    <string name="smm_field_charge">চার্জ</string>
+    <string name="smm_field_phone">হোয়াটসঅ্যাপ নাম্বার</string>
+    <string name="smm_min_max">সর্বনিম্ন: %1$s - সর্বোচ্চ: %2$s</string>
+    <string name="smm_search_service">সার্ভিস খুঁজুন</string>
+    <string name="smm_per_1000">প্রতি ১০০০ এ %1$s</string>
+    <string name="smm_submit">সাবমিট</string>
+    <string name="smm_use_mass">একাধিক লিংক? মাস অর্ডার ব্যবহার করুন।</string>
+    <string name="smm_no_match">কোনো সার্ভিস পাওয়া যায়নি</string>
+    <string name="smm_platforms">প্ল্যাটফর্ম</string>
 </resources>

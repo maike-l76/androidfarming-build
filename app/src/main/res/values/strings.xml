@@ -442,4 +442,23 @@ Link: %3$s</string>
     <string name="smm_change">Change</string>
     <string name="smm_rate_saved">Rate saved</string>
     <string name="smm_bad_rate">Enter a valid rate, for example 122</string>
+    <string name="smm_tab_new">New Order</string>
+    <string name="smm_tab_mass">Mass Order</string>
+    <string name="smm_stat_panel">Panel</string>
+    <string name="smm_stat_spent">Total Spent</string>
+    <string name="smm_stat_orders">Orders</string>
+    <string name="smm_all">All</string>
+    <string name="smm_field_service">Service</string>
+    <string name="smm_field_link">Link</string>
+    <string name="smm_field_links">Links</string>
+    <string name="smm_field_qty">Quantity</string>
+    <string name="smm_field_charge">Charge</string>
+    <string name="smm_field_phone">WhatsApp number</string>
+    <string name="smm_min_max">Min: %1$s - Max: %2$s</string>
+    <string name="smm_search_service">Search services</string>
+    <string name="smm_per_1000">%1$s per 1000</string>
+    <string name="smm_submit">Submit</string>
+    <string name="smm_use_mass">More than one link? Use Mass Order.</string>
+    <string name="smm_no_match">No service found</string>
+    <string name="smm_platforms">Platforms</string>
 </resources>
