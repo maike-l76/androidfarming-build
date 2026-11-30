@@ -394,7 +394,7 @@ public class MainActivity extends BaseActivity {
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
                     if ("smm".equals(str)) {
-                        MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) SmmActivity.class));
+                        MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) SmmOrderActivity.class));
                         return;
                     }
                     if (!"links".equals(str)) {

@@ -146,6 +146,9 @@
             android:name="app.androidfarming.SmmActivity"
             android:exported="false"/>
         <activity
+            android:name="app.androidfarming.SmmOrderActivity"
+            android:exported="false"/>
+        <activity
             android:name="app.androidfarming.LinksActivity"
             android:exported="false"/>
         <activity

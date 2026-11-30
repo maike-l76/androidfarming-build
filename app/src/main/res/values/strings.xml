@@ -392,4 +392,20 @@ Link: %3$s</string>
     <string name="smm_service_delete_title">Remove “%s”?</string>
     <string name="smm_service_delete_body">Orders already placed stay in the history.</string>
     <string name="smm_delete_service">Remove</string>
+    <string name="smm_order_page_title">Panel</string>
+    <string name="smm_no_panels_yet">No panels yet. Add a panel in Settings → SMM panels.</string>
+    <string name="smm_no_services_yet">No services yet. Add services in Settings → SMM panels.</string>
+    <string name="smm_checking">Checking balance…</string>
+    <string name="smm_balance_unknown">Balance not checked yet</string>
+    <string name="smm_balance_unreadable">Could not read the balance from the panel</string>
+    <string name="smm_load_balance">No balance. Load balance on the panel to place orders.</string>
+    <string name="smm_check_balance">Check balance</string>
+    <string name="smm_place_order">Place order</string>
+    <string name="smm_placing">Placing order…</string>
+    <string name="smm_order_success">Order placed</string>
+    <string name="smm_order_not_confirmed">Not confirmed</string>
+    <string name="smm_order_id">Order ID</string>
+    <string name="smm_copy">Copy</string>
+    <string name="smm_copied">Order ID copied</string>
+    <string name="smm_summary_qty">Quantity: %s</string>
 </resources>
