@@ -267,7 +267,7 @@ final class SmmStore {
                 x.status = o.optString("status", UNKNOWN);
                 x.panelOrderId = nz(o.optString("panelOrderId"));
                 x.lastStatus = nz(o.optString("lastStatus"));
-                x.phone = nz(o.optString("phone"));
+                x.phone = o.optString("phone");
                 x.createdAt = o.optLong("createdAt");
                 if (PENDING.equals(x.status) && now - x.createdAt > STALE_MS) {
                     x.status = UNKNOWN;
