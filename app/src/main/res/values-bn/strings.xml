@@ -420,4 +420,26 @@
     <string name="smm_filter_check">যাচাই</string>
     <string name="smm_order_details">লিংক ও পরিমাণ</string>
     <string name="smm_no_order_id">অর্ডার আইডি এখনো নেই</string>
+    <string name="smm_links_hint">একটা বা একাধিক লিংক পেস্ট করুন (প্রতি লাইনে একটি, বা স্পেস দিয়ে আলাদা)</string>
+    <string name="smm_phone_optional">হোয়াটসঅ্যাপ নাম্বার (ঐচ্ছিক)</string>
+    <string name="smm_currency_bdt">টাকা</string>
+    <string name="smm_pick_panel">প্যানেল বেছে নিন</string>
+    <string name="smm_links_detected">%1$d টি লিংক পাওয়া গেছে</string>
+    <string name="smm_place_order_n">%1$d টি অর্ডার দিন</string>
+    <string name="smm_too_many_links">একসাথে অনেক বেশি লিংক। সর্বোচ্চ %1$d টি পাঠান।</string>
+    <string name="smm_bad_phone">দেশের কোডসহ সঠিক হোয়াটসঅ্যাপ নাম্বার দিন</string>
+    <string name="smm_bulk_done">%1$d টি অর্ডার দেওয়া হয়েছে</string>
+    <string name="smm_bulk_failed">%1$d টি দেওয়া যায়নি। %2$s</string>
+    <string name="smm_copy_all">সব আইডি কপি</string>
+    <string name="smm_wa_submitted">হোয়াটসঅ্যাপ: সাবমিট</string>
+    <string name="smm_wa_completed">হোয়াটসঅ্যাপ: সম্পন্ন</string>
+    <string name="smm_done">সম্পন্ন</string>
+    <string name="smm_canceled">বাতিল</string>
+    <string name="smm_partial">আংশিক</string>
+    <string name="smm_in_progress">প্রক্রিয়াধীন</string>
+    <string name="smm_rate_title">ডলার রেট</string>
+    <string name="smm_rate_hint">ব্যালেন্স টাকায় দেখানোর জন্য ব্যবহার হয়। রেট বদলালে এখানে পরিবর্তন করুন।</string>
+    <string name="smm_change">পরিবর্তন</string>
+    <string name="smm_rate_saved">রেট সেভ হয়েছে</string>
+    <string name="smm_bad_rate">সঠিক রেট দিন, যেমন 122</string>
 </resources>

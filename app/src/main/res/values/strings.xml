@@ -420,4 +420,26 @@ Link: %3$s</string>
     <string name="smm_filter_check">Check</string>
     <string name="smm_order_details">Link &amp; quantity</string>
     <string name="smm_no_order_id">No order ID yet</string>
+    <string name="smm_links_hint">Paste one or more links (one per line or separated by spaces)</string>
+    <string name="smm_phone_optional">WhatsApp number (optional)</string>
+    <string name="smm_currency_bdt">BDT</string>
+    <string name="smm_pick_panel">Choose panel</string>
+    <string name="smm_links_detected">%1$d link(s) detected</string>
+    <string name="smm_place_order_n">Place %1$d order(s)</string>
+    <string name="smm_too_many_links">Too many links at once. Send up to %1$d.</string>
+    <string name="smm_bad_phone">Enter a valid WhatsApp number with country code</string>
+    <string name="smm_bulk_done">%1$d order(s) placed</string>
+    <string name="smm_bulk_failed">%1$d not placed. %2$s</string>
+    <string name="smm_copy_all">Copy all IDs</string>
+    <string name="smm_wa_submitted">Send WhatsApp: submitted</string>
+    <string name="smm_wa_completed">Send WhatsApp: completed</string>
+    <string name="smm_done">Completed</string>
+    <string name="smm_canceled">Canceled</string>
+    <string name="smm_partial">Partial</string>
+    <string name="smm_in_progress">In progress</string>
+    <string name="smm_rate_title">Dollar rate</string>
+    <string name="smm_rate_hint">Used to show the balance in BDT. Change it when the rate moves.</string>
+    <string name="smm_change">Change</string>
+    <string name="smm_rate_saved">Rate saved</string>
+    <string name="smm_bad_rate">Enter a valid rate, for example 122</string>
 </resources>

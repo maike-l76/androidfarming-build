@@ -61,6 +61,7 @@ final class SmmStore {
         String status;
         String panelOrderId;
         String lastStatus;
+        String phone;
         long createdAt;
     }
 
@@ -230,6 +231,20 @@ final class SmmStore {
         prefs(c).edit().putString(K_SERVICES, arr.toString()).apply();
     }
 
+    // ---- dollar rate used to show the balance in BDT ----
+
+    static double usdRate(Context c) {
+        try {
+            return Double.parseDouble(prefs(c).getString("usd_rate", "122"));
+        } catch (Exception e) {
+            return 122.0;
+        }
+    }
+
+    static void setUsdRate(Context c, double rate) {
+        prefs(c).edit().putString("usd_rate", String.valueOf(rate)).apply();
+    }
+
     // ---- orders ----
 
     /** Newest first. */
@@ -252,6 +267,7 @@ final class SmmStore {
                 x.status = o.optString("status", UNKNOWN);
                 x.panelOrderId = nz(o.optString("panelOrderId"));
                 x.lastStatus = nz(o.optString("lastStatus"));
+                x.phone = nz(o.optString("phone"));
                 x.createdAt = o.optLong("createdAt");
                 if (PENDING.equals(x.status) && now - x.createdAt > STALE_MS) {
                     x.status = UNKNOWN;
@@ -264,9 +280,10 @@ final class SmmStore {
         return out;
     }
 
-    static synchronized Order addOrder(Context c, Panel p, Service s, String link, int qty) {
+    static synchronized Order addOrder(Context c, Panel p, Service s, String link, int qty, String phone) {
         Order x = new Order();
         x.id = newId();
+        x.phone = phone == null ? "" : phone;
         x.panelId = p.id;
         x.panelName = p.name;
         x.serviceId = s.serviceId;
@@ -324,6 +341,7 @@ final class SmmStore {
                 o.put("status", x.status);
                 o.put("panelOrderId", str(x.panelOrderId));
                 o.put("lastStatus", str(x.lastStatus));
+                o.put("phone", str(x.phone));
                 o.put("createdAt", x.createdAt);
                 arr.put(o);
             }

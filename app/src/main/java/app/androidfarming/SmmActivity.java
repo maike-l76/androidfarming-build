@@ -72,6 +72,8 @@ public class SmmActivity extends BaseActivity {
         add.setOnClickListener(v -> showPanelEditor(null));
         content.addView(add, lp(-1, Ui.dp(this, 50.0f), 0, 0, 0, 14));
 
+        content.addView(rateCard(), lp(-1, -2, 0, 0, 0, 14));
+
         List<SmmStore.Panel> panels = SmmStore.panels(this);
         if (panels.isEmpty()) {
             content.addView(CardUi.label(this, getString(R.string.smm_none), 15.0f, R.color.muted, false));
@@ -79,6 +81,67 @@ public class SmmActivity extends BaseActivity {
         for (SmmStore.Panel p : panels) {
             content.addView(panelCard(p), lp(-1, -2, 0, 0, 0, 14));
         }
+    }
+
+    private View rateCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.card(this, 18.0f));
+        int pad = Ui.dp(this, 16.0f);
+        card.setPadding(pad, pad, pad, pad);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(CardUi.label(this, getString(R.string.smm_rate_title), 15.0f, R.color.text, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView change = Ui.tonalButton(this, getString(R.string.smm_change));
+        change.setOnClickListener(v -> showRateEditor());
+        head.addView(change);
+        card.addView(head);
+
+        String value = String.format(java.util.Locale.US, "1 USD = %s BDT", trimRate(SmmStore.usdRate(this)));
+        card.addView(CardUi.label(this, value, 14.0f, R.color.primary_text, true), lp(-1, -2, 0, 8, 0, 0));
+        card.addView(CardUi.label(this, getString(R.string.smm_rate_hint), 12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+        return card;
+    }
+
+    private void showRateEditor() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 20.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.addView(CardUi.label(this, getString(R.string.smm_rate_title), 20.0f, R.color.text, true));
+
+        final EditText rate = field(getString(R.string.smm_rate_title), false);
+        rate.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        rate.setText(trimRate(SmmStore.usdRate(this)));
+        box.addView(rate, lp(-1, -2, 0, 12, 0, 0));
+
+        LinearLayout row = hRow();
+        TextView cancel = Ui.textButton(this, getString(R.string.smm_cancel), R.color.muted);
+        TextView save = Ui.primaryButton(this, getString(R.string.smm_save), R.color.primary);
+        addWeighted(row, cancel, 8);
+        addWeighted(row, save, 0);
+        box.addView(row, lp(-1, -2, 0, 16, 0, 0));
+
+        final Dialog modal = Ui.modal(this, box);
+        cancel.setOnClickListener(v -> modal.dismiss());
+        save.setOnClickListener(v -> {
+            double value = parseDouble(rate.getText().toString(), -1);
+            if (value <= 0 || value > 100000) {
+                showText(getString(R.string.smm_bad_rate));
+                return;
+            }
+            SmmStore.setUsdRate(this, value);
+            modal.dismiss();
+            showText(getString(R.string.smm_rate_saved));
+            render();
+        });
+        modal.show();
+    }
+
+    private static String trimRate(double v) {
+        return v == Math.floor(v) ? String.valueOf((long) v) : String.valueOf(v);
     }
 
     private View panelCard(final SmmStore.Panel p) {
