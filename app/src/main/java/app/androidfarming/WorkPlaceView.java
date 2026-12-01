@@ -123,7 +123,7 @@ public class WorkPlaceView extends FrameLayout {
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(1);
         box.setPadding(Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 16.0f));
-        box.addView(Ui.text(getContext(), place.name, 19.0f, R.color.text, true));
+        box.addView(Ui.text(getContext(), place.name, Ui.TEXT_HEADLINE, R.color.text, true));
         final Dialog[] holder = new Dialog[1];
         box.addView(option(getContext().getString(R.string.ui_target_link), getContext().getString(R.string.ui_opt_links), new Runnable() {
             @Override
@@ -158,10 +158,10 @@ public class WorkPlaceView extends FrameLayout {
         row.setClickable(true);
         row.setBackground(Ui.ripple(getContext(), null, 12.0f));
         row.setPadding(Ui.dp(getContext(), 12.0f), Ui.dp(getContext(), 12.0f), Ui.dp(getContext(), 12.0f), Ui.dp(getContext(), 12.0f));
-        row.addView(Ui.text(getContext(), title, 16.0f, R.color.text, true));
+        row.addView(Ui.text(getContext(), title, Ui.TEXT_LARGE, R.color.text, true));
         LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-2, -2);
         descParams.topMargin = Ui.dp(getContext(), 2.0f);
-        row.addView(Ui.text(getContext(), description, 13.0f, R.color.muted, false), descParams);
+        row.addView(Ui.text(getContext(), description, Ui.TEXT_SMALL, R.color.muted, false), descParams);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -244,7 +244,7 @@ public class WorkPlaceView extends FrameLayout {
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(1);
         box.setPadding(Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 16.0f));
-        box.addView(Ui.text(getContext(), place == null ? getContext().getString(R.string.ui_new_wp) : getContext().getString(R.string.ui_rename_wp), 19.0f, R.color.text, true));
+        box.addView(Ui.text(getContext(), place == null ? getContext().getString(R.string.ui_new_wp) : getContext().getString(R.string.ui_rename_wp), Ui.TEXT_HEADLINE, R.color.text, true));
         final EditText field = new EditText(getContext());
         field.setSingleLine(true);
         field.setHint(getContext().getString(R.string.ui_wp_name_hint));
@@ -312,7 +312,7 @@ public class WorkPlaceView extends FrameLayout {
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(1);
         box.setPadding(Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 20.0f), Ui.dp(getContext(), 16.0f));
-        box.addView(Ui.text(getContext(), getContext().getString(R.string.ui_delete_title, place.name), 19.0f, R.color.text, true));
+        box.addView(Ui.text(getContext(), getContext().getString(R.string.ui_delete_title, place.name), Ui.TEXT_HEADLINE, R.color.text, true));
         LinearLayout.LayoutParams msgParams = new LinearLayout.LayoutParams(-1, -2);
         msgParams.topMargin = Ui.dp(getContext(), 8.0f);
         box.addView(Ui.text(getContext(), count == 0

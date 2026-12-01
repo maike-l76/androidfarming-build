@@ -926,7 +926,7 @@ final class SmmPanelView extends ScrollView {
         LinearLayout head = new LinearLayout(host);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = Ui.text(host, s(R.string.smm_pick_service), 17.0f, R.color.text, true);
+        TextView title = Ui.text(host, s(R.string.smm_pick_service), Ui.TEXT_TITLE, R.color.text, true);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
         TextView close = miniButton(s(R.string.ui_cancel), R.color.muted);
         head.addView(close);
@@ -1661,7 +1661,7 @@ final class SmmPanelView extends ScrollView {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(host, 20.0f), Ui.dp(host, 20.0f), Ui.dp(host, 20.0f), Ui.dp(host, 16.0f));
-        box.addView(CardUi.label(host, title, 18.0f, R.color.text, true));
+        box.addView(CardUi.label(host, title, Ui.TEXT_TITLE, R.color.text, true));
         box.addView(CardUi.label(host, message, 14.0f, R.color.muted, false), lp(-1, -2, 0, 8, 0, 0));
         LinearLayout buttons = new LinearLayout(host);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
