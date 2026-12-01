@@ -56,7 +56,6 @@ final class SmmPanelView extends ScrollView {
     private static final int MAX_HISTORY = 100;
     private static final int MAX_SYNC = 40;
 
-    private static final int VIOLET = Color.parseColor("#8B5CF6");
 
     /** A platform shown in the grid and the category list: logo, brand colours and words that identify it in a service name. */
     private static final class Plat {
@@ -571,7 +570,7 @@ final class SmmPanelView extends ScrollView {
     private void style(TextView t, boolean on) {
         t.setTextColor(on ? Color.WHITE : Ui.color(host, R.color.muted));
         t.setBackground(on
-                ? gradient(Ui.color(host, R.color.primary), blend(VIOLET, Ui.color(host, R.color.primary), 0.6f), 12.0f)
+                ? gradient(Ui.color(host, R.color.primary), Ui.color(host, R.color.primary), 12.0f)
                 : Ui.shape(0, Ui.dp(host, 12.0f)));
     }
 
@@ -665,7 +664,7 @@ final class SmmPanelView extends ScrollView {
         placeBtn = Ui.primaryButton(host, s(R.string.smm_submit), R.color.primary);
         placeBtn.setTextColor(Color.WHITE);
         placeBtn.setBackground(Ui.ripple(host,
-                gradient(Ui.color(host, R.color.primary), blend(VIOLET, Ui.color(host, R.color.primary), 0.6f), 16.0f), 16.0f));
+                gradient(Ui.color(host, R.color.primary), Ui.color(host, R.color.primary), 16.0f), 16.0f));
         placeBtn.setOnClickListener(v -> placeOrder());
         formRest.addView(placeBtn, lp(-1, -2, 0, 18, 0, 0));
         formBody.addView(formRest);
@@ -833,7 +832,7 @@ final class SmmPanelView extends ScrollView {
         cell.setBackground(Ui.ripple(host, bg, 14.0f));
 
         View tile = all
-                ? glyphTile(R.drawable.ic_s_apps, Ui.color(host, R.color.primary), VIOLET, 48, 14.0f, 26, Color.WHITE)
+                ? glyphTile(R.drawable.ic_s_apps, Ui.color(host, R.color.primary), Ui.color(host, R.color.primary), 48, 14.0f, 26, Color.WHITE)
                 : platTile(p, 48, 14.0f, 26);
         cell.addView(tile);
         TextView name = Ui.text(host, all ? s(R.string.smm_all) : p.name, 11.0f, on ? R.color.primary_text : R.color.muted, true);
@@ -889,7 +888,7 @@ final class SmmPanelView extends ScrollView {
         line.setGravity(Gravity.CENTER_VERTICAL);
         boolean all = key.isEmpty();
         View tile = all
-                ? glyphTile(R.drawable.ic_s_apps, Ui.color(host, R.color.primary), VIOLET, 30, 9.0f, 18, Color.WHITE)
+                ? glyphTile(R.drawable.ic_s_apps, Ui.color(host, R.color.primary), Ui.color(host, R.color.primary), 30, 9.0f, 18, Color.WHITE)
                 : platTile(plat(key), 30, 9.0f, 18);
         line.addView(tile);
         TextView name = Ui.text(host, all ? s(R.string.smm_all_categories) : plat(key).name, 15.0f, R.color.text, true);
