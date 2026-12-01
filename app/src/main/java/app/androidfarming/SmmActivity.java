@@ -261,28 +261,31 @@ public class SmmActivity extends BaseActivity {
     private void showPanelEditor(final SmmStore.Panel existing) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 20.0f);
+        int pad = Ui.dp(this, 22.0f);
         box.setPadding(pad, pad, pad, pad);
-        box.addView(CardUi.label(this, getString(existing == null ? R.string.smm_add : R.string.smm_edit), 20.0f, R.color.text, true));
+        box.addView(Ui.text(this, getString(existing == null ? R.string.smm_add : R.string.smm_edit),
+                Ui.TEXT_HEADLINE, R.color.text, true));
+        box.addView(Ui.text(this, getString(R.string.smm_panel_intro), Ui.TEXT_SMALL, R.color.muted, false),
+                lp(-1, -2, 0, 6, 0, 0));
 
-        final EditText name = field(getString(R.string.smm_name), false);
-        final EditText url = field(getString(R.string.smm_url), false);
-        url.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
-        final EditText key = field(getString(R.string.smm_key), true);
+        final EditText name = Ui.input(this, getString(R.string.smm_hint_name), false);
+        final EditText url = Ui.input(this, getString(R.string.smm_hint_url), false);
+        url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        final EditText key = Ui.input(this, getString(R.string.smm_hint_key), true);
         if (existing != null) {
             name.setText(existing.name);
             url.setText(existing.url);
         }
-        box.addView(name, lp(-1, -2, 0, 12, 0, 0));
-        box.addView(url, lp(-1, -2, 0, 8, 0, 0));
-        box.addView(key, lp(-1, -2, 0, 8, 0, 0));
+        addLabelled(box, R.string.smm_label_name, name, 0);
+        addLabelled(box, R.string.smm_label_url, url, 0);
+        addLabelled(box, R.string.smm_label_key, key, existing == null ? R.string.smm_key_help : R.string.smm_key_keep);
 
         LinearLayout row = hRow();
         TextView cancel = Ui.textButton(this, getString(R.string.smm_cancel), R.color.muted);
         TextView save = Ui.primaryButton(this, getString(R.string.smm_save), R.color.primary);
         addWeighted(row, cancel, 8);
         addWeighted(row, save, 0);
-        box.addView(row, lp(-1, -2, 0, 16, 0, 0));
+        box.addView(row, lp(-1, -2, 0, 22, 0, 0));
 
         final Dialog modal = Ui.modal(this, box);
         cancel.setOnClickListener(v -> modal.dismiss());
@@ -451,18 +454,16 @@ public class SmmActivity extends BaseActivity {
     }
 
     private EditText field(String hint, boolean password) {
-        EditText e = new EditText(this);
-        e.setHint(hint);
-        e.setSingleLine(true);
-        e.setTextColor(Ui.color(this, R.color.text));
-        e.setHintTextColor(Ui.color(this, R.color.muted));
-        if (password) {
-            e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        return Ui.input(this, hint, password);
+    }
+
+    /** A small label above a field, with an optional line of help under it. */
+    private void addLabelled(LinearLayout box, int labelRes, View field, int helpRes) {
+        box.addView(Ui.text(this, getString(labelRes), Ui.TEXT_SMALL, R.color.muted, true), lp(-1, -2, 0, 16, 0, 0));
+        box.addView(field, lp(-1, -2, 0, 6, 0, 0));
+        if (helpRes != 0) {
+            box.addView(Ui.text(this, getString(helpRes), 12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
         }
-        int p = Ui.dp(this, 12.0f);
-        e.setPadding(p, p, p, p);
-        e.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        return e;
     }
 
     private LinearLayout hRow() {

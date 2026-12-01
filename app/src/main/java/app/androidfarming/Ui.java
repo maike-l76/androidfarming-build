@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -261,6 +262,29 @@ final class Ui {
         text.setPadding(dp(context, 10.0f), dp(context, 4.0f), dp(context, 10.0f), dp(context, 4.0f));
         text.setBackground(shape(color(context, i), dp(context, 50.0f)));
         return text;
+    }
+
+    /**
+     * A text field in the app's style. Secret fields keep the normal font: Android switches
+     * password fields to monospace, which looked out of place next to the other fields.
+     */
+    public static EditText input(Context context, CharSequence hint, boolean secret) {
+        EditText field = new EditText(context);
+        field.setHint(hint);
+        field.setSingleLine(true);
+        if (secret) {
+            field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        }
+        field.setTypeface(Typeface.DEFAULT);
+        field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, TEXT_LARGE);
+        field.setTextColor(color(context, R.color.text));
+        field.setHintTextColor(color(context, R.color.muted));
+        field.setMinHeight(dp(context, 52.0f));
+        int side = dp(context, 14.0f);
+        int vertical = dp(context, 12.0f);
+        field.setPadding(side, vertical, side, vertical);
+        field.setBackground(shape(color(context, R.color.chip), dp(context, 12.0f)));
+        return field;
     }
 
     public static View divider(Context context) {

@@ -1,6 +1,7 @@
 package app.androidfarming;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -63,20 +64,151 @@ final class Backup {
         JSONArray authenticator;
         /** Which page opened which target link (so restored links do not open the same pages again). */
         JSONArray history;
+        /** SMM panels, services, order history and the SMM display settings, or null for older backups. */
+        JSONObject smm;
+        /** How far each target link's run had got, or null for older backups. */
+        JSONArray linkProgress;
+        /** Id of the Work Place that was open, or "" when none was saved. */
+        String workPlaceCurrent = "";
     }
 
     private Backup() {
     }
 
-    /** The app settings that travel with a backup (not secrets: sizes, modes and limits only). */
+    /** The app settings that travel with a backup (no secrets: modes, sizes, limits, schedule and list choices only). */
     static JSONObject settingsOf(Context c) throws JSONException {
+        JSONArray held = new JSONArray();
+        for (String id : new java.util.TreeSet<>(Prefs.heldLinks(c))) {
+            held.put(id);
+        }
         return new JSONObject()
                 .put("desktop", Prefs.desktopMode(c))
                 .put("dataSaver", Prefs.dataSaver(c))
                 .put("popupW", Prefs.popupW(c))
                 .put("popupH", Prefs.popupH(c))
                 .put("floatMax", Prefs.floatMax(c))
-                .put("preloadMax", Prefs.preloadMax(c));
+                .put("preloadMax", Prefs.preloadMax(c))
+                .put("secureScreen", Prefs.secureScreen(c))
+                .put("windowOn", Prefs.windowOn(c))
+                .put("windowStart", Prefs.windowStart(c))
+                .put("windowEnd", Prefs.windowEnd(c))
+                .put("homeTab", Prefs.tab(c))
+                .put("tourSeen", Prefs.tourSeen(c))
+                .put("heldLinks", held)
+                .put("accountCheckInterval", AccountCheck.interval(c));
+    }
+
+    /** Puts the settings from a backup back. A backup from an older version lacks some of them: those keep their value. */
+    static void applySettings(Context c, JSONObject s) {
+        if (s == null) {
+            return;
+        }
+        Prefs.setDesktopMode(c, s.optBoolean("desktop", Prefs.desktopMode(c)));
+        Prefs.setDataSaver(c, s.optBoolean("dataSaver", Prefs.dataSaver(c)));
+        int w = s.optInt("popupW", 0);
+        int h = s.optInt("popupH", 0);
+        if (w > 0 && h > 0) {
+            Prefs.setPopupSize(c, w, h);
+        }
+        Prefs.setFloatMax(c, s.optInt("floatMax", Prefs.floatMax(c)));
+        Prefs.setPreloadMax(c, s.optInt("preloadMax", Prefs.preloadMax(c)));
+        Prefs.setSecureScreen(c, s.optBoolean("secureScreen", Prefs.secureScreen(c)));
+        Prefs.setWindow(c, s.optBoolean("windowOn", Prefs.windowOn(c)),
+                s.optInt("windowStart", Prefs.windowStart(c)), s.optInt("windowEnd", Prefs.windowEnd(c)));
+        String tab = s.optString("homeTab", "");
+        if (!tab.isEmpty()) {
+            Prefs.setTab(c, tab);
+        }
+        if (s.optBoolean("tourSeen", false)) {
+            Prefs.setTourSeen(c, true);
+        }
+        JSONArray held = s.optJSONArray("heldLinks");
+        for (int i = 0; held != null && i < held.length(); i++) {
+            String id = held.optString(i);
+            if (!id.isEmpty()) {
+                Prefs.setLinkHeld(c, id, true);
+            }
+        }
+        if (s.has("accountCheckInterval")) {
+            AccountCheck.setInterval(c, Math.max(0L, s.optLong("accountCheckInterval", 0L)));
+            AccountCheck.schedule(c);
+        }
+    }
+
+    /** How far each target link's run had got: the page it starts from, the pages in the run and when it last ran. */
+    static JSONArray linkProgressJson(Context c) throws JSONException {
+        SharedPreferences sp = c.getSharedPreferences("target_run", 0);
+        JSONArray array = new JSONArray();
+        for (SavedLink link : LinkStore.get(c).allForBackup()) {
+            if (link.id == null || !sp.contains("start_" + link.id)) {
+                continue;
+            }
+            JSONObject o = new JSONObject().put("id", link.id).put("start", sp.getInt("start_" + link.id, 1));
+            if (sp.contains("count_" + link.id)) {
+                o.put("count", sp.getInt("count_" + link.id, 0));
+            }
+            if (sp.contains("last_" + link.id)) {
+                o.put("last", sp.getLong("last_" + link.id, 0L));
+            }
+            array.put(o);
+        }
+        return array;
+    }
+
+    /** Puts back the run positions saved by linkProgressJson. */
+    static void applyLinkProgress(Context c, JSONArray array) {
+        if (array == null) {
+            return;
+        }
+        SharedPreferences.Editor edit = c.getSharedPreferences("target_run", 0).edit();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject o = array.optJSONObject(i);
+            String id = o == null ? "" : o.optString("id");
+            if (id.isEmpty()) {
+                continue;
+            }
+            edit.putInt("start_" + id, Math.max(0, o.optInt("start", 1)));
+            if (o.has("count")) {
+                edit.putInt("count_" + id, o.optInt("count", 0));
+            }
+            if (o.has("last")) {
+                edit.putLong("last_" + id, o.optLong("last", 0L));
+            }
+        }
+        edit.commit();
+    }
+
+    /** Work Places read from a backup. */
+    static List<WorkPlaceStore.WorkPlace> workPlacesFrom(JSONArray array) throws JSONException {
+        List<WorkPlaceStore.WorkPlace> places = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject o = array.getJSONObject(i);
+            WorkPlaceStore.WorkPlace place = new WorkPlaceStore.WorkPlace();
+            place.id = o.optString("id");
+            place.name = o.optString("name");
+            place.created = o.optLong("created");
+            places.add(place);
+        }
+        return places;
+    }
+
+    /** Target links read from a backup. */
+    static List<SavedLink> linksFrom(JSONArray array) throws JSONException {
+        List<SavedLink> links = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) {
+            links.add(SavedLink.fromJson(array.getJSONObject(i)));
+        }
+        return links;
+    }
+
+    /** How many SMM panels, services and orders a backup block holds. */
+    static int smmCount(JSONObject smm) {
+        int n = 0;
+        for (String key : new String[]{"panels", "services", "orders"}) {
+            JSONArray array = smm == null ? null : smm.optJSONArray(key);
+            n += array == null ? 0 : array.length();
+        }
+        return n;
     }
 
     /** Work Places and their target links, as JSON, for a backup. Throws when they cannot be read. */
@@ -100,6 +232,9 @@ final class Backup {
     private static boolean hasOtherData(JSONObject extras) {
         if (extras == null) {
             return false;
+        }
+        if (smmCount(extras.optJSONObject("smm")) > 0) {
+            return true;
         }
         JSONArray authenticator = extras.optJSONArray("authenticator");
         JSONArray links = extras.optJSONArray("links");
@@ -152,6 +287,9 @@ final class Backup {
             inner.put("links", extras.optJSONArray("links") != null ? extras.getJSONArray("links") : new JSONArray());
             inner.put("authenticator", extras.optJSONArray("authenticator") != null ? extras.getJSONArray("authenticator") : new JSONArray());
             inner.put("history", extras.optJSONArray("history") != null ? extras.getJSONArray("history") : new JSONArray());
+            inner.put("smm", extras.optJSONObject("smm") != null ? extras.getJSONObject("smm") : new JSONObject());
+            inner.put("linkProgress", extras.optJSONArray("linkProgress") != null ? extras.getJSONArray("linkProgress") : new JSONArray());
+            inner.put("workPlaceCurrent", extras.optString("workPlaceCurrent", ""));
         }
         String payload = inner.toString();
         JSONObject envelope = new JSONObject();
@@ -181,6 +319,9 @@ final class Backup {
         // Prove the file restores: open it again and compare what comes back.
         Data check = openWith(out, pin, aesKey);
         if (check.accounts.size() != accounts.length()) {
+            throw new GeneralSecurityException("backup self-check failed");
+        }
+        if (smmCount(check.smm) != smmCount(extras == null ? null : extras.optJSONObject("smm"))) {
             throw new GeneralSecurityException("backup self-check failed");
         }
         return out;
@@ -272,6 +413,9 @@ final class Backup {
         data.links = root.optJSONArray("links");
         data.authenticator = root.optJSONArray("authenticator");
         data.history = root.optJSONArray("history");
+        data.smm = root.optJSONObject("smm");
+        data.linkProgress = root.optJSONArray("linkProgress");
+        data.workPlaceCurrent = root.optString("workPlaceCurrent", "");
         return data;
     }
 

@@ -13,7 +13,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * A safety copy of this device's accounts, taken right before a restore. It is encrypted with the
+ * A safety copy of this device's data (accounts, Work Places, links, history, SMM and settings), taken right before a restore. It is encrypted with the
  * device key (SecureStore), like the normal account data, and the last few copies are kept. If a
  * restore fails half-way, the newest copy is put back, so a failed restore never leaves the
  * device with a mix of old and new accounts.
@@ -39,13 +39,17 @@ final class RestoreSnapshot {
             marks.put(id);
         }
         JSONObject root = new JSONObject()
-                .put("v", 2)
+                .put("v", 3)
                 .put("created", System.currentTimeMillis())
                 .put("accounts", accounts)
                 .put("marked", marks)
                 .put("workPlaces", Backup.workPlacesJson(c))
                 .put("links", Backup.linksJson(c))
-                .put("history", LinkHistory.toJsonArray(c));
+                .put("history", LinkHistory.toJsonArray(c))
+                .put("smm", SmmStore.toBackupJson(c))
+                .put("linkProgress", Backup.linkProgressJson(c))
+                .put("workPlaceCurrent", WorkPlaceStore.currentId(c))
+                .put("settings", Backup.settingsOf(c));
         String sealed = SecureStore.protect(root.toString());
 
         File dir = new File(c.getFilesDir(), DIR);
@@ -118,6 +122,16 @@ final class RestoreSnapshot {
             if (history != null && !LinkHistory.replaceAll(c, history)) {
                 return false;
             }
+            JSONObject smm = root.optJSONObject("smm");
+            if (smm != null) {
+                SmmStore.restoreSnapshot(c, smm);
+            }
+            Backup.applyLinkProgress(c, root.optJSONArray("linkProgress"));
+            String current = root.optString("workPlaceCurrent", "");
+            if (!current.isEmpty()) {
+                WorkPlaceStore.setCurrent(c, current);
+            }
+            Backup.applySettings(c, root.optJSONObject("settings"));
             JSONArray marks = root.optJSONArray("marked");
             List<String> ids = new ArrayList<>();
             if (marks != null) {

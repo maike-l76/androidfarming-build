@@ -3,6 +3,7 @@ package app.androidfarming;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import org.json.JSONArray;
@@ -163,6 +164,7 @@ final class SmmStore {
             return;
         }
         prefs(c).edit().putString(K_PANELS, arr.toString()).apply();
+        DriveSync.onChanged(c); // saved panels are part of the Drive backup
     }
 
     // ---- services (added by ID) ----
@@ -235,6 +237,7 @@ final class SmmStore {
             return;
         }
         prefs(c).edit().putString(K_SERVICES, arr.toString()).apply();
+        DriveSync.onChanged(c); // added services are part of the Drive backup
     }
 
     // ---- dollar rate used to show the balance in BDT ----
@@ -253,10 +256,12 @@ final class SmmStore {
 
     static void setBalanceHidden(Context c, boolean hidden) {
         prefs(c).edit().putBoolean("balance_hidden", hidden).apply();
+        DriveSync.onChanged(c);
     }
 
     static void setUsdRate(Context c, double rate) {
         prefs(c).edit().putString("usd_rate", String.valueOf(rate)).apply();
+        DriveSync.onChanged(c);
     }
 
     // ---- orders ----
@@ -268,24 +273,7 @@ final class SmmStore {
         try {
             JSONArray arr = new JSONArray(prefs(c).getString(K_ORDERS, "[]"));
             for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.getJSONObject(i);
-                Order x = new Order();
-                x.id = o.optString("id");
-                x.panelId = nz(o.optString("panelId"));
-                x.panelName = o.optString("panelName");
-                x.serviceId = o.optString("serviceId");
-                x.serviceName = o.optString("serviceName");
-                x.price = o.optString("price");
-                x.link = o.optString("link");
-                x.qty = o.optInt("qty");
-                x.status = o.optString("status", UNKNOWN);
-                x.panelOrderId = nz(o.optString("panelOrderId"));
-                x.lastStatus = nz(o.optString("lastStatus"));
-                x.phone = o.optString("phone");
-                x.charge = nz(o.optString("charge"));
-                x.refillId = nz(o.optString("refillId"));
-                x.refillStatus = nz(o.optString("refillStatus"));
-                x.createdAt = o.optLong("createdAt");
+                Order x = orderFromJson(arr.getJSONObject(i));
                 if (PENDING.equals(x.status) && now - x.createdAt > STALE_MS) {
                     x.status = UNKNOWN;
                 }
@@ -364,30 +352,14 @@ final class SmmStore {
         JSONArray arr = new JSONArray();
         try {
             for (Order x : list) {
-                JSONObject o = new JSONObject();
-                o.put("id", x.id);
-                o.put("panelId", str(x.panelId));
-                o.put("panelName", str(x.panelName));
-                o.put("serviceId", str(x.serviceId));
-                o.put("serviceName", str(x.serviceName));
-                o.put("price", str(x.price));
-                o.put("link", str(x.link));
-                o.put("qty", x.qty);
-                o.put("status", x.status);
-                o.put("panelOrderId", str(x.panelOrderId));
-                o.put("lastStatus", str(x.lastStatus));
-                o.put("phone", str(x.phone));
-                o.put("charge", str(x.charge));
-                o.put("refillId", str(x.refillId));
-                o.put("refillStatus", str(x.refillStatus));
-                o.put("createdAt", x.createdAt);
-                arr.put(o);
+                arr.put(orderToJson(x));
             }
         } catch (JSONException e) {
             CrashLog.record("smm orders", e);
             return;
         }
         prefs(c).edit().putString(K_ORDERS, arr.toString()).apply();
+        DriveSync.onChanged(c); // order history is part of the Drive backup
     }
 
     private static String str(String s) {
@@ -440,5 +412,183 @@ final class SmmStore {
             }
         }
         writeOrders(c, list);
+    }
+
+    // ---- JSON for the order history ----
+
+    static JSONObject orderToJson(Order x) throws JSONException {
+        return new JSONObject()
+                .put("id", x.id)
+                .put("panelId", str(x.panelId))
+                .put("panelName", str(x.panelName))
+                .put("serviceId", str(x.serviceId))
+                .put("serviceName", str(x.serviceName))
+                .put("price", str(x.price))
+                .put("link", str(x.link))
+                .put("qty", x.qty)
+                .put("status", str(x.status))
+                .put("panelOrderId", str(x.panelOrderId))
+                .put("lastStatus", str(x.lastStatus))
+                .put("phone", str(x.phone))
+                .put("charge", str(x.charge))
+                .put("refillId", str(x.refillId))
+                .put("refillStatus", str(x.refillStatus))
+                .put("createdAt", x.createdAt);
+    }
+
+    static Order orderFromJson(JSONObject o) {
+        Order x = new Order();
+        x.id = o.optString("id");
+        x.panelId = nz(o.optString("panelId"));
+        x.panelName = o.optString("panelName");
+        x.serviceId = o.optString("serviceId");
+        x.serviceName = o.optString("serviceName");
+        x.price = o.optString("price");
+        x.link = o.optString("link");
+        x.qty = o.optInt("qty");
+        x.status = o.optString("status", UNKNOWN);
+        x.panelOrderId = nz(o.optString("panelOrderId"));
+        x.lastStatus = nz(o.optString("lastStatus"));
+        x.phone = o.optString("phone");
+        x.charge = nz(o.optString("charge"));
+        x.refillId = nz(o.optString("refillId"));
+        x.refillStatus = nz(o.optString("refillStatus"));
+        x.createdAt = o.optLong("createdAt");
+        return x;
+    }
+
+    // ---- Google Drive backup ----
+
+    /**
+     * Panels, services, order history and the display settings, for the Drive backup. API keys are
+     * decrypted here so another phone can use them; they leave the device only inside the
+     * passphrase-encrypted backup file.
+     */
+    static synchronized JSONObject toBackupJson(Context c) throws JSONException {
+        JSONArray panelArr = new JSONArray();
+        for (Panel p : panels(c)) {
+            String key = key(p);
+            panelArr.put(new JSONObject()
+                    .put("id", p.id)
+                    .put("name", str(p.name))
+                    .put("url", str(p.url))
+                    .put("key", key == null ? "" : key));
+        }
+        JSONArray serviceArr = new JSONArray();
+        for (Service s : allServices(c)) {
+            serviceArr.put(new JSONObject()
+                    .put("id", s.id)
+                    .put("panelId", str(s.panelId))
+                    .put("serviceId", str(s.serviceId))
+                    .put("name", str(s.name))
+                    .put("price", str(s.price))
+                    .put("min", s.min)
+                    .put("max", s.max));
+        }
+        JSONArray orderArr = new JSONArray();
+        for (Order x : orders(c)) {
+            orderArr.put(orderToJson(x));
+        }
+        return new JSONObject()
+                .put("panels", panelArr)
+                .put("services", serviceArr)
+                .put("orders", orderArr)
+                .put("usdRate", usdRate(c))
+                .put("balanceHidden", balanceHidden(c));
+    }
+
+    /**
+     * Adds what a Drive backup holds and this phone does not. Anything this phone already has keeps
+     * its local copy (same id), and the local rate and balance setting win when already set.
+     * Returns how many panels, services and orders were added.
+     */
+    static synchronized int mergeFromBackup(Context c, JSONObject data) throws JSONException {
+        return apply(c, data, false);
+    }
+
+    /** Puts back exactly what a safety snapshot holds. Used only to undo a failed restore. */
+    static synchronized void restoreSnapshot(Context c, JSONObject data) throws JSONException {
+        apply(c, data, true);
+    }
+
+    private static int apply(Context c, JSONObject data, boolean replace) throws JSONException {
+        int added = 0;
+
+        List<Panel> panelList = replace ? new ArrayList<Panel>() : panels(c);
+        HashSet<String> havePanels = new HashSet<>();
+        for (Panel p : panelList) {
+            havePanels.add(p.id);
+        }
+        JSONArray panelArr = data.optJSONArray("panels");
+        for (int i = 0; panelArr != null && i < panelArr.length(); i++) {
+            JSONObject o = panelArr.optJSONObject(i);
+            String id = o == null ? "" : o.optString("id");
+            if (id.isEmpty() || havePanels.contains(id)) {
+                continue;
+            }
+            Panel p = new Panel();
+            p.id = id;
+            p.name = o.optString("name");
+            p.url = o.optString("url");
+            String key = o.optString("key");
+            p.keyEnc = key.isEmpty() ? "" : SecureStore.protect(key); // re-encrypted with this phone's key
+            panelList.add(p);
+            havePanels.add(id);
+            added++;
+        }
+        writePanels(c, panelList);
+
+        List<Service> serviceList = replace ? new ArrayList<Service>() : allServices(c);
+        HashSet<String> haveServices = new HashSet<>();
+        for (Service s : serviceList) {
+            haveServices.add(s.id);
+        }
+        JSONArray serviceArr = data.optJSONArray("services");
+        for (int i = 0; serviceArr != null && i < serviceArr.length(); i++) {
+            JSONObject o = serviceArr.optJSONObject(i);
+            String id = o == null ? "" : o.optString("id");
+            if (id.isEmpty() || haveServices.contains(id)) {
+                continue;
+            }
+            Service s = new Service();
+            s.id = id;
+            s.panelId = o.optString("panelId");
+            s.serviceId = o.optString("serviceId");
+            s.name = o.optString("name");
+            s.price = o.optString("price");
+            s.min = o.optLong("min");
+            s.max = o.optLong("max");
+            serviceList.add(s);
+            haveServices.add(id);
+            added++;
+        }
+        writeServices(c, serviceList);
+
+        List<Order> orderList = replace ? new ArrayList<Order>() : orders(c);
+        HashSet<String> haveOrders = new HashSet<>();
+        for (Order x : orderList) {
+            haveOrders.add(x.id);
+        }
+        JSONArray orderArr = data.optJSONArray("orders");
+        for (int i = 0; orderArr != null && i < orderArr.length(); i++) {
+            JSONObject o = orderArr.optJSONObject(i);
+            String id = o == null ? "" : o.optString("id");
+            if (id.isEmpty() || haveOrders.contains(id)) {
+                continue;
+            }
+            orderList.add(orderFromJson(o));
+            haveOrders.add(id);
+            added++;
+        }
+        orderList.sort((a, b) -> Long.compare(b.createdAt, a.createdAt)); // newest first, as the screen shows them
+        writeOrders(c, orderList);
+
+        if (data.has("usdRate") && (replace || !prefs(c).contains("usd_rate"))) {
+            setUsdRate(c, data.optDouble("usdRate", 122.0));
+        }
+        if (data.has("balanceHidden") && (replace || !prefs(c).contains("balance_hidden"))) {
+            setBalanceHidden(c, data.optBoolean("balanceHidden", false));
+        }
+        return added;
     }
 }

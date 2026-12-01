@@ -50,12 +50,14 @@ final class DriveSync {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile Context appCtx;
+    /** True while a restore writes the data. No automatic upload may run then: a half-restored state would replace the backup on Drive. */
+    private static volatile boolean restoring;
 
     private static final Runnable UPLOAD_TASK = new Runnable() {
         @Override
         public void run() {
             final Context c = appCtx;
-            if (c == null || !autoReady(c)) {
+            if (c == null || restoring || !autoReady(c)) {
                 return;
             }
             new Thread(new Runnable() {
@@ -128,7 +130,7 @@ final class DriveSync {
         public void run() {
             final Context c = appCtx;
             if (c != null) {
-                if (autoReady(c)) {
+                if (!restoring && autoReady(c)) {
                     new Thread(new Runnable() {
                         @Override
                         public void run() {
@@ -157,7 +159,7 @@ final class DriveSync {
 
     /** Called after every change to the account data. Uploads once changes settle down. */
     static void onChanged(Context c) {
-        if (signedIn(c) == null || !hasPassphrase(c) || !autoBackup(c)) {
+        if (restoring || signedIn(c) == null || !hasPassphrase(c) || !autoBackup(c)) {
             return;
         }
         appCtx = c.getApplicationContext();
@@ -391,77 +393,81 @@ final class DriveSync {
         progress.step("Saving a safety copy of this device...");
         // Nothing is changed until the safety copy is written and checked. If the restore fails
         // after this point, the copy is put back, so the device never keeps a half-restored state.
-        RestoreSnapshot.save(c);
-        int[] imported;
-        int signedIn = 0;
-        int placesAdded = 0;
-        int linksAdded = 0;
+        restoring = true; // no automatic upload until the restore has finished
+        MAIN.removeCallbacks(UPLOAD_TASK);
+        int[] result;
         try {
-            progress.step("Restoring " + data.accounts.size() + " accounts...");
-            imported = data.accounts.isEmpty()
-                    ? new int[]{0, 0}
-                    : AccountStore.get(c).importAccounts(data.accounts);
-            // Every account in the file must be either restored or refused as invalid.
-            if (imported[0] + imported[1] != data.accounts.size()) {
-                throw new IllegalStateException("restore count mismatch");
-            }
-            // Read the list back from disk: every valid account of the file must really be stored.
-            List<Account> now = AccountStore.get(c).all();
-            int missing = 0;
-            // backup id -> the id this phone uses for the same account (it may differ, see importAccounts)
-            java.util.Map<String, String> idMap = new java.util.HashMap<>();
-            for (Account item : data.accounts) {
-                if (item.id == null || item.id.isEmpty() || item.id.length() > 40 || !Platform.known(item.platform)) {
-                    continue; // refused as invalid, already counted above
+            RestoreSnapshot.save(c);
+            int[] imported;
+            int signedIn = 0;
+            int placesAdded = 0;
+            int linksAdded = 0;
+            try {
+                progress.step("Restoring " + data.accounts.size() + " accounts...");
+                imported = data.accounts.isEmpty()
+                        ? new int[]{0, 0}
+                        : AccountStore.get(c).importAccounts(data.accounts);
+                // Every account in the file must be either restored or refused as invalid.
+                if (imported[0] + imported[1] != data.accounts.size()) {
+                    throw new IllegalStateException("restore count mismatch");
                 }
-                Account found = match(now, item);
-                if (found == null) {
-                    missing++;
-                    continue;
+                // Read the list back from disk: every valid account of the file must really be stored.
+                List<Account> now = AccountStore.get(c).all();
+                int missing = 0;
+                // backup id -> the id this phone uses for the same account (it may differ, see importAccounts)
+                java.util.Map<String, String> idMap = new java.util.HashMap<>();
+                for (Account item : data.accounts) {
+                    if (item.id == null || item.id.isEmpty() || item.id.length() > 40 || !Platform.known(item.platform)) {
+                        continue; // refused as invalid, already counted above
+                    }
+                    Account found = match(now, item);
+                    if (found == null) {
+                        missing++;
+                        continue;
+                    }
+                    idMap.put(item.id, found.id);
+                    if (data.marked.contains(item.id)) {
+                        Prefs.setMarked(c, found.id, true); // the id this phone uses may differ from the backup's
+                    }
+                    if (item.signedIn()) {
+                        signedIn++;
+                    }
                 }
-                idMap.put(item.id, found.id);
-                if (data.marked.contains(item.id)) {
-                    Prefs.setMarked(c, found.id, true); // the id this phone uses may differ from the backup's
+                if (missing > 0) {
+                    throw new IllegalStateException(missing + " accounts were not stored");
                 }
-                if (item.signedIn()) {
-                    signedIn++;
+                Backup.applySettings(c, data.settings);
+                // Work Places first, so that the restored links find their place.
+                if (data.workPlaces != null) {
+                    placesAdded = WorkPlaceStore.importAll(c, Backup.workPlacesFrom(data.workPlaces));
                 }
-            }
-            if (missing > 0) {
-                throw new IllegalStateException(missing + " accounts were not stored");
-            }
-            applySettings(c, data.settings);
-            // Work Places first, so that the restored links find their place.
-            if (data.workPlaces != null) {
-                List<WorkPlaceStore.WorkPlace> places = new java.util.ArrayList<>();
-                for (int i = 0; i < data.workPlaces.length(); i++) {
-                    org.json.JSONObject o = data.workPlaces.getJSONObject(i);
-                    WorkPlaceStore.WorkPlace place = new WorkPlaceStore.WorkPlace();
-                    place.id = o.optString("id");
-                    place.name = o.optString("name");
-                    place.created = o.optLong("created");
-                    places.add(place);
+                if (data.links != null) {
+                    linksAdded = LinkStore.get(c).importAll(Backup.linksFrom(data.links));
                 }
-                placesAdded = WorkPlaceStore.importAll(c, places);
-            }
-            if (data.links != null) {
-                List<SavedLink> links = new java.util.ArrayList<>();
-                for (int i = 0; i < data.links.length(); i++) {
-                    links.add(SavedLink.fromJson(data.links.getJSONObject(i)));
+                if (!AuthStore.restoreFromBackup(c, data.authenticator == null ? null : remapAuthenticator(data.authenticator, idMap))) {
+                    throw new IllegalStateException("Authenticator entries could not be saved");
                 }
-                linksAdded = LinkStore.get(c).importAll(links);
+                if (data.history != null) {
+                    LinkHistory.mergeFrom(c, remapHistory(c, data.history));
+                }
+                // SMM panels, services and orders: what this phone already has keeps its local copy.
+                if (data.smm != null) {
+                    SmmStore.mergeFromBackup(c, data.smm);
+                }
+                Backup.applyLinkProgress(c, data.linkProgress);
+                if (!data.workPlaceCurrent.isEmpty() && WorkPlaceStore.find(c, data.workPlaceCurrent) != null) {
+                    WorkPlaceStore.setCurrent(c, data.workPlaceCurrent);
+                }
+            } catch (Exception e) {
+                RestoreSnapshot.restoreLatest(c);
+                throw e;
             }
-            if (!AuthStore.restoreFromBackup(c, remapAuthenticator(data.authenticator, idMap))) {
-                throw new IllegalStateException("Authenticator entries could not be saved");
-            }
-            if (data.history != null) {
-                LinkHistory.mergeFrom(c, remapHistory(c, data.history));
-            }
-        } catch (Exception e) {
-            RestoreSnapshot.restoreLatest(c);
-            throw e;
+            result = new int[]{imported[0], 0, signedIn, placesAdded, linksAdded};
+        } finally {
+            restoring = false;
         }
-        return new int[]{imported[0], 0, signedIn, placesAdded, linksAdded};
+        onChanged(c); // the restored data is uploaded once, now that the restore is complete
+        return result;
     }
 
     /**
@@ -493,13 +499,16 @@ final class DriveSync {
         return out;
     }
 
-    /** Work Places and target links, saved next to the accounts. */
+    /** Everything saved next to the accounts: Work Places, links and their run positions, authenticator, history and SMM. */
     private static JSONObject extrasOf(Context c) throws Exception {
         return new JSONObject()
                 .put("workPlaces", Backup.workPlacesJson(c))
+                .put("workPlaceCurrent", WorkPlaceStore.currentId(c))
                 .put("links", Backup.linksJson(c))
+                .put("linkProgress", Backup.linkProgressJson(c))
                 .put("authenticator", AuthStore.toBackupJson(c))
-                .put("history", LinkHistory.toJsonArray(c));
+                .put("history", LinkHistory.toJsonArray(c))
+                .put("smm", SmmStore.toBackupJson(c));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */
@@ -520,22 +529,6 @@ final class DriveSync {
             }
         }
         return null;
-    }
-
-    /** Applies the settings saved in the backup. A backup from an older version has none, so nothing changes. */
-    private static void applySettings(Context c, org.json.JSONObject s) {
-        if (s == null) {
-            return;
-        }
-        Prefs.setDesktopMode(c, s.optBoolean("desktop", Prefs.desktopMode(c)));
-        Prefs.setDataSaver(c, s.optBoolean("dataSaver", Prefs.dataSaver(c)));
-        int w = s.optInt("popupW", 0);
-        int h = s.optInt("popupH", 0);
-        if (w > 0 && h > 0) {
-            Prefs.setPopupSize(c, w, h);
-        }
-        Prefs.setFloatMax(c, s.optInt("floatMax", Prefs.floatMax(c)));
-        Prefs.setPreloadMax(c, s.optInt("preloadMax", Prefs.preloadMax(c)));
     }
 
     static String email(Context c) {

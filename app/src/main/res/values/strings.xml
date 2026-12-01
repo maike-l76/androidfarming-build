@@ -489,4 +489,13 @@ Link: %3$s</string>
     <string name="smm_keep_open">Please keep this screen open until it finishes.</string>
     <string name="smm_refill_checking">Checking…</string>
     <string name="smm_cancel_failed">The panel did not accept the cancel request.</string>
+    <string name="smm_panel_intro">Saved on this phone. When Google Drive is connected, it is also in your backup.</string>
+    <string name="smm_label_name">Panel name</string>
+    <string name="smm_label_url">API link</string>
+    <string name="smm_label_key">API key</string>
+    <string name="smm_hint_name">For example: Main panel</string>
+    <string name="smm_hint_url">https://panel.example.com/api/v2</string>
+    <string name="smm_hint_key">Paste the key here</string>
+    <string name="smm_key_help">Find the key on your panel\'s API page. It is stored encrypted.</string>
+    <string name="smm_key_keep">Leave empty to keep the saved key. It stays encrypted.</string>
 </resources>
