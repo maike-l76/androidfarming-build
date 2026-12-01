@@ -353,8 +353,9 @@ final class Dialogs {
         box.addView(Ui.text(activity, activity.getString(R.string.choose_language), 19.0f, R.color.text, true));
         final Dialog[] dialogArr = new Dialog[1];
         final String lang = Prefs.lang(activity);
-        String[][] strArr = {new String[]{"bn", "বাংলা"}, new String[]{"en", "English"}};
-        int i = 2;
+        // The app is English only; the Bangla resources were removed.
+        String[][] strArr = {new String[]{"en", "English"}};
+        int i = 1;
         for (int i2 = 0; i2 < i; i2++) {
             final String[] strArr2 = strArr[i2];
             LinearLayout linearLayout = new LinearLayout(activity);
