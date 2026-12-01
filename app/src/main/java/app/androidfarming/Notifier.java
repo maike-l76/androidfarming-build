@@ -70,6 +70,14 @@ final class Notifier {
                 title == null || title.isEmpty() ? "Run complete" : title, text, false);
     }
 
+    /** An SMM order reached Completed on the panel. Shown once, when the status changes. */
+    static void orderCompleted(Context context, String service, String orderId) {
+        String name = service == null || service.isEmpty() ? "Order" : service;
+        show(context, CH_ALERTS, 4100 + Math.abs(orderId == null ? 0 : orderId.hashCode() % 1000),
+                android.R.drawable.stat_notify_chat, "Order completed",
+                name + " · Order ID " + (orderId == null ? "" : orderId), true);
+    }
+
     /** Clears the notification for one kind of event. */
     static void clear(Context context, int id) {
         NotificationManager manager = manager(context);

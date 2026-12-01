@@ -247,8 +247,8 @@ final class SmmPanelView extends ScrollView {
     private EditText phoneField;
     private TextView placeBtn;
     private LinearLayout resultCard;
-    private final TextView[] filterViews = new TextView[4];
-    private final String[] filterKeys = {FILTER_ALL, FILTER_OK, FILTER_FAILED, FILTER_CHECK};
+    private final TextView[] filterViews = new TextView[3];
+    private final String[] filterKeys = {FILTER_ALL, FILTER_OK, FILTER_FAILED};
     private TextView historyRefreshBtn;
     private LinearLayout historyList;
     private TextView historyEmpty;
@@ -680,7 +680,7 @@ final class SmmPanelView extends ScrollView {
 
         LinearLayout filters = new LinearLayout(host);
         filters.setOrientation(LinearLayout.HORIZONTAL);
-        String[] labels = {s(R.string.smm_filter_all), s(R.string.smm_filter_ordered), s(R.string.smm_filter_failed), s(R.string.smm_filter_check)};
+        String[] labels = {s(R.string.smm_filter_all), s(R.string.smm_filter_ordered), s(R.string.smm_filter_failed)};
         for (int i = 0; i < filterViews.length; i++) {
             final String key = filterKeys[i];
             TextView t = Ui.text(host, labels[i], 12.0f, R.color.muted, true);
@@ -1534,7 +1534,7 @@ final class SmmPanelView extends ScrollView {
         if (FILTER_FAILED.equals(filter)) {
             return SmmStore.FAILED.equals(o.status);
         }
-        return !SmmStore.ORDERED.equals(o.status) && !SmmStore.FAILED.equals(o.status);
+        return false;
     }
 
     private View orderCard(final SmmStore.Order o) {
@@ -1595,16 +1595,13 @@ final class SmmPanelView extends ScrollView {
 
         LinearLayout actions = new LinearLayout(host);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        TextView resend = miniButton(s(R.string.smm_resend), R.color.primary_text);
-        resend.setOnClickListener(v -> resendOrder(o));
-        actions.addView(resend, weight(0, 6));
         if (o.panelOrderId != null && isCompleted(o)) {
             TextView refill = miniButton(s(R.string.smm_refill), R.color.primary_text);
             refill.setOnClickListener(v -> confirm(s(R.string.smm_refill_title), s(R.string.smm_refill_msg), s(R.string.smm_refill), () -> panelAction(o, true)));
             actions.addView(refill, weight(0, 6));
             if (o.refillId != null && !o.refillId.isEmpty()) {
-                TextView check = miniButton(s(R.string.smm_refill_check), R.color.primary_text);
-                check.setOnClickListener(v -> checkRefill(o));
+                final TextView check = miniButton(s(R.string.smm_refill_check), R.color.primary_text);
+                check.setOnClickListener(v -> checkRefill(o, check));
                 actions.addView(check, weight(0, 6));
             }
         } else if (o.panelOrderId != null) {
@@ -1645,7 +1642,11 @@ final class SmmPanelView extends ScrollView {
     }
 
     /** Asks the panel for the state of a refill and stores it on the order. */
-    private void checkRefill(final SmmStore.Order o) {
+    private void checkRefill(final SmmStore.Order o, final TextView button) {
+        final String idle = button.getText().toString();
+        button.setText(s(R.string.smm_refill_checking));
+        button.setEnabled(false);
+        button.setAlpha(0.6f);
         final SmmStore.Panel p = SmmStore.findPanel(SmmStore.panels(host), o.panelId);
         if (p == null || !p.hasKey() || o.refillId == null) {
             showText(s(R.string.smm_need_key));
@@ -1663,6 +1664,9 @@ final class SmmPanelView extends ScrollView {
             }
             final String result = text;
             ui.post(() -> {
+                button.setText(idle);
+                button.setEnabled(true);
+                button.setAlpha(1.0f);
                 if (!host.isFinishing()) {
                     showText(result);
                     renderHistory();
@@ -1822,7 +1826,12 @@ final class SmmPanelView extends ScrollView {
                     JSONObject st = SmmApi.status(p.url, SmmStore.key(p), o.panelOrderId);
                     String raw = st.optString("status");
                     if (!raw.isEmpty()) {
+                        boolean wasDone = o.lastStatus != null && o.lastStatus.toLowerCase(Locale.US).contains("complet");
                         SmmStore.setStatusInfo(app, o.id, raw, st.optString("charge"));
+                        boolean nowDone = raw.toLowerCase(Locale.US).contains("complet");
+                        if (nowDone && !wasDone) {
+                            Notifier.orderCompleted(app, o.serviceName, o.panelOrderId);
+                        }
                         updated++;
                     }
                 } catch (SmmApi.ApiException e) {
