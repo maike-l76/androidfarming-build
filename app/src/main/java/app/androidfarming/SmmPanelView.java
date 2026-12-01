@@ -19,6 +19,7 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -233,7 +234,6 @@ final class SmmPanelView extends ScrollView {
     private LinearLayout historyPane;
     private TextView noServiceText;
     private LinearLayout formBody;
-    private EditText searchField;
     private TextView categoryLabel;
     private Dropdown categoryDd;
     private Dropdown serviceDd;
@@ -613,17 +613,6 @@ final class SmmPanelView extends ScrollView {
         formBody = new LinearLayout(host);
         formBody.setOrientation(LinearLayout.VERTICAL);
 
-        searchField = field(s(R.string.smm_search_service));
-        searchField.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_s_search, 0, 0, 0);
-        searchField.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.color(host, R.color.muted)));
-        searchField.setCompoundDrawablePadding(Ui.dp(host, 10.0f));
-        searchField.addTextChangedListener(watcher(() -> {
-            if (searchField.getText().length() > 0 || serviceDd.open) {
-                categoryDd.setOpen(false);
-                serviceDd.setOpen(true);
-            }
-        }));
-        formBody.addView(searchField, lp(-1, -2, 0, 0, 0, 0));
 
         categoryLabel = fieldLabel(s(R.string.smm_field_category));
         formBody.addView(categoryLabel, lp(-1, -2, 0, 14, 0, 6));
@@ -634,7 +623,8 @@ final class SmmPanelView extends ScrollView {
         formBody.addView(categoryDd.root, lp(-1, -2, 0, 0, 0, 0));
 
         formBody.addView(fieldLabel(s(R.string.smm_field_service)), lp(-1, -2, 0, 14, 0, 6));
-        serviceDd = new Dropdown(this::buildServiceList);
+        serviceDd = new Dropdown(null);
+        serviceDd.header.setOnClickListener(v -> openServicePicker());
         formBody.addView(serviceDd.root, lp(-1, -2, 0, 0, 0, 0));
 
         formRest = new LinearLayout(host);
@@ -706,7 +696,7 @@ final class SmmPanelView extends ScrollView {
         historyRefreshBtn.setOnClickListener(v -> refreshStatuses());
         pane.addView(historyRefreshBtn, lp(-1, -2, 0, 0, 0, 12));
 
-        TextView clearHistory = Ui.textButton(host, s(R.string.smm_clear_history), R.color.danger);
+        TextView clearHistory = miniButton(s(R.string.smm_clear_history), R.color.danger);
         clearHistory.setOnClickListener(v -> confirm(s(R.string.smm_clear_title), s(R.string.smm_clear_msg), s(R.string.smm_clear_history), () -> {
             SmmStore.clearOrders(host, panel == null ? null : panel.id);
             renderHistory();
@@ -756,7 +746,7 @@ final class SmmPanelView extends ScrollView {
 
     private List<SmmStore.Service> filtered() {
         List<SmmStore.Service> out = new ArrayList<>();
-        String q = searchField == null ? "" : searchField.getText().toString().trim().toLowerCase(Locale.US);
+        String q = "";
         for (SmmStore.Service x : services) {
             if (!platformKey.isEmpty() && !platformOf(x.name).equals(platformKey)) {
                 continue;
@@ -930,12 +920,46 @@ final class SmmPanelView extends ScrollView {
         return line;
     }
 
-    private void buildServiceList() {
+    private Dialog servicePicker;
+
+    /** Full-height list of services for the selected category. Tapping one picks it and closes the list. */
+    private void openServicePicker() {
         categoryDd.setOpen(false);
-        serviceDd.list.removeAllViews();
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(host, 18.0f), Ui.dp(host, 16.0f), Ui.dp(host, 18.0f), Ui.dp(host, 12.0f));
+
+        LinearLayout head = new LinearLayout(host);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = Ui.text(host, s(R.string.smm_pick_service), 17.0f, R.color.text, true);
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView close = miniButton(s(R.string.ui_cancel), R.color.muted);
+        head.addView(close);
+        box.addView(head, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout rows = new LinearLayout(host);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll = new ScrollView(host);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(rows);
+        box.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        fillServiceRows(rows);
+
+        servicePicker = Ui.modal(host, box);
+        close.setOnClickListener(v -> servicePicker.dismiss());
+        servicePicker.show();
+        if (servicePicker.getWindow() != null) {
+            int h = (int) (host.getResources().getDisplayMetrics().heightPixels * 0.88f);
+            servicePicker.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, h);
+            servicePicker.getWindow().setGravity(Gravity.BOTTOM);
+        }
+    }
+
+    private void fillServiceRows(LinearLayout target) {
         List<SmmStore.Service> shown = filtered();
         if (shown.isEmpty()) {
-            serviceDd.list.addView(CardUi.label(host, s(R.string.smm_no_match), 14.0f, R.color.muted, false), lp(-1, -2, 12, 14, 12, 14));
+            target.addView(CardUi.label(host, s(R.string.smm_no_match), 14.0f, R.color.muted, false), lp(-1, -2, 12, 14, 12, 14));
             return;
         }
         for (int i = 0; i < shown.size(); i++) {
@@ -944,15 +968,16 @@ final class SmmPanelView extends ScrollView {
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setClickable(true);
-            int pad = Ui.dp(host, 12.0f);
-            row.setPadding(pad, pad, pad, pad);
+            int padH = Ui.dp(host, 10.0f);
+            row.setPadding(padH, Ui.dp(host, 12.0f), padH, Ui.dp(host, 12.0f));
             if (on) {
                 row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
             }
             LinearLayout top = new LinearLayout(host);
             top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
             top.addView(Ui.pill(host, x.serviceId, R.color.primary, R.color.on_primary));
-            TextView name = Ui.text(host, x.name, 14.0f, R.color.text, true);
+            TextView name = Ui.text(host, x.name, 14.0f, R.color.text, on);
             LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1.0f);
             np.leftMargin = Ui.dp(host, 8.0f);
             top.addView(name, np);
@@ -965,15 +990,28 @@ final class SmmPanelView extends ScrollView {
             row.setOnClickListener(v -> {
                 service = x;
                 clearResult();
-                serviceDd.setOpen(false);
+                if (servicePicker != null) {
+                    servicePicker.dismiss();
+                }
                 bindHeaders();
                 refresh();
             });
-            serviceDd.list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            target.addView(row, new LinearLayout.LayoutParams(-1, -2));
             if (i < shown.size() - 1) {
-                serviceDd.list.addView(Ui.divider(host));
+                target.addView(Ui.divider(host));
             }
         }
+    }
+
+    /** Small, flat text button for lists and cards. */
+    private TextView miniButton(String text, int textColor) {
+        TextView t = Ui.text(host, text, 12.5f, textColor, true);
+        t.setGravity(Gravity.CENTER);
+        t.setClickable(true);
+        t.setMinHeight(Ui.dp(host, 34.0f));
+        t.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 6.0f), Ui.dp(host, 12.0f), Ui.dp(host, 6.0f));
+        t.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)), 10.0f));
+        return t;
     }
 
     private void openPanelPicker() {
@@ -1463,7 +1501,7 @@ final class SmmPanelView extends ScrollView {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(host, 16.0f));
-        int pad = Ui.dp(host, 14.0f);
+        int pad = Ui.dp(host, 12.0f);
         card.setPadding(pad, pad, pad, pad);
 
         LinearLayout top = new LinearLayout(host);
@@ -1490,43 +1528,43 @@ final class SmmPanelView extends ScrollView {
         if (o.phone != null && !o.phone.isEmpty() && o.panelOrderId != null) {
             LinearLayout wa = new LinearLayout(host);
             wa.setOrientation(LinearLayout.HORIZONTAL);
-            TextView sent = Ui.tonalButton(host, s(R.string.smm_wa_submitted));
+            TextView sent = miniButton(s(R.string.smm_wa_submitted), R.color.primary_text);
             sent.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_submitted_msg, o.panelOrderId)));
-            wa.addView(sent, weight(0, 8));
+            wa.addView(sent, weight(0, 6));
             if (isCompleted(o)) {
-                TextView done = Ui.tonalButton(host, s(R.string.smm_wa_completed));
+                TextView done = miniButton(s(R.string.smm_wa_completed), R.color.primary_text);
                 done.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_completed_msg, o.panelOrderId)));
                 wa.addView(done, weight(0, 0));
             }
-            card.addView(wa, lp(-1, -2, 0, 10, 0, 0));
+            card.addView(wa, lp(-1, -2, 0, 8, 0, 0));
         }
 
         LinearLayout actions = new LinearLayout(host);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        TextView resend = Ui.tonalButton(host, s(R.string.smm_resend));
+        TextView resend = miniButton(s(R.string.smm_resend), R.color.primary_text);
         resend.setOnClickListener(v -> resendOrder(o));
-        actions.addView(resend, weight(0, 8));
+        actions.addView(resend, weight(0, 6));
         if (o.panelOrderId != null && isCompleted(o)) {
-            TextView refill = Ui.tonalButton(host, s(R.string.smm_refill));
+            TextView refill = miniButton(s(R.string.smm_refill), R.color.primary_text);
             refill.setOnClickListener(v -> confirm(s(R.string.smm_refill_title), s(R.string.smm_refill_msg), s(R.string.smm_refill), () -> panelAction(o, true)));
-            actions.addView(refill, weight(0, 8));
+            actions.addView(refill, weight(0, 6));
             if (o.refillId != null && !o.refillId.isEmpty()) {
-                TextView check = Ui.tonalButton(host, s(R.string.smm_refill_check));
+                TextView check = miniButton(s(R.string.smm_refill_check), R.color.primary_text);
                 check.setOnClickListener(v -> checkRefill(o));
-                actions.addView(check, weight(0, 8));
+                actions.addView(check, weight(0, 6));
             }
         } else if (o.panelOrderId != null) {
-            TextView cancel = Ui.tonalButton(host, s(R.string.smm_cancel_order));
+            TextView cancel = miniButton(s(R.string.smm_cancel_order), R.color.primary_text);
             cancel.setOnClickListener(v -> confirm(s(R.string.smm_cancel_title), s(R.string.smm_cancel_msg), s(R.string.smm_cancel_order), () -> panelAction(o, false)));
-            actions.addView(cancel, weight(0, 8));
+            actions.addView(cancel, weight(0, 6));
         }
-        TextView remove = Ui.tonalButton(host, s(R.string.smm_delete_order));
+        TextView remove = miniButton(s(R.string.smm_delete_order), R.color.danger);
         remove.setOnClickListener(v -> confirm(s(R.string.smm_delete_order_title), s(R.string.smm_delete_order_msg), s(R.string.smm_delete_order), () -> {
             SmmStore.deleteOrder(host, o.id);
             renderHistory();
         }));
         actions.addView(remove, weight(0, 0));
-        card.addView(actions, lp(-1, -2, 0, 10, 0, 0));
+        card.addView(actions, lp(-1, -2, 0, 8, 0, 0));
         return card;
     }
 
@@ -1679,7 +1717,7 @@ final class SmmPanelView extends ScrollView {
     }
 
     private TextView copyButton(final String value) {
-        TextView copy = Ui.textButton(host, s(R.string.smm_copy), R.color.primary);
+        TextView copy = miniButton(s(R.string.smm_copy), R.color.primary_text);
         copy.setOnClickListener(v -> copyText(value));
         return copy;
     }
