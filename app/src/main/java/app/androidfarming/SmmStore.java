@@ -312,8 +312,10 @@ final class SmmStore {
         x.createdAt = System.currentTimeMillis();
         List<Order> list = orders(c);
         list.add(0, x);
-        while (list.size() > MAX_ORDERS) {
-            list.remove(list.size() - 1);
+        for (int i = list.size() - 1; i >= 0 && list.size() > MAX_ORDERS; i--) {
+            if (list.get(i).panelOrderId == null) {
+                list.remove(i);
+            }
         }
         writeOrders(c, list);
         return x;

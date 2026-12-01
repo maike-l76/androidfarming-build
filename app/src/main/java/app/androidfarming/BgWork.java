@@ -14,7 +14,24 @@ final class BgWork {
         return t;
     });
 
+    /** Long jobs (order submission, many network calls) get their own threads so quick work is never queued behind them. */
+    private static final ExecutorService LONG = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "af-long");
+        t.setDaemon(true);
+        return t;
+    });
+
     private BgWork() {
+    }
+
+    static void runLong(final Runnable r) {
+        LONG.execute(() -> {
+            try {
+                r.run();
+            } catch (Throwable t) {
+                CrashLog.record("background", t);
+            }
+        });
     }
 
     static void run(final Runnable r) {

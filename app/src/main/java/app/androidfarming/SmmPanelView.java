@@ -1334,7 +1334,7 @@ final class SmmPanelView extends ScrollView {
         final String key = SmmStore.key(p);
         final Context app = host.getApplicationContext();
         final int qty = (int) q;
-        BgWork.run(() -> {
+        BgWork.runLong(() -> {
             int outcome;
             List<String> ids = new ArrayList<>();
             int failed = 0;
@@ -1383,7 +1383,7 @@ final class SmmPanelView extends ScrollView {
             ui.post(() -> {
                 placing = false;
                 dismissSubmitting();
-                if (host.isFinishing()) {
+                if (host.isFinishing() || host.isDestroyed()) {
                     return;
                 }
                 if (oc == OUT_DONE) {
@@ -1643,17 +1643,17 @@ final class SmmPanelView extends ScrollView {
 
     /** Asks the panel for the state of a refill and stores it on the order. */
     private void checkRefill(final SmmStore.Order o, final TextView button) {
-        final String idle = button.getText().toString();
-        button.setText(s(R.string.smm_refill_checking));
-        button.setEnabled(false);
-        button.setAlpha(0.6f);
         final SmmStore.Panel p = SmmStore.findPanel(SmmStore.panels(host), o.panelId);
         if (p == null || !p.hasKey() || o.refillId == null) {
             showText(s(R.string.smm_need_key));
             return;
         }
+        final String idle = button.getText().toString();
+        button.setText(s(R.string.smm_refill_checking));
+        button.setEnabled(false);
+        button.setAlpha(0.6f);
         final Context app = host.getApplicationContext();
-        BgWork.run(() -> {
+        BgWork.runLong(() -> {
             String text;
             try {
                 String state = SmmApi.refillStatus(p.url, SmmStore.key(p), o.refillId);
@@ -1691,8 +1691,8 @@ final class SmmPanelView extends ScrollView {
                     SmmStore.setRefill(app, o.id, rid);
                     text = s(R.string.smm_refill_ok, rid);
                 } else {
-                    SmmApi.cancel(p.url, SmmStore.key(p), o.panelOrderId);
-                    text = s(R.string.smm_cancel_ok);
+                    boolean accepted = SmmApi.cancel(p.url, SmmStore.key(p), o.panelOrderId);
+                    text = accepted ? s(R.string.smm_cancel_ok) : s(R.string.smm_cancel_failed);
                 }
             } catch (SmmApi.ApiException e) {
                 text = errorText(e);
@@ -1815,7 +1815,7 @@ final class SmmPanelView extends ScrollView {
         renderHistory();
         final List<SmmStore.Panel> all = SmmStore.panels(host);
         final Context app = host.getApplicationContext();
-        BgWork.run(() -> {
+        BgWork.runLong(() -> {
             int updated = 0;
             for (SmmStore.Order o : targets) {
                 SmmStore.Panel p = SmmStore.findPanel(all, o.panelId);

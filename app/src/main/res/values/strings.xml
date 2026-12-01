@@ -488,4 +488,5 @@ Link: %3$s</string>
     <string name="smm_submitting">Submitting %d order(s)…</string>
     <string name="smm_keep_open">Please keep this screen open until it finishes.</string>
     <string name="smm_refill_checking">Checking…</string>
+    <string name="smm_cancel_failed">The panel did not accept the cancel request.</string>
 </resources>

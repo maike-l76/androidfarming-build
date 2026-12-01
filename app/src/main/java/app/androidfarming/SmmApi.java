@@ -95,6 +95,9 @@ final class SmmApi {
             if (o.has("error")) {
                 throw new ApiException(PANEL, o.optString("error"), false);
             }
+            if (o.optJSONObject("cancel") != null) {
+                throw new ApiException(PANEL, o.optJSONObject("cancel").optString("error", "cancel not accepted"), false);
+            }
             return o.has("cancel");
         }
         JSONObject o = asObject(r);

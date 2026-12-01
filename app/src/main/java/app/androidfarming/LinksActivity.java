@@ -950,7 +950,8 @@ public class LinksActivity extends BaseActivity {
             i2 = 0;
         }
         int min = Math.min(i3 - 1, size);
-        return new ArrayList(list.subList(min, Math.min(size, i2 + min)));
+        long end = Math.min((long) size, (long) i2 + (long) min);
+        return new ArrayList(list.subList(min, (int) end));
     }
 
     public void showStatus(final SavedLink savedLink) {
