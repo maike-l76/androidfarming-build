@@ -706,10 +706,11 @@ public abstract class BrowserActivity extends BaseActivity {
             String lowerCase2 = parse.getHost() == null ? "" : parse.getHost().toLowerCase(Locale.US);
             if (lowerCase2.equals("l.facebook.com") || lowerCase2.equals("lm.facebook.com") || lowerCase2.equals("l.instagram.com")) {
                 String queryParameter = parse.getQueryParameter("u");
-                if (queryParameter == null || !queryParameter.startsWith("https")) {
+                String target = Links.safe(queryParameter);
+                if (target == null || !target.startsWith("https://")) {
                     return false;
                 }
-                openExternal(queryParameter);
+                openExternal(target);
                 return true;
             }
             if (isAppHost(lowerCase2)) {
