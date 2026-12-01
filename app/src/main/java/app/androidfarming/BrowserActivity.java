@@ -224,8 +224,7 @@ public abstract class BrowserActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onDestroy() {
         if (isFinishing() && this.web != null) {
-            SessionManager.clearOwner(this, "acc" + slot());
-            SessionManager.restore(null, null);
+            SessionManager.wipe(this, "acc" + slot(), null);
         }
         if (this.fileCallback != null) {
             this.fileCallback.onReceiveValue(null);
@@ -1317,8 +1316,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 public void run() {
                     BrowserActivity.this.sessionReady = false;
                     BrowserActivity.this.store.remove(find.id);
-                    SessionManager.clearOwner(BrowserActivity.this, "acc" + BrowserActivity.this.slot());
-                    SessionManager.restore(null, new Runnable() { // from class: app.androidfarming.BrowserActivity.14.1
+                    SessionManager.wipe(BrowserActivity.this, "acc" + BrowserActivity.this.slot(), new Runnable() { // from class: app.androidfarming.BrowserActivity.14.1
                         @Override // java.lang.Runnable
                         public void run() {
                             BrowserActivity.this.finishAndRemoveTask();

@@ -175,6 +175,32 @@ public final class SessionManager {
         ownerFile(context, str).delete();
     }
 
+    /**
+     * Full sign-out: forgets which account owns the slot, drops every cookie, web storage and
+     * cached page for the browser. Used when an account is removed or the browser is closed.
+     */
+    public static void wipe(Context context, String ownerKey, Runnable done) {
+        if (ownerKey != null) {
+            clearOwner(context, ownerKey);
+        }
+        generation++;
+        final int gen = generation;
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.removeAllCookies(new ValueCallback<Boolean>() {
+            @Override // android.webkit.ValueCallback
+            public void onReceiveValue(Boolean ok) {
+                if (gen != generation) {
+                    return;
+                }
+                cookieManager.flush();
+                WebStorage.getInstance().deleteAllData();
+                if (done != null) {
+                    done.run();
+                }
+            }
+        });
+    }
+
     private static String owner(Context context, String str) {
         File ownerFile = ownerFile(context, str);
         if (!ownerFile.exists()) {

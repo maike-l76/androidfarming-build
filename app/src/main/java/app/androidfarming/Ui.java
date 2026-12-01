@@ -224,10 +224,10 @@ final class Ui {
         TextView text = text(context, charSequence, TEXT_LARGE - 1f, textColor, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, 52.0f));
+        text.setMinHeight(dp(context, 50.0f));
         text.setLetterSpacing(0.01f);
-        text.setPadding(dp(context, 20.0f), dp(context, SPACE_S), dp(context, 20.0f), dp(context, SPACE_S));
-        text.setBackground(ripple(context, shape(color(context, fillColor), dp(context, 16.0f)), 16.0f));
+        text.setPadding(dp(context, SPACE_L), dp(context, SPACE_S), dp(context, SPACE_L), dp(context, SPACE_S));
+        text.setBackground(ripple(context, shape(color(context, fillColor), dp(context, RADIUS_M)), RADIUS_M));
         text.setElevation(0.0f);
         pressFeedback(text);
         return text;
