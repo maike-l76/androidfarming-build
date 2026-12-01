@@ -201,6 +201,7 @@ final class SmmPanelView extends ScrollView {
     private SmmStore.Service service;
     private String platformKey = "";
     private boolean placing;
+    private Dialog submitDialog;
     private boolean checkingBalance;
     private boolean refreshing;
     private boolean syncing;
@@ -1329,6 +1330,7 @@ final class SmmPanelView extends ScrollView {
         }
         placing = true;
         refresh();
+        showSubmitting(links.size());
         final String key = SmmStore.key(p);
         final Context app = host.getApplicationContext();
         final int qty = (int) q;
@@ -1380,6 +1382,7 @@ final class SmmPanelView extends ScrollView {
             final String fText = errText;
             ui.post(() -> {
                 placing = false;
+                dismissSubmitting();
                 if (host.isFinishing()) {
                     return;
                 }
@@ -1445,7 +1448,50 @@ final class SmmPanelView extends ScrollView {
             }
             resultCard.addView(actions, lp(-1, -2, 0, 12, 0, 0));
         }
+        showResultDialog();
+    }
+
+    /** Centred, professional result of a submission. The card is moved into a dialog. */
+    private void showResultDialog() {
+        if (resultCard.getParent() instanceof ViewGroup) {
+            ((ViewGroup) resultCard.getParent()).removeView(resultCard);
+        }
         resultCard.setVisibility(VISIBLE);
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(host, 16.0f), Ui.dp(host, 16.0f), Ui.dp(host, 16.0f), Ui.dp(host, 16.0f));
+        if (resultCard.getParent() == null) {
+            box.addView(resultCard, new LinearLayout.LayoutParams(-1, -2));
+        }
+        final Dialog dialog = Ui.modal(host, box);
+        TextView close = Ui.primaryButton(host, s(R.string.close), R.color.primary);
+        close.setOnClickListener(v -> dialog.dismiss());
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+        cp.topMargin = Ui.dp(host, 12.0f);
+        box.addView(close, cp);
+        dialog.show();
+    }
+
+    /** Centred spinner shown while orders are being sent. */
+    private void showSubmitting(int count) {
+        dismissSubmitting();
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(Ui.dp(host, 24.0f), Ui.dp(host, 24.0f), Ui.dp(host, 24.0f), Ui.dp(host, 20.0f));
+        box.addView(Ui.loading(host, s(R.string.smm_submitting, count)), new LinearLayout.LayoutParams(-2, -2));
+        box.addView(CardUi.label(host, s(R.string.smm_keep_open), Ui.TEXT_SMALL, R.color.muted, false), lp(-1, -2, 0, 12, 0, 0));
+        submitDialog = Ui.modal(host, box);
+        submitDialog.setCancelable(false);
+        submitDialog.setCanceledOnTouchOutside(false);
+        submitDialog.show();
+    }
+
+    private void dismissSubmitting() {
+        if (submitDialog != null && submitDialog.isShowing()) {
+            submitDialog.dismiss();
+        }
+        submitDialog = null;
     }
 
     private void clearResult() {

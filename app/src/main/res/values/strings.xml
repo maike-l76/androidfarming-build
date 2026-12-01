@@ -485,4 +485,6 @@ Link: %3$s</string>
     <string name="smm_refill_state">Refill status: %s</string>
     <string name="smm_open_link">Open link</string>
     <string name="smm_open_link_fail">No app can open this link.</string>
+    <string name="smm_submitting">Submitting %d order(s)…</string>
+    <string name="smm_keep_open">Please keep this screen open until it finishes.</string>
 </resources>
