@@ -101,6 +101,18 @@ final class SmmApi {
         throw new ApiException(PANEL, o.optString("error", "cancel not accepted"), false);
     }
 
+    /** Checks a refill started with refill(). Returns the panel's state text, such as "Completed". */
+    static String refillStatus(String apiUrl, String key, String refillId) throws ApiException {
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("action", "refill_status");
+        p.put("refill", refillId);
+        JSONObject o = asObject(request(apiUrl, key, p, false));
+        if (o.has("error")) {
+            throw new ApiException(PANEL, o.optString("error"), false);
+        }
+        return o.optString("status", "");
+    }
+
     static JSONObject status(String apiUrl, String key, String orderId) throws ApiException {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("action", "status");

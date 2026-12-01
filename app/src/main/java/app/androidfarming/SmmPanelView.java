@@ -1510,6 +1510,11 @@ final class SmmPanelView extends ScrollView {
             TextView refill = Ui.tonalButton(host, s(R.string.smm_refill));
             refill.setOnClickListener(v -> confirm(s(R.string.smm_refill_title), s(R.string.smm_refill_msg), s(R.string.smm_refill), () -> panelAction(o, true)));
             actions.addView(refill, weight(0, 8));
+            if (o.refillId != null && !o.refillId.isEmpty()) {
+                TextView check = Ui.tonalButton(host, s(R.string.smm_refill_check));
+                check.setOnClickListener(v -> checkRefill(o));
+                actions.addView(check, weight(0, 8));
+            }
         } else if (o.panelOrderId != null) {
             TextView cancel = Ui.tonalButton(host, s(R.string.smm_cancel_order));
             cancel.setOnClickListener(v -> confirm(s(R.string.smm_cancel_title), s(R.string.smm_cancel_msg), s(R.string.smm_cancel_order), () -> panelAction(o, false)));
@@ -1547,9 +1552,37 @@ final class SmmPanelView extends ScrollView {
         showText(service == null ? s(R.string.smm_resend_pick) : s(R.string.smm_resend_ready));
     }
 
+    /** Asks the panel for the state of a refill and stores it on the order. */
+    private void checkRefill(final SmmStore.Order o) {
+        final SmmStore.Panel p = SmmStore.findPanel(SmmStore.panels(host), o.panelId);
+        if (p == null || !p.hasKey() || o.refillId == null) {
+            showText(s(R.string.smm_need_key));
+            return;
+        }
+        final Context app = host.getApplicationContext();
+        BgWork.run(() -> {
+            String text;
+            try {
+                String state = SmmApi.refillStatus(p.url, SmmStore.key(p), o.refillId);
+                SmmStore.setRefillStatus(app, o.id, state);
+                text = s(R.string.smm_refill_state, state);
+            } catch (SmmApi.ApiException e) {
+                text = errorText(e);
+            }
+            final String result = text;
+            ui.post(() -> {
+                if (!host.isFinishing()) {
+                    showText(result);
+                    renderHistory();
+                }
+            });
+        });
+    }
+
     /** Refill or cancel on the panel, run off the UI thread. The local order is updated by the next status check. */
     private void panelAction(final SmmStore.Order o, final boolean refill) {
         final SmmStore.Panel p = SmmStore.findPanel(SmmStore.panels(host), o.panelId);
+        final Context app = host.getApplicationContext();
         if (p == null || !p.hasKey() || o.panelOrderId == null) {
             showText(s(R.string.smm_need_key));
             return;
@@ -1558,7 +1591,9 @@ final class SmmPanelView extends ScrollView {
             String text;
             try {
                 if (refill) {
-                    text = s(R.string.smm_refill_ok, SmmApi.refill(p.url, SmmStore.key(p), o.panelOrderId));
+                    String rid = SmmApi.refill(p.url, SmmStore.key(p), o.panelOrderId);
+                    SmmStore.setRefill(app, o.id, rid);
+                    text = s(R.string.smm_refill_ok, rid);
                 } else {
                     SmmApi.cancel(p.url, SmmStore.key(p), o.panelOrderId);
                     text = s(R.string.smm_cancel_ok);

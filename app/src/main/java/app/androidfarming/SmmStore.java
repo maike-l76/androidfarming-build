@@ -64,6 +64,10 @@ final class SmmStore {
         String phone;
         /** What the panel charged for this order, in the panel's own currency; null until it has been read. */
         String charge;
+        /** Panel id of the refill started for this order, or null. */
+        String refillId;
+        /** Last refill state from the panel, for example "Completed" or "Pending". */
+        String refillStatus;
         long createdAt;
     }
 
@@ -279,6 +283,8 @@ final class SmmStore {
                 x.lastStatus = nz(o.optString("lastStatus"));
                 x.phone = o.optString("phone");
                 x.charge = nz(o.optString("charge"));
+                x.refillId = nz(o.optString("refillId"));
+                x.refillStatus = nz(o.optString("refillStatus"));
                 x.createdAt = o.optLong("createdAt");
                 if (PENDING.equals(x.status) && now - x.createdAt > STALE_MS) {
                     x.status = UNKNOWN;
@@ -370,6 +376,8 @@ final class SmmStore {
                 o.put("lastStatus", str(x.lastStatus));
                 o.put("phone", str(x.phone));
                 o.put("charge", str(x.charge));
+                o.put("refillId", str(x.refillId));
+                o.put("refillStatus", str(x.refillStatus));
                 o.put("createdAt", x.createdAt);
                 arr.put(o);
             }
@@ -405,6 +413,28 @@ final class SmmStore {
         for (int i = list.size() - 1; i >= 0; i--) {
             if (panelId == null || panelId.equals(list.get(i).panelId)) {
                 list.remove(i);
+            }
+        }
+        writeOrders(c, list);
+    }
+
+    /** Records the refill id the panel returned, and clears any old refill state. */
+    static synchronized void setRefill(Context c, String localId, String refillId) {
+        List<Order> list = orders(c);
+        for (Order x : list) {
+            if (x.id.equals(localId)) {
+                x.refillId = refillId;
+                x.refillStatus = null;
+            }
+        }
+        writeOrders(c, list);
+    }
+
+    static synchronized void setRefillStatus(Context c, String localId, String status) {
+        List<Order> list = orders(c);
+        for (Order x : list) {
+            if (x.id.equals(localId)) {
+                x.refillStatus = status;
             }
         }
         writeOrders(c, list);

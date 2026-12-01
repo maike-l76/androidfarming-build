@@ -481,4 +481,6 @@ Link: %3$s</string>
     <string name="smm_resend_ready">Order loaded. Change the link if needed, then submit.</string>
     <string name="smm_resend_pick">Order loaded, but its service is not on the panel now. Pick a service.</string>
     <string name="smm_resend_gone">That panel is no longer on this phone.</string>
+    <string name="smm_refill_check">Check refill</string>
+    <string name="smm_refill_state">Refill status: %s</string>
 </resources>

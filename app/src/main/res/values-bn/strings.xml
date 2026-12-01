@@ -481,4 +481,6 @@
     <string name="smm_resend_ready">অর্ডার লোড হয়েছে। দরকার হলে লিংক বদলে সাবমিট করুন।</string>
     <string name="smm_resend_pick">অর্ডার লোড হয়েছে, কিন্তু এই সার্ভিসটি এখন প্যানেলে নেই। নতুন সার্ভিস বেছে নিন।</string>
     <string name="smm_resend_gone">এই প্যানেলটি আর এই ফোনে নেই।</string>
+    <string name="smm_refill_check">রিফিল চেক</string>
+    <string name="smm_refill_state">রিফিল অবস্থা: %s</string>
 </resources>
