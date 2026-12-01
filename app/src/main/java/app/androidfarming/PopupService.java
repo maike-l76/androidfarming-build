@@ -248,17 +248,18 @@ public abstract class PopupService extends Service {
         this.window = new LinearLayout(this.ui);
         this.window.setOrientation(1);
         this.window.setBackground(Ui.card(this.ui, 16.0f));
+        this.window.setElevation(Ui.dp(this.ui, 8.0f));
         this.window.setClipToOutline(true);
         this.window.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         LinearLayout linearLayout = new LinearLayout(this.ui);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setBackgroundColor(Ui.color(this.ui, R.color.surface));
-        linearLayout.setPadding(Ui.dp(this.ui, 10.0f), 0, Ui.dp(this.ui, 2.0f), 0);
+        linearLayout.setPadding(Ui.dp(this.ui, 12.0f), 0, Ui.dp(this.ui, 4.0f), 0);
         AvatarView avatarView = new AvatarView(this.ui);
         avatarView.bind(this.accountId, this.accountName, null);
         linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(this.ui, 26.0f), Ui.dp(this.ui, 26.0f)));
-        TextView text = Ui.text(this.ui, this.runId == null ? this.accountName : "", 14.0f, R.color.text, true);
+        TextView text = Ui.text(this.ui, this.runId == null ? this.accountName : "", 15.0f, R.color.text, true);
         this.titleView = text;
         text.setSingleLine(true);
         text.setEllipsize(TextUtils.TruncateAt.END);
@@ -363,7 +364,7 @@ public abstract class PopupService extends Service {
                 }
             }
         });
-        this.window.addView(linearLayout, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 44.0f)));
+        this.window.addView(linearLayout, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 48.0f)));
         this.window.addView(Ui.divider(this.ui));
         this.content = new FrameLayout(this.ui);
         this.progress = new ProgressLine(this.ui);
@@ -461,7 +462,7 @@ public abstract class PopupService extends Service {
         int dp = Ui.dp(this.ui, 54.0f);
         this.bubble = new FrameLayout(this.ui);
         this.bubble.setBackground(Ui.card(this.ui, 27.0f));
-        this.bubble.setElevation(Ui.dp(this.ui, 6.0f));
+        this.bubble.setElevation(Ui.dp(this.ui, 8.0f));
         AvatarView avatarView = new AvatarView(this.ui);
         avatarView.bind(this.accountId, this.accountName, null);
         this.bubble.addView(avatarView, new FrameLayout.LayoutParams(dp - Ui.dp(this.ui, 10.0f), dp - Ui.dp(this.ui, 10.0f), 17));
@@ -535,9 +536,9 @@ public abstract class PopupService extends Service {
 
     private ImageButton barButton(int i, int i2, int i3) {
         ImageButton iconButton = Ui.iconButton(this.ui, i, i2, i3);
-        int dp = Ui.dp(this.ui, 8.0f);
+        int dp = Ui.dp(this.ui, 7.0f);
         iconButton.setPadding(dp, dp, dp, dp);
-        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 38.0f), Ui.dp(this.ui, 38.0f)));
+        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 36.0f), Ui.dp(this.ui, 36.0f)));
         return iconButton;
     }
 
