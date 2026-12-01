@@ -102,7 +102,11 @@ public final class SessionManager {
                             int indexOf = str2.indexOf(61);
                             if (indexOf > 0 && SessionManager.allowedCookie(platform, str2.substring(0, indexOf).trim())) {
                                 String trim = str2.substring(0, indexOf).trim();
-                                cookieManager.setCookie(platform.writeUrl, trim + "=" + str2.substring(indexOf + 1).trim() + "; Domain=" + platform.domain + "; Path=/; Secure; Max-Age=" + SessionManager.ONE_YEAR + (platform.httpOnly.contains(trim) ? "; HttpOnly" : ""));
+                                String val = str2.substring(indexOf + 1).trim();
+                                if (!SessionManager.safeToken(trim) || !SessionManager.safeToken(val) || !platform.writeUrl.startsWith("https://")) {
+                                    continue;
+                                }
+                                cookieManager.setCookie(platform.writeUrl, trim + "=" + val + "; Domain=" + platform.domain + "; Path=/; Secure; SameSite=Lax; Max-Age=" + SessionManager.ONE_YEAR + (platform.httpOnly.contains(trim) ? "; HttpOnly" : ""));
                             }
                         }
                     }
@@ -114,6 +118,20 @@ public final class SessionManager {
                 }
             }
         });
+    }
+
+    /** A cookie name or value may not hold separators, control characters or spaces. */
+    static boolean safeToken(String str) {
+        if (str == null || str.isEmpty() || str.length() > 4096) {
+            return false;
+        }
+        for (int i = 0; i < str.length(); i++) {
+            char c = str.charAt(i);
+            if (c < 0x21 || c == 0x7f || c == ';' || c == ',' || c == '"' || c == '\\') {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static boolean allowedCookie(Platform platform, String str) {

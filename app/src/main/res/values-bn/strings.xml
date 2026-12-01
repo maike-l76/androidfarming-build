@@ -483,4 +483,6 @@
     <string name="smm_resend_gone">এই প্যানেলটি আর এই ফোনে নেই।</string>
     <string name="smm_refill_check">রিফিল চেক</string>
     <string name="smm_refill_state">রিফিল অবস্থা: %s</string>
+    <string name="smm_open_link">লিংক খুলুন</string>
+    <string name="smm_open_link_fail">এই লিংক খোলার মতো কোনো অ্যাপ নেই।</string>
 </resources>

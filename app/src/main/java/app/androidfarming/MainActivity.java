@@ -934,7 +934,7 @@ public class MainActivity extends BaseActivity {
             CardUi.addFooter(this, build, getString(R.string.card_page_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)), R.color.muted);
         }
         if (!account.isPage() && account.limitedSince > 0) {
-            CardUi.addFooter(this, build, getString(R.string.card_limited, limitedFor(System.currentTimeMillis() - account.limitedSince)), R.color.danger);
+            CardUi.addFooter(this, build, getString(R.string.card_limited, limitedFor(System.currentTimeMillis() - account.limitedSince)), R.color.limited);
         }
         if (account.isPage() && account.flagged) {
             CardUi.addFooter(this, build, getString(R.string.card_flagged), R.color.danger);

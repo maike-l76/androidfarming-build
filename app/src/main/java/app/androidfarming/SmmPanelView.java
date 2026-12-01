@@ -696,12 +696,6 @@ final class SmmPanelView extends ScrollView {
         historyRefreshBtn.setOnClickListener(v -> refreshStatuses());
         pane.addView(historyRefreshBtn, lp(-1, -2, 0, 0, 0, 12));
 
-        TextView clearHistory = miniButton(s(R.string.smm_clear_history), R.color.danger);
-        clearHistory.setOnClickListener(v -> confirm(s(R.string.smm_clear_title), s(R.string.smm_clear_msg), s(R.string.smm_clear_history), () -> {
-            SmmStore.clearOrders(host, panel == null ? null : panel.id);
-            renderHistory();
-        }));
-        pane.addView(clearHistory, lp(-1, -2, 0, 0, 0, 12));
 
         historyList = new LinearLayout(host);
         historyList.setOrientation(LinearLayout.VERTICAL);
@@ -1523,18 +1517,32 @@ final class SmmPanelView extends ScrollView {
         if (o.panelOrderId != null) {
             idRow.addView(copyButton(o.panelOrderId));
         }
+        if (o.link != null && (o.link.startsWith("https://") || o.link.startsWith("http://"))) {
+            TextView open = miniButton(s(R.string.smm_open_link), R.color.primary_text);
+            open.setOnClickListener(v -> {
+                try {
+                    host.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(o.link)));
+                } catch (Exception e) {
+                    showText(s(R.string.smm_open_link_fail));
+                }
+            });
+            LinearLayout.LayoutParams lpOpen = new LinearLayout.LayoutParams(-2, -2);
+            lpOpen.leftMargin = Ui.dp(host, 6.0f);
+            idRow.addView(open, lpOpen);
+        }
         card.addView(idRow, lp(-1, -2, 0, 8, 0, 0));
 
         if (o.phone != null && !o.phone.isEmpty() && o.panelOrderId != null) {
             LinearLayout wa = new LinearLayout(host);
             wa.setOrientation(LinearLayout.HORIZONTAL);
-            TextView sent = miniButton(s(R.string.smm_wa_submitted), R.color.primary_text);
-            sent.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_submitted_msg, o.panelOrderId)));
-            wa.addView(sent, weight(0, 6));
             if (isCompleted(o)) {
                 TextView done = miniButton(s(R.string.smm_wa_completed), R.color.primary_text);
                 done.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_completed_msg, o.panelOrderId)));
                 wa.addView(done, weight(0, 0));
+            } else {
+                TextView sent = miniButton(s(R.string.smm_wa_submitted), R.color.primary_text);
+                sent.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_submitted_msg, o.panelOrderId)));
+                wa.addView(sent, weight(0, 0));
             }
             card.addView(wa, lp(-1, -2, 0, 8, 0, 0));
         }

@@ -26,4 +26,6 @@
     <color name="login_hint">#ff6b6b6b</color>
     <color name="danger">#ff000000</color>
     <color name="danger_soft">#fff2f2f2</color>
+    <!-- Light red, only for the "Limited for ..." account notice. -->
+    <color name="limited">#ffe06666</color>
 </resources>
