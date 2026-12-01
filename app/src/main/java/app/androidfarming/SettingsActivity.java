@@ -348,8 +348,8 @@ public class SettingsActivity extends BaseActivity {
         linearLayout4.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 52.0f), Ui.dp(this, 52.0f)));
         LinearLayout linearLayout5 = new LinearLayout(this);
         linearLayout5.setOrientation(1);
-        linearLayout5.addView(Ui.text(this, getString(R.string.app_name), 18.0f, R.color.text, true));
-        linearLayout5.addView(Ui.text(this, getString(R.string.version, new Object[]{versionName()}), 13.0f, R.color.muted, false));
+        linearLayout5.addView(Ui.text(this, getString(R.string.app_name), Ui.TEXT_HEADLINE, R.color.text, true));
+        linearLayout5.addView(Ui.text(this, getString(R.string.version, new Object[]{versionName()}), Ui.TEXT_SMALL, R.color.muted, false));
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
         layoutParams2.leftMargin = Ui.dp(this, 14.0f);
         linearLayout4.addView(linearLayout5, layoutParams2);
@@ -410,27 +410,45 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private TextView valueText(String str) {
-        return Ui.text(this, str, 15.0f, R.color.primary_text, true);
+        return Ui.text(this, str, Ui.TEXT_LARGE, R.color.primary_text, true);
     }
 
     /** Shows the last recorded error so it can be copied or shared with support. Nothing is sent automatically. */
     private void showLastError() {
         String text = CrashLog.last(this);
         final String body = text == null ? getString(R.string.last_error_none) : text;
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.last_error_title)
-                .setMessage(body)
-                .setPositiveButton(R.string.last_error_share, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                        send.setType("text/plain");
-                        send.putExtra(android.content.Intent.EXTRA_TEXT, body);
-                        startActivity(android.content.Intent.createChooser(send, getString(R.string.last_error_share)));
-                    }
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
+        box.addView(Ui.text(this, getString(R.string.last_error_title), Ui.TEXT_TITLE, R.color.text, true));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        TextView msg = Ui.text(this, body, Ui.TEXT_SMALL, R.color.muted, false);
+        msg.setTextIsSelectable(true);
+        scroll.addView(msg);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 240.0f));
+        sp.topMargin = Ui.dp(this, 10.0f);
+        box.addView(scroll, sp);
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(android.view.Gravity.END);
+        final android.app.Dialog dialog = Ui.modal(this, box);
+        TextView close = Ui.textButton(this, getString(R.string.close), R.color.muted);
+        close.setOnClickListener(v -> dialog.dismiss());
+        TextView share = Ui.primaryButton(this, getString(R.string.last_error_share), R.color.primary);
+        share.setOnClickListener(v -> {
+            dialog.dismiss();
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(android.content.Intent.EXTRA_TEXT, body);
+            startActivity(android.content.Intent.createChooser(send, getString(R.string.last_error_share)));
+        });
+        buttons.addView(close);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
+        bp.leftMargin = Ui.dp(this, 8.0f);
+        buttons.addView(share, bp);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
+        box.addView(buttons, bl);
+        dialog.show();
     }
 
     private View row(String str, String str2, View view, View.OnClickListener onClickListener) {
@@ -438,14 +456,14 @@ public class SettingsActivity extends BaseActivity {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setMinimumHeight(Ui.dp(this, 56.0f));
-        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 10.0f), Ui.dp(this, 16.0f), Ui.dp(this, 10.0f));
+        linearLayout.setMinimumHeight(Ui.dp(this, 60.0f));
+        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 16.0f), Ui.dp(this, 12.0f));
         linearLayout.setBackground(Ui.ripple(this, null, Ui.RADIUS_CARD));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(1);
         linearLayout2.addView(Ui.text(this, str, Ui.TEXT_LARGE, R.color.text, false));
         if (str2 != null) {
-            TextView text = Ui.text(this, str2, 13.0f, R.color.muted, false);
+            TextView text = Ui.text(this, str2, Ui.TEXT_SMALL, R.color.muted, false);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
             layoutParams.topMargin = Ui.dp(this, 2.0f);
             linearLayout2.addView(text, layoutParams);
