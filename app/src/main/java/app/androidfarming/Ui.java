@@ -264,6 +264,50 @@ final class Ui {
         return text;
     }
 
+    /** A switch in the app's black-and-white style, instead of the system accent colour. */
+    public static android.widget.Switch toggle(Context context) {
+        android.widget.Switch sw = new android.widget.Switch(context);
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        sw.setThumbTintList(new ColorStateList(states, new int[]{0xFFFFFFFF, 0xFFFFFFFF}));
+        sw.setTrackTintList(new ColorStateList(states, new int[]{color(context, R.color.primary), color(context, R.color.muted)}));
+        return sw;
+    }
+
+    /** Called with the index of the option that was picked. */
+    public interface Pick {
+        void onPick(int index);
+    }
+
+    /** A list of options in the app's style. The current one is bold and ticked. Closes when one is picked. */
+    public static void choice(final Context context, CharSequence title, String[] options, int selected, final Pick pick) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(context, 20.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.addView(text(context, title, TEXT_HEADLINE, R.color.text, true), new LinearLayout.LayoutParams(MATCH, WRAP));
+        final Dialog dialog = modal(context, box);
+        for (int i = 0; i < options.length; i++) {
+            final int index = i;
+            boolean current = i == selected;
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(context, 54.0f));
+            row.setBackground(ripple(context, null, RADIUS_S));
+            row.setClickable(true);
+            row.setOnClickListener(v -> {
+                dialog.dismiss();
+                pick.onPick(index);
+            });
+            row.addView(text(context, options[i], TEXT_LARGE, R.color.text, current), new LinearLayout.LayoutParams(0, WRAP, 1.0f));
+            if (current) {
+                row.addView(text(context, "\u2713", TEXT_LARGE, R.color.text, true));
+            }
+            box.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
+        }
+        dialog.show();
+    }
+
     /**
      * A text field in the app's style. Secret fields keep the normal font: Android switches
      * password fields to monospace, which looked out of place next to the other fields.

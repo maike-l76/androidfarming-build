@@ -133,6 +133,7 @@ public abstract class BrowserActivity extends BaseActivity {
         this.accountName = find.name;
         this.desktop = find.desktop;
         this.savedCookies = find.cookies;
+        this.persistedCookies = find.cookies;
         this.startUrl = Links.safe(getIntent().getStringExtra("url"));
         if (this.plat == Platform.FACEBOOK) {
             Compat.warmDns();
@@ -786,6 +787,11 @@ public abstract class BrowserActivity extends BaseActivity {
     }
 
     private boolean healTried;
+    /** Cookies last written to the account store (null = signed out). Writes are compared against this, not the in-memory copy. */
+    private String persistedCookies;
+    private long lastSessionWrite;
+    /** While a page keeps loading, routine cookie refreshes are written at most this often. Logins, sign-outs and pausing write at once. */
+    private static final long SESSION_WRITE_GAP_MS = 15000L;
 
     private void saveSession() {
         saveSession(false);
@@ -811,9 +817,21 @@ public abstract class BrowserActivity extends BaseActivity {
                     return;
                 }
             }
-            if (!capture.equals(this.savedCookies == null ? "" : this.savedCookies)) {
-                this.savedCookies = capture.length() == 0 ? null : capture;
-                this.store.updateSession(this.accountId, this.savedCookies, SessionManager.value(capture, this.plat.userCookie));
+            String next = capture.length() == 0 ? null : capture;
+            this.savedCookies = next;
+            if (!java.util.Objects.equals(next, this.persistedCookies)) {
+                // Logins, sign-outs and pausing are written at once. Routine refreshes while a page loads
+                // are written at most every 15 seconds; the next pause writes whatever is still pending.
+                boolean urgent = !fromLoad || !hasLogin || !hadLogin;
+                long now = System.currentTimeMillis();
+                if (urgent || now - this.lastSessionWrite >= SESSION_WRITE_GAP_MS) {
+                    this.lastSessionWrite = now;
+                    this.persistedCookies = next;
+                    final String id = this.accountId;
+                    final String userId = SessionManager.value(capture, this.plat.userCookie);
+                    // The write touches the encrypted account file: keep it off the UI thread.
+                    BgWork.run(() -> this.store.updateSession(id, next, userId));
+                }
             }
             CookieManager.getInstance().flush();
         }
@@ -1084,84 +1102,108 @@ public abstract class BrowserActivity extends BaseActivity {
         AuthenticatorActivity.open(this, this.accountId);
     }
 
+    /** The page menu: grouped actions in one sheet, in the app's style. Each action is the one the old popup ran. */
     public void showMenu() {
-        PopupMenu popupMenu = new PopupMenu(this, this.moreBtn);
-        Menu menu = popupMenu.getMenu();
-        menu.add(0, 13, 0, R.string.menu_page_session);
-        menu.add(0, 14, 0, R.string.menu_save_page);
-        menu.add(0, 3, 0, R.string.page_control_open_browser);
-        menu.add(0, 4, 0, R.string.menu_copy_link);
-        menu.add(0, 5, 0, R.string.menu_share_link);
-        menu.add(0, 9, 0, R.string.menu_save_link);
-        menu.add(0, 10, 0, R.string.menu_saved_links);
-        menu.add(0, 1, 1, R.string.switch_account);
-        menu.add(0, 15, 2, R.string.menu_authenticator);
-        menu.add(0, 6, 2, R.string.menu_rename);
-        menu.add(0, 7, 3, R.string.menu_settings);
-        menu.add(0, 8, 4, R.string.menu_remove);
-        popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.BrowserActivity.11
-            /* JADX WARN: Can't fix incorrect switch cases order, some code will duplicate */
-            @Override // android.widget.PopupMenu.OnMenuItemClickListener
-            public boolean onMenuItemClick(MenuItem menuItem) {
-                switch (menuItem.getItemId()) {
-                    case 1:
-                        BrowserActivity.this.showSwitcher();
-                        break;
-                    case 2:
-                        BrowserActivity.this.toggleDesktop();
-                        break;
-                    case 3:
-                        if (BrowserActivity.this.currentUrl() != null) {
-                            BrowserActivity.this.openExternal(BrowserActivity.this.currentUrl());
-                            break;
-                        }
-                        break;
-                    case 4:
-                        BrowserActivity.this.copyLink();
-                        break;
-                    case 5:
-                        BrowserActivity.this.shareLink();
-                        break;
-                    case 6:
-                        BrowserActivity.this.renameCurrent();
-                        break;
-                    case 15:
-                        BrowserActivity.this.openAuthenticator();
-                        break;
-                    case 7:
-                        BrowserActivity.this.startActivity(new Intent(BrowserActivity.this, (Class<?>) SettingsActivity.class));
-                        break;
-                    case 8:
-                        BrowserActivity.this.removeCurrent();
-                        break;
-                    case 9:
-                        BrowserActivity.this.saveCurrentLink();
-                        break;
-                    case 10:
-                        BrowserActivity.this.showTargetLinks();
-                        break;
-                    case 11:
-                        try {
-                            BrowserActivity.this.startActivity(new Intent("android.intent.action.VIEW_DOWNLOADS"));
-                            break;
-                        } catch (Exception e) {
-                            Ui.toast(BrowserActivity.this, R.string.downloads_none);
-                            break;
-                        }
-                    case 12:
-                        BrowserActivity.this.openMessenger();
-                        break;
-                    case 13:
-                        BrowserActivity.this.openPageSession();
-                        break;
-                    case 14:
-                        BrowserActivity.this.savePageNow();
-                        break;
-                }
-                return true;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(this, 22.0f), Ui.dp(this, 8.0f), Ui.dp(this, 22.0f), Ui.dp(this, 24.0f));
+        box.addView(Ui.text(this, this.accountName, Ui.TEXT_TITLE, R.color.text, true));
+        boolean signedIn = this.savedCookies != null && this.plat.loggedIn(this.savedCookies);
+        box.addView(Ui.text(this, getString(signedIn ? R.string.session_signed_in : R.string.session_signed_out),
+                Ui.TEXT_SMALL, signedIn ? R.color.success : R.color.muted, false));
+        final Dialog[] holder = new Dialog[1];
+
+        box.addView(Ui.sectionTitle(this, getString(R.string.menu_section_page)));
+        menuRow(box, holder, R.string.menu_page_session, R.color.text, () -> openPageSession());
+        menuRow(box, holder, R.string.menu_save_page, R.color.text, () -> savePageNow());
+        menuRow(box, holder, R.string.menu_copy_link, R.color.text, () -> copyLink());
+        menuRow(box, holder, R.string.menu_share_link, R.color.text, () -> shareLink());
+        menuRow(box, holder, R.string.menu_save_link, R.color.text, () -> saveCurrentLink());
+        menuRow(box, holder, R.string.menu_saved_links, R.color.text, () -> showTargetLinks());
+        menuRow(box, holder, R.string.page_control_open_browser, R.color.text, () -> {
+            if (currentUrl() != null) {
+                openExternal(currentUrl());
             }
         });
-        popupMenu.show();
+
+        box.addView(Ui.sectionTitle(this, getString(R.string.menu_section_account)));
+        menuRow(box, holder, R.string.switch_account, R.color.text, () -> showSwitcher());
+        menuRow(box, holder, R.string.menu_authenticator, R.color.text, () -> openAuthenticator());
+        menuRow(box, holder, R.string.menu_rename, R.color.text, () -> renameCurrent());
+        menuRow(box, holder, R.string.menu_settings, R.color.text,
+                () -> startActivity(new Intent(this, (Class<?>) SettingsActivity.class)));
+
+        box.addView(Ui.sectionTitle(this, getString(R.string.menu_section_session)));
+        menuRow(box, holder, this.desktop ? R.string.menu_mobile_site : R.string.menu_desktop_site, R.color.text, () -> toggleDesktop());
+        menuRow(box, holder, R.string.menu_sign_out, R.color.text, () -> signOut());
+        menuRow(box, holder, R.string.menu_remove, R.color.danger, () -> removeCurrent());
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
+        holder[0] = Ui.sheet(this, scroll);
+        holder[0].show();
+    }
+
+    private void menuRow(LinearLayout box, final Dialog[] holder, int labelRes, int colorRes, final Runnable action) {
+        TextView row = Ui.text(this, getString(labelRes), Ui.TEXT_LARGE, colorRes, false);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setMinHeight(Ui.dp(this, 50.0f));
+        row.setPadding(Ui.dp(this, 4.0f), 0, Ui.dp(this, 4.0f), 0);
+        row.setBackground(Ui.ripple(this, null, Ui.RADIUS_CARD));
+        row.setClickable(true);
+        row.setOnClickListener(v -> {
+            holder[0].dismiss();
+            action.run();
+        });
+        box.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Asks first, then signs this account out on this phone. The account and its pages stay. */
+    public void signOut() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 20.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.addView(Ui.text(this, getString(R.string.sign_out_title), Ui.TEXT_HEADLINE, R.color.text, true));
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-1, -2);
+        bodyParams.topMargin = Ui.dp(this, 8.0f);
+        box.addView(Ui.text(this, getString(R.string.sign_out_body), Ui.TEXT_BODY, R.color.muted, false), bodyParams);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        TextView cancel = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
+        TextView ok = Ui.primaryButton(this, getString(R.string.sign_out_ok), R.color.danger);
+        row.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        LinearLayout.LayoutParams okParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        okParams.leftMargin = Ui.dp(this, 8.0f);
+        row.addView(ok, okParams);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+        rowParams.topMargin = Ui.dp(this, 22.0f);
+        box.addView(row, rowParams);
+        final Dialog modal = Ui.modal(this, box);
+        cancel.setOnClickListener(v -> modal.dismiss());
+        ok.setOnClickListener(v -> {
+            modal.dismiss();
+            performSignOut();
+        });
+        modal.show();
+    }
+
+    private void performSignOut() {
+        this.sessionReady = false;
+        this.savedCookies = null;
+        this.persistedCookies = null;
+        final String id = this.accountId;
+        BgWork.run(() -> this.store.updateSession(id, null, null));
+        SessionManager.wipe(this, "acc" + slot(), () -> runOnUiThread(() -> {
+            if (this.web != null) {
+                hideError();
+                this.sessionReady = true;
+                this.clearHistoryPending = true;
+                this.web.loadUrl(homeUrl());
+            }
+            updateChip();
+            Ui.toast(this, R.string.sign_out_done);
+        }));
     }
 
     public String currentUrl() {

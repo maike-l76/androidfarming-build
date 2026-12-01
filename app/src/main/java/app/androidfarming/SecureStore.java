@@ -19,6 +19,9 @@ final class SecureStore {
     private SecureStore() {
     }
 
+    /** The device key, once looked up (see key()). */
+    private static SecretKey cachedKey;
+
     public static String protect(String str) {
         if (str == null) {
             throw new IllegalArgumentException("value must not be null");
@@ -69,11 +72,17 @@ final class SecureStore {
 
     /** Synchronized so two threads cannot each create a key and overwrite the other (data sealed with the lost key is gone). */
     private static synchronized SecretKey key(boolean create) throws Exception {
+        // The Keystore lookup is a slow system call. The key never changes once made, so it is kept in memory
+        // after the first lookup; every save and open on the UI thread used to pay for that lookup.
+        if (cachedKey != null) {
+            return cachedKey;
+        }
         KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         keyStore.load(null);
         Key key = keyStore.getKey(ALIAS, null);
         if (key instanceof SecretKey) {
-            return (SecretKey) key;
+            cachedKey = (SecretKey) key;
+            return cachedKey;
         }
         if (!create) {
             return null;
@@ -85,6 +94,7 @@ final class SecureStore {
                 .setKeySize(256)
                 .setRandomizedEncryptionRequired(true)
                 .build());
-        return keyGenerator.generateKey();
+        cachedKey = keyGenerator.generateKey();
+        return cachedKey;
     }
 }

@@ -14,6 +14,7 @@ import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.app.Dialog;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -111,7 +112,7 @@ public class SettingsActivity extends BaseActivity {
         linearLayout3.addView(sectionTitleText("Security"));
         LinearLayout group2 = group();
         final boolean enabled = AppLock.enabled(this);
-        Switch r6 = new Switch(this);
+        Switch r6 = Ui.toggle(this);
         r6.setChecked(enabled);
         r6.setClickable(false);
         group2.addView(row("App lock", "Ask for a PIN when Android Farming is opened", r6, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.5
@@ -136,7 +137,7 @@ public class SettingsActivity extends BaseActivity {
             }));
             if (AppLock.biometricHardware(this)) {
                 group2.addView(Ui.divider(this));
-                final Switch r5 = new Switch(this);
+                final Switch r5 = Ui.toggle(this);
                 r5.setChecked(AppLock.biometric(this));
                 r5.setClickable(false);
                 group2.addView(row("Unlock with biometrics", "Fingerprint or face, PIN stays as backup", r5, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.7
@@ -150,7 +151,7 @@ public class SettingsActivity extends BaseActivity {
             }
         }
         group2.addView(Ui.divider(this));
-        final Switch r52 = new Switch(this);
+        final Switch r52 = Ui.toggle(this);
         r52.setChecked(Prefs.secureScreen(this));
         r52.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: app.androidfarming.SettingsActivity.8
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
@@ -185,7 +186,7 @@ public class SettingsActivity extends BaseActivity {
         linearLayout3.addView(group3);
         linearLayout3.addView(sectionTitle(R.string.section_general));
         LinearLayout group4 = group();
-        final Switch r53 = new Switch(this);
+        final Switch r53 = Ui.toggle(this);
         r53.setChecked(Prefs.dataSaver(this));
         r53.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: app.androidfarming.SettingsActivity.12
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
@@ -193,7 +194,7 @@ public class SettingsActivity extends BaseActivity {
                 Prefs.setDataSaver(SettingsActivity.this, z);
             }
         });
-        final Switch windowSwitch = new Switch(this);
+        final Switch windowSwitch = Ui.toggle(this);
         windowSwitch.setChecked(Prefs.windowOn(this));
         final int from = Prefs.windowStart(this);
         final int to = Prefs.windowEnd(this);
@@ -237,19 +238,16 @@ public class SettingsActivity extends BaseActivity {
         group4.addView(row(getString(R.string.account_check_auto), currentName, null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                new android.app.AlertDialog.Builder(SettingsActivity.this)
-                        .setTitle(R.string.account_check_auto_pick)
-                        .setItems(names, new android.content.DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(android.content.DialogInterface dialog, int which) {
-                                AccountCheck.setInterval(SettingsActivity.this, intervals[which]);
-                                recreate();
-                            }
-                        })
-                        .show();
+                int chosen = current == intervals[1] ? 1 : current == intervals[2] ? 2 : 0;
+                Ui.choice(SettingsActivity.this, getString(R.string.account_check_auto_pick), names, chosen, new Ui.Pick() {
+                    @Override
+                    public void onPick(int which) {
+                        AccountCheck.setInterval(SettingsActivity.this, intervals[which]);
+                        SettingsActivity.this.setContentView(SettingsActivity.this.buildUi());
+                    }
+                });
             }
         }));
-        group4.addView(Ui.divider(this));
         group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.account_check), getString(R.string.account_check_desc), null, new View.OnClickListener() {
             @Override
@@ -293,7 +291,7 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         if (unlocked) {
-            final Switch autoSwitch = new Switch(this);
+            final Switch autoSwitch = Ui.toggle(this);
             autoSwitch.setChecked(DriveSync.autoBackup(this));
             autoSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
                 @Override
@@ -469,6 +467,11 @@ public class SettingsActivity extends BaseActivity {
             linearLayout2.addView(text, layoutParams);
         }
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        if (view == null && onClickListener != null) {
+            TextView chevron = Ui.text(this, "\u203A", 22.0f, R.color.muted, false);
+            chevron.setPadding(Ui.dp(this, 8.0f), 0, 0, 0);
+            linearLayout.addView(chevron, new LinearLayout.LayoutParams(-2, -2));
+        }
         if (view != null) {
             LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
             layoutParams2.leftMargin = Ui.dp(this, 12.0f);
@@ -562,19 +565,16 @@ public class SettingsActivity extends BaseActivity {
     /** Forgets the passphrase on this device; the next backup or restore asks for it again. */
     /** Asks whether the new PIN should be 4 or 6 digits, then opens the PIN screen in the given mode. */
     private void pickPinLengthThen(final String mode) {
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.pin_length_title)
-                .setItems(new String[]{getString(R.string.pin_length_4), getString(R.string.pin_length_6)}, new android.content.DialogInterface.OnClickListener() {
+        Ui.choice(this, getString(R.string.pin_length_title),
+                new String[]{getString(R.string.pin_length_4), getString(R.string.pin_length_6)}, -1, new Ui.Pick() {
                     @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
+                    public void onPick(int which) {
                         Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
                         intent.putExtra("mode", mode);
                         intent.putExtra("len", which == 0 ? AppLock.PIN_LEN_SHORT : AppLock.PIN_LEN);
                         SettingsActivity.this.startActivity(intent);
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     private void lockDrive() {
@@ -695,29 +695,44 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private void askDrivePassphrase() {
-        final android.widget.EditText input = new android.widget.EditText(this);
-        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setHint("Team passphrase");
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("Team backup passphrase")
-                .setMessage("Enter the team passphrase to unlock the Drive backup on this device.")
-                .setView(input)
-                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        // Any passphrase that opens the existing backup is accepted; the length rule applies only when creating one
-                        String pass = input.getText().toString();
-                        if (pass.isEmpty()) {
-                            driveToast("Enter the passphrase");
-                            return;
-                        }
-                        runDriveConnect(pass);
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        final android.widget.EditText input = Ui.input(this, "Team passphrase", true);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 20.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.addView(Ui.text(this, "Team backup passphrase", Ui.TEXT_HEADLINE, R.color.text, true));
+        TextView hint = Ui.text(this, "Enter the team passphrase to unlock the Drive backup on this device.", Ui.TEXT_SMALL, R.color.muted, false);
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, -2);
+        hintParams.topMargin = Ui.dp(this, 6.0f);
+        box.addView(hint, hintParams);
+        LinearLayout.LayoutParams fieldParams = new LinearLayout.LayoutParams(-1, -2);
+        fieldParams.topMargin = Ui.dp(this, 16.0f);
+        box.addView(input, fieldParams);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        TextView cancel = Ui.textButton(this, "Cancel", R.color.muted);
+        TextView save = Ui.primaryButton(this, "Save", R.color.primary);
+        row.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        saveParams.leftMargin = Ui.dp(this, 8.0f);
+        row.addView(save, saveParams);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+        rowParams.topMargin = Ui.dp(this, 22.0f);
+        box.addView(row, rowParams);
+        final Dialog modal = Ui.modal(this, box);
+        cancel.setOnClickListener(v -> modal.dismiss());
+        save.setOnClickListener(v -> {
+            // Any passphrase that opens the existing backup is accepted; the length rule applies only when creating one
+            String pass = input.getText().toString();
+            if (pass.isEmpty()) {
+                driveToast("Enter the passphrase");
+                return;
+            }
+            modal.dismiss();
+            runDriveConnect(pass);
+        });
+        modal.show();
     }
-
 
     /** Asks for the window start and then its end, saves it, and applies it. */
     private void pickWindow() {

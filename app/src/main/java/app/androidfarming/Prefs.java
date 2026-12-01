@@ -65,7 +65,7 @@ final class Prefs {
         } else {
             set.remove(id);
         }
-        sp(context).edit().putStringSet(HELD_LINKS, set).commit();
+        sp(context).edit().putStringSet(HELD_LINKS, set).apply();
     }
 
     /** Daily work window: floating runs only between start and end (minutes from midnight). */
@@ -82,7 +82,7 @@ final class Prefs {
     }
 
     public static void setWindow(Context context, boolean on, int startMinutes, int endMinutes) {
-        sp(context).edit().putBoolean(WIN_ON, on).putInt(WIN_START, startMinutes).putInt(WIN_END, endMinutes).commit();
+        sp(context).edit().putBoolean(WIN_ON, on).putInt(WIN_START, startMinutes).putInt(WIN_END, endMinutes).apply();
     }
 
     /** True while floating windows are paused: no new window opens, and the queue waits until resumed. */
@@ -91,7 +91,7 @@ final class Prefs {
     }
 
     public static void setFloatPaused(Context context, boolean z) {
-        sp(context).edit().putBoolean(FLOAT_PAUSED, z).commit();
+        sp(context).edit().putBoolean(FLOAT_PAUSED, z).apply();
     }
 
     /** Takes the next order number (1, 2, 3 …) and saves the counter. Never gives the same number twice. */
@@ -107,7 +107,7 @@ final class Prefs {
     }
 
     public static void setStoppedIds(Context context, String linkId, Set<String> ids) {
-        sp(context).edit().putStringSet("stopped_" + linkId, new HashSet(ids)).commit();
+        sp(context).edit().putStringSet("stopped_" + linkId, new HashSet(ids)).apply();
     }
 
     /** Restart with "only the stopped ones": this link opens only these pages, other links are not affected. */
@@ -120,11 +120,11 @@ final class Prefs {
     }
 
     public static void setFocus(Context context, String linkId, Set<String> ids) {
-        sp(context).edit().putString("focus_link", linkId).putStringSet("focus_ids", new HashSet(ids)).commit();
+        sp(context).edit().putString("focus_link", linkId).putStringSet("focus_ids", new HashSet(ids)).apply();
     }
 
     public static void clearFocus(Context context) {
-        sp(context).edit().remove("focus_link").remove("focus_ids").commit();
+        sp(context).edit().remove("focus_link").remove("focus_ids").apply();
     }
 
     public static boolean desktopMode(Context context) {
@@ -132,7 +132,7 @@ final class Prefs {
     }
 
     public static void setDesktopMode(Context context, boolean z) {
-        sp(context).edit().putBoolean(DESKTOP_MODE, z).commit();
+        sp(context).edit().putBoolean(DESKTOP_MODE, z).apply();
     }
 
     public static boolean tourSeen(Context context) {
@@ -195,11 +195,11 @@ final class Prefs {
     }
 
     public static void setPreloadMax(Context context, int i) {
-        sp(context).edit().putInt(PRELOAD_MAX, Math.max(0, Math.min(15, i))).commit();
+        sp(context).edit().putInt(PRELOAD_MAX, Math.max(0, Math.min(15, i))).apply();
     }
 
     public static void setFloatMax(Context context, int i) {
-        sp(context).edit().putInt(FLOAT_MAX, Math.max(1, Math.min(16, i))).commit();
+        sp(context).edit().putInt(FLOAT_MAX, Math.max(1, Math.min(16, i))).apply();
     }
 
     public static Set<String> marked(Context context) {
@@ -217,13 +217,13 @@ final class Prefs {
         } else {
             marked.remove(str);
         }
-        sp(context).edit().putStringSet(MARKED, marked).commit();
+        sp(context).edit().putStringSet(MARKED, marked).apply();
     }
 
     public static void retainMarked(Context context, Collection<String> collection) {
         Set<String> marked = marked(context);
         if (marked.retainAll(collection)) {
-            sp(context).edit().putStringSet(MARKED, marked).commit();
+            sp(context).edit().putStringSet(MARKED, marked).apply();
         }
     }
 }

@@ -498,4 +498,16 @@ Link: %3$s</string>
     <string name="smm_hint_key">Paste the key here</string>
     <string name="smm_key_help">Find the key on your panel\'s API page. It is stored encrypted.</string>
     <string name="smm_key_keep">Leave empty to keep the saved key. It stays encrypted.</string>
+    <string name="menu_section_page">Page</string>
+    <string name="menu_section_account">Account</string>
+    <string name="menu_section_session">Session</string>
+    <string name="menu_desktop_site">Desktop website</string>
+    <string name="menu_mobile_site">Mobile website</string>
+    <string name="menu_sign_out">Sign out of this account</string>
+    <string name="sign_out_title">Sign out of this account?</string>
+    <string name="sign_out_body">The saved login for this account is removed from this phone. Its pages and settings stay. You can log in again at any time.</string>
+    <string name="sign_out_ok">Sign out</string>
+    <string name="sign_out_done">Signed out</string>
+    <string name="session_signed_in">Signed in</string>
+    <string name="session_signed_out">Signed out. Log in to save this account.</string>
 </resources>
