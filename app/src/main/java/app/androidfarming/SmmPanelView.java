@@ -414,7 +414,7 @@ final class SmmPanelView extends ScrollView {
         grid.setOrientation(LinearLayout.VERTICAL);
 
         panelNameText = statValue();
-        LinearLayout panelCard = statCard(R.drawable.ic_s_user, "#3B82F6", "#6366F1", panelNameText,
+        LinearLayout panelCard = statCard(R.drawable.ic_s_user, "#000000", "#3A3A3A", panelNameText,
                 statLabel(s(R.string.smm_stat_panel)), null);
 
         heroAmount = statValue();
@@ -450,7 +450,7 @@ final class SmmPanelView extends ScrollView {
         tools.setGravity(Gravity.CENTER_VERTICAL);
         tools.addView(eyeBtn, new LinearLayout.LayoutParams(Ui.dp(host, 28.0f), Ui.dp(host, 28.0f)));
         actions.addView(tools, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout balanceCard = statCard(R.drawable.ic_s_wallet, "#10B981", "#059669", heroAmount, heroHint, actions);
+        LinearLayout balanceCard = statCard(R.drawable.ic_s_wallet, "#000000", "#3A3A3A", heroAmount, heroHint, actions);
 
         spentText = statValue();
         ordersText = statValue();
