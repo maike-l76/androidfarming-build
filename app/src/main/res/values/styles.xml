@@ -14,6 +14,14 @@
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowAnimationStyle">@style/ScreenAnimation</item>
+    </style>
+    <!-- Smooth, consistent slide and fade between screens (system animation speed is respected). -->
+    <style name="ScreenAnimation" parent="">
+        <item name="android:activityOpenEnterAnimation">@anim/screen_open_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/screen_open_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/screen_close_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/screen_close_out</item>
     </style>
     <style name="BottomSheetDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
