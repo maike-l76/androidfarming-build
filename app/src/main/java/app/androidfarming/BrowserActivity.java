@@ -89,6 +89,7 @@ public abstract class BrowserActivity extends BaseActivity {
     private String savedCookies;
     private int savedUiFlags;
     private boolean sessionReady;
+    private boolean sessionLostShown;
     private String startUrl;
     private AccountStore store;
     private WebView web;
@@ -224,6 +225,8 @@ public abstract class BrowserActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onDestroy() {
         if (isFinishing() && this.web != null) {
+            // Closing the tab always clears its HTTP cache. Logins and cookies are kept.
+            clearHttpCache();
             SessionManager.clearOwner(this, "acc" + slot());
             SessionManager.restore(null, null);
         }
@@ -809,6 +812,11 @@ public abstract class BrowserActivity extends BaseActivity {
                         healSession();
                     }
                     return;
+                }
+                // Restore failed too: the session really ended. Tell the user once, clearly.
+                if (!this.sessionLostShown) {
+                    this.sessionLostShown = true;
+                    Ui.toast(this, R.string.session_lost);
                 }
             }
             if (!capture.equals(this.savedCookies == null ? "" : this.savedCookies)) {

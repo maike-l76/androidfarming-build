@@ -155,6 +155,7 @@
     <string name="section_storage">স্টোরেজ</string>
     <string name="settings">সেটিংস</string>
     <string name="sign_in_needed">সাইন-ইন প্রয়োজন</string>
+    <string name="session_lost">সেশন শেষ হয়ে গেছে। আবার সাইন-ইন করুন।</string>
     <string name="status_signed_in">সাইন-ইন করা</string>
     <string name="switch_account">অ্যাকাউন্ট বদলান</string>
     <string name="tag_page">পেজ</string>
