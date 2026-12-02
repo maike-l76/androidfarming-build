@@ -10,20 +10,13 @@ android {
         applicationId 'app.androidfarming'
         minSdk 28
         targetSdk 34
-        versionCode 74
-        versionName '1.10.37'
+        versionCode 75
+        versionName '1.10.38'
     }
 
     // Fixed signing keys (same SHA-1 on every build), so new builds install over the old app
     // without losing its data.
     signingConfigs {
-        debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
-            storeType 'pkcs12'
-        }
         // Release key. Passwords come from the environment (GitHub Actions secrets or local
         // variables), never from the repository.
         release {
