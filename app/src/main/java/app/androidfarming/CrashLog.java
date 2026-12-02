@@ -41,11 +41,21 @@ final class CrashLog {
             text.append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())).append("  ").append(where).append('\n');
             error.printStackTrace(new PrintWriter(text));
             try (FileWriter out = new FileWriter(new File(appContext.getFilesDir(), FILE), false)) {
-                out.write(text.toString());
+                out.write(redact(text.toString()));
             }
         } catch (Throwable ignored) {
             // logging must never cause a crash
         }
+    }
+
+    /**
+     * Hides account ids, long numbers and login-like values before the log is written, so the
+     * file never holds data that could identify an account or a session.
+     */
+    static String redact(String text) {
+        return text
+                .replaceAll("(?i)(c_user|i_user|xs|token|cookie|secret|pass(word)?|pin)=[^;\\s\"']+", "$1=[hidden]")
+                .replaceAll("\\d{6,}", "[number]");
     }
 
     /** The last recorded error, or null when there is none. */

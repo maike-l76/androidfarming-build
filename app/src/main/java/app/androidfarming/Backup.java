@@ -39,8 +39,6 @@ import org.json.JSONObject;
 final class Backup {
     /** Password of backups made by older versions (they used a fixed built-in password). */
     static final String LEGACY_KEY = "switchly.backup.v3";
-    /** Key used when the user has no app PIN: such a backup is not password protected. */
-    static final String NO_PASSWORD = "switchly.nopass.v1";
     private static final int IV = 12;
     private static final int SALT = 16;
     private static final int MAX_ENTRIES = 50000;
