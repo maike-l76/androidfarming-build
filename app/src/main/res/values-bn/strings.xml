@@ -211,6 +211,7 @@
     <string name="account_check_all_good">সব অ্যাকাউন্ট সক্রিয়</string>
     <string name="account_check_problems">কিছু অ্যাকাউন্টে মনোযোগ প্রয়োজন</string>
     <string name="account_check_counts">সক্রিয়: %1$d · সমস্যা: %2$d</string>
+    <string name="account_check_problem_list">সমস্যাযুক্ত অ্যাকাউন্ট (%1$d)</string>
     <string name="link_save_failed">এই লিংকটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="menu_save_link">টার্গেট লিংক হিসেবে সংরক্ষণ করুন</string>
     <string name="pin_save_failed">PIN সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>

@@ -45,7 +45,8 @@ final class RestoreSnapshot {
                 .put("marked", marks)
                 .put("workPlaces", Backup.workPlacesJson(c))
                 .put("links", Backup.linksJson(c))
-                .put("history", LinkHistory.toJsonArray(c));
+                .put("history", LinkHistory.toJsonArray(c))
+                .put("smm", SmmStore.toBackupJson(c));
         String sealed = SecureStore.protect(root.toString());
 
         File dir = new File(c.getFilesDir(), DIR);
@@ -117,6 +118,10 @@ final class RestoreSnapshot {
             JSONArray history = root.optJSONArray("history");
             if (history != null && !LinkHistory.replaceAll(c, history)) {
                 return false;
+            }
+            JSONObject smm = root.optJSONObject("smm");
+            if (smm != null) {
+                SmmStore.replaceAll(c, smm); // copies made before SMM was backed up have no such part and are left as they are
             }
             JSONArray marks = root.optJSONArray("marked");
             List<String> ids = new ArrayList<>();
