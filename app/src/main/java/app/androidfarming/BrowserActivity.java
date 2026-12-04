@@ -140,7 +140,6 @@ public abstract class BrowserActivity extends BaseActivity {
         }
         try {
             this.web = new WebView(this);
-            Compat.webViewStarted = true;
             buildUi();
             configureWebView();
             clearHttpCache();

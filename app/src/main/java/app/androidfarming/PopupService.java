@@ -610,7 +610,8 @@ public abstract class PopupService extends Service {
                 int toH = this.winParams.height;
                 if (this.hold) {
                     this.winParams.alpha = 0.0f;
-                    this.winParams.flags |= 16;
+                    // A hidden (held) window must never take keyboard focus: NOT_FOCUSABLE | NOT_TOUCHABLE.
+                    this.winParams.flags |= 24;
                     if (this.web != null) {
                         this.web.onPause();
                     }
@@ -671,7 +672,8 @@ public abstract class PopupService extends Service {
             this.hold = false;
             if (this.winParams != null) {
                 this.winParams.alpha = 1.0f;
-                this.winParams.flags &= -17;
+                // Visible again: clear NOT_TOUCHABLE and NOT_FOCUSABLE so the page can take keyboard input.
+                this.winParams.flags &= -25;
                 if (this.windowShown && this.window != null) {
                     try {
                         this.wm.updateViewLayout(this.window, this.winParams);

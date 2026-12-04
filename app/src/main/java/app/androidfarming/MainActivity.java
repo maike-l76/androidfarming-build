@@ -604,7 +604,6 @@ public class MainActivity extends BaseActivity {
             textView.setText(R.string.add_account);
         }
         updateSelectUi();
-        Browsers.warmLatest(this, ordered);
     }
 
     private List<Account> ordered(List<Account> list) {

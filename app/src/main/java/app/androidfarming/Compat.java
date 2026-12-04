@@ -7,7 +7,6 @@ import java.net.InetAddress;
 /* loaded from: classes.dex */
 final class Compat {
     static final int OVERLAY_TYPE = 2038;
-    static volatile boolean webViewStarted;
 
     private Compat() {
     }

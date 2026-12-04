@@ -220,38 +220,6 @@
             android:name="app.androidfarming.PopupService16"
             android:exported="false"
             android:process=":pop16"/>
-        <service
-            android:name="app.androidfarming.WarmService1"
-            android:exported="false"
-            android:process=":acc1"/>
-        <service
-            android:name="app.androidfarming.WarmService2"
-            android:exported="false"
-            android:process=":acc2"/>
-        <service
-            android:name="app.androidfarming.WarmService3"
-            android:exported="false"
-            android:process=":acc3"/>
-        <service
-            android:name="app.androidfarming.WarmService4"
-            android:exported="false"
-            android:process=":acc4"/>
-        <service
-            android:name="app.androidfarming.WarmService5"
-            android:exported="false"
-            android:process=":acc5"/>
-        <service
-            android:name="app.androidfarming.WarmService6"
-            android:exported="false"
-            android:process=":acc6"/>
-        <service
-            android:name="app.androidfarming.WarmService7"
-            android:exported="false"
-            android:process=":acc7"/>
-        <service
-            android:name="app.androidfarming.WarmService8"
-            android:exported="false"
-            android:process=":acc8"/>
         <activity
             android:name="app.androidfarming.BrowserActivity9"
             android:exported="false"
@@ -316,38 +284,6 @@
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
             android:windowSoftInputMode="adjustResize"/>
-        <service
-            android:name="app.androidfarming.WarmService9"
-            android:exported="false"
-            android:process=":acc9"/>
-        <service
-            android:name="app.androidfarming.WarmService10"
-            android:exported="false"
-            android:process=":acc10"/>
-        <service
-            android:name="app.androidfarming.WarmService11"
-            android:exported="false"
-            android:process=":acc11"/>
-        <service
-            android:name="app.androidfarming.WarmService12"
-            android:exported="false"
-            android:process=":acc12"/>
-        <service
-            android:name="app.androidfarming.WarmService13"
-            android:exported="false"
-            android:process=":acc13"/>
-        <service
-            android:name="app.androidfarming.WarmService14"
-            android:exported="false"
-            android:process=":acc14"/>
-        <service
-            android:name="app.androidfarming.WarmService15"
-            android:exported="false"
-            android:process=":acc15"/>
-        <service
-            android:name="app.androidfarming.WarmService16"
-            android:exported="false"
-            android:process=":acc16"/>
             <receiver
             android:name="app.androidfarming.FloatScheduleReceiver"
             android:exported="false"/>
