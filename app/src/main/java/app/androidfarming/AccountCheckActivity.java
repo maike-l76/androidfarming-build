@@ -21,6 +21,9 @@ public class AccountCheckActivity extends BaseActivity {
     private TextView hint;
     /** Keeps the list refreshing for a little while after a check starts, even before the service flag is set. */
     private int ticksLeft;
+    private static final int REQ_PIN_REMOVE = 4311;
+    /** The account waiting for the app PIN before it is removed. */
+    private Account pendingRemove;
 
     private final Runnable refresh = new Runnable() {
         @Override
@@ -130,8 +133,101 @@ public class AccountCheckActivity extends BaseActivity {
             list.addView(Ui.text(this, getString(R.string.account_check_none), 14.0f, R.color.muted, false));
             return;
         }
+        // Accounts with a problem come first, each with a Remove button, so they can be cleared from here.
+        List<Account> problems = new ArrayList<>();
+        for (Account account : accounts) {
+            if (isProblem(AccountCheck.status(this, account.id))) {
+                problems.add(account);
+            }
+        }
+        if (!problems.isEmpty()) {
+            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+            titleParams.bottomMargin = Ui.dp(this, 8.0f);
+            list.addView(Ui.sectionTitle(this, getString(R.string.account_check_problem_list, problems.size())), titleParams);
+            for (Account account : problems) {
+                list.addView(problemCard(account));
+            }
+        }
         for (Account account : accounts) {
             list.addView(card(account));
+        }
+    }
+
+    private static boolean isProblem(String status) {
+        return AccountCheck.CHECKPOINT.equals(status)
+                || AccountCheck.SUSPENDED.equals(status)
+                || AccountCheck.LOGGED_OUT.equals(status);
+    }
+
+    private View problemCard(final Account account) {
+        String status = AccountCheck.status(this, account.id);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 14.0f);
+        row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
+        row.setBackground(Ui.card(this, Ui.RADIUS_M));
+
+        String name = account.name == null || account.name.isEmpty() ? getString(R.string.account_check_unnamed) : account.name;
+        row.addView(Ui.text(this, name, 15.0f, R.color.text, true));
+
+        TextView statusText = Ui.text(this, AccountCheck.label(status), 13.0f, colorOf(status), false);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
+        statusParams.topMargin = Ui.dp(this, 4.0f);
+        row.addView(statusText, statusParams);
+
+        TextView remove = Ui.primaryButton(this, getString(R.string.remove), R.color.danger);
+        remove.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                confirmRemove(account);
+            }
+        });
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
+        buttonParams.topMargin = Ui.dp(this, 10.0f);
+        row.addView(remove, buttonParams);
+
+        LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(-1, -2);
+        outer.bottomMargin = Ui.dp(this, 10.0f);
+        row.setLayoutParams(outer);
+        return row;
+    }
+
+    /** Same confirmation as the Accounts list: it names the pages that go with the account. */
+    private void confirmRemove(final Account account) {
+        Dialogs.confirmRemove(this, account, new Runnable() {
+            @Override
+            public void run() {
+                // Asks for the app PIN only when the user has set one.
+                if (!AppLock.enabled(AccountCheckActivity.this)) {
+                    removeNow(account);
+                    return;
+                }
+                pendingRemove = account;
+                try {
+                    startActivityForResult(AppLock.pinIntent(AccountCheckActivity.this), REQ_PIN_REMOVE);
+                } catch (Exception e) {
+                    pendingRemove = null;
+                }
+            }
+        });
+    }
+
+    /** Removes the account and its pages (AccountStore does both), then refreshes the list. */
+    private void removeNow(Account account) {
+        AccountStore.get(this).remove(account.id);
+        render();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PIN_REMOVE) {
+            Account account = pendingRemove;
+            pendingRemove = null;
+            if (resultCode == RESULT_OK && account != null) {
+                removeNow(account);
+            }
         }
     }
 
