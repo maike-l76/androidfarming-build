@@ -115,7 +115,7 @@ public class MainActivity extends BaseActivity {
         String str;
         Account find = this.store.find(this.parentId);
         if (find != null && (str = find.userId) != null) {
-            Account createPage = this.store.createPage(find, str, "New page");
+            Account createPage = this.store.createPage(find, str, getString(R.string.main_new_page));
             if (createPage == null) {
                 Ui.toast(this, R.string.account_limit);
             } else {
@@ -373,7 +373,7 @@ public class MainActivity extends BaseActivity {
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         this.tabBar.setLayoutParams(barParams);
         String[] strArr = {"smm", "accounts", "pages", "links"};
-        String[] strArr2 = {"Panel", "Accounts", "Pages", "Work Place"};
+        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.main_workplace)};
         for (int i = 0; i < 4; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
@@ -565,8 +565,8 @@ public class MainActivity extends BaseActivity {
             this.selecting = false;
         }
         if (z) {
-            this.emptyTitle.setText("No pages yet");
-            this.emptyBody.setText("Pages you add inside an account appear here, grouped by account.");
+            this.emptyTitle.setText(getString(R.string.main_no_pages));
+            this.emptyBody.setText(getString(R.string.main_pages_hint));
         } else {
             this.emptyTitle.setText(R.string.empty_title);
             this.emptyBody.setText(R.string.empty_body);
@@ -576,7 +576,7 @@ public class MainActivity extends BaseActivity {
         TextView textView = this.addButton;
         this.addVisible = true;
         if (this.parentId != null) {
-            textView.setText("New page");
+            textView.setText(getString(R.string.main_new_page));
         } else if (this.tab.equals("pages")) {
             this.addVisible = false;
         } else {
@@ -606,7 +606,7 @@ public class MainActivity extends BaseActivity {
     }
 
     /**
-     * Sort key for the Accounts tab: the same time the card shows ("Last page added").
+     * Sort key for the Accounts tab: the same time the card shows (getString(R.string.main_last_added)).
      * Accounts without pages use their creation time, so they stay at the top.
      */
     private long activityKey(Account account, List<Account> all) {
@@ -731,7 +731,7 @@ public class MainActivity extends BaseActivity {
             }
             TextView textView = this.subtitleView;
             if (i2 == 0) {
-                str = "No accounts yet";
+                str = getString(R.string.main_no_accounts);
             } else {
                 str = i2 + (i2 == 1 ? " account" : " accounts");
             }
@@ -756,8 +756,8 @@ public class MainActivity extends BaseActivity {
         linearLayout.addView(Ui.icon(this, R.drawable.ic_float, 24, R.color.primary_text), new LinearLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f)));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(1);
-        linearLayout2.addView(CardUi.label(this, "Set up floating windows", 16.0f, R.color.text, true));
-        linearLayout2.addView(CardUi.label(this, "Tap to allow the permissions they need", 14.0f, R.color.muted, false));
+        linearLayout2.addView(CardUi.label(this, getString(R.string.main_setup_float), 16.0f, R.color.text, true));
+        linearLayout2.addView(CardUi.label(this, getString(R.string.main_setup_float_desc), 14.0f, R.color.muted, false));
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
         layoutParams.leftMargin = Ui.dp(this, 12.0f);
         linearLayout.addView(linearLayout2, layoutParams);
@@ -830,7 +830,7 @@ public class MainActivity extends BaseActivity {
             int pageCount = pageCount(account);
             str = pageCount + (pageCount == 1 ? " page" : " pages");
         }
-        String str2 = account.isPage() ? "Page ID: " : "ID: ";
+        String str2 = account.isPage() ? getString(R.string.main_page_id) : getString(R.string.main_id);
         String str3 = account.isPage() ? account.pageId : account.userId;
         if (str3 == null || str3.length() == 0) {
             str3 = "—";
@@ -1056,7 +1056,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void openPopups(List<Account> list) {
-        openPopups(list, "selection", "Selected pages");
+        openPopups(list, "selection", getString(R.string.main_selected));
     }
 
     private void openPopups(final List<Account> list, final String str, final String str2) {
@@ -1073,7 +1073,7 @@ public class MainActivity extends BaseActivity {
                     if (startRun[0] == 0) {
                         Ui.toast(MainActivity.this, R.string.popup_signin_first);
                     } else if (startRun[0] > i) {
-                        Toast.makeText(MainActivity.this, "Floating " + startRun[0] + " pages, " + i + " at a time. Closing one opens the next.", 1).show();
+                        Toast.makeText(MainActivity.this, getString(R.string.main_float_started, startRun[0], i), 1).show();
                     }
                 }
             });

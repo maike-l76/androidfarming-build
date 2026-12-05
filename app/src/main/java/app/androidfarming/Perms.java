@@ -94,16 +94,16 @@ public final class Perms {
         if (!allGranted(activity)) {
             if (!overlay(activity)) {
                 i = 0;
-                str = "Allow floating windows";
-                str2 = "Android Farming shows accounts in small floating windows. Turn on “Display over other apps” for Android Farming on the next screen, then come back.";
+                str = activity.getString(R.string.perm_allow_float);
+                str2 = activity.getString(R.string.perm_overlay_desc);
             } else if (!notifications(activity)) {
                 i = 1;
-                str = "Allow notifications";
-                str2 = "Floating windows keep running in the background. Notifications let Android keep them alive.";
+                str = activity.getString(R.string.perm_allow_notif);
+                str2 = activity.getString(R.string.perm_notif_desc);
             } else {
                 i = 2;
-                str = "Keep floating windows running";
-                str2 = "Allow Android Farming to run without battery restrictions so floating windows are not closed by the system.";
+                str = activity.getString(R.string.perm_keep_running);
+                str2 = activity.getString(R.string.perm_battery_desc);
             }
             new AlertDialog.Builder(activity).setTitle(str).setMessage(str2).setPositiveButton("Allow", new DialogInterface.OnClickListener() { // from class: app.androidfarming.Perms.1
                 @Override // android.content.DialogInterface.OnClickListener
@@ -116,7 +116,7 @@ public final class Perms {
                         Perms.askBattery(activity);
                     }
                 }
-            }).setNegativeButton("Not now", (DialogInterface.OnClickListener) null).show();
+            }).setNegativeButton(activity.getString(R.string.perm_not_now), (DialogInterface.OnClickListener) null).show();
         }
     }
 }

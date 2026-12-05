@@ -30,35 +30,35 @@ final class Notifier {
     /** A local backup file was written. */
     static void backupDone(Context context, String detail) {
         show(context, CH_BACKUP, ID_BACKUP, android.R.drawable.stat_sys_upload_done,
-                "Backup complete", detail, false);
+                context.getString(R.string.notif_backup_done), detail, false);
     }
 
     static void backupFailed(Context context, String reason) {
         show(context, CH_ALERTS, ID_ALERT, android.R.drawable.stat_notify_error,
-                "Backup failed", reason, true);
+                context.getString(R.string.notif_backup_failed), reason, true);
     }
 
     /** Data was restored from a backup file or from Google Drive. */
     static void restoreDone(Context context, String detail) {
         show(context, CH_BACKUP, ID_RESTORE, android.R.drawable.stat_sys_download_done,
-                "Restore complete", detail, false);
+                context.getString(R.string.notif_restore_done), detail, false);
     }
 
     static void restoreFailed(Context context, String reason) {
         show(context, CH_ALERTS, ID_ALERT, android.R.drawable.stat_notify_error,
-                "Restore failed", reason, true);
+                context.getString(R.string.notif_restore_failed), reason, true);
     }
 
     /** The automatic Google Drive backup finished. */
     static void driveDone(Context context, String detail) {
         show(context, CH_SYNC, ID_DRIVE, android.R.drawable.stat_notify_sync_noanim,
-                "Drive backup saved", detail, false);
+                context.getString(R.string.notif_drive_backup_saved), detail, false);
     }
 
     /** The automatic Google Drive backup did not finish. The next change will try again. */
     static void driveFailed(Context context, String reason) {
         show(context, CH_ALERTS, ID_ALERT, android.R.drawable.stat_notify_error,
-                "Drive backup failed", reason, true);
+                context.getString(R.string.notif_drive_backup_failed), reason, true);
     }
 
     /** Every floating window opened by one run has finished loading or been closed. */
@@ -67,7 +67,7 @@ final class Notifier {
                 ? opened + (opened == 1 ? " window finished" : " windows finished")
                 : opened + " opened, " + failed + " could not open";
         show(context, CH_WINDOWS, ID_WINDOWS, android.R.drawable.ic_menu_view,
-                title == null || title.isEmpty() ? "Run complete" : title, text, false);
+                title == null || title.isEmpty() ? context.getString(R.string.notif_run_done) : title, text, false);
     }
 
     /** Clears the notification for one kind of event. */
@@ -117,10 +117,10 @@ final class Notifier {
     }
 
     private static void createChannels(NotificationManager manager, Context context) {
-        manager.createNotificationChannel(new NotificationChannel(CH_BACKUP, "Backups", NotificationManager.IMPORTANCE_LOW));
+        manager.createNotificationChannel(new NotificationChannel(CH_BACKUP, context.getString(R.string.notif_backups), NotificationManager.IMPORTANCE_LOW));
         manager.createNotificationChannel(new NotificationChannel(CH_SYNC, "Google Drive", NotificationManager.IMPORTANCE_LOW));
         manager.createNotificationChannel(new NotificationChannel(CH_WINDOWS, "Floating windows", NotificationManager.IMPORTANCE_LOW));
-        manager.createNotificationChannel(new NotificationChannel(CH_ALERTS, "Problems", NotificationManager.IMPORTANCE_HIGH));
-        manager.createNotificationChannel(new NotificationChannel(AccountCheck.CHANNEL, "Account check", NotificationManager.IMPORTANCE_DEFAULT));
+        manager.createNotificationChannel(new NotificationChannel(CH_ALERTS, context.getString(R.string.notif_problems), NotificationManager.IMPORTANCE_HIGH));
+        manager.createNotificationChannel(new NotificationChannel(AccountCheck.CHANNEL, context.getString(R.string.notif_account_check), NotificationManager.IMPORTANCE_DEFAULT));
     }
 }

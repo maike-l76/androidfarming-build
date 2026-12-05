@@ -45,7 +45,7 @@ final class DriveSync {
     private static final String KEY_MD5 = "last_md5";
     /** A failed automatic upload is tried again after this long. */
     private static final long RETRY_MS = 5 * 60 * 1000L;
-    private static final String CHANGED_MESSAGE = "Drive backup was changed on another device. Open Settings and reconnect to merge.";
+    private static final String CHANGED_MESSAGE = getString(R.string.drv_changed);
     private static final long DEBOUNCE_MS = 20000L;
     /** While the app is open, the backup is checked once a minute (it uploads only when something changed). */
     private static final long PERIOD_MS = 60000L;
@@ -182,7 +182,7 @@ final class DriveSync {
         GoogleSignInAccount account = signedIn(c);
         String pass = passphrase(c);
         if (account == null || pass == null) {
-            throw new IllegalStateException("Drive is not set up");
+            throw new IllegalStateException(getString(R.string.drv_not_setup));
         }
         String hash = fingerprint(c);
         if (!force && hash.equals(prefs(c).getString(KEY_HASH, null))) {
@@ -352,7 +352,7 @@ final class DriveSync {
             throw e;
         }
         if (result[1] == 1) {
-            Notifier.driveDone(c, "Backup created on Google Drive");
+            Notifier.driveDone(c, getString(R.string.drv_created));
         } else {
             Notifier.restoreDone(c, result[0] + " accounts restored from Google Drive");
         }
@@ -363,28 +363,28 @@ final class DriveSync {
     private static int[] connectInternal(Context c, String pass, Progress progress) throws Exception {
         GoogleSignInAccount account = signedIn(c);
         if (account == null) {
-            throw new IllegalStateException("Not signed in");
+            throw new IllegalStateException(getString(R.string.drv_not_signed_in));
         }
-        progress.step("Connecting to Google Drive...");
+        progress.step(getString(R.string.drv_connecting));
         String token = token(c, account);
         String folder = folderId(token, false);
         String fileId = folder == null ? null : fileId(token, folder);
         if (fileId == null) {
             if (pass == null || pass.length() < 12) {
-                throw new IllegalArgumentException("Passphrase must be at least 12 characters to create a new backup");
+                throw new IllegalArgumentException(getString(R.string.drv_pass_short));
             }
-            progress.step("Creating the backup...");
+            progress.step(getString(R.string.drv_creating));
             savePassphrase(c, pass);
             uploadInternal(c, true);
             return new int[]{0, 1, 0, 0, 0};
         }
-        progress.step("Download backup...");
+        progress.step(getString(R.string.drv_download));
         byte[] file = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media",
                 token, null, null, null);
         if (pass == null) {
             throw new WrongPassphrase();
         }
-        progress.step("Checking the passphrase...");
+        progress.step(getString(R.string.drv_checking));
         Backup.Data data;
         try {
             data = Backup.open(file, pass);
@@ -392,12 +392,12 @@ final class DriveSync {
             throw new WrongPassphrase(); // the key does not open the file
         } catch (java.security.GeneralSecurityException | JSONException e) {
             // Opened with the passphrase but the content is damaged or incomplete: say so, do not blame the passphrase.
-            throw new IllegalStateException("The backup file is damaged or incomplete: " + e.getMessage(), e);
+            throw new IllegalStateException(getString(R.string.drv_damaged) + e.getMessage(), e);
         }
         savePassphrase(c, pass);
         // The file that was just opened is the baseline: a later upload is refused if Drive has changed since.
         prefs(c).edit().putString(KEY_MD5, md5Hex(file)).apply();
-        progress.step("Saving a safety copy of this device...");
+        progress.step(getString(R.string.drv_safety_copy));
         // Nothing is changed until the safety copy is written and checked. If the restore fails
         // after this point, the copy is put back, so the device never keeps a half-restored state.
         RestoreSnapshot.save(c);
@@ -406,7 +406,7 @@ final class DriveSync {
         int placesAdded = 0;
         int linksAdded = 0;
         try {
-            progress.step("Restoring " + data.accounts.size() + " accounts...");
+            progress.step(getString(R.string.drv_restoring, data.accounts.size()));
             imported = data.accounts.isEmpty()
                     ? new int[]{0, 0}
                     : AccountStore.get(c).importAccounts(data.accounts);
@@ -461,7 +461,7 @@ final class DriveSync {
                 linksAdded = LinkStore.get(c).importAll(links);
             }
             if (!AuthStore.restoreFromBackup(c, remapAuthenticator(data.authenticator, idMap))) {
-                throw new IllegalStateException("Authenticator entries could not be saved");
+                throw new IllegalStateException(getString(R.string.drv_auth_failed));
             }
             if (data.history != null) {
                 LinkHistory.mergeFrom(c, remapHistory(c, data.history));
@@ -624,7 +624,7 @@ final class DriveSync {
                 token, null, null, null);
         String stored = new JSONObject(new String(reply, StandardCharsets.UTF_8)).optString("md5Checksum", "");
         if (!stored.isEmpty() && !stored.equalsIgnoreCase(md5Hex(data))) {
-            throw new IOException("Drive copy does not match the backup. It will be retried.");
+            throw new IOException(getString(R.string.drv_mismatch));
         }
     }
 

@@ -930,7 +930,7 @@ public abstract class BrowserActivity extends BaseActivity {
         this.savePrompting = true;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.menu_page_session)
-                .setMessage("Page ID: " + pageId + "\n\nSave this page?")
+                .setMessage(getString(R.string.browser_save_msg, pageId))
                 .setCancelable(false)
                 .setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
                     @Override
@@ -954,11 +954,11 @@ public abstract class BrowserActivity extends BaseActivity {
         } else {
             // Not saved: the draft stays and the save prompt comes back on the next load.
             this.savePrompting = false;
-            Toast.makeText(this, "Could not save this page. Try again.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.browser_save_failed), Toast.LENGTH_LONG).show();
         }
     }
 
-    /** "Save this page" in the menu: saves the page this session shows, in the same format as any saved page. */
+    /** getString(R.string.browser_save_title) in the menu: saves the page this session shows, in the same format as any saved page. */
     private void savePageNow() {
         if (this.web == null) {
             Ui.toast(this, R.string.page_not_found);

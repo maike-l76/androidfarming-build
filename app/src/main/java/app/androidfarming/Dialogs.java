@@ -130,7 +130,7 @@ final class Dialogs {
         editText.selectAll();
     }
 
-    /** "26 Nov 2026, 06:20 PM" for a used account or page, or "Never" when it has not been opened yet. */
+    /** "26 Nov 2026, 06:20 PM" for a used account or page, or getString(R.string.dialog_never) when it has not been opened yet. */
     public static String lastUsedText(Activity activity, long time) {
         if (time <= 0) {
             return activity.getString(R.string.credentials_never);
@@ -138,7 +138,7 @@ final class Dialogs {
         return new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH).format(new Date(time));
     }
 
-    /** How long ago: "just now", "5 min ago", "3 hr ago", "5 days ago". "Never" when not used yet. */
+    /** How long ago: "just now", "5 min ago", "3 hr ago", "5 days ago". getString(R.string.dialog_never) when not used yet. */
     public static String lastLoginAgo(Activity activity, long time) {
         if (time <= 0) {
             return activity.getString(R.string.credentials_never);
@@ -478,8 +478,8 @@ final class Dialogs {
 
     public static void floatCount(final Activity activity, int i, final CountCallback countCallback) {
         LinearLayout box = box(activity);
-        box.addView(Ui.text(activity, "Floating pages", 19.0f, R.color.text, true));
-        View text = Ui.text(activity, (i > 0 ? i + " pages to float. " : "") + "Type how many float at the same time (1-16). Closing one opens the next.", 14.0f, R.color.muted, false);
+        box.addView(Ui.text(activity, activity.getString(R.string.dialog_float_title), 19.0f, R.color.text, true));
+        View text = Ui.text(activity, (i > 0 ? i + " pages to float. " : "") + activity.getString(R.string.dialog_float_hint), 14.0f, R.color.muted, false);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = Ui.dp(activity, 8.0f);
         box.addView(text, layoutParams);
@@ -492,7 +492,7 @@ final class Dialogs {
         box.addView(field, layoutParams2);
         LinearLayout buttonRow = buttonRow(activity);
         TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
-        TextView primaryButton = Ui.primaryButton(activity, "Start", R.color.primary);
+        TextView primaryButton = Ui.primaryButton(activity, activity.getString(R.string.dialog_start), R.color.primary);
         buttonRow.addView(textButton);
         buttonRow.addView(primaryButton);
         box.addView(buttonRow);
@@ -507,7 +507,7 @@ final class Dialogs {
                     i2 = 0;
                 }
                 if (i2 < 1 || i2 > 16) {
-                    Toast.makeText(activity, "Enter a number from 1 to 16", 0).show();
+                    Toast.makeText(activity, activity.getString(R.string.dialog_range_err), 0).show();
                     return;
                 }
                 Prefs.setFloatMax(activity, i2);

@@ -145,7 +145,7 @@ public class LockActivity extends Activity {
                 return new View(this);
             }
             FrameLayout cell = keyCell(Ui.icon(this, R.drawable.ic_fingerprint, 28, R.color.primary_text), R.color.primary_soft);
-            cell.setContentDescription("Unlock with biometrics");
+            cell.setContentDescription(getString(R.string.lock_biometric));
             cell.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LockActivity.2
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
@@ -187,29 +187,29 @@ public class LockActivity extends Activity {
         String str;
         String str2;
         if (this.stage == S_VERIFY) {
-            str2 = "Enter your " + this.pinLen + "-digit PIN";
+            str2 = getString(R.string.lock_enter_your, this.pinLen);
             if (VERIFY.equals(this.mode)) {
-                str = "Android Farming is locked";
+                str = getString(R.string.lock_title);
             } else if (CONFIRM.equals(this.mode)) {
-                str = "Confirm with your PIN";
+                str = getString(R.string.lock_confirm_with_pin);
             } else if (ENTER.equals(this.mode)) {
-                str = "Backup PIN";
-                str2 = "Enter the " + this.pinLen + "-digit PIN this backup was made with";
+                str = getString(R.string.lock_backup_pin);
+                str2 = getString(R.string.lock_enter_backup, this.pinLen);
             } else {
-                str = "Enter current PIN";
+                str = getString(R.string.lock_enter_current);
             }
         } else if (this.stage == S_NEW) {
-            str = "Create a PIN";
-            str2 = "Choose a " + this.pinLen + "-digit PIN";
+            str = getString(R.string.lock_create_pin);
+            str2 = getString(R.string.lock_choose, this.pinLen);
         } else {
-            str = "Confirm PIN";
-            str2 = "Enter the same PIN again";
+            str = getString(R.string.lock_confirm_pin);
+            str2 = getString(R.string.lock_enter_same);
         }
         this.title.setText(str);
         long lockedForMs = AppLock.lockedForMs(this);
         boolean locked = this.stage == S_VERIFY && lockedForMs > 0;
         if (locked) {
-            str2 = "Too many attempts. Try again in " + ((lockedForMs + 999) / 1000) + "s";
+            str2 = getString(R.string.lock_too_many_wait, (lockedForMs + 999) / 1000);
             View decor = getWindow().getDecorView();
             decor.removeCallbacks(this.lockTick);
             decor.postDelayed(this.lockTick, 1000L);
@@ -300,7 +300,7 @@ public class LockActivity extends Activity {
                 }
             }
             render();
-            showError(AppLock.lockedForMs(this) > 0 ? "Too many attempts. Try again later" : "Wrong PIN, try again");
+            showError(AppLock.lockedForMs(this) > 0 ? getString(R.string.lock_too_many) : getString(R.string.lock_wrong));
             return;
         }
         if (this.stage == S_NEW) {
@@ -322,7 +322,7 @@ public class LockActivity extends Activity {
             this.stage = S_NEW;
             this.firstPin = null;
             render();
-            showError("PINs did not match. Start again");
+            showError(getString(R.string.lock_mismatch));
         }
     }
 
@@ -345,7 +345,7 @@ public class LockActivity extends Activity {
             return;
         }
         try {
-            new BiometricPrompt.Builder(this).setTitle("Unlock Android Farming").setNegativeButton("Use PIN", getMainExecutor(), new DialogInterface.OnClickListener() { // from class: app.androidfarming.LockActivity.6
+            new BiometricPrompt.Builder(this).setTitle(getString(R.string.lock_unlock_title)).setNegativeButton(getString(R.string.lock_use_pin), getMainExecutor(), new DialogInterface.OnClickListener() { // from class: app.androidfarming.LockActivity.6
                 @Override // android.content.DialogInterface.OnClickListener
                 public void onClick(DialogInterface dialogInterface, int i) {
                 }
