@@ -20,6 +20,9 @@ public class BotPackageActivity extends BaseActivity {
     private EditText position;
     private EditText offer;
     private TextView panelButton;
+    /** The two clear choices: the own server, or an SMM panel. */
+    private TextView ownChoice;
+    private TextView panelChoice;
     private TextView onButton;
     private List<SmmStore.Panel> panels;
     /** 0 = default panel (the package keeps no panel of its own), 1..n = that panel. */
@@ -92,7 +95,31 @@ public class BotPackageActivity extends BaseActivity {
                 BotUi.matchWrap(this, 12));
         body.addView(position, BotUi.matchWrap(this, 4));
         body.addView(offer, BotUi.matchWrap(this, 8));
-        body.addView(BotUi.muted(this, "SMM panel for this package (optional)"), BotUi.matchWrap(this, 12));
+        body.addView(BotUi.muted(this, "Where does this order go?"), BotUi.matchWrap(this, 12));
+        ownChoice = Ui.tonalButton(this, "নিজের সার্ভার (Own server)");
+        ownChoice.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                panelIndex = ownIndex();
+                showPanel();
+            }
+        });
+        panelChoice = Ui.tonalButton(this, "SMM panel");
+        panelChoice.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (ownSelected()) {
+                    panelIndex = 0;
+                }
+                showPanel();
+            }
+        });
+        LinearLayout choices = new LinearLayout(this);
+        choices.setOrientation(LinearLayout.VERTICAL);
+        choices.addView(ownChoice, BotUi.matchWrap(this, 4));
+        choices.addView(panelChoice, BotUi.matchWrap(this, 6));
+        body.addView(choices, BotUi.matchWrap(this, 4));
+        body.addView(BotUi.muted(this, "SMM panel for this package (only when the order goes to a panel)"), BotUi.matchWrap(this, 8));
         body.addView(panelButton, BotUi.matchWrap(this, 4));
         body.addView(onButton, BotUi.matchWrap(this, 14));
 
@@ -129,9 +156,15 @@ public class BotPackageActivity extends BaseActivity {
     }
 
     private void showPanel() {
-        sid.setVisibility(ownSelected() ? View.GONE : View.VISIBLE);
-        if (ownSelected()) {
-            panelButton.setText("Own server (নিজের সার্ভার)  -  tap to change");
+        boolean own = ownSelected();
+        sid.setVisibility(own ? View.GONE : View.VISIBLE);
+        panelButton.setVisibility(own ? View.GONE : View.VISIBLE);
+        // The selected choice is filled; the other one is a plain outline-like button.
+        ownChoice.setAlpha(own ? 1.0f : 0.55f);
+        panelChoice.setAlpha(own ? 0.55f : 1.0f);
+        ownChoice.setText(own ? "\u2713  নিজের সার্ভার (Own server)" : "নিজের সার্ভার (Own server)");
+        panelChoice.setText(own ? "SMM panel" : "\u2713  SMM panel");
+        if (own) {
             return;
         }
         if (panelIndex == 0) {

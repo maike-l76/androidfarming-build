@@ -2,6 +2,9 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.96 (versionCode 133)
+- Package editor: two clear choices, "নিজের সার্ভার (Own server)" and "SMM panel". The service ID is hidden for the own server.
+
 ## 1.10.95 (versionCode 132)
 - Package editor: "Own server" choice in the SMM panel list. No service ID is needed for it.
 - Telegram orders on an own-server package are not sent to an SMM panel (no more "order failed" refund). They wait in the app.
