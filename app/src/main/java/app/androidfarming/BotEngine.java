@@ -105,8 +105,8 @@ final class BotEngine {
                 break;
             }
             if (!commandsSet) {
-                // The Menu button next to the message box lists these commands.
-                commandsSet = TelegramApi.setMenuCommands(token);
+                // Keeps the Menu button hidden; the keyboard toggle next to the message box stays.
+                commandsSet = TelegramApi.clearMenuCommands(token);
             }
             try {
                 JSONArray updates = TelegramApi.updates(token, BotStore.offset(app), 25);

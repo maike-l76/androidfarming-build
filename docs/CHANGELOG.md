@@ -2,6 +2,9 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.106 (versionCode 143)
+- Telegram bot: the Menu button with the command list is removed. The keyboard toggle next to the message box (show/hide the bot menu) is kept.
+
 ## 1.10.105 (versionCode 142)
 - Group gate: a customer who leaves the group is locked again, and the bot asks them to rejoin and verify.
 
