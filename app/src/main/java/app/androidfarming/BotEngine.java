@@ -430,8 +430,9 @@ final class BotEngine {
                     TelegramApi.markup(new String[]{"🏠 প্যাকেজ|menu"}));
             return;
         }
-        SmmStore.Panel panel = SmmStore.findPanel(SmmStore.panels(app), panelId(app, p));
-        if (panel == null || !panel.hasKey()) {
+        boolean own = SmmStore.OWN.equals(panelId(app, p));
+        SmmStore.Panel panel = own ? null : SmmStore.findPanel(SmmStore.panels(app), panelId(app, p));
+        if (!own && (panel == null || !panel.hasKey())) {
             TelegramApi.sendHtml(token, chatId, "🟡 এই প্যাকেজটি এখন সাময়িকভাবে বন্ধ আছে। সাপোর্টে যোগাযোগ করুন।", null);
             return;
         }
@@ -443,6 +444,31 @@ final class BotEngine {
             return;
         }
         SmmStore.Service s = toService(app, p);
+        if (own) {
+            // Own server: nothing is sent to an SMM panel. The order waits in the app until it is worked on.
+            SmmStore.Panel ownPanel = new SmmStore.Panel();
+            ownPanel.id = SmmStore.OWN;
+            ownPanel.name = "নিজের সার্ভার";
+            SmmStore.Order ownOrder = SmmStore.addOrder(app, ownPanel, s, link, qty, "tg:" + tg);
+            BotStore.addBotOrder(app, ownOrder.id, tg, s.name, qty, cost);
+            SmmStore.setResult(app, ownOrder.id, SmmStore.ORDERED, null);
+            SmmStore.setStatusInfo(app, ownOrder.id, SmmStore.OWN_WAIT, "");
+            Notifier.ownOrder(app, s.name, link, qty, SmmStore.ownPending(app).size());
+            long ownMsg = TelegramApi.sendGetId(token, chatId, progress(s.name, 0), null);
+            for (int step = 1; step < PROGRESS_FRAMES; step++) {
+                pause(700L);
+                if (ownMsg > 0) {
+                    TelegramApi.edit(token, chatId, ownMsg, progress(s.name, step), null);
+                }
+            }
+            finish(token, chatId, ownMsg, head("🟢", "অর্ডার গৃহীত হয়েছে")
+                    + "\n\n" + row("প্যাকেজ", s.name)
+                    + "\n" + row("চার্জ", taka(cost))
+                    + "\n" + row("বাকি ব্যালেন্স", taka(BotStore.balance(app, tg)))
+                    + "\n\nঅগ্রগতি জানতে 🧾 আমার অর্ডার বাটনে চাপুন।",
+                    TelegramApi.markup(new String[]{"🧾 আমার অর্ডার|ord"}));
+            return;
+        }
         SmmStore.Order order = SmmStore.addOrder(app, panel, s, link, qty, "tg:" + tg);
         BotStore.addBotOrder(app, order.id, tg, s.name, qty, cost);
         // One message animates while the order is placed, then shows the result in place.
@@ -753,6 +779,9 @@ final class BotEngine {
     static String panelId(Context app, JSONObject p) {
         List<SmmStore.Panel> all = SmmStore.panels(app);
         String own = p.optString("panel", "");
+        if (SmmStore.OWN.equals(own)) {
+            return SmmStore.OWN;
+        }
         if (!own.isEmpty() && SmmStore.findPanel(all, own) != null) {
             return own;
         }

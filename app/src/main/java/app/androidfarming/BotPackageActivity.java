@@ -51,7 +51,7 @@ public class BotPackageActivity extends BaseActivity {
         panelButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                panelIndex = (panelIndex + 1) % (panels.size() + 1);
+                panelIndex = (panelIndex + 1) % (panels.size() + 2);
                 showPanel();
             }
         });
@@ -77,6 +77,9 @@ public class BotPackageActivity extends BaseActivity {
                 if (panels.get(i).id.equals(own)) {
                     panelIndex = i + 1;
                 }
+            }
+            if (SmmStore.OWN.equals(own)) {
+                panelIndex = ownIndex();
             }
         }
         body.addView(BotUi.muted(this, "Name, followers and price are what customers see. The service ID is the one on your SMM panel."),
@@ -116,7 +119,21 @@ public class BotPackageActivity extends BaseActivity {
         setContentView(root);
     }
 
+    /** The last choice in the cycle: the own server (no SMM panel, no service ID). */
+    private int ownIndex() {
+        return panels.size() + 1;
+    }
+
+    private boolean ownSelected() {
+        return panelIndex == ownIndex();
+    }
+
     private void showPanel() {
+        sid.setVisibility(ownSelected() ? View.GONE : View.VISIBLE);
+        if (ownSelected()) {
+            panelButton.setText("Own server (নিজের সার্ভার)  -  tap to change");
+            return;
+        }
         if (panelIndex == 0) {
             String def = BotStore.defaultPanel(this);
             SmmStore.Panel d = SmmStore.findPanel(panels, def);
@@ -133,7 +150,7 @@ public class BotPackageActivity extends BaseActivity {
     private void save() {
         String nm = name.getText().toString().trim();
         String service = sid.getText().toString().trim();
-        if (nm.isEmpty() || service.isEmpty()) {
+        if (nm.isEmpty() || (!ownSelected() && service.isEmpty())) {
             Toast.makeText(this, "Enter a name and a service ID.", Toast.LENGTH_LONG).show();
             return;
         }
@@ -156,7 +173,7 @@ public class BotPackageActivity extends BaseActivity {
             JSONObject pkg = new JSONObject();
             pkg.put("id", original == null ? UUID.randomUUID().toString().replace("-", "").substring(0, 12) : original.optString("id"));
             pkg.put("name", nm);
-            pkg.put("panel", panelIndex == 0 ? "" : panels.get(panelIndex - 1).id);
+            pkg.put("panel", ownSelected() ? SmmStore.OWN : panelIndex == 0 ? "" : panels.get(panelIndex - 1).id);
             pkg.put("sid", service);
             pkg.put("qty", q);
             pkg.put("price", p);

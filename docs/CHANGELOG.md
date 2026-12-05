@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.95 (versionCode 132)
+- Package editor: "Own server" choice in the SMM panel list. No service ID is needed for it.
+- Telegram orders on an own-server package are not sent to an SMM panel (no more "order failed" refund). They wait in the app.
+- A notification shows each new own-server order and how many are pending.
+- New Order (Own service): "Pending orders: N" row. Tap to see the list, open an order, then Work on this (its quantity is the default page count) or Mark completed.
+
 ## 1.10.94 (versionCode 131)
 - Hang fix: History reads the run list and the page list once per draw, not once for each card. Reset link no longer stops windows on the UI thread.
 - Stop confirmation is an overlay card above the floating windows (was a separate screen below them). Confirm closes every window of the link and opens nothing new.

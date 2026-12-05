@@ -237,6 +237,10 @@ final class SmmPanelView extends ScrollView {
     private TextView pagesRow;
     /** Shows the Work Place own-service links are saved to; tap to choose another. */
     private TextView placeRow;
+    /** Own-server orders waiting to be worked on; tap to see them. */
+    private TextView pendingRow;
+    /** Pages the next run dialog starts with (the order's quantity); 0 means all pages. */
+    private int wantedPages;
     /** How many pages the own-service run opens at the same time. */
     private int ownAtOnce = 1;
 
@@ -645,6 +649,11 @@ final class SmmPanelView extends ScrollView {
         placeRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
         placeRow.setOnClickListener(v -> pickWorkPlace());
         formRest.addView(placeRow, lp(-1, -2, 0, 10, 0, 0));
+        pendingRow = CardUi.label(host, "", 14.0f, R.color.text, true);
+        pendingRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
+        pendingRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
+        pendingRow.setOnClickListener(v -> showOwnPending());
+        formRest.addView(pendingRow, lp(-1, -2, 0, 10, 0, 0));
         pagesRow = CardUi.label(host, "", 14.0f, R.color.text, true);
         pagesRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
         pagesRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
@@ -1150,6 +1159,9 @@ final class SmmPanelView extends ScrollView {
         }
         placeRow.setVisibility(ownMode ? VISIBLE : GONE);
         placeRow.setText("Work Place: " + currentPlace().name + "  \u00B7  tap to change");
+        int pendingOwn = SmmStore.ownPending(host).size();
+        pendingRow.setVisibility(ownMode ? VISIBLE : GONE);
+        pendingRow.setText("Pending orders: " + pendingOwn + "  \u00B7  tap to view");
         pagesRow.setVisibility(ownMode ? VISIBLE : GONE);
         pagesRow.setText(pages == 0 ? "No pages found. Add a Facebook profile or page first."
                 : "Pages: " + pages + "  (" + signedInCount(ownPages) + " signed in)\nOpen at once: " + ownAtOnce
@@ -1291,6 +1303,8 @@ final class SmmPanelView extends ScrollView {
     private void showRunDialog(String heading, String linkLine, final List<Account> pool, String stats, final RunAction action) {
         final int total = pool.size();
         final int cap = Math.min(total, 16);
+        final int startWith = wantedPages > 0 ? Math.min(wantedPages, total) : total;
+        wantedPages = 0;
 
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -1308,7 +1322,7 @@ final class SmmPanelView extends ScrollView {
                 lp(-1, -2, 0, 4, 0, 0));
 
         box.addView(CardUi.label(host, "Pages to open  (1 to " + total + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 20, 0, 0));
-        final EditText toOpen = numberField(String.valueOf(total));
+        final EditText toOpen = numberField(String.valueOf(startWith));
         box.addView(toOpen, lp(-1, -2, 0, 6, 0, 0));
 
         box.addView(CardUi.label(host, "Open at once  (1 to " + cap + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 14, 0, 0));
@@ -1400,6 +1414,95 @@ final class SmmPanelView extends ScrollView {
         Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(atOnce, run[0])), Toast.LENGTH_SHORT).show();
         refresh();
         ui.postDelayed(this::renderHistory, 800L);
+    }
+
+    /** Own-server orders still waiting: a list; tap one for its details. */
+    private void showOwnPending() {
+        final List<SmmStore.Order> list = SmmStore.ownPending(host);
+        if (list.isEmpty()) {
+            Toast.makeText(host, "No pending orders.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(host, 22.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.setBackground(Ui.card(host, 22.0f));
+        box.addView(CardUi.label(host, "Pending orders (" + list.size() + ")", 19.0f, R.color.text, true));
+        LinearLayout rows = new LinearLayout(host);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        final Dialog[] holder = new Dialog[1];
+        for (final SmmStore.Order o : list) {
+            TextView row = CardUi.label(host, o.serviceName + "  \u00B7  " + o.qty + "  \u00B7  "
+                    + new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(o.createdAt)),
+                    14.0f, R.color.text, false);
+            row.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
+            row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
+            row.setOnClickListener(v -> {
+                holder[0].dismiss();
+                showOwnOrderDetails(o);
+            });
+            rows.addView(row, lp(-1, -2, 0, 8, 0, 0));
+        }
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(rows);
+        box.addView(scroll, lp(-1, Ui.dp(host, 320.0f), 0, 12, 0, 0));
+        holder[0] = Ui.modal(host, box);
+        holder[0].show();
+    }
+
+    /** One own-server order: what to work on, and the buttons to work on it or mark it done. */
+    private void showOwnOrderDetails(final SmmStore.Order o) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(host, 22.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.setBackground(Ui.card(host, 22.0f));
+        box.addView(CardUi.label(host, o.serviceName == null ? "Own server order" : o.serviceName, 19.0f, R.color.text, true));
+        TextView linkText = CardUi.label(host, o.link == null ? "" : o.link, 12.0f, R.color.muted, false);
+        linkText.setSingleLine(true);
+        linkText.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
+        box.addView(summaryRow("Quantity", String.valueOf(o.qty)), lp(-1, -2, 0, 16, 0, 0));
+        box.addView(summaryRow("Customer", o.phone == null ? "" : o.phone), lp(-1, -2, 0, 8, 0, 0));
+        box.addView(summaryRow("Ordered", new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(o.createdAt))),
+                lp(-1, -2, 0, 8, 0, 0));
+        box.addView(summaryRow("Status", SmmStore.isOwnDone(o) ? "Completed" : "Pending"), lp(-1, -2, 0, 8, 0, 0));
+
+        final Dialog modal = Ui.modal(host, box);
+        LinearLayout buttons = new LinearLayout(host);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        TextView close = Ui.tonalButton(host, "Close");
+        close.setOnClickListener(v -> modal.dismiss());
+        buttons.addView(close, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView work = Ui.primaryButton(host, "Work on this", R.color.primary);
+        work.setOnClickListener(v -> {
+            modal.dismiss();
+            // Starts the same own-service run as New Order: the link, pages of the quantity, speed you choose.
+            linksField.setText(o.link == null ? "" : o.link);
+            wantedPages = o.qty;
+            startOwnWork();
+            wantedPages = 0;
+        });
+        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        wLp.leftMargin = Ui.dp(host, 10.0f);
+        buttons.addView(work, wLp);
+        box.addView(buttons, lp(-1, -2, 0, 20, 0, 0));
+        if (!SmmStore.isOwnDone(o)) {
+            TextView done = Ui.tonalButton(host, "Mark completed");
+            done.setOnClickListener(v -> {
+                modal.dismiss();
+                final android.content.Context app = host.getApplicationContext();
+                BgWork.run(() -> SmmStore.setStatusInfo(app, o.id, SmmStore.OWN_DONE, ""));
+                Toast.makeText(host, "Marked completed.", Toast.LENGTH_SHORT).show();
+                ui.postDelayed(() -> {
+                    refresh();
+                    renderHistory();
+                }, 400L);
+            });
+            box.addView(done, lp(-1, -2, 0, 10, 0, 0));
+        }
+        modal.show();
     }
 
     /** The page totals shown above the run inputs. linkId is null for a new link. */

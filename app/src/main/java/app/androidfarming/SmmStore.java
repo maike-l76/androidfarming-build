@@ -336,6 +336,31 @@ final class SmmStore {
         return x;
     }
 
+    /** The panel id of orders that the own server takes (no SMM panel, no service ID). */
+    static final String OWN = "own";
+    /** Own-server order states, stored in lastStatus. */
+    static final String OWN_WAIT = "Pending";
+    static final String OWN_DONE = "Completed";
+
+    static boolean isOwn(Order o) {
+        return o != null && OWN.equals(o.panelId);
+    }
+
+    static boolean isOwnDone(Order o) {
+        return o.lastStatus != null && OWN_DONE.equals(o.lastStatus);
+    }
+
+    /** Own-server orders that are not completed yet, newest first. */
+    static List<Order> ownPending(Context c) {
+        List<Order> out = new ArrayList<>();
+        for (Order o : orders(c)) {
+            if (isOwn(o) && !isOwnDone(o)) {
+                out.add(o);
+            }
+        }
+        return out;
+    }
+
     static synchronized void setResult(Context c, String localId, String status, String panelOrderId) {
         List<Order> list = orders(c);
         for (Order x : list) {
