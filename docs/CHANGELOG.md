@@ -1,0 +1,54 @@
+# Android Farming: changelog (1.10.80 to 1.10.91)
+
+Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.91 (versionCode 128)
+- Floating window close (X) closes only that window. Cause: every window's teardown cleared the cookie store shared by all windows, so the others failed and closed. Cookies are now cleared only when the last window closes.
+- Floating Stop asks for confirmation (`StopConfirmActivity`, translucent activity), then closes every window of the link, including hidden preloaded ones, and drops pages that have not opened yet.
+- Per-link memory of opened pages (`OpenedStore`, SharedPreferences `opened_pages`). A link never opens a page twice; new pages added later are opened when the link is run or restarted.
+- History: each own-service run card opens a details dialog (opened pages, pages left, Restart). Restart asks how many pages to open and how many at once, and only uses pages not yet opened.
+- Fix: removed a duplicate `runOwn` that broke the build (fixed in the next commit, same release).
+
+## 1.10.90 (versionCode 127)
+- Floating Stop closes all windows of the link: link held before the window closes (synchronous), sweep of all slots.
+- Start dialog: "Pages to open" and "Open at once" are typed numbers, validated (pages 1 to total, at once 1 to 16). Start is disabled outside the ranges.
+- History: Restart button on runs with waiting pages.
+
+## 1.10.89 (versionCode 126)
+- Own service: "Open at once: X of N pages" picker (N = signed-in Facebook accounts and pages; updates automatically when pages are added).
+- Start shows a run summary before anything opens: pages available, open at once, total to open. Cancel does nothing.
+- Floating Stop: link held before the window closes, so the next page does not open (race fix; not fully confirmed on device).
+
+## 1.10.88 (versionCode 125)
+- Own service label in English with the Bangladesh flag: "Bangladeshi own service (non-drop)".
+- Work place picker removed from New Order; a "Server selected" line shows instead. Links are saved to the first Work Place.
+- History lists API orders and own-service runs together, newest first. WhatsApp action is a small text button.
+
+## 1.10.87 (versionCode 124)
+- Premium (custom) emoji removed everywhere: admin panel section, `/setemoji` and `/emojis` commands, icon code, settings, backup and restore.
+- Admin panel buttons share one height (48 dp), text size and style. Primary = filled, others = tonal.
+
+## 1.10.86 (versionCode 123)
+- Own service Start saves the link and starts the floating system from New Order (no longer opens the Links screen).
+
+## 1.10.85 (versionCode 122)
+- Admin Panel moved from a tab to the header (Telegram icon). Header icon shown on the main screen (it was hidden there).
+- Tabs: Dashboard, Accounts, Pages.
+
+## 1.10.84 (versionCode 121)
+- Panel tab renamed to Dashboard.
+
+## 1.10.83 (versionCode 120)
+- New Order: Bangladeshi own service entry, link field, Work place picker, Start button (own service) or Submit (API service).
+- Work Place tab replaced by Admin Panel tab. Telegram bot settings reachable from one entry.
+
+## 1.10.82 (versionCode 119)
+- Admin panel layout: status card, overview figures, manage shortcuts, pending deposits, grouped settings.
+- Work Place shortcut removed from the header.
+
+## 1.10.81 (versionCode 118)
+- Unified admin panel: Manage section (Packages, Transactions, Message customers), pending deposits with Approve/Reject, Telegram settings in one place. One Telegram entry from the header and Settings.
+
+## 1.10.80 (versionCode 117) and earlier in the same series
+- Telegram bot inside the app: packages, deposits by TrxID with SMS auto-confirmation (`BotSms`, unverified on a real phone), balance orders, admin dashboard, broadcasts, backup of bot data, HTML formatting, Payment/Personal deposit numbers, package position and offer, Edit per package.
+- App UI: stat cards removed from the SMM panel, Paste button for links, blue palette.
