@@ -86,13 +86,25 @@ final class BotSms {
         if (!RECEIVED.matcher(body).find()) {
             return null;
         }
+        // The amount is the Tk figure closest to the word "received", so a balance or fee figure cannot win.
+        Matcher received = RECEIVED.matcher(body);
+        int at = received.find() ? received.start() : -1;
         Matcher amount = AMOUNT.matcher(body);
+        String figure = null;
+        int bestDistance = Integer.MAX_VALUE;
+        while (amount.find()) {
+            int distance = at < 0 ? amount.start() : Math.abs(amount.start() - at);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                figure = amount.group(1);
+            }
+        }
         Matcher trx = TRX.matcher(body);
-        if (!amount.find() || !trx.find()) {
+        if (figure == null || !trx.find()) {
             return null;
         }
         try {
-            long paisa = Math.round(Double.parseDouble(amount.group(1).replace(",", "")) * 100.0);
+            long paisa = Math.round(Double.parseDouble(figure.replace(",", "")) * 100.0);
             return paisa <= 0 ? null : new Payment(trx.group(1).toUpperCase(java.util.Locale.US), paisa);
         } catch (NumberFormatException e) {
             return null;

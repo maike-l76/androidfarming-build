@@ -161,7 +161,10 @@ public class BotPackagesActivity extends BaseActivity {
                 text.addView(Ui.text(this, p.optString("name") + (p.optBoolean("on") ? "" : "  (off)"), 16.0f, R.color.text, true));
                 text.addView(BotUi.muted(this, BotStore.money(Math.round(p.optDouble("price") * 100)) + "  -  "
                         + p.optLong("qty") + " followers  -  service ID " + p.optString("sid")));
-                text.addView(BotUi.muted(this, "Panel: " + panelName(p)));
+                text.addView(BotUi.muted(this, "Position " + p.optInt("order", 0) + "  -  Panel: " + panelName(p)));
+                if (!p.optString("offer", "").trim().isEmpty()) {
+                    text.addView(BotUi.muted(this, "Offer: " + p.optString("offer").trim()));
+                }
                 card.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
                 card.setOnClickListener(new View.OnClickListener() {
                     @Override

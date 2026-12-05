@@ -3,6 +3,7 @@ package app.androidfarming;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -155,6 +156,7 @@ final class BotStore {
             p.put("qty", qty[i]);
             p.put("price", price[i]);
             p.put("on", true);
+            p.put("order", i + 1);
             out.add(p);
         }
         return out;
@@ -189,9 +191,34 @@ final class BotStore {
         JSONArray arr = new JSONArray(prefs(c).getString("packages", "[]"));
         List<JSONObject> out = new ArrayList<>();
         for (int i = 0; i < arr.length(); i++) {
-            out.add(arr.getJSONObject(i));
+            JSONObject p = arr.getJSONObject(i);
+            if (!p.has("order")) {
+                // Packages saved before positions existed keep the order they were shown in.
+                p.put("order", i + 1);
+            }
+            out.add(p);
         }
+        // "order" is the position the admin chose.
+        out.sort(new Comparator<JSONObject>() {
+            @Override
+            public int compare(JSONObject a, JSONObject b) {
+                return Integer.compare(a.optInt("order", 9999), b.optInt("order", 9999));
+            }
+        });
         return out;
+    }
+
+    /** The next free position at the end of the list. */
+    static synchronized int nextOrder(Context c) {
+        try {
+            int max = 0;
+            for (JSONObject p : packages(c)) {
+                max = Math.max(max, p.optInt("order", 0));
+            }
+            return max + 1;
+        } catch (JSONException e) {
+            return 1;
+        }
     }
 
     static synchronized JSONObject packageById(Context c, String id) throws JSONException {

@@ -17,6 +17,8 @@ public class BotPackageActivity extends BaseActivity {
     private EditText sid;
     private EditText qty;
     private EditText price;
+    private EditText position;
+    private EditText offer;
     private TextView panelButton;
     private TextView onButton;
     private List<SmmStore.Panel> panels;
@@ -42,6 +44,8 @@ public class BotPackageActivity extends BaseActivity {
         qty = BotUi.field(this, "Followers in this package", "", BotUi.NUMBER);
         price = BotUi.field(this, "Price for customers (BDT)", "", BotUi.DECIMAL);
         sid = BotUi.field(this, "Service ID on the SMM panel", "18858", BotUi.NUMBER);
+        position = BotUi.field(this, "Position in the list (1 = first)", String.valueOf(BotStore.nextOrder(this)), BotUi.NUMBER);
+        offer = BotUi.field(this, "Offer text shown to customers (optional)", "", BotUi.TEXT);
 
         panelButton = Ui.tonalButton(this, "");
         panelButton.setOnClickListener(new View.OnClickListener() {
@@ -66,6 +70,8 @@ public class BotPackageActivity extends BaseActivity {
             qty.setText(String.valueOf(original.optLong("qty")));
             price.setText(String.valueOf(original.optDouble("price")));
             on = original.optBoolean("on", true);
+            position.setText(String.valueOf(original.optInt("order", 1)));
+            offer.setText(original.optString("offer", ""));
             String own = original.optString("panel", "");
             for (int i = 0; i < panels.size(); i++) {
                 if (panels.get(i).id.equals(own)) {
@@ -79,6 +85,10 @@ public class BotPackageActivity extends BaseActivity {
         body.addView(qty, BotUi.matchWrap(this, 8));
         body.addView(price, BotUi.matchWrap(this, 8));
         body.addView(sid, BotUi.matchWrap(this, 8));
+        body.addView(BotUi.muted(this, "Position sets the order in the customer list. The offer is shown under the package."),
+                BotUi.matchWrap(this, 12));
+        body.addView(position, BotUi.matchWrap(this, 4));
+        body.addView(offer, BotUi.matchWrap(this, 8));
         body.addView(BotUi.muted(this, "SMM panel for this package (optional)"), BotUi.matchWrap(this, 12));
         body.addView(panelButton, BotUi.matchWrap(this, 4));
         body.addView(onButton, BotUi.matchWrap(this, 14));
@@ -129,15 +139,17 @@ public class BotPackageActivity extends BaseActivity {
         }
         double p;
         long q;
+        int pos;
         try {
             p = Double.parseDouble(price.getText().toString().trim());
             q = Long.parseLong(qty.getText().toString().trim());
+            pos = Integer.parseInt(position.getText().toString().trim());
         } catch (NumberFormatException e) {
-            Toast.makeText(this, "Price and followers must be numbers.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Price, followers and position must be numbers.", Toast.LENGTH_LONG).show();
             return;
         }
-        if (p <= 0 || q < 1) {
-            Toast.makeText(this, "Price and followers must be more than zero.", Toast.LENGTH_LONG).show();
+        if (p <= 0 || q < 1 || pos < 1) {
+            Toast.makeText(this, "Price, followers and position must be more than zero.", Toast.LENGTH_LONG).show();
             return;
         }
         try {
@@ -149,6 +161,8 @@ public class BotPackageActivity extends BaseActivity {
             pkg.put("qty", q);
             pkg.put("price", p);
             pkg.put("on", on);
+            pkg.put("order", pos);
+            pkg.put("offer", offer.getText().toString().trim());
             BotStore.savePackage(this, pkg);
             finish();
         } catch (Exception e) {

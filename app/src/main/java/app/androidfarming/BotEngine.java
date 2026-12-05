@@ -275,11 +275,19 @@ final class BotEngine {
         List<String[]> rows = new ArrayList<>();
         StringBuilder t = new StringBuilder(head("📦", "আমাদের প্যাকেজ তালিকা"));
         t.append("\n\nআপনার প্রয়োজনীয় সার্ভিসটি বেছে নিন।");
+        StringBuilder offers = new StringBuilder();
         for (JSONObject p : BotStore.packages(app)) {
             if (!p.optBoolean("on", false) || rows.size() >= MAX_PACKAGES) {
                 continue;
             }
             rows.add(new String[]{p.optString("name") + "  ·  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
+            String offer = p.optString("offer", "").trim();
+            if (!offer.isEmpty()) {
+                offers.append("\n▸ ").append(p.optString("name")).append(": ").append(offer);
+            }
+        }
+        if (offers.length() > 0) {
+            t.append("\n\n🎁 বিশেষ অফার").append(offers);
         }
         if (rows.isEmpty()) {
             t.append("\n\nএই মুহূর্তে কোনো প্যাকেজ উপলব্ধ নেই। শীঘ্রই নতুন প্যাকেজ আসবে।");
@@ -308,6 +316,7 @@ final class BotEngine {
         TelegramApi.send(token, chatId, head("📦", p.optString("name"))
                 + "\n\n" + row("মূল্য", taka(paisaOf(p)))
                 + "\n" + row("পরিমাণ", count(p.optLong("qty")))
+                + (p.optString("offer", "").trim().isEmpty() ? "" : "\n" + row("🎁 অফার", p.optString("offer").trim()))
                 + "\n\nঅর্ডার করতে আপনার পেজ বা প্রোফাইলের লিংক পাঠান।"
                 + "\nলিংকটি https:// দিয়ে শুরু হতে হবে।", TelegramApi.markup(
                 new String[]{"বন্ধ করুন|menu"}));
