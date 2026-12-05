@@ -45,7 +45,6 @@ final class DriveSync {
     private static final String KEY_MD5 = "last_md5";
     /** A failed automatic upload is tried again after this long. */
     private static final long RETRY_MS = 5 * 60 * 1000L;
-    private static final String CHANGED_MESSAGE = getString(R.string.drv_changed);
     private static final long DEBOUNCE_MS = 20000L;
     /** While the app is open, the backup is checked once a minute (it uploads only when something changed). */
     private static final long PERIOD_MS = 60000L;
@@ -182,7 +181,7 @@ final class DriveSync {
         GoogleSignInAccount account = signedIn(c);
         String pass = passphrase(c);
         if (account == null || pass == null) {
-            throw new IllegalStateException(getString(R.string.drv_not_setup));
+            throw new IllegalStateException(c.getString(R.string.drv_not_setup));
         }
         String hash = fingerprint(c);
         if (!force && hash.equals(prefs(c).getString(KEY_HASH, null))) {
@@ -201,7 +200,7 @@ final class DriveSync {
             keepHistory(token, folder, fileId);
             send("POST", "https://www.googleapis.com/upload/drive/v3/files/" + fileId + "?uploadType=media",
                     token, "application/octet-stream", "PATCH", data);
-            verifyRemote(token, fileId, data);
+            verifyRemote(c, token, fileId, data);
         } else {
             String boundary = "afbackup" + System.currentTimeMillis();
             JSONObject meta = new JSONObject()
@@ -215,7 +214,7 @@ final class DriveSync {
             body.write(("\r\n--" + boundary + "--").getBytes(StandardCharsets.UTF_8));
             byte[] created = send("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
                     token, "multipart/related; boundary=" + boundary, null, body.toByteArray());
-            verifyRemote(token, new JSONObject(new String(created, StandardCharsets.UTF_8)).getString("id"), data);
+            verifyRemote(c, token, new JSONObject(new String(created, StandardCharsets.UTF_8)).getString("id"), data);
         }
         prefs(c).edit().putString(KEY_HASH, hash).putString(KEY_MD5, md5Hex(data)).apply();
         return true;
@@ -352,7 +351,7 @@ final class DriveSync {
             throw e;
         }
         if (result[1] == 1) {
-            Notifier.driveDone(c, getString(R.string.drv_created));
+            Notifier.driveDone(c, c.getString(R.string.drv_created));
         } else {
             Notifier.restoreDone(c, result[0] + " accounts restored from Google Drive");
         }
@@ -363,28 +362,28 @@ final class DriveSync {
     private static int[] connectInternal(Context c, String pass, Progress progress) throws Exception {
         GoogleSignInAccount account = signedIn(c);
         if (account == null) {
-            throw new IllegalStateException(getString(R.string.drv_not_signed_in));
+            throw new IllegalStateException(c.getString(R.string.drv_not_signed_in));
         }
-        progress.step(getString(R.string.drv_connecting));
+        progress.step(c.getString(R.string.drv_connecting));
         String token = token(c, account);
         String folder = folderId(token, false);
         String fileId = folder == null ? null : fileId(token, folder);
         if (fileId == null) {
             if (pass == null || pass.length() < 12) {
-                throw new IllegalArgumentException(getString(R.string.drv_pass_short));
+                throw new IllegalArgumentException(c.getString(R.string.drv_pass_short));
             }
-            progress.step(getString(R.string.drv_creating));
+            progress.step(c.getString(R.string.drv_creating));
             savePassphrase(c, pass);
             uploadInternal(c, true);
             return new int[]{0, 1, 0, 0, 0};
         }
-        progress.step(getString(R.string.drv_download));
+        progress.step(c.getString(R.string.drv_download));
         byte[] file = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media",
                 token, null, null, null);
         if (pass == null) {
             throw new WrongPassphrase();
         }
-        progress.step(getString(R.string.drv_checking));
+        progress.step(c.getString(R.string.drv_checking));
         Backup.Data data;
         try {
             data = Backup.open(file, pass);
@@ -392,12 +391,12 @@ final class DriveSync {
             throw new WrongPassphrase(); // the key does not open the file
         } catch (java.security.GeneralSecurityException | JSONException e) {
             // Opened with the passphrase but the content is damaged or incomplete: say so, do not blame the passphrase.
-            throw new IllegalStateException(getString(R.string.drv_damaged) + e.getMessage(), e);
+            throw new IllegalStateException(c.getString(R.string.drv_damaged) + e.getMessage(), e);
         }
         savePassphrase(c, pass);
         // The file that was just opened is the baseline: a later upload is refused if Drive has changed since.
         prefs(c).edit().putString(KEY_MD5, md5Hex(file)).apply();
-        progress.step(getString(R.string.drv_safety_copy));
+        progress.step(c.getString(R.string.drv_safety_copy));
         // Nothing is changed until the safety copy is written and checked. If the restore fails
         // after this point, the copy is put back, so the device never keeps a half-restored state.
         RestoreSnapshot.save(c);
@@ -406,7 +405,7 @@ final class DriveSync {
         int placesAdded = 0;
         int linksAdded = 0;
         try {
-            progress.step(getString(R.string.drv_restoring, data.accounts.size()));
+            progress.step(c.getString(R.string.drv_restoring, data.accounts.size()));
             imported = data.accounts.isEmpty()
                     ? new int[]{0, 0}
                     : AccountStore.get(c).importAccounts(data.accounts);
@@ -461,7 +460,7 @@ final class DriveSync {
                 linksAdded = LinkStore.get(c).importAll(links);
             }
             if (!AuthStore.restoreFromBackup(c, remapAuthenticator(data.authenticator, idMap))) {
-                throw new IllegalStateException(getString(R.string.drv_auth_failed));
+                throw new IllegalStateException(c.getString(R.string.drv_auth_failed));
             }
             if (data.history != null) {
                 LinkHistory.mergeFrom(c, remapHistory(c, data.history));
@@ -619,12 +618,12 @@ final class DriveSync {
     }
 
     /** Confirms Drive stored exactly the bytes that were sent. A mismatch fails the upload so it is retried. */
-    private static void verifyRemote(String token, String fileId, byte[] data) throws Exception {
+    private static void verifyRemote(Context c, String token, String fileId, byte[] data) throws Exception {
         byte[] reply = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?fields=md5Checksum",
                 token, null, null, null);
         String stored = new JSONObject(new String(reply, StandardCharsets.UTF_8)).optString("md5Checksum", "");
         if (!stored.isEmpty() && !stored.equalsIgnoreCase(md5Hex(data))) {
-            throw new IOException(getString(R.string.drv_mismatch));
+            throw new IOException(c.getString(R.string.drv_mismatch));
         }
     }
 
