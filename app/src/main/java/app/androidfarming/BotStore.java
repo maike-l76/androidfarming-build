@@ -99,6 +99,20 @@ final class BotStore {
         return "payment".equals(prefs(c).getString("type_" + method, "personal"));
     }
 
+    /** Message icons that can be replaced with the admin's premium (animated) custom emoji. */
+    static final String[] EMOJI_KEYS = {"success", "pending", "failed", "info", "package", "balance", "deposit",
+        "orders", "support", "welcome", "offer", "stop"};
+
+    /** The custom emoji ID for an icon, or "" to use the normal emoji. */
+    static String emojiId(Context c, String key) {
+        return prefs(c).getString("emoji_" + key, "");
+    }
+
+    static void setEmoji(Context c, String key, String id) {
+        prefs(c).edit().putString("emoji_" + key, id == null ? "" : id.trim()).apply();
+        DriveSync.onChanged(c);
+    }
+
     static void setPaymentNumber(Context c, String method, boolean payment) {
         prefs(c).edit().putString("type_" + method, payment ? "payment" : "personal").apply();
         DriveSync.onChanged(c);
@@ -274,6 +288,11 @@ final class BotStore {
         for (String m : METHODS) {
             settings.put("num_" + m, number(c, m)).put("type_" + m, isPaymentNumber(c, m) ? "payment" : "personal");
         }
+        JSONObject emoji = new JSONObject();
+        for (String k : EMOJI_KEYS) {
+            emoji.put(k, emojiId(c, k));
+        }
+        settings.put("emoji", emoji);
         JSONArray pk = new JSONArray();
         for (JSONObject p : packages(c)) {
             pk.put(p);
@@ -308,6 +327,14 @@ final class BotStore {
                 if (number(c, m).isEmpty() && !s.optString("num_" + m, "").isEmpty()) {
                     setNumber(c, m, s.optString("num_" + m));
                     setPaymentNumber(c, m, "payment".equals(s.optString("type_" + m)));
+                }
+            }
+            JSONObject emoji = s.optJSONObject("emoji");
+            if (emoji != null) {
+                for (String k : EMOJI_KEYS) {
+                    if (emojiId(c, k).isEmpty() && !emoji.optString(k, "").isEmpty()) {
+                        setEmoji(c, k, emoji.optString(k));
+                    }
                 }
             }
             if (defaultPanel(c).isEmpty()) {

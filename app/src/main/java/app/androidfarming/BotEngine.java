@@ -2,8 +2,11 @@ package app.androidfarming;
 
 import android.content.Context;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -21,11 +24,53 @@ final class BotEngine {
     private static Thread thread;
     private static volatile boolean running;
 
-    static final String BTN_PACKAGES = "📦 প্যাকেজ";
-    static final String BTN_BALANCE = "💰 আমার ব্যালেন্স";
-    static final String BTN_DEPOSIT = "➕ ডিপোজিট";
-    static final String BTN_ORDERS = "🧾 আমার অর্ডার";
-    static final String BTN_SUPPORT = "💬 সাপোর্ট";
+    static final String BTN_PACKAGES = "📦 প্যাকেজ · Packages";
+    static final String BTN_BALANCE = "💰 ব্যালেন্স · Balance";
+    static final String BTN_DEPOSIT = "➕ ডিপোজিট · Deposit";
+    static final String BTN_ORDERS = "🧾 অর্ডার · Orders";
+    static final String BTN_SUPPORT = "💬 সাপোর্ট · Support";
+
+    /** English headings shown beside the Bangla ones. */
+    private static final Map<String, String> EN_TITLE = new HashMap<>();
+    /** English labels shown beside the Bangla row labels. */
+    private static final Map<String, String> EN_LABEL = new HashMap<>();
+    /** Icon keys for each standard icon, so each can use a premium emoji. */
+    private static final String[][] ICON_KEYS = {
+        {"🟢", "success"}, {"🟡", "pending"}, {"🔴", "failed"}, {"🔵", "info"}, {"🟣", "package"},
+        {"💰", "balance"}, {"➕", "deposit"}, {"🧾", "orders"}, {"💬", "support"}, {"👋", "welcome"},
+        {"🎁", "offer"}, {"🔕", "stop"}};
+    private static volatile Map<String, String> emojiIds = new HashMap<>();
+
+    static {
+        EN_TITLE.put("আমাদের প্যাকেজ তালিকা", "Our Packages");
+        EN_TITLE.put("সাপোর্ট", "Support");
+        EN_TITLE.put("আমার অর্ডার", "My Orders");
+        EN_TITLE.put("অর্ডার সারাংশ", "Order Summary");
+        EN_TITLE.put("আমার ব্যালেন্স", "My Balance");
+        EN_TITLE.put("ডিপোজিট", "Deposit");
+        EN_TITLE.put("অর্ডার প্রক্রিয়াকরণ", "Processing Order");
+        EN_TITLE.put("অর্ডার গৃহীত হয়েছে", "Order Placed");
+        EN_TITLE.put("অর্ডার সম্পন্ন হয়েছে", "Order Completed");
+        EN_TITLE.put("অর্ডার যাচাই চলছে", "Verifying Order");
+        EN_TITLE.put("অর্ডার সম্পন্ন হয়নি", "Order Failed");
+        EN_TITLE.put("পেমেন্ট নিশ্চিত হয়েছে", "Payment Confirmed");
+        EN_TITLE.put("ডিপোজিট যাচাই চলছে", "Deposit Verifying");
+        EN_TITLE.put("ডিপোজিট অনুমোদন হয়নি", "Deposit Not Approved");
+        EN_TITLE.put("ব্যালেন্স যোগ হয়েছে", "Balance Added");
+        EN_LABEL.put("মূল্য", "Price");
+        EN_LABEL.put("পরিমাণ", "Amount");
+        EN_LABEL.put("প্যাকেজ", "Package");
+        EN_LABEL.put("লিংক", "Link");
+        EN_LABEL.put("চার্জ", "Charge");
+        EN_LABEL.put("বাকি ব্যালেন্স", "Remaining");
+        EN_LABEL.put("আপনার ব্যালেন্স", "Your Balance");
+        EN_LABEL.put("বর্তমান ব্যালেন্স", "Current Balance");
+        EN_LABEL.put("জমা হয়েছে", "Credited");
+        EN_LABEL.put("নম্বর", "Number");
+        EN_LABEL.put("ধরন", "Type");
+        EN_LABEL.put("যোগ হয়েছে", "Added");
+        EN_LABEL.put("🎁 অফার", "Offer");
+    }
 
     private BotEngine() {
     }
@@ -97,6 +142,7 @@ final class BotEngine {
     // ---- routing ----
 
     private static void handle(Context app, String token, JSONObject u) throws Exception {
+        refreshEmoji(app);
         if (u.has("callback_query")) {
             callback(app, token, u.getJSONObject("callback_query"));
             return;
@@ -115,6 +161,9 @@ final class BotEngine {
         String name = from.optString("first_name", "বন্ধু");
         String text = m.optString("text", "").trim();
         if (text.isEmpty()) {
+            return;
+        }
+        if (isAdmin(app, tg) && !text.startsWith("/") && captureEmojiIds(token, chatId, m)) {
             return;
         }
         BotStore.touchUser(app, tg, name);
@@ -167,6 +216,10 @@ final class BotEngine {
             orders(app, token, tg, chatId);
         } else if (admin && cmd.equals("/help")) {
             adminHelp(token, chatId);
+        } else if (admin && cmd.equals("/setemoji") && parts.length > 2) {
+            setEmojiCommand(app, token, chatId, parts[1], parts[2]);
+        } else if (admin && cmd.equals("/emojis")) {
+            listEmojis(app, token, chatId);
         } else if (admin && cmd.equals("/pending")) {
             listPending(app, token, chatId);
         } else if (admin && (cmd.equals("/approve") || cmd.equals("/reject")) && parts.length > 1) {
@@ -218,18 +271,19 @@ final class BotEngine {
 
     /** Handles taps on the bottom menu. Returns true when the text was one of its buttons. */
     private static boolean menuButton(Context app, String token, long tg, long chatId, String text) throws Exception {
-        if (text.equals(BTN_PACKAGES)) {
+        // Both the current labels and the older Bangla-only labels still work, so old keyboards keep responding.
+        if (is(text, BTN_PACKAGES, "📦 প্যাকেজ")) {
             BotStore.setState(app, tg, "", "");
             home(app, token, chatId);
-        } else if (text.equals(BTN_BALANCE)) {
+        } else if (is(text, BTN_BALANCE, "💰 আমার ব্যালেন্স")) {
             BotStore.setState(app, tg, "", "");
             balance(app, token, tg, chatId);
-        } else if (text.equals(BTN_DEPOSIT)) {
+        } else if (is(text, BTN_DEPOSIT)) {
             depositStart(app, token, tg, chatId);
-        } else if (text.equals(BTN_ORDERS)) {
+        } else if (is(text, BTN_ORDERS, "🧾 আমার অর্ডার")) {
             BotStore.setState(app, tg, "", "");
             orders(app, token, tg, chatId);
-        } else if (text.equals(BTN_SUPPORT)) {
+        } else if (is(text, BTN_SUPPORT, "💬 সাপোর্ট")) {
             BotStore.setState(app, tg, "", "");
             support(app, token, chatId);
         } else {
@@ -258,14 +312,92 @@ final class BotEngine {
 
     // ---- formatting ----
 
-    /** A screen title: a bold heading with a rule under it. */
+    /** A screen title: an icon, a bold Bangla heading, the English heading beside it, and a rule. */
     private static String head(String icon, String title) {
-        return icon + "  <b>" + esc(title) + "</b>\n" + RULE;
+        String en = EN_TITLE.get(title);
+        return icon(icon) + "  <b>" + esc(title) + "</b>" + (en == null ? "" : "  <i>" + en + "</i>") + "\n" + RULE;
     }
 
-    /** A labelled line, such as "▸ মূল্য: ৳79", with a bold label. */
+    /** A labelled line, such as "▸ মূল্য (Price): ৳79", with a bold label. */
     private static String row(String label, String value) {
-        return "▸ <b>" + label + ":</b> " + esc(value);
+        String en = EN_LABEL.get(label);
+        return "▸ <b>" + label + "</b>" + (en == null ? "" : " <i>(" + en + ")</i>") + ": " + esc(value);
+    }
+
+    private static boolean is(String text, String... labels) {
+        for (String l : labels) {
+            if (text.equals(l)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The icon as a premium custom emoji when the admin has set one, otherwise the normal emoji. */
+    private static String icon(String ch) {
+        for (String[] k : ICON_KEYS) {
+            if (k[0].equals(ch)) {
+                String id = emojiIds.get(k[1]);
+                if (id != null && !id.isEmpty()) {
+                    return "<tg-emoji emoji-id=\"" + id + "\">" + ch + "</tg-emoji>";
+                }
+            }
+        }
+        return ch;
+    }
+
+    private static void refreshEmoji(Context app) {
+        Map<String, String> m = new HashMap<>();
+        for (String k : BotStore.EMOJI_KEYS) {
+            m.put(k, BotStore.emojiId(app, k));
+        }
+        emojiIds = m;
+    }
+
+    /** When the admin sends premium emoji to the bot, replies with their IDs so they can be assigned. */
+    private static boolean captureEmojiIds(String token, long chatId, JSONObject m) throws JSONException {
+        JSONArray entities = m.optJSONArray("entities");
+        if (entities == null) {
+            return false;
+        }
+        StringBuilder ids = new StringBuilder();
+        for (int i = 0; i < entities.length(); i++) {
+            JSONObject e = entities.getJSONObject(i);
+            if ("custom_emoji".equals(e.optString("type"))) {
+                ids.append("\n▸ <code>").append(esc(e.optString("custom_emoji_id"))).append("</code>");
+            }
+        }
+        if (ids.length() == 0) {
+            return false;
+        }
+        TelegramApi.sendHtml(token, chatId, head("🔵", "Emoji IDs") + ids
+                + "\n\nAssign with <code>/setemoji &lt;key&gt; &lt;id&gt;</code>.\nKeys: " + String.join(", ", BotStore.EMOJI_KEYS), null);
+        return true;
+    }
+
+    private static void setEmojiCommand(Context app, String token, long chatId, String key, String id) {
+        if (!Arrays.asList(BotStore.EMOJI_KEYS).contains(key)) {
+            TelegramApi.sendHtml(token, chatId, "Unknown key. Keys: " + String.join(", ", BotStore.EMOJI_KEYS), null);
+            return;
+        }
+        String value = id.equalsIgnoreCase("off") ? "" : id;
+        if (!value.isEmpty() && !value.matches("[0-9]{5,30}")) {
+            TelegramApi.sendHtml(token, chatId, "Emoji ID must be digits only. Use <code>off</code> to reset.", null);
+            return;
+        }
+        BotStore.setEmoji(app, key, value);
+        refreshEmoji(app);
+        TelegramApi.sendHtml(token, chatId, "Saved <code>" + key + "</code>: "
+                + (value.isEmpty() ? "normal emoji" : "<code>" + value + "</code>"), null);
+    }
+
+    private static void listEmojis(Context app, String token, long chatId) {
+        StringBuilder t = new StringBuilder(head("🔵", "Emoji settings"));
+        for (String k : BotStore.EMOJI_KEYS) {
+            String id = BotStore.emojiId(app, k);
+            t.append("\n▸ <b>").append(k).append("</b>: ").append(id.isEmpty() ? "normal" : "<code>" + id + "</code>");
+        }
+        TelegramApi.sendHtml(token, chatId, t.toString(), null);
     }
 
     /** Escapes text for Telegram HTML, so names and admin-entered text cannot break a message. */

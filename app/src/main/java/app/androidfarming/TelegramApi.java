@@ -63,7 +63,7 @@ final class TelegramApi {
             call(token, "sendMessage", p, 20000);
         } catch (Exception e) {
             String why = e.getMessage() == null ? "" : e.getMessage();
-            if (!why.contains("parse")) {
+            if (!why.contains("Bad Request")) {
                 Log.w("TelegramApi", "sendMessage failed: " + e.getClass().getSimpleName());
                 return;
             }
