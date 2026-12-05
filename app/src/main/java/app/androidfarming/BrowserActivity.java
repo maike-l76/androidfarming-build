@@ -1,7 +1,6 @@
 package app.androidfarming;
 
 import android.app.ActivityManager;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DownloadManager;
 import android.content.ClipData;
@@ -947,18 +946,13 @@ public abstract class BrowserActivity extends BaseActivity {
             return;
         }
         this.savePrompting = true;
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_page_session)
-                .setMessage(getString(R.string.browser_save_msg, pageId))
-                .setCancelable(false)
-                .setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        BrowserActivity.this.savePrompting = false;
-                        BrowserActivity.this.saveDraft(pageId);
-                    }
-                })
-                .show();
+        Dialog saveDialog = Prompt.actions(this, getString(R.string.menu_page_session),
+                getString(R.string.browser_save_msg, pageId), new String[]{getString(R.string.save)}, new Runnable[]{() -> {
+                    BrowserActivity.this.savePrompting = false;
+                    BrowserActivity.this.saveDraft(pageId);
+                }});
+        saveDialog.setCancelable(false);
+        saveDialog.show();
     }
 
     private void saveDraft(String pageId) {
@@ -1055,21 +1049,16 @@ public abstract class BrowserActivity extends BaseActivity {
         if (isFinishing()) {
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_page_session)
-                .setMessage(R.string.page_already_added)
-                .setCancelable(false)
-                .setPositiveButton(R.string.open_existing_page, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        if (unsaved != null) {
-                            BrowserActivity.this.store.remove(unsaved.id);
-                        }
-                        Browsers.open(BrowserActivity.this, existing);
-                        BrowserActivity.this.finish();
+        Dialog existingDialog = Prompt.actions(this, getString(R.string.menu_page_session),
+                getString(R.string.page_already_added), new String[]{getString(R.string.open_existing_page)}, new Runnable[]{() -> {
+                    if (unsaved != null) {
+                        BrowserActivity.this.store.remove(unsaved.id);
                     }
-                })
-                .show();
+                    Browsers.open(BrowserActivity.this, existing);
+                    BrowserActivity.this.finish();
+                }});
+        existingDialog.setCancelable(false);
+        existingDialog.show();
     }
 
     /** The page id from a page-info result (a JSON string holding {"id": ..., "title": ...}), or null. */
@@ -1213,12 +1202,9 @@ public abstract class BrowserActivity extends BaseActivity {
         String trim = str3.replace(" | Facebook", "").replace(" - Facebook", "").trim();
         final String str4 = trim.length() == 0 ? "Page " + str2 : trim;
         if (!isFinishing()) {
-            new AlertDialog.Builder(this).setTitle(R.string.menu_page_session).setMessage(getString(R.string.page_confirm, new Object[]{str4, str2})).setNegativeButton(R.string.cancel, (DialogInterface.OnClickListener) null).setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() { // from class: app.androidfarming.BrowserActivity.12
-                @Override // android.content.DialogInterface.OnClickListener
-                public void onClick(DialogInterface dialogInterface, int i) {
-                    BrowserActivity.this.startPageSession(str2, str4);
-                }
-            }).show();
+            Prompt.actions(this, getString(R.string.menu_page_session), getString(R.string.page_confirm, new Object[]{str4, str2}),
+                    new String[]{getString(R.string.cancel), getString(R.string.ok)},
+                    new Runnable[]{null, () -> BrowserActivity.this.startPageSession(str2, str4)}).show();
         }
     }
 

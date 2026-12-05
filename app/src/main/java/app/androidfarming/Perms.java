@@ -1,7 +1,6 @@
 package app.androidfarming;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -105,18 +104,17 @@ public final class Perms {
                 str = activity.getString(R.string.perm_keep_running);
                 str2 = activity.getString(R.string.perm_battery_desc);
             }
-            new AlertDialog.Builder(activity).setTitle(str).setMessage(str2).setPositiveButton(activity.getString(R.string.perm_allow), new DialogInterface.OnClickListener() { // from class: app.androidfarming.Perms.1
-                @Override // android.content.DialogInterface.OnClickListener
-                public void onClick(DialogInterface dialogInterface, int i2) {
-                    if (i == 0) {
-                        Perms.askOverlay(activity);
-                    } else if (i == 1) {
-                        Perms.askNotifications(activity);
-                    } else {
-                        Perms.askBattery(activity);
-                    }
-                }
-            }).setNegativeButton(activity.getString(R.string.perm_not_now), (DialogInterface.OnClickListener) null).show();
+            Prompt.actions(activity, str, str2,
+                    new String[]{activity.getString(R.string.perm_not_now), activity.getString(R.string.perm_allow)},
+                    new Runnable[]{null, () -> {
+                        if (i == 0) {
+                            Perms.askOverlay(activity);
+                        } else if (i == 1) {
+                            Perms.askNotifications(activity);
+                        } else {
+                            Perms.askBattery(activity);
+                        }
+                    }}).show();
         }
     }
 }

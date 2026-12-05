@@ -273,7 +273,9 @@ public class BotActivity extends BaseActivity {
         try {
             statsBox.addView(twoAcross(stat("Confirmed deposits", BotStore.money(s[0])), stat("Pending", String.valueOf(s[1]))),
                     BotUi.matchWrap(this, 0));
-            statsBox.addView(twoAcross(stat("Customers", String.valueOf(s[2])), stat("Balances held", BotStore.money(s[3]))),
+            statsBox.addView(twoAcross(stat("Telegram users", String.valueOf(BotStore.userCount(this))),
+                    stat("Customers", String.valueOf(s[2]))), BotUi.matchWrap(this, 10));
+            statsBox.addView(twoAcross(stat("Balances held", BotStore.money(s[3])), new LinearLayout(this)),
                     BotUi.matchWrap(this, 10));
         } catch (Exception e) {
             statsBox.addView(BotUi.muted(this, "Could not read the figures."), BotUi.matchWrap(this, 0));

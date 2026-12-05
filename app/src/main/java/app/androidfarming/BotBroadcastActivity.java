@@ -1,6 +1,5 @@
 package app.androidfarming;
 
-import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -105,6 +104,21 @@ public class BotBroadcastActivity extends BaseActivity {
         }
     }
 
+    private static final java.util.regex.Pattern LINK = java.util.regex.Pattern.compile(
+            "(?i)(https?://|www\\.)\\S+|\\b[a-z0-9-]+\\.(com|net|org|info|me|link|io|co|xyz|bd|shop|site)(/\\S*)?");
+
+    /** True when the text holds a link that is not a Facebook link. */
+    static boolean hasNonFacebookLink(String text) {
+        java.util.regex.Matcher m = LINK.matcher(text);
+        while (m.find()) {
+            String l = m.group().toLowerCase(Locale.US);
+            if (!(l.contains("facebook.com") || l.contains("fb.com") || l.contains("fb.me"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void confirmSend() {
         final String text = message.getText().toString().trim();
         if (text.isEmpty()) {
@@ -119,17 +133,12 @@ public class BotBroadcastActivity extends BaseActivity {
             Toast.makeText(this, "Turn the bot on with a token first.", Toast.LENGTH_LONG).show();
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle("Send this message?")
-                .setMessage(text)
-                .setPositiveButton("Send", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        start(text);
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        if (hasNonFacebookLink(text)) {
+            Prompt.actions(this, "Only Facebook links", "This message has a link that is not Facebook. "
+                    + "Replace it with a Facebook link, then send.", new String[]{"OK"}, null).show();
+            return;
+        }
+        Prompt.confirm(this, "Send this message?", text, "Send", () -> start(text)).show();
     }
 
     private void start(String text) {

@@ -237,16 +237,10 @@ public class SettingsActivity extends BaseActivity {
         group4.addView(row(getString(R.string.account_check_auto), currentName + "  ·  " + lastCheckText(), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                new android.app.AlertDialog.Builder(SettingsActivity.this)
-                        .setTitle(R.string.account_check_auto_pick)
-                        .setItems(names, new android.content.DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(android.content.DialogInterface dialog, int which) {
-                                AccountCheck.setInterval(SettingsActivity.this, intervals[which]);
-                                recreate();
-                            }
-                        })
-                        .show();
+                Prompt.choose(SettingsActivity.this, getString(R.string.account_check_auto_pick), names, which -> {
+                            AccountCheck.setInterval(SettingsActivity.this, intervals[which]);
+                            recreate();
+                        }).show();
             }
         }));
         group4.addView(Ui.divider(this));
@@ -420,20 +414,14 @@ public class SettingsActivity extends BaseActivity {
     private void showLastError() {
         String text = CrashLog.last(this);
         final String body = text == null ? getString(R.string.last_error_none) : text;
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.last_error_title)
-                .setMessage(body)
-                .setPositiveButton(R.string.last_error_share, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                        send.setType("text/plain");
-                        send.putExtra(android.content.Intent.EXTRA_TEXT, body);
-                        startActivity(android.content.Intent.createChooser(send, getString(R.string.last_error_share)));
-                    }
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
+        Prompt.actions(this, getString(R.string.last_error_title), body,
+                new String[]{getString(R.string.last_error_share), getString(R.string.close)},
+                new Runnable[]{() -> {
+                    android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(android.content.Intent.EXTRA_TEXT, body);
+                    startActivity(android.content.Intent.createChooser(send, getString(R.string.last_error_share)));
+                }, null}).show();
     }
 
     private View row(String str, String str2, View view, View.OnClickListener onClickListener) {
@@ -584,19 +572,13 @@ public class SettingsActivity extends BaseActivity {
     /** Forgets the passphrase on this device; the next backup or restore asks for it again. */
     /** Asks whether the new PIN should be 4 or 6 digits, then opens the PIN screen in the given mode. */
     private void pickPinLengthThen(final String mode) {
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.pin_length_title)
-                .setItems(new String[]{getString(R.string.pin_length_4), getString(R.string.pin_length_6)}, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
-                        intent.putExtra("mode", mode);
-                        intent.putExtra("len", which == 0 ? AppLock.PIN_LEN_SHORT : AppLock.PIN_LEN);
-                        SettingsActivity.this.startActivity(intent);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        Prompt.choose(this, getString(R.string.pin_length_title),
+                new String[]{getString(R.string.pin_length_4), getString(R.string.pin_length_6)}, which -> {
+                    Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
+                    intent.putExtra("mode", mode);
+                    intent.putExtra("len", which == 0 ? AppLock.PIN_LEN_SHORT : AppLock.PIN_LEN);
+                    SettingsActivity.this.startActivity(intent);
+                }).show();
     }
 
     private void lockDrive() {
@@ -720,24 +702,15 @@ public class SettingsActivity extends BaseActivity {
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         input.setHint(getString(R.string.st_team_pass));
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(getString(R.string.st_team_backup_pass))
-                .setMessage(getString(R.string.st_unlock_drive_desc))
-                .setView(input)
-                .setPositiveButton(getString(R.string.st_save), new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        // Any passphrase that opens the existing backup is accepted; the length rule applies only when creating one
-                        String pass = input.getText().toString();
-                        if (pass.isEmpty()) {
-                            driveToast(getString(R.string.st_enter_pass));
-                            return;
-                        }
-                        runDriveConnect(pass);
-                    }
-                })
-                .setNegativeButton(getString(R.string.st_cancel), null)
-                .show();
+        Prompt.form(this, getString(R.string.st_team_backup_pass), input, getString(R.string.st_save), () -> {
+            // Any passphrase that opens the existing backup is accepted; the length rule applies only when creating one
+            String pass = input.getText().toString();
+            if (pass.isEmpty()) {
+                driveToast(getString(R.string.st_enter_pass));
+                return;
+            }
+            runDriveConnect(pass);
+        }).show();
     }
 
 

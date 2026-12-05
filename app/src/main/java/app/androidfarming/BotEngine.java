@@ -135,6 +135,11 @@ final class BotEngine {
     // ---- routing ----
 
     private static void handle(Context app, String token, JSONObject u) throws Exception {
+        JSONObject who = u.has("callback_query") ? u.getJSONObject("callback_query").optJSONObject("from")
+                : u.optJSONObject("message") == null ? null : u.getJSONObject("message").optJSONObject("from");
+        if (who != null) {
+            BotStore.noteUser(app, who.optLong("id"));
+        }
         if (u.has("callback_query")) {
             callback(app, token, u.getJSONObject("callback_query"));
             return;

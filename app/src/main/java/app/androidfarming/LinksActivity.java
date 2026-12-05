@@ -409,13 +409,10 @@ public class LinksActivity extends BaseActivity {
     private void showRestartChoice(final String linkId) {
         String[] labels = {getString(R.string.restart_only_stopped), getString(R.string.restart_with_server)};
         final Context app = getApplicationContext();
-        new android.app.AlertDialog.Builder(this).setTitle(R.string.restart_title).setItems(labels, new android.content.DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(android.content.DialogInterface dialog, final int which) {
-                BgWork.run(() -> Popups.restartLink(app, linkId, which == 0));
-                Ui.toast(LinksActivity.this, R.string.link_resumed_toast);
-                LinksActivity.this.refresh();
-            }
+        Prompt.choose(this, getString(R.string.restart_title), labels, which -> {
+            BgWork.run(() -> Popups.restartLink(app, linkId, which == 0));
+            Ui.toast(LinksActivity.this, R.string.link_resumed_toast);
+            LinksActivity.this.refresh();
         }).show();
     }
 
@@ -452,14 +449,11 @@ public class LinksActivity extends BaseActivity {
             return;
         }
         String[] labels = {getString(R.string.wa_send_submitted), getString(R.string.wa_send_completed)};
-        new android.app.AlertDialog.Builder(this).setTitle(savedLink.orderId).setItems(labels, new android.content.DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(android.content.DialogInterface dialog, int which) {
-                if (which == 0) {
-                    openWhatsApp(savedLink.phone, getString(R.string.order_submitted_msg, savedLink.orderId));
-                } else {
-                    openWhatsApp(savedLink.phone, getString(R.string.order_completed_msg, savedLink.orderId));
-                }
+        Prompt.choose(this, savedLink.orderId, labels, which -> {
+            if (which == 0) {
+                openWhatsApp(savedLink.phone, getString(R.string.order_submitted_msg, savedLink.orderId));
+            } else {
+                openWhatsApp(savedLink.phone, getString(R.string.order_completed_msg, savedLink.orderId));
             }
         }).show();
     }

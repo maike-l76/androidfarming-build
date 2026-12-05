@@ -467,6 +467,18 @@ final class BotStore {
     }
 
     /** Records a bot order and what the customer was charged for it. */
+    /** Every Telegram user who has written to the bot, once each. */
+    static synchronized void noteUser(Context c, long tg) {
+        java.util.Set<String> seen = new java.util.HashSet<>(prefs(c).getStringSet("users", new java.util.HashSet<String>()));
+        if (seen.add(String.valueOf(tg))) {
+            prefs(c).edit().putStringSet("users", seen).apply();
+        }
+    }
+
+    static int userCount(Context c) {
+        return prefs(c).getStringSet("users", new java.util.HashSet<String>()).size();
+    }
+
     static synchronized void addBotOrder(Context c, String orderId, long tg, String name, long qty, long paisa) throws JSONException {
         JSONObject l = ledger(c);
         JSONObject o = new JSONObject();

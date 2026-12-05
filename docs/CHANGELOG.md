@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.101 (versionCode 138)
+- Every dialog is drawn with the app's own card (new `Prompt` helper), so colours match in light and dark. System AlertDialogs are gone from the app.
+- Message customers: a link that is not Facebook is blocked, and the admin is asked for a Facebook link.
+- Overview shows the number of Telegram users (anyone who has written to the bot).
+
 ## 1.10.100 (versionCode 137)
 - Telegram bot: shorter messages. The package list is removed once a package is chosen; the payment-method and order steps are removed the same way.
 

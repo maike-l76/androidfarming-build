@@ -1,6 +1,5 @@
 package app.androidfarming;
 
-import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
@@ -219,31 +218,23 @@ public class BotPackagesActivity extends BaseActivity {
             return;
         }
         final EditText input = BotUi.field(this, "New service ID", "", BotUi.NUMBER);
-        new AlertDialog.Builder(this)
-                .setTitle("Set service ID for " + selected.size() + " package(s)")
-                .setView(input)
-                .setPositiveButton("Save", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        String value = input.getText().toString().trim();
-                        if (value.isEmpty()) {
-                            return;
-                        }
-                        try {
-                            for (JSONObject p : BotStore.packages(BotPackagesActivity.this)) {
-                                if (selected.contains(p.optString("id"))) {
-                                    p.put("sid", value);
-                                    BotStore.savePackage(BotPackagesActivity.this, p);
-                                }
-                            }
-                        } catch (Exception e) {
-                            Toast.makeText(BotPackagesActivity.this, "Could not update.", Toast.LENGTH_SHORT).show();
-                        }
-                        render();
+        Prompt.form(this, "Set service ID for " + selected.size() + " package(s)", input, "Save", () -> {
+            String value = input.getText().toString().trim();
+            if (value.isEmpty()) {
+                return;
+            }
+            try {
+                for (JSONObject p : BotStore.packages(BotPackagesActivity.this)) {
+                    if (selected.contains(p.optString("id"))) {
+                        p.put("sid", value);
+                        BotStore.savePackage(BotPackagesActivity.this, p);
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                }
+            } catch (Exception e) {
+                Toast.makeText(BotPackagesActivity.this, "Could not update.", Toast.LENGTH_SHORT).show();
+            }
+            render();
+        }).show();
     }
 
     private void setOn(boolean on) {
@@ -269,24 +260,17 @@ public class BotPackagesActivity extends BaseActivity {
             Toast.makeText(this, "Tick the packages first.", Toast.LENGTH_SHORT).show();
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle("Delete " + selected.size() + " package(s)?")
-                .setMessage("Customers will no longer see them. Orders already placed are not affected.")
-                .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        try {
-                            for (String id : chosen()) {
-                                BotStore.deletePackage(BotPackagesActivity.this, id);
-                            }
-                        } catch (Exception e) {
-                            Toast.makeText(BotPackagesActivity.this, "Could not delete.", Toast.LENGTH_SHORT).show();
-                        }
-                        selected.clear();
-                        render();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        Prompt.confirm(this, "Delete " + selected.size() + " package(s)?",
+                "Customers will no longer see them. Orders already placed are not affected.", "Delete", () -> {
+            try {
+                for (String id : chosen()) {
+                    BotStore.deletePackage(BotPackagesActivity.this, id);
+                }
+            } catch (Exception e) {
+                Toast.makeText(BotPackagesActivity.this, "Could not delete.", Toast.LENGTH_SHORT).show();
+            }
+            selected.clear();
+            render();
+        }).show();
     }
 }

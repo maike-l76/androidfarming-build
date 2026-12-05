@@ -1,6 +1,5 @@
 package app.androidfarming;
 
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.os.Bundle;
 import android.os.Handler;
@@ -315,16 +314,12 @@ public class SmmActivity extends BaseActivity {
     }
 
     private void confirmDeletePanel(final SmmStore.Panel p) {
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.smm_delete_title, p.name))
-                .setMessage(R.string.smm_delete_body)
-                .setNegativeButton(R.string.smm_cancel, null)
-                .setPositiveButton(R.string.smm_delete, (d, w) -> {
+        Prompt.confirm(this, getString(R.string.smm_delete_title, p.name), getString(R.string.smm_delete_body),
+                getString(R.string.smm_delete), () -> {
                     SmmStore.deletePanel(this, p.id);
                     balances.remove(p.id);
                     render();
-                })
-                .show();
+                }).show();
     }
 
     // ---- services added by ID ----
@@ -400,15 +395,11 @@ public class SmmActivity extends BaseActivity {
     }
 
     private void confirmDeleteService(final SmmStore.Service s) {
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.smm_service_delete_title, s.name))
-                .setMessage(R.string.smm_service_delete_body)
-                .setNegativeButton(R.string.smm_cancel, null)
-                .setPositiveButton(R.string.smm_delete_service, (d, w) -> {
+        Prompt.confirm(this, getString(R.string.smm_service_delete_title, s.name), getString(R.string.smm_service_delete_body),
+                getString(R.string.smm_delete_service), () -> {
                     SmmStore.deleteService(this, s.id);
                     render();
-                })
-                .show();
+                }).show();
     }
 
     // ---- helpers ----

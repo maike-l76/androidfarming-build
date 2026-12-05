@@ -1,6 +1,5 @@
 package app.androidfarming;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -229,24 +228,27 @@ public class BotDashboardActivity extends BaseActivity {
         final android.content.Context app = getApplicationContext();
         String message = "Service: " + o.serviceName + "\nQuantity: " + o.qty + "\nCustomer: " + o.phone
                 + "\nLink: " + o.link + "\nStatus: " + (SmmStore.isOwnDone(o) ? "Completed" : "Pending");
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle("Own server order")
-                .setMessage(message)
-                .setPositiveButton("Open link", (d, w) -> {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(o.link)));
-                    } catch (Exception e) {
-                        Toast.makeText(this, "Could not open the link.", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Close", null);
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        java.util.List<Runnable> actions = new java.util.ArrayList<>();
+        labels.add("Open link");
+        actions.add(() -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(o.link)));
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not open the link.", Toast.LENGTH_SHORT).show();
+            }
+        });
         if (!SmmStore.isOwnDone(o)) {
-            b.setNeutralButton("Mark completed", (d, w) -> {
+            labels.add("Mark completed");
+            actions.add(() -> {
                 BgWork.run(() -> BotEngine.ownOrderCompleted(app, o));
                 txBox.postDelayed(this::renderTransactions, 400L);
             });
         }
-        b.show();
+        labels.add("Close");
+        actions.add(null);
+        Prompt.actions(this, "Own server order", message, labels.toArray(new String[0]),
+                actions.toArray(new Runnable[0])).show();
     }
 
     private void decide(final String id, final boolean approve) {
