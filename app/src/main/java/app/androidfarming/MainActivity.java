@@ -524,6 +524,12 @@ public class MainActivity extends BaseActivity {
             java.util.Collections.sort(arrayList, new java.util.Comparator<Account>() {
                 @Override
                 public int compare(Account a, Account b) {
+                    // Serial order (Facebook 1, 2, 3...); custom names go last, in the old activity order
+                    int sa = AccountStore.serialOf(a);
+                    int sb = AccountStore.serialOf(b);
+                    if (sa != sb) {
+                        return Integer.compare(sa, sb);
+                    }
                     return Long.compare(activityKey(a, all), activityKey(b, all));
                 }
             });

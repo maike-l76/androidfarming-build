@@ -453,7 +453,7 @@ public final class AccountStore {
     static Map<String, String> plannedNames(List<Account> list) {
         Map<String, List<Account>> byPlatform = new LinkedHashMap<>();
         for (Account a : list) {
-            if (a.isPage() || a.named) {
+            if (!isAuto(a)) {
                 continue;
             }
             List<Account> group = byPlatform.get(a.platform);
@@ -477,7 +477,7 @@ public final class AccountStore {
             int n = 1;
             for (Account a : group) {
                 String want = platformName + " " + n;
-                while (takenByNamed(list, want)) {
+                while (takenByCustom(list, want)) {
                     n++;
                     want = platformName + " " + n;
                 }
@@ -490,9 +490,26 @@ public final class AccountStore {
         return plan;
     }
 
-    private static boolean takenByNamed(List<Account> list, String name) {
+    /** An account whose name is still the default "Platform N" takes its serial number. Custom names are left alone. */
+    static boolean isAuto(Account a) {
+        return !a.isPage() && a.name != null && a.name.matches(java.util.regex.Pattern.quote(Platform.get(a.platform).name) + " \\d+");
+    }
+
+    /** The serial number of an auto-named account, or a large number so custom names sort last. */
+    public static int serialOf(Account a) {
+        if (!isAuto(a)) {
+            return Integer.MAX_VALUE;
+        }
+        try {
+            return Integer.parseInt(a.name.substring(a.name.lastIndexOf(' ') + 1));
+        } catch (NumberFormatException e) {
+            return Integer.MAX_VALUE;
+        }
+    }
+
+    private static boolean takenByCustom(List<Account> list, String name) {
         for (Account a : list) {
-            if (a.named && name.equals(a.name)) {
+            if (!a.isPage() && !isAuto(a) && name.equals(a.name)) {
                 return true;
             }
         }
