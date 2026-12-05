@@ -146,7 +146,8 @@ final class BotStore {
 
     /** The first time the bot starts, the standard follower packages are added. */
     private static void seedIfNeeded(Context c) throws JSONException {
-        if (prefs(c).getBoolean("seeded", false)) {
+        // "seed_v2": an empty package list gets the standard packages once per version of this rule.
+        if (prefs(c).getBoolean("seed_v2", false)) {
             return;
         }
         if (new JSONArray(prefs(c).getString("packages", "[]")).length() == 0) {
@@ -154,9 +155,9 @@ final class BotStore {
             for (JSONObject p : standardPackages()) {
                 out.put(p);
             }
-            prefs(c).edit().putString("packages", out.toString()).putBoolean("seeded", true).apply();
+            prefs(c).edit().putString("packages", out.toString()).putBoolean("seed_v2", true).apply();
         } else {
-            prefs(c).edit().putBoolean("seeded", true).apply();
+            prefs(c).edit().putBoolean("seed_v2", true).apply();
         }
     }
 
