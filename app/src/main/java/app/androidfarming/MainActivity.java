@@ -66,7 +66,7 @@ public class MainActivity extends BaseActivity {
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[5];
+    private final TextView[] tabViews = new TextView[4];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -380,9 +380,9 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         this.tabBar.setLayoutParams(barParams);
-        String[] strArr = {"smm", "links", "accounts", "pages", "admin"};
-        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_workplace), getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.main_admin)};
-        for (int i = 0; i < 5; i++) {
+        String[] strArr = {"smm", "admin", "accounts", "pages"};
+        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_admin), getString(R.string.main_accounts), getString(R.string.main_pages)};
+        for (int i = 0; i < 4; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
             text.setSingleLine(true);
@@ -418,8 +418,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"smm", "links", "accounts", "pages", "admin"};
-        for (int i = 0; i < 5; i++) {
+        String[] strArr = {"smm", "admin", "accounts", "pages"};
+        for (int i = 0; i < 4; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(equals

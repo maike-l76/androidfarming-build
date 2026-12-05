@@ -230,6 +230,11 @@ final class SmmPanelView extends ScrollView {
     private TextView noServiceText;
     private LinearLayout formBody;
     private TextView categoryLabel;
+    /** True when the Bangladeshi own service is picked: a link is taken and started in a Work Place. */
+    private boolean ownMode;
+    private LinearLayout apiBox;
+    private TextView ownPlaceBtn;
+
     private Dropdown categoryDd;
     private Dropdown serviceDd;
     private LinearLayout formRest;
@@ -626,6 +631,10 @@ final class SmmPanelView extends ScrollView {
         formRest = new LinearLayout(host);
         formRest.setOrientation(LinearLayout.VERTICAL);
 
+        ownPlaceBtn = Ui.tonalButton(host, "");
+        ownPlaceBtn.setOnClickListener(v -> pickWorkPlace());
+        formRest.addView(ownPlaceBtn, lp(-1, -2, 0, 14, 0, 0));
+
         linksLabel = fieldLabel(s(R.string.smm_field_link));
         formRest.addView(linksLabel, lp(-1, -2, 0, 14, 0, 6));
         linksField = field("https://");
@@ -647,14 +656,17 @@ final class SmmPanelView extends ScrollView {
         qtyField = field("");
         qtyField.setInputType(InputType.TYPE_CLASS_NUMBER);
         qtyField.addTextChangedListener(watcher(this::refresh));
-        formRest.addView(qtyField, lp(-1, -2, 0, 0, 0, 0));
+        apiBox = new LinearLayout(host);
+        apiBox.setOrientation(LinearLayout.VERTICAL);
+        apiBox.addView(qtyField, lp(-1, -2, 0, 0, 0, 0));
         rangeText = CardUi.label(host, "", 12.0f, R.color.muted, false);
-        formRest.addView(rangeText, lp(-1, -2, 0, 6, 0, 0));
+        apiBox.addView(rangeText, lp(-1, -2, 0, 6, 0, 0));
 
-        formRest.addView(fieldLabel(s(R.string.smm_field_phone)), lp(-1, -2, 0, 10, 0, 6));
+        apiBox.addView(fieldLabel(s(R.string.smm_field_phone)), lp(-1, -2, 0, 10, 0, 6));
         phoneField = field(s(R.string.smm_phone_optional));
         phoneField.setInputType(InputType.TYPE_CLASS_PHONE);
-        formRest.addView(phoneField, lp(-1, -2, 0, 0, 0, 0));
+        apiBox.addView(phoneField, lp(-1, -2, 0, 0, 0, 0));
+        formRest.addView(apiBox);
 
         placeBtn = Ui.primaryButton(host, s(R.string.smm_submit), R.color.primary);
         placeBtn.setTextColor(Color.WHITE);
@@ -870,7 +882,9 @@ final class SmmPanelView extends ScrollView {
             return;
         }
         categoryDd.content(categoryLine(platformKey));
-        if (service == null) {
+        if (ownMode) {
+            serviceDd.content(Ui.text(host, "বাংলাদেশী ওন সার্ভিস", 15.0f, R.color.text, true));
+        } else if (service == null) {
             TextView hint = Ui.text(host, s(R.string.smm_pick_service), 15.0f, R.color.muted, false);
             serviceDd.content(hint);
         } else {
@@ -893,9 +907,35 @@ final class SmmPanelView extends ScrollView {
         return line;
     }
 
+    /** First entry in the service list: the Bangladeshi own service, which takes a link and starts it. */
+    private View ownServiceRow() {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setClickable(true);
+        int pad = Ui.dp(host, 12.0f);
+        row.setPadding(pad, pad, pad, pad);
+        if (ownMode) {
+            row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
+        }
+        row.addView(Ui.text(host, "বাংলাদেশী ওন সার্ভিস", 14.0f, R.color.text, true));
+        row.addView(CardUi.label(host, "Bangladeshi own service  ·  paste a link and start", 12.0f, R.color.muted, false),
+                lp(-1, -2, 0, 4, 0, 0));
+        row.setOnClickListener(v -> {
+            ownMode = true;
+            service = null;
+            clearResult();
+            serviceDd.setOpen(false);
+            bindHeaders();
+            refresh();
+        });
+        return row;
+    }
+
     private void buildServiceList() {
         categoryDd.setOpen(false);
         serviceDd.list.removeAllViews();
+        serviceDd.list.addView(ownServiceRow());
+        serviceDd.list.addView(Ui.divider(host));
         List<SmmStore.Service> shown = filtered();
         if (shown.isEmpty()) {
             serviceDd.list.addView(CardUi.label(host, s(R.string.smm_no_match), 14.0f, R.color.muted, false), lp(-1, -2, 12, 14, 12, 14));
@@ -927,6 +967,7 @@ final class SmmPanelView extends ScrollView {
             row.addView(CardUi.label(host, info, 12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
             row.setOnClickListener(v -> {
                 service = x;
+                ownMode = false;
                 clearResult();
                 serviceDd.setOpen(false);
                 bindHeaders();
@@ -1078,34 +1119,91 @@ final class SmmPanelView extends ScrollView {
 
         boolean hasSvc = !services.isEmpty();
         noServiceText.setVisibility(has && !hasSvc ? VISIBLE : GONE);
-        formBody.setVisibility(hasSvc ? VISIBLE : GONE);
+        formBody.setVisibility(has ? VISIBLE : GONE);
         ((View) noServiceText.getParent()).setVisibility(has ? VISIBLE : GONE);
 
-        boolean picked = service != null;
+        boolean picked = service != null || ownMode;
         formRest.setVisibility(picked ? VISIBLE : GONE);
+        apiBox.setVisibility(service != null ? VISIBLE : GONE);
+        ownPlaceBtn.setVisibility(ownMode ? VISIBLE : GONE);
+        if (ownMode) {
+            ownPlaceBtn.setText("Work place: " + currentPlace().name + "  -  tap to change");
+        }
 
         List<String> links = parseLinks(linksField.getText().toString());
         int count = links.size();
-        if (mass() && count > 0) {
+        if (!ownMode && mass() && count > 0) {
             linkCount.setText(s(R.string.smm_links_detected, count));
-        } else if (!mass() && count > 1) {
+        } else if (!ownMode && !mass() && count > 1) {
             linkCount.setText(s(R.string.smm_use_mass));
         } else {
             linkCount.setText("");
         }
 
         long q = parseLong(qtyField.getText().toString().trim(), -1);
-        boolean qtyOk = picked && qtyValid(service, q);
-        boolean linksOk = mass() ? count > 0 : count == 1;
-        if (picked) {
+        boolean qtyOk = service != null && qtyValid(service, q);
+        boolean linksOk = ownMode ? count == 1 : (mass() ? count > 0 : count == 1);
+        if (service != null) {
             rangeText.setText(s(R.string.smm_min_max, String.valueOf(minOf(service)), service.max > 0 ? String.valueOf(service.max) : "-"));
         }
-        boolean valid = picked && qtyOk && linksOk && !placing;
+        boolean valid = picked && linksOk && !placing && (ownMode || qtyOk);
         placeBtn.setEnabled(valid);
         placeBtn.setAlpha(valid || placing ? 1.0f : 0.5f);
-        placeBtn.setText(placing ? s(R.string.smm_placing)
-                : (mass() && count > 1 ? s(R.string.smm_place_order_n, count) : s(R.string.smm_submit)));
+        if (ownMode) {
+            placeBtn.setText(placing ? s(R.string.smm_placing) : "Start");
+        } else {
+            placeBtn.setText(placing ? s(R.string.smm_placing)
+                    : (mass() && count > 1 ? s(R.string.smm_place_order_n, count) : s(R.string.smm_submit)));
+        }
         showBalance();
+    }
+
+    /** The Work Place that own-service links are saved to: the chosen one, or the first place. */
+    private WorkPlaceStore.WorkPlace currentPlace() {
+        WorkPlaceStore.WorkPlace p = WorkPlaceStore.find(host, WorkPlaceStore.currentId(host));
+        if (p == null) {
+            p = WorkPlaceStore.all(host).get(0);
+        }
+        return p;
+    }
+
+    private void pickWorkPlace() {
+        final List<WorkPlaceStore.WorkPlace> places = WorkPlaceStore.all(host);
+        List<String> labels = new ArrayList<>();
+        int selected = 0;
+        String current = currentPlace().id;
+        for (int i = 0; i < places.size(); i++) {
+            labels.add(places.get(i).name);
+            if (places.get(i).id.equals(current)) {
+                selected = i;
+            }
+        }
+        openPicker("Work place", labels, selected, index -> {
+            WorkPlaceStore.setCurrent(host, places.get(index).id);
+            refresh();
+        });
+    }
+
+    /** Own service: saves the pasted link to the chosen Work Place, then opens that place's link list to start it. */
+    private void startOwnWork() {
+        List<String> links = parseLinks(linksField.getText().toString());
+        if (links.size() != 1) {
+            return;
+        }
+        WorkPlaceStore.WorkPlace place = currentPlace();
+        int saved = LinkStore.get(host).add(host, null, links.get(0), place.id, null);
+        if (saved == LinkStore.FULL) {
+            showText("This work place is full. Choose another one.");
+            return;
+        }
+        if (saved == 0) {
+            showText("Could not save the link. Try again.");
+            return;
+        }
+        linksField.setText("");
+        Intent intent = new Intent(host, LinksActivity.class);
+        intent.putExtra(LinksActivity.EXTRA_PLACE, place.id);
+        host.startActivity(intent);
     }
 
     /** Pastes the copied link into the link field. In Mass Order it is added as a new line. */
@@ -1221,6 +1319,10 @@ final class SmmPanelView extends ScrollView {
     // ---------- ordering ----------
 
     private void placeOrder() {
+        if (ownMode) {
+            startOwnWork();
+            return;
+        }
         final SmmStore.Panel p = panel;
         final SmmStore.Service s = service;
         if (placing || p == null || s == null) {
