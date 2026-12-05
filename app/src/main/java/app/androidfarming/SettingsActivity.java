@@ -85,36 +85,36 @@ public class SettingsActivity extends BaseActivity {
         linearLayout3.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 32.0f));
         scrollView.addView(linearLayout3, new FrameLayout.LayoutParams(-1, -2));
         linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        linearLayout3.addView(sectionTitleText("Floating windows"));
+        linearLayout3.addView(sectionTitleText(getString(R.string.st_floating)));
         LinearLayout group = group();
-        group.addView(permRow("Display over other apps", "Required to show floating windows", Perms.overlay(this), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.2
+        group.addView(permRow(getString(R.string.st_overlay), getString(R.string.st_overlay_desc), Perms.overlay(this), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.2
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 Perms.askOverlay(SettingsActivity.this);
             }
         }));
         group.addView(Ui.divider(this));
-        group.addView(permRow("Notifications", "Keeps floating windows alive in the background", Perms.notifications(this), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.3
+        group.addView(permRow(getString(R.string.st_notifications), getString(R.string.st_notifications_desc), Perms.notifications(this), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.3
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 Perms.askNotifications(SettingsActivity.this);
             }
         }));
         group.addView(Ui.divider(this));
-        group.addView(permRow("Unrestricted battery", "Stops the system from closing floating windows", Perms.battery(this), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.4
+        group.addView(permRow(getString(R.string.st_battery), getString(R.string.st_battery_desc), Perms.battery(this), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.4
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 Perms.askBattery(SettingsActivity.this);
             }
         }));
         linearLayout3.addView(group);
-        linearLayout3.addView(sectionTitleText("Security"));
+        linearLayout3.addView(sectionTitleText(getString(R.string.st_security)));
         LinearLayout group2 = group();
         final boolean enabled = AppLock.enabled(this);
         Switch r6 = new Switch(this);
         r6.setChecked(enabled);
         r6.setClickable(false);
-        group2.addView(row("App lock", "Ask for a PIN when Android Farming is opened", r6, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.5
+        group2.addView(row(getString(R.string.st_app_lock), getString(R.string.st_app_lock_desc), r6, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.5
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 if (enabled) {
@@ -128,7 +128,7 @@ public class SettingsActivity extends BaseActivity {
         }));
         if (enabled) {
             group2.addView(Ui.divider(this));
-            group2.addView(row("Change PIN", null, null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.6
+            group2.addView(row(getString(R.string.st_change_pin), null, null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.6
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
                     pickPinLengthThen("change");
@@ -139,7 +139,7 @@ public class SettingsActivity extends BaseActivity {
                 final Switch r5 = new Switch(this);
                 r5.setChecked(AppLock.biometric(this));
                 r5.setClickable(false);
-                group2.addView(row("Unlock with biometrics", "Fingerprint or face, PIN stays as backup", r5, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.7
+                group2.addView(row(getString(R.string.st_biometric), getString(R.string.st_biometric_desc), r5, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.7
                     @Override // android.view.View.OnClickListener
                     public void onClick(View view) {
                         boolean z = !AppLock.biometric(SettingsActivity.this);
@@ -166,17 +166,17 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout3.addView(group2);
-        linearLayout3.addView(sectionTitleText("Website version"));
+        linearLayout3.addView(sectionTitleText(getString(R.string.st_website_version)));
         LinearLayout group3 = group();
         boolean desktopMode = Prefs.desktopMode(this);
-        group3.addView(modeRow("Desktop Version", "Open every page of every account as the desktop website", desktopMode, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.10
+        group3.addView(modeRow(getString(R.string.st_desktop), getString(R.string.st_desktop_desc), desktopMode, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.10
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 SettingsActivity.this.chooseMode(true);
             }
         }));
         group3.addView(Ui.divider(this));
-        group3.addView(modeRow("Mobile Version", "Open every page of every account as the mobile website", !desktopMode, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.11
+        group3.addView(modeRow(getString(R.string.st_mobile), getString(R.string.st_mobile_desc), !desktopMode, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.11
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 SettingsActivity.this.chooseMode(false);
@@ -281,10 +281,10 @@ public class SettingsActivity extends BaseActivity {
         LinearLayout group6 = group();
         final boolean connected = DriveSync.signedIn(this) != null;
         final boolean unlocked = connected && DriveSync.hasPassphrase(this);
-        group6.addView(row(connected ? "Google Drive connected" : "Connect Google",
+        group6.addView(row(connected ? getString(R.string.st_drive_connected) : getString(R.string.st_connect_google),
                 connected
-                        ? "Connected as " + DriveSync.email(this) + (unlocked ? "" : ". Locked on this device")
-                        : "Sign in with the team Gmail to load and back up all data",
+                        ? getString(R.string.st_connected_as) + DriveSync.email(this) + (unlocked ? "" : ". Locked on this device")
+                        : getString(R.string.st_drive_signin_desc),
                 googleBadge(), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.drive
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -301,21 +301,21 @@ public class SettingsActivity extends BaseActivity {
                 }
             });
             group6.addView(Ui.divider(this));
-            group6.addView(row("Automatic backup", "Backs up after changes. Only the encrypted file goes to Drive", autoSwitch, new View.OnClickListener() {
+            group6.addView(row(getString(R.string.st_auto_backup), getString(R.string.st_auto_backup_desc), autoSwitch, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     autoSwitch.toggle();
                 }
             }));
             group6.addView(Ui.divider(this));
-            group6.addView(row("Back up now", "Save the current accounts and pages to Drive", null, new View.OnClickListener() {
+            group6.addView(row(getString(R.string.st_backup_now), getString(R.string.st_backup_now_desc), null, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     SettingsActivity.this.backupNow();
                 }
             }));
             group6.addView(Ui.divider(this));
-            group6.addView(row("Restore from Drive", "Load accounts and pages from the Drive backup", null, new View.OnClickListener() {
+            group6.addView(row(getString(R.string.st_restore), getString(R.string.st_restore_desc), null, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     // A saved passphrase that cannot be read on this device (for example after a reinstall) is asked for again
@@ -328,7 +328,7 @@ public class SettingsActivity extends BaseActivity {
                 }
             }));
             group6.addView(Ui.divider(this));
-            group6.addView(row("Lock Drive on this device", "Asks for the passphrase again before the next backup or restore", null, new View.OnClickListener() {
+            group6.addView(row(getString(R.string.st_drive_lock), getString(R.string.st_drive_lock_desc), null, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     SettingsActivity.this.lockDrive();
@@ -385,7 +385,7 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private View permRow(String str, String str2, boolean z, View.OnClickListener onClickListener) {
-        return row(str, str2, Ui.pill(this, z ? "Allowed" : "Allow", z ? R.color.chip : R.color.primary_soft, z ? R.color.success : R.color.primary_text), onClickListener);
+        return row(str, str2, Ui.pill(this, z ? getString(R.string.st_allowed) : getString(R.string.st_allow), z ? R.color.chip : R.color.primary_soft, z ? R.color.success : R.color.primary_text), onClickListener);
     }
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
@@ -510,26 +510,26 @@ public class SettingsActivity extends BaseActivity {
 
     /** Uploads the backup now, off the UI thread, and reports the result (toast and notification). */
     private void backupNow() {
-        driveToast("Backing up...");
+        driveToast(getString(R.string.st_backing_up));
         final Context appContext = getApplicationContext();
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
                     DriveSync.upload(SettingsActivity.this);
-                    Notifier.backupDone(appContext, "Accounts and pages saved to Google Drive");
+                    Notifier.backupDone(appContext, getString(R.string.st_saved_to_drive));
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            driveToast("Backup saved to Google Drive");
+                            driveToast(getString(R.string.st_backup_saved));
                         }
                     });
                 } catch (final Exception e) {
-                    Notifier.backupFailed(appContext, e.getMessage() == null ? "Unknown error" : e.getMessage());
+                    Notifier.backupFailed(appContext, e.getMessage() == null ? getString(R.string.st_unknown_error) : e.getMessage());
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            driveToast("Backup failed: " + e.getMessage());
+                            driveToast(getString(R.string.st_backup_failed) + e.getMessage());
                         }
                     });
                 }
@@ -557,7 +557,7 @@ public class SettingsActivity extends BaseActivity {
 
     private void lockDrive() {
         DriveSync.forgetPassphrase(this);
-        driveToast("Drive locked on this device");
+        driveToast(getString(R.string.st_drive_locked));
         recreate();
     }
 
@@ -567,7 +567,7 @@ public class SettingsActivity extends BaseActivity {
         } else if (DriveSync.passphrase(this) == null) {
             askDrivePassphrase();
         } else {
-            driveToast("Already connected. Backups run automatically.");
+            driveToast(getString(R.string.st_already_connected));
         }
     }
 
@@ -581,11 +581,11 @@ public class SettingsActivity extends BaseActivity {
                 return;
             }
             String code = com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes.getStatusCodeString(e.getStatusCode());
-            driveToast("Google sign-in failed (" + code + ", code " + e.getStatusCode()
+            driveToast(getString(R.string.st_signin_failed_paren) + code + ", code " + e.getStatusCode()
                     + "). The app's signing certificate (SHA-1) may not be registered for this Google account — see Settings.");
             return;
         } catch (Exception e) {
-            driveToast("Google sign-in failed: " + e.getMessage());
+            driveToast(getString(R.string.st_signin_failed) + e.getMessage());
             return;
         }
         String saved = DriveSync.passphrase(this);
@@ -598,7 +598,7 @@ public class SettingsActivity extends BaseActivity {
 
     /** Verifies the passphrase against Drive and loads the data, showing each step. */
     private void runDriveConnect(final String pass) {
-        final Ui.Busy dialog = new Ui.Busy(this, "Google Drive", "Connecting...");
+        final Ui.Busy dialog = new Ui.Busy(this, "Google Drive", getString(R.string.st_connecting));
         final Context appContext = getApplicationContext();
         new Thread(new Runnable() {
             @Override
@@ -621,8 +621,8 @@ public class SettingsActivity extends BaseActivity {
                     ok = true;
                     wrong = false;
                     message = result[1] == 1
-                            ? "Google Drive connected. Backup created from this device."
-                            : "Google Drive connected. " + result[0] + " accounts restored, "
+                            ? getString(R.string.st_connected_backup)
+                            : getString(R.string.st_connected_prefix) + result[0] + " accounts restored, "
                               + result[2] + " still signed in, " + result[3] + " Work Places and "
                               + result[4] + " links restored.";
                     if (result[1] != 1) {
@@ -635,18 +635,18 @@ public class SettingsActivity extends BaseActivity {
                         @Override
                         public void run() {
                             dialog.dismiss();
-                            driveToast("Wrong passphrase. Please try again.");
+                            driveToast(getString(R.string.st_wrong_pass));
                             askDrivePassphrase();
                         }
                     });
                     return;
                 } catch (Exception e) {
-                    Notifier.restoreFailed(appContext, e.getMessage() == null ? "Unknown error" : e.getMessage());
+                    Notifier.restoreFailed(appContext, e.getMessage() == null ? getString(R.string.st_unknown_error) : e.getMessage());
                     SettingsActivity.this.ui.post(new Runnable() {
                         @Override
                         public void run() {
                             dialog.dismiss();
-                            driveToast("Could not connect: " + e.getMessage());
+                            driveToast(getString(R.string.st_could_not_connect) + e.getMessage());
                         }
                     });
                     return;
@@ -675,24 +675,24 @@ public class SettingsActivity extends BaseActivity {
     private void askDrivePassphrase() {
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setHint("Team passphrase");
+        input.setHint(getString(R.string.st_team_pass));
         new android.app.AlertDialog.Builder(this)
-                .setTitle("Team backup passphrase")
-                .setMessage("Enter the team passphrase to unlock the Drive backup on this device.")
+                .setTitle(getString(R.string.st_team_backup_pass))
+                .setMessage(getString(R.string.st_unlock_drive_desc))
                 .setView(input)
-                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() {
+                .setPositiveButton(getString(R.string.st_save), new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface dialog, int which) {
                         // Any passphrase that opens the existing backup is accepted; the length rule applies only when creating one
                         String pass = input.getText().toString();
                         if (pass.isEmpty()) {
-                            driveToast("Enter the passphrase");
+                            driveToast(getString(R.string.st_enter_pass));
                             return;
                         }
                         runDriveConnect(pass);
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(getString(R.string.st_cancel), null)
                 .show();
     }
 
