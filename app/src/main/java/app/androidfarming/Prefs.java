@@ -85,11 +85,6 @@ final class Prefs {
         sp(context).edit().putBoolean(WIN_ON, on).putInt(WIN_START, startMinutes).putInt(WIN_END, endMinutes).commit();
     }
 
-    /** True while floating windows are paused: no new window opens, and the queue waits until resumed. */
-    public static boolean floatPaused(Context context) {
-        return sp(context).getBoolean(FLOAT_PAUSED, false);
-    }
-
     public static void setFloatPaused(Context context, boolean z) {
         sp(context).edit().putBoolean(FLOAT_PAUSED, z).commit();
     }
@@ -164,10 +159,6 @@ final class Prefs {
         sp(context).edit().putBoolean(DESKTOP_MODE, z).commit();
     }
 
-    public static boolean tourSeen(Context context) {
-        return sp(context).getBoolean(TOUR_SEEN, false);
-    }
-
     public static void setTourSeen(Context context, boolean z) {
         sp(context).edit().putBoolean(TOUR_SEEN, z).apply();
     }
@@ -233,10 +224,6 @@ final class Prefs {
 
     public static Set<String> marked(Context context) {
         return new HashSet(sp(context).getStringSet(MARKED, new HashSet()));
-    }
-
-    public static boolean isMarked(Context context, String str) {
-        return str != null && sp(context).getStringSet(MARKED, new HashSet()).contains(str);
     }
 
     public static void setMarked(Context context, String str, boolean z) {

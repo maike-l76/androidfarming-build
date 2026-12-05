@@ -271,35 +271,6 @@ public final class RunStore {
         });
     }
 
-    static void markOpened(Context context, final String str, final String str2, final String str3, final String str4, final String str5) {
-        edit(context, new Edit() { // from class: app.androidfarming.RunStore.2
-            @Override // app.androidfarming.RunStore.Edit
-            public boolean apply(List<Run> list) {
-                Run run = null;
-                for (Run run2 : list) {
-                    if (!run2.linkId.equals(str)) {
-                        run2 = run;
-                    }
-                    run = run2;
-                }
-                if (run == null) {
-                    run = new Run();
-                    run.linkId = str;
-                    run.title = str2;
-                    run.url = str3;
-                    run.mainId = str4;
-                    run.started = System.currentTimeMillis();
-                    run.notified = false;
-                    list.add(run);
-                }
-                if (!run.ids.contains(str5)) {
-                    run.ids.add(str5);
-                }
-                return run.opened.add(str5);
-            }
-        });
-    }
-
     /**
      * Takes up to {@code i} waiting items and marks them opened. Items whose account is not in
      * {@code set} are removed as "not signed in", but only when {@code accountsKnown} is true: an

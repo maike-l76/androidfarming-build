@@ -697,17 +697,6 @@ public class LinksActivity extends BaseActivity {
         field.requestFocus();
     }
 
-    public int checkedCount() {
-        Iterator<Boolean> it = this.runChecked.iterator();
-        int i = 0;
-        while (it.hasNext()) {
-            if (it.next().booleanValue()) {
-                i++;
-            }
-        }
-        return i;
-    }
-
     private static List<Account> pagesOf(List<Account> list, String str) {
         ArrayList arrayList = new ArrayList();
         for (Account account : list) {
@@ -1124,11 +1113,4 @@ public class LinksActivity extends BaseActivity {
         modal.show();
     }
 
-    public void openPages(List<Account> list, String str) {
-        if (Popups.openAll(this, list, str)[1] > 0) {
-            Ui.toast(this, R.string.popup_signin_first);
-        } else {
-            Ui.toast(this, R.string.links_opening);
-        }
-    }
 }

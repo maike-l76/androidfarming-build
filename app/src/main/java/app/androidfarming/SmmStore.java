@@ -340,16 +340,6 @@ final class SmmStore {
         writeOrders(c, list);
     }
 
-    static synchronized void setLastStatus(Context c, String localId, String text) {
-        List<Order> list = orders(c);
-        for (Order x : list) {
-            if (x.id.equals(localId)) {
-                x.lastStatus = text;
-            }
-        }
-        writeOrders(c, list);
-    }
-
     /** Stores what the panel reported for an order; an empty value leaves the old one in place. */
     static synchronized void setStatusInfo(Context c, String localId, String lastStatus, String charge) {
         List<Order> list = orders(c);

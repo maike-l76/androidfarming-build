@@ -151,13 +151,4 @@ final class AppLock {
         return !stamp.exists() || System.currentTimeMillis() - stamp.lastModified() > GRACE_MS;
     }
 
-    static boolean rooted() {
-        for (String str : new String[]{"/system/bin/su", "/system/xbin/su", "/sbin/su", "/system/sd/xbin/su", "/system/app/Superuser.apk", "/data/local/xbin/su", "/data/local/bin/su", "/su/bin/su"}) {
-            if (new File(str).exists()) {
-                return true;
-            }
-        }
-        String str2 = Build.TAGS;
-        return str2 != null && str2.contains("test-keys");
-    }
 }

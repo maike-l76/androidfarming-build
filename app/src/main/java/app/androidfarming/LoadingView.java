@@ -135,10 +135,6 @@ public final class LoadingView extends FrameLayout {
         }
     }
 
-    boolean isShown2() {
-        return getVisibility() == 0;
-    }
-
     /* JADX INFO: Access modifiers changed from: package-private */
     public void show(long j) {
         removeCallbacks(this.failSafe);

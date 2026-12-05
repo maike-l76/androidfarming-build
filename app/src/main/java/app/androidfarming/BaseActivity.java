@@ -43,12 +43,6 @@ abstract class BaseActivity extends Activity {
         }
     }
 
-    protected void showLoading(long j) {
-        if (this.loading != null) {
-            this.loading.show(j);
-        }
-    }
-
     /* JADX INFO: Access modifiers changed from: protected */
     public void hideLoading() {
         if (this.loading != null) {

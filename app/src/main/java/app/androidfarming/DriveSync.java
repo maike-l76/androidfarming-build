@@ -171,11 +171,6 @@ final class DriveSync {
         uploadInternal(c, true);
     }
 
-    /** Automatic upload: skips the upload when the account data has not changed. */
-    static void uploadIfChanged(Context c) throws Exception {
-        uploadInternal(c, false);
-    }
-
     /** Returns true when a file was uploaded, false when nothing had changed. */
     private static synchronized boolean uploadInternal(Context c, boolean force) throws Exception {
         GoogleSignInAccount account = signedIn(c);

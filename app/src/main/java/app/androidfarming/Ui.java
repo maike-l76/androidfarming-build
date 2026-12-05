@@ -106,10 +106,6 @@ final class Ui {
         return shape;
     }
 
-    public static GradientDrawable flat(Context context, float f) {
-        return shape(color(context, R.color.surface), dp(context, f));
-    }
-
     public static Drawable ripple(Context context, Drawable drawable, float f) {
         return new RippleDrawable(ColorStateList.valueOf(color(context, R.color.ripple)), drawable, shape(-16777216, dp(context, f)));
     }
@@ -348,27 +344,6 @@ final class Ui {
                 this.dialog.dismiss();
             }
         }
-    }
-
-    /** Placeholder bars that pulse softly while content is still loading. */
-    public static LinearLayout skeleton(Context context, int lines) {
-        LinearLayout box = new LinearLayout(context);
-        box.setOrientation(1);
-        for (int i = 0; i < lines; i++) {
-            View bar = new View(context);
-            bar.setBackground(shape(color(context, R.color.chip), dp(context, RADIUS_S)));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(i == 0 ? MATCH : dp(context, 180.0f), dp(context, 14.0f));
-            lp.topMargin = dp(context, i == 0 ? 0.0f : SPACE_M);
-            box.addView(bar, lp);
-        }
-        if (motionOn()) {
-            android.animation.ObjectAnimator pulse = android.animation.ObjectAnimator.ofFloat(box, View.ALPHA, 0.45f, 1.0f);
-            pulse.setDuration(900L);
-            pulse.setRepeatMode(ValueAnimator.REVERSE);
-            pulse.setRepeatCount(ValueAnimator.INFINITE);
-            pulse.start();
-        }
-        return box;
     }
 
     public static Dialog modal(Context context, View view) {
