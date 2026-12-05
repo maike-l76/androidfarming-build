@@ -126,6 +126,13 @@ final class TelegramApi {
         }
     }
 
+    /** True when the user is a member, admin or owner of the group. Throws when Telegram cannot check it. */
+    static boolean isMember(String token, String group, long userId) throws IOException, JSONException {
+        JSONObject r = call(token, "getChatMember", new JSONObject().put("chat_id", group).put("user_id", userId), 20000);
+        String status = r.optJSONObject("result") == null ? "" : r.getJSONObject("result").optString("status");
+        return "member".equals(status) || "administrator".equals(status) || "creator".equals(status);
+    }
+
     static void answer(String token, String callbackId) {
         try {
             call(token, "answerCallbackQuery", new JSONObject().put("callback_query_id", callbackId), 20000);

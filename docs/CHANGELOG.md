@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.102 (versionCode 139)
+- Telegram users: one list only (the ledger that broadcasts use). The overview shows all users and how many can receive messages, so the numbers agree.
+- Group gate: the admin can set a public group link in Settings. A new customer presses Start, joins the group, then presses Verify; after that the bot opens. The bot must be added to that group.
+- Backup keeps the group link.
+
 ## 1.10.101 (versionCode 138)
 - Every dialog is drawn with the app's own card (new `Prompt` helper), so colours match in light and dark. System AlertDialogs are gone from the app.
 - Message customers: a link that is not Facebook is blocked, and the admin is asked for a Facebook link.

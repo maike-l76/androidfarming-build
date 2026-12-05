@@ -167,6 +167,10 @@ final class BotEngine {
                     + "অর্ডার ও ডিপোজিটের বার্তা আগের মতোই আসবে। আবার পেতে /start লিখুন।", null);
             return;
         }
+        if (!text.startsWith("/start") && needsJoin(app, tg)) {
+            joinPrompt(app, token, chatId);
+            return;
+        }
         if (menuButton(app, token, tg, chatId, text)) {
             return;
         }
@@ -197,6 +201,12 @@ final class BotEngine {
         if (cmd.equals("/start")) {
             BotStore.setOptOut(app, tg, false);
             BotStore.setState(app, tg, "", "");
+            if (needsJoin(app, tg)) {
+                TelegramApi.sendHtml(token, chatId, head("👋", "স্বাগতম, " + name)
+                        + "\n\nবট ব্যবহার শুরু করতে নিচের Start বাটনে চাপুন।",
+                        TelegramApi.markup(new String[]{"▶ Start|gstart"}));
+                return;
+            }
             TelegramApi.sendWithMenu(token, chatId, head("👋", "স্বাগতম, " + name)
                     + "\n\nআমাদের প্যাকেজ কিনতে ও অর্ডার ট্র্যাক করতে নিচের মেনু ব্যবহার করুন।",
                     TelegramApi.replyMenu(menuRows()));
@@ -228,6 +238,18 @@ final class BotEngine {
         long chatId = cq.getJSONObject("message").getJSONObject("chat").getLong("id");
         String data = cq.optString("data", "");
         boolean admin = isAdmin(app, tg);
+        if (data.equals("gstart")) {
+            joinPrompt(app, token, chatId);
+            return;
+        }
+        if (data.equals("gverify")) {
+            verifyJoin(app, token, tg, chatId);
+            return;
+        }
+        if (needsJoin(app, tg)) {
+            joinPrompt(app, token, chatId);
+            return;
+        }
         // A step the customer has moved past is removed: the package list vanishes once a package is chosen.
         long stepMessage = cq.getJSONObject("message").optLong("message_id", 0L);
         if (stepMessage != 0L && (data.startsWith("p:") || data.startsWith("m:") || data.equals("buy"))) {
@@ -298,6 +320,42 @@ final class BotEngine {
                 + "\n\nনিচের বাটনে চাপলে সরাসরি আমাদের অ্যাডমিনের সাথে চ্যাট শুরু হবে।"
                 + "\nসেখানে আপনার প্রশ্ন বা সমস্যাটি লিখে পাঠান।",
                 TelegramApi.markup(new String[]{"💬 অ্যাডমিনের সাথে চ্যাট করুন|url:tg://user?id=" + admin}));
+    }
+
+    /** True when the admin set a group and this customer has not joined it and verified yet. */
+    private static boolean needsJoin(Context app, long tg) throws JSONException {
+        return !BotStore.group(app).isEmpty() && !isAdmin(app, tg) && !BotStore.joined(app, tg);
+    }
+
+    /** Asks the customer to join the group, then press Verify. */
+    private static void joinPrompt(Context app, String token, long chatId) throws Exception {
+        String group = BotStore.group(app);
+        if (group.isEmpty()) {
+            home(app, token, chatId);
+            return;
+        }
+        TelegramApi.sendHtml(token, chatId, head("👥", "গ্রুপে যোগ দিন")
+                + "\n\nবট ব্যবহার করতে প্রথমে আমাদের গ্রুপে যোগ দিন। যোগ দেওয়ার পর ভেরিফাই চাপুন।",
+                TelegramApi.markup(new String[]{"👥 গ্রুপে যোগ দিন|url:https://t.me/" + group.substring(1)},
+                        new String[]{"✅ ভেরিফাই|gverify"}));
+    }
+
+    /** Checks the group membership; a member is let in, anyone else is asked to join first. */
+    private static void verifyJoin(Context app, String token, long tg, long chatId) throws Exception {
+        boolean member;
+        try {
+            member = TelegramApi.isMember(token, BotStore.group(app), tg);
+        } catch (Exception e) {
+            TelegramApi.sendHtml(token, chatId, "এখন গ্রুপের সদস্য যাচাই করা যাচ্ছে না। একটু পরে আবার ভেরিফাই চাপুন।", null);
+            return;
+        }
+        if (!member) {
+            joinPrompt(app, token, chatId);
+            return;
+        }
+        BotStore.setJoined(app, tg);
+        TelegramApi.sendHtml(token, chatId, head("✅", "ভেরিফাই হয়েছে") + "\n\nবট চালু হলো।", null);
+        home(app, token, chatId);
     }
 
     private static boolean isAdmin(Context app, long tg) {

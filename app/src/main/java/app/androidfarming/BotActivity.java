@@ -27,6 +27,7 @@ public class BotActivity extends BaseActivity {
     private TextView toggle;
     private EditText tokenField;
     private EditText adminField;
+    private EditText groupField;
     private EditText minField;
     private final EditText[] numberFields = new EditText[3];
     private final boolean[] paymentFlags = new boolean[3];
@@ -96,6 +97,11 @@ public class BotActivity extends BaseActivity {
         telegramCard.addView(tokenField, BotUi.matchWrap(this, 0));
         adminField = field("Your Telegram ID (admin)", idText(BotStore.adminId(this)), true);
         telegramCard.addView(adminField, BotUi.matchWrap(this, 10));
+        String group = BotStore.group(this);
+        groupField = field("Group link customers must join (optional)", group.isEmpty() ? "" : "t.me/" + group.substring(1), false);
+        telegramCard.addView(groupField, BotUi.matchWrap(this, 10));
+        telegramCard.addView(BotUi.muted(this, "Use a public group, such as t.me/yourgroup. Add the bot to that group, "
+                + "so it can check who has joined. Leave empty for no group step."), BotUi.matchWrap(this, 6));
         settingsBox.addView(telegramCard, BotUi.matchWrap(this, 0));
 
         // Deposit settings.
@@ -170,7 +176,6 @@ public class BotActivity extends BaseActivity {
         return t;
     }
 
-    /** A white card that groups related items. */
     /** The settings box, shown from the Settings tile. */
     private LinearLayout settingsBox;
 
@@ -273,8 +278,8 @@ public class BotActivity extends BaseActivity {
         try {
             statsBox.addView(twoAcross(stat("Confirmed deposits", BotStore.money(s[0])), stat("Pending", String.valueOf(s[1]))),
                     BotUi.matchWrap(this, 0));
-            statsBox.addView(twoAcross(stat("Telegram users", String.valueOf(BotStore.userCount(this))),
-                    stat("Customers", String.valueOf(s[2]))), BotUi.matchWrap(this, 10));
+            statsBox.addView(twoAcross(stat("Telegram users", String.valueOf(s[2])),
+                    stat("Can receive messages", String.valueOf(s[4]))), BotUi.matchWrap(this, 10));
             statsBox.addView(twoAcross(stat("Balances held", BotStore.money(s[3])), new LinearLayout(this)),
                     BotUi.matchWrap(this, 10));
         } catch (Exception e) {
@@ -421,6 +426,13 @@ public class BotActivity extends BaseActivity {
     }
 
     private void saveSettings() {
+        String groupText = groupField.getText().toString().trim();
+        String group = groupText.isEmpty() ? "" : BotStore.groupRef(groupText);
+        if (!groupText.isEmpty() && group.isEmpty()) {
+            Toast.makeText(this, "Enter a public group link, such as t.me/yourgroup.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        BotStore.setGroup(this, group);
         String token = tokenField.getText().toString().trim();
         if (!token.isEmpty()) {
             BotStore.setToken(this, token);

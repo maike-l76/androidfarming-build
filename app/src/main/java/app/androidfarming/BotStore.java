@@ -270,7 +270,8 @@ final class BotStore {
                 .put("admin", adminId(c))
                 .put("minDeposit", minDeposit(c))
                 .put("defaultPanel", defaultPanel(c))
-                .put("enabled", enabled(c));
+                .put("enabled", enabled(c))
+                .put("group", group(c));
         for (String m : METHODS) {
             settings.put("num_" + m, number(c, m)).put("type_" + m, isPaymentNumber(c, m) ? "payment" : "personal");
         }
@@ -299,6 +300,9 @@ final class BotStore {
             }
             if (adminId(c) == 0L && s.optLong("admin", 0L) != 0L) {
                 setAdminId(c, s.optLong("admin"));
+            }
+            if (group(c).isEmpty() && !s.optString("group", "").isEmpty()) {
+                setGroup(c, s.optString("group"));
             }
             if (fresh) {
                 setMinDeposit(c, s.optInt("minDeposit", 50));
@@ -466,19 +470,18 @@ final class BotStore {
         return out;
     }
 
-    /** Records a bot order and what the customer was charged for it. */
-    /** Every Telegram user who has written to the bot, once each. */
-    static synchronized void noteUser(Context c, long tg) {
-        java.util.Set<String> seen = new java.util.HashSet<>(prefs(c).getStringSet("users", new java.util.HashSet<String>()));
-        if (seen.add(String.valueOf(tg))) {
-            prefs(c).edit().putStringSet("users", seen).apply();
+    /** Every Telegram user who has written to the bot, once each. Kept in the ledger, the same list broadcasts use. */
+    static synchronized void noteUser(Context c, long tg) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject users = l.optJSONObject("users");
+        if (users != null && users.has(String.valueOf(tg))) {
+            return;
         }
+        user(l, tg);
+        saveLedgerQuiet(c, l);
     }
 
-    static int userCount(Context c) {
-        return prefs(c).getStringSet("users", new java.util.HashSet<String>()).size();
-    }
-
+    /** Records a bot order and what the customer was charged for it. */
     static synchronized void addBotOrder(Context c, String orderId, long tg, String name, long qty, long paisa) throws JSONException {
         JSONObject l = ledger(c);
         JSONObject o = new JSONObject();
@@ -516,6 +519,7 @@ final class BotStore {
             }
         }
         long customers = 0L;
+        long reachable = 0L;
         long held = 0L;
         JSONObject users = l.optJSONObject("users");
         if (users != null) {
@@ -523,10 +527,51 @@ final class BotStore {
             while (keys.hasNext()) {
                 JSONObject u = users.getJSONObject(keys.next());
                 customers++;
+                if (!u.optBoolean("out") && !u.optBoolean("blocked")) {
+                    reachable++;
+                }
                 held += u.optLong("bal", 0L);
             }
         }
-        return new long[]{confirmed, pending, customers, held};
+        return new long[]{confirmed, pending, customers, held, reachable};
+    }
+
+    /** The public group customers must join before using the bot, as "@name", or "" for no gate. */
+    static String group(Context c) {
+        return prefs(c).getString("group", "");
+    }
+
+    static void setGroup(Context c, String ref) {
+        prefs(c).edit().putString("group", ref == null ? "" : ref).apply();
+    }
+
+    /**
+     * Turns a public group link or username into "@name". Returns "" for anything Telegram cannot check,
+     * such as a private invite link (t.me/+code).
+     */
+    static String groupRef(String input) {
+        String s = input == null ? "" : input.trim();
+        s = s.replaceFirst("(?i)^https?://", "").replaceFirst("(?i)^(www\\.)?(t\\.me|telegram\\.me|telegram\\.dog)/", "");
+        s = s.replaceAll("[/?#].*$", "");
+        if (s.startsWith("@")) {
+            s = s.substring(1);
+        }
+        if (s.equalsIgnoreCase("joinchat") || !s.matches("[A-Za-z][A-Za-z0-9_]{4,31}")) {
+            return "";
+        }
+        return "@" + s;
+    }
+
+    static synchronized boolean joined(Context c, long tg) throws JSONException {
+        JSONObject users = ledger(c).optJSONObject("users");
+        JSONObject u = users == null ? null : users.optJSONObject(String.valueOf(tg));
+        return u != null && u.optBoolean("ok", false);
+    }
+
+    static synchronized void setJoined(Context c, long tg) throws JSONException {
+        JSONObject l = ledger(c);
+        user(l, tg).put("ok", true);
+        saveLedgerQuiet(c, l);
     }
 
     // ---- ledger ----
