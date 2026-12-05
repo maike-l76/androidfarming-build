@@ -303,10 +303,14 @@ public abstract class PopupService extends Service {
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 final Context app = PopupService.this.getApplicationContext();
                 final String id = PopupService.this.accountId;
+                final String linkId = Popups.linkOf(app, id);
+                if (linkId != null) {
+                    // Hold the link now, on this thread, so the run does not open the next page when this window closes.
+                    Prefs.setLinkHeld(app, linkId, true);
+                }
                 BgWork.run(new Runnable() {
                     @Override
                     public void run() {
-                        String linkId = Popups.linkOf(app, id);
                         if (linkId != null) {
                             java.util.Set<String> stopped = Prefs.stoppedIds(app, linkId);
                             stopped.add(id);

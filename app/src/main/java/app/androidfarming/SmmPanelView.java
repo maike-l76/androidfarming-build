@@ -234,6 +234,9 @@ final class SmmPanelView extends ScrollView {
     private boolean ownMode;
     private LinearLayout apiBox;
     private TextView serverLine;
+    private TextView pagesRow;
+    /** How many pages the own-service run opens at the same time. */
+    private int ownAtOnce = 1;
 
     private Dropdown categoryDd;
     private Dropdown serviceDd;
@@ -636,6 +639,11 @@ final class SmmPanelView extends ScrollView {
         serverLine.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
         serverLine.setBackground(Ui.shape(Ui.color(host, R.color.primary_soft), Ui.dp(host, 10.0f)));
         formRest.addView(serverLine, lp(-1, -2, 0, 14, 0, 0));
+        pagesRow = CardUi.label(host, "", 14.0f, R.color.text, true);
+        pagesRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
+        pagesRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
+        pagesRow.setOnClickListener(v -> pickAtOnce());
+        formRest.addView(pagesRow, lp(-1, -2, 0, 10, 0, 0));
 
         linksLabel = fieldLabel(s(R.string.smm_field_link));
         formRest.addView(linksLabel, lp(-1, -2, 0, 14, 0, 6));
@@ -1128,6 +1136,14 @@ final class SmmPanelView extends ScrollView {
         formRest.setVisibility(picked ? VISIBLE : GONE);
         apiBox.setVisibility(service != null ? VISIBLE : GONE);
         serverLine.setVisibility(ownMode ? VISIBLE : GONE);
+        int pages = ownAccounts().size();
+        int maxAt = Math.min(pages, 16);
+        if (ownAtOnce < 1 || ownAtOnce > maxAt) {
+            ownAtOnce = Math.max(1, Math.min(maxAt, Prefs.floatMax(host)));
+        }
+        pagesRow.setVisibility(ownMode ? VISIBLE : GONE);
+        pagesRow.setText(pages == 0 ? "No signed-in pages yet. Sign in to an account first."
+                : "Open at once: " + ownAtOnce + " of " + pages + " pages  \u00B7  tap to change");
 
         List<String> links = parseLinks(linksField.getText().toString());
         int count = links.size();
@@ -1166,7 +1182,34 @@ final class SmmPanelView extends ScrollView {
         return p;
     }
 
-    /** Own service: saves the pasted link to the chosen Work Place and starts the floating system from here. */
+    /** Signed-in Facebook accounts and pages: the ones an own-service run opens. */
+    private List<Account> ownAccounts() {
+        List<Account> out = new ArrayList<>();
+        for (Account a : AccountStore.get(host).all()) {
+            if (a.plat() == Platform.FACEBOOK && a.signedIn()) {
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
+    /** Lets the user choose 1 to N: how many pages open at the same time. */
+    private void pickAtOnce() {
+        int max = Math.min(ownAccounts().size(), 16);
+        if (max < 1) {
+            return;
+        }
+        List<String> labels = new ArrayList<>();
+        for (int i = 1; i <= max; i++) {
+            labels.add(String.valueOf(i));
+        }
+        openPicker("Open at once", labels, Math.max(0, ownAtOnce - 1), index -> {
+            ownAtOnce = index + 1;
+            refresh();
+        });
+    }
+
+    /** Own service Start: checks the link and the phone, then shows the run summary before anything opens. */
     private void startOwnWork() {
         List<String> links = parseLinks(linksField.getText().toString());
         if (links.size() != 1) {
@@ -1181,12 +1224,60 @@ final class SmmPanelView extends ScrollView {
             Popups.askPermission(host);
             return;
         }
-        String url = links.get(0);
-        String safe = Links.safe(url);
+        final String url = links.get(0);
+        final String safe = Links.safe(url);
         if (safe == null) {
             Ui.toast(host, R.string.link_unsafe);
             return;
         }
+        final List<Account> accounts = ownAccounts();
+        if (accounts.isEmpty()) {
+            Ui.toast(host, R.string.popup_signin_first);
+            return;
+        }
+        final int pages = accounts.size();
+        final int atOnce = Math.min(ownAtOnce, pages);
+
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(host, 20.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(host, 24.0f));
+        box.setBackground(Ui.card(host, 20.0f));
+        box.addView(CardUi.label(host, "Start run", 19.0f, R.color.text, true));
+        box.addView(CardUi.label(host, safe, 13.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
+        box.addView(summaryRow("Pages available", String.valueOf(pages)), lp(-1, -2, 0, 16, 0, 0));
+        box.addView(summaryRow("Open at once", String.valueOf(atOnce)), lp(-1, -2, 0, 10, 0, 0));
+        box.addView(summaryRow("Total to open", String.valueOf(pages)), lp(-1, -2, 0, 10, 0, 0));
+
+        LinearLayout buttons = new LinearLayout(host);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        final Dialog modal = Ui.modal(host, box);
+        TextView cancel = Ui.tonalButton(host, "Cancel");
+        TextView go = Ui.primaryButton(host, "Start run", R.color.primary);
+        cancel.setOnClickListener(v -> modal.dismiss());
+        go.setOnClickListener(v -> {
+            modal.dismiss();
+            runOwn(url, safe, accounts, atOnce);
+        });
+        buttons.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        goLp.leftMargin = Ui.dp(host, 10.0f);
+        buttons.addView(go, goLp);
+        box.addView(buttons, lp(-1, -2, 0, 20, 0, 0));
+        modal.show();
+    }
+
+    private LinearLayout summaryRow(String label, String value) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(CardUi.label(host, label, 14.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        row.addView(CardUi.label(host, value, 16.0f, R.color.text, true));
+        return row;
+    }
+
+    /** Saves the link to the first Work Place, then starts the run with the chosen number of pages at a time. */
+    private void runOwn(String url, String safe, List<Account> accounts, int atOnce) {
         WorkPlaceStore.WorkPlace place = currentPlace();
         int saved = LinkStore.get(host).add(host, null, url, place.id, null);
         if (saved == LinkStore.FULL) {
@@ -1208,8 +1299,8 @@ final class SmmPanelView extends ScrollView {
             showText("Could not save the link. Try again.");
             return;
         }
-        List<Account> accounts = AccountStore.get(host).all();
-        // Same bookkeeping as the Links screen's run dialog, with every account selected and the default float count.
+        Prefs.setFloatMax(host, atOnce);
+        // Same bookkeeping as the Links screen's run dialog.
         host.getSharedPreferences("target_run", 0).edit()
                 .putInt("start_" + link.id, 1)
                 .putInt("count_" + link.id, accounts.size())
@@ -1221,7 +1312,7 @@ final class SmmPanelView extends ScrollView {
             return;
         }
         linksField.setText("");
-        Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(Prefs.floatMax(host), run[0])), Toast.LENGTH_SHORT).show();
+        Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(atOnce, run[0])), Toast.LENGTH_SHORT).show();
         refresh();
     }
 
