@@ -49,14 +49,23 @@ final class TelegramApi {
         }
     }
 
-    /** Builds an inline keyboard. Each cell is "Label|callback_data". */
+    /** Builds an inline keyboard. Each cell is "Label|callback_data", or "Label|copy:TEXT" for a copy button. */
     static JSONObject markup(String[]... rows) throws JSONException {
         JSONArray kb = new JSONArray();
         for (String[] row : rows) {
             JSONArray r = new JSONArray();
             for (String cell : row) {
                 int bar = cell.lastIndexOf('|');
-                r.put(new JSONObject().put("text", cell.substring(0, bar)).put("callback_data", cell.substring(bar + 1)));
+                String label = cell.substring(0, bar);
+                String data = cell.substring(bar + 1);
+                JSONObject b = new JSONObject().put("text", label);
+                if (data.startsWith("copy:")) {
+                    // One tap copies the text to the customer's clipboard (Bot API 7.11+ clients).
+                    b.put("copy_text", new JSONObject().put("text", data.substring(5)));
+                } else {
+                    b.put("callback_data", data);
+                }
+                r.put(b);
             }
             kb.put(r);
         }

@@ -115,7 +115,44 @@ final class BotStore {
 
     // ---- packages (the bot's own price list, separate from the SMM service list) ----
 
+    /** The default SMM panel id for packages that do not name their own panel. Empty means the first panel. */
+    static String defaultPanel(Context c) {
+        return prefs(c).getString("default_panel", "");
+    }
+
+    static void setDefaultPanel(Context c, String panelId) {
+        prefs(c).edit().putString("default_panel", panelId == null ? "" : panelId).apply();
+    }
+
+    /** The first time the bot starts, the standard follower packages are added (service 18858). */
+    private static void seedIfNeeded(Context c) throws JSONException {
+        if (prefs(c).getBoolean("seeded", false)) {
+            return;
+        }
+        JSONArray out = new JSONArray();
+        if (new JSONArray(prefs(c).getString("packages", "[]")).length() == 0) {
+            String[] names = {"১ হাজার ফলোয়ার", "৫ হাজার ফলোয়ার", "১০ হাজার ফলোয়ার", "২৫ হাজার ফলোয়ার", "৫০ হাজার ফলোয়ার", "১ লক্ষ ফলোয়ার"};
+            long[] qty = {1000L, 5000L, 10000L, 25000L, 50000L, 100000L};
+            double[] price = {79.0, 395.0, 790.0, 1975.0, 3950.0, 7900.0};
+            for (int i = 0; i < names.length; i++) {
+                JSONObject p = new JSONObject();
+                p.put("id", "pkg" + (i + 1));
+                p.put("name", names[i]);
+                p.put("panel", "");
+                p.put("sid", "18858");
+                p.put("qty", qty[i]);
+                p.put("price", price[i]);
+                p.put("on", true);
+                out.put(p);
+            }
+            prefs(c).edit().putString("packages", out.toString()).putBoolean("seeded", true).apply();
+        } else {
+            prefs(c).edit().putBoolean("seeded", true).apply();
+        }
+    }
+
     static synchronized List<JSONObject> packages(Context c) throws JSONException {
+        seedIfNeeded(c);
         JSONArray arr = new JSONArray(prefs(c).getString("packages", "[]"));
         List<JSONObject> out = new ArrayList<>();
         for (int i = 0; i < arr.length(); i++) {

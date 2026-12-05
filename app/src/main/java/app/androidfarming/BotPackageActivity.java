@@ -6,23 +6,23 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.List;
 import java.util.UUID;
 import org.json.JSONObject;
 
-/** Add or edit one bot package: name, SMM panel, service ID from that panel, customer price, limits, on/off. */
+/** Add or edit one package: name, quantity, customer price, service ID, optional panel, and on/off. */
 public class BotPackageActivity extends BaseActivity {
     private JSONObject original;
     private EditText name;
     private EditText sid;
+    private EditText qty;
     private EditText price;
-    private EditText min;
-    private EditText max;
     private TextView panelButton;
     private TextView onButton;
+    private List<SmmStore.Panel> panels;
+    /** 0 = default panel (the package keeps no panel of its own), 1..n = that panel. */
     private int panelIndex;
     private boolean on = true;
-    private String panelId = "";
-    private java.util.List<SmmStore.Panel> panels;
 
     @Override
     public void onCreate(Bundle bundle) {
@@ -39,19 +39,15 @@ public class BotPackageActivity extends BaseActivity {
         LinearLayout body = out[0];
 
         name = BotUi.field(this, "Package name shown to customers", "", BotUi.TEXT);
-        sid = BotUi.field(this, "Service ID from the SMM panel", "", BotUi.NUMBER);
-        price = BotUi.field(this, "Price per 1000 for customers (BDT)", "", BotUi.DECIMAL);
-        min = BotUi.field(this, "Minimum quantity", "100", BotUi.NUMBER);
-        max = BotUi.field(this, "Maximum quantity (0 = no limit)", "0", BotUi.NUMBER);
+        qty = BotUi.field(this, "Followers in this package", "", BotUi.NUMBER);
+        price = BotUi.field(this, "Price for customers (BDT)", "", BotUi.DECIMAL);
+        sid = BotUi.field(this, "Service ID on the SMM panel", "18858", BotUi.NUMBER);
 
         panelButton = Ui.tonalButton(this, "");
         panelButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (panels.isEmpty()) {
-                    return;
-                }
-                panelIndex = (panelIndex + 1) % panels.size();
+                panelIndex = (panelIndex + 1) % (panels.size() + 1);
                 showPanel();
             }
         });
@@ -67,25 +63,25 @@ public class BotPackageActivity extends BaseActivity {
         if (original != null) {
             name.setText(original.optString("name"));
             sid.setText(original.optString("sid"));
+            qty.setText(String.valueOf(original.optLong("qty")));
             price.setText(String.valueOf(original.optDouble("price")));
-            min.setText(String.valueOf(original.optLong("min")));
-            max.setText(String.valueOf(original.optLong("max")));
             on = original.optBoolean("on", true);
-            panelId = original.optString("panel");
+            String own = original.optString("panel", "");
             for (int i = 0; i < panels.size(); i++) {
-                if (panels.get(i).id.equals(panelId)) {
-                    panelIndex = i;
+                if (panels.get(i).id.equals(own)) {
+                    panelIndex = i + 1;
                 }
             }
         }
-        body.addView(BotUi.muted(this, "SMM panel"), BotUi.matchWrap(this, 8));
-        body.addView(panelButton, BotUi.matchWrap(this, 4));
+        body.addView(BotUi.muted(this, "Name, followers and price are what customers see. The service ID is the one on your SMM panel."),
+                BotUi.matchWrap(this, 4));
         body.addView(name, BotUi.matchWrap(this, 12));
-        body.addView(sid, BotUi.matchWrap(this, 8));
+        body.addView(qty, BotUi.matchWrap(this, 8));
         body.addView(price, BotUi.matchWrap(this, 8));
-        body.addView(min, BotUi.matchWrap(this, 8));
-        body.addView(max, BotUi.matchWrap(this, 8));
-        body.addView(onButton, BotUi.matchWrap(this, 12));
+        body.addView(sid, BotUi.matchWrap(this, 8));
+        body.addView(BotUi.muted(this, "SMM panel for this package (optional)"), BotUi.matchWrap(this, 12));
+        body.addView(panelButton, BotUi.matchWrap(this, 4));
+        body.addView(onButton, BotUi.matchWrap(this, 14));
 
         TextView save = Ui.primaryButton(this, "Save package", R.color.primary);
         save.setOnClickListener(new View.OnClickListener() {
@@ -111,13 +107,13 @@ public class BotPackageActivity extends BaseActivity {
     }
 
     private void showPanel() {
-        if (panels.isEmpty()) {
-            panelButton.setText("No SMM panel yet. Add one in SMM panels first.");
+        if (panelIndex == 0) {
+            String def = BotStore.defaultPanel(this);
+            SmmStore.Panel d = SmmStore.findPanel(panels, def);
+            panelButton.setText("Default" + (d == null ? "" : " (" + d.name + ")") + "  -  tap to change");
             return;
         }
-        SmmStore.Panel p = panels.get(panelIndex);
-        panelId = p.id;
-        panelButton.setText(p.name + "  (tap to change)");
+        panelButton.setText(panels.get(panelIndex - 1).name + "  -  tap to change");
     }
 
     private void showOn() {
@@ -127,34 +123,31 @@ public class BotPackageActivity extends BaseActivity {
     private void save() {
         String nm = name.getText().toString().trim();
         String service = sid.getText().toString().trim();
-        if (nm.isEmpty() || service.isEmpty() || panelId.isEmpty()) {
-            Toast.makeText(this, "Enter a name, a service ID and choose a panel.", Toast.LENGTH_LONG).show();
+        if (nm.isEmpty() || service.isEmpty()) {
+            Toast.makeText(this, "Enter a name and a service ID.", Toast.LENGTH_LONG).show();
             return;
         }
         double p;
-        long lo;
-        long hi;
+        long q;
         try {
             p = Double.parseDouble(price.getText().toString().trim());
-            lo = Long.parseLong(min.getText().toString().trim());
-            hi = Long.parseLong(max.getText().toString().trim());
+            q = Long.parseLong(qty.getText().toString().trim());
         } catch (NumberFormatException e) {
-            Toast.makeText(this, "Price and quantities must be numbers.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Price and followers must be numbers.", Toast.LENGTH_LONG).show();
             return;
         }
-        if (p <= 0 || lo < 1 || (hi > 0 && hi < lo)) {
-            Toast.makeText(this, "Check the price and the quantity limits.", Toast.LENGTH_LONG).show();
+        if (p <= 0 || q < 1) {
+            Toast.makeText(this, "Price and followers must be more than zero.", Toast.LENGTH_LONG).show();
             return;
         }
         try {
             JSONObject pkg = new JSONObject();
             pkg.put("id", original == null ? UUID.randomUUID().toString().replace("-", "").substring(0, 12) : original.optString("id"));
             pkg.put("name", nm);
-            pkg.put("panel", panelId);
+            pkg.put("panel", panelIndex == 0 ? "" : panels.get(panelIndex - 1).id);
             pkg.put("sid", service);
+            pkg.put("qty", q);
             pkg.put("price", p);
-            pkg.put("min", lo);
-            pkg.put("max", hi);
             pkg.put("on", on);
             BotStore.savePackage(this, pkg);
             finish();

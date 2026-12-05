@@ -89,6 +89,33 @@ public class BotActivity extends BaseActivity {
         body.addView(adminField, matchWrap(Ui.dp(this, 8.0f)));
         minField = field("Minimum deposit (BDT)", String.valueOf(BotStore.minDeposit(this)), true);
         body.addView(minField, matchWrap(Ui.dp(this, 8.0f)));
+        final TextView defaultPanel = Ui.tonalButton(this, "");
+        final java.util.List<SmmStore.Panel> panels = SmmStore.panels(this);
+        final int[] panelIdx = {0};
+        for (int i = 0; i < panels.size(); i++) {
+            if (panels.get(i).id.equals(BotStore.defaultPanel(this))) {
+                panelIdx[0] = i;
+            }
+        }
+        final Runnable showDefault = new Runnable() {
+            @Override
+            public void run() {
+                defaultPanel.setText(panels.isEmpty() ? "No SMM panel yet" : "Default SMM panel: " + panels.get(panelIdx[0]).name + "  -  tap to change");
+            }
+        };
+        showDefault.run();
+        defaultPanel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (panels.isEmpty()) {
+                    return;
+                }
+                panelIdx[0] = (panelIdx[0] + 1) % panels.size();
+                BotStore.setDefaultPanel(BotActivity.this, panels.get(panelIdx[0]).id);
+                showDefault.run();
+            }
+        });
+        body.addView(defaultPanel, matchWrap(Ui.dp(this, 8.0f)));
         String[] labels = {"bKash number", "Nagad number", "Rocket number"};
         for (int i = 0; i < BotStore.METHODS.length; i++) {
             numberFields[i] = field(labels[i], BotStore.number(this, BotStore.METHODS[i]), true);

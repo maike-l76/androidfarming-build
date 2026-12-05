@@ -9,12 +9,13 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The customer bot. It long-polls Telegram while the app's foreground service runs, so it works
- * as long as the phone is on. Customers browse packages, deposit, and order from their balance.
+ * The customer bot. It long-polls Telegram while the app's foreground service runs, so it works as long as
+ * the phone is on. Customers pick a package, pay by mobile banking, and order from their balance.
+ * Customer messages are in Bangla; admin messages are in English.
  */
 final class BotEngine {
     private static final long SMS_EVERY_MS = 60000L;
-    private static final int MAX_PACKAGES = 20;
+    private static final int MAX_PACKAGES = 30;
     private static Thread thread;
     private static volatile boolean running;
 
@@ -103,7 +104,7 @@ final class BotEngine {
         JSONObject from = m.getJSONObject("from");
         long tg = from.getLong("id");
         long chatId = chat.getLong("id");
-        String name = from.optString("first_name", "there");
+        String name = from.optString("first_name", "বন্ধু");
         String text = m.optString("text", "").trim();
         if (text.isEmpty()) {
             return;
@@ -119,10 +120,8 @@ final class BotEngine {
             depositTrx(app, token, tg, chatId, name, text);
         } else if ("link".equals(step)) {
             orderLink(app, token, tg, chatId, text);
-        } else if ("qty".equals(step)) {
-            orderQty(app, token, tg, chatId, text);
         } else {
-            menu(app, token, chatId, name);
+            home(app, token, chatId, name);
         }
     }
 
@@ -136,9 +135,11 @@ final class BotEngine {
         boolean admin = isAdmin(app, tg);
         if (cmd.equals("/start") || cmd.equals("/menu")) {
             BotStore.setState(app, tg, "", "");
-            menu(app, token, chatId, name);
+            home(app, token, chatId, name);
         } else if (cmd.equals("/balance")) {
             balance(app, token, tg, chatId);
+        } else if (cmd.equals("/orders")) {
+            orders(app, token, tg, chatId);
         } else if (admin && cmd.equals("/pending")) {
             listPending(app, token, chatId);
         } else if (admin && (cmd.equals("/approve") || cmd.equals("/reject")) && parts.length > 1) {
@@ -146,7 +147,7 @@ final class BotEngine {
         } else if (admin && cmd.equals("/credit") && parts.length > 2) {
             adminCredit(app, token, chatId, parts[1], parts[2]);
         } else {
-            menu(app, token, chatId, name);
+            home(app, token, chatId, name);
         }
     }
 
@@ -155,22 +156,20 @@ final class BotEngine {
         JSONObject from = cq.getJSONObject("from");
         long tg = from.getLong("id");
         long chatId = cq.getJSONObject("message").getJSONObject("chat").getLong("id");
-        String name = from.optString("first_name", "there");
+        String name = from.optString("first_name", "বন্ধু");
         String data = cq.optString("data", "");
         boolean admin = isAdmin(app, tg);
         if (data.equals("menu")) {
             BotStore.setState(app, tg, "", "");
-            menu(app, token, chatId, name);
-        } else if (data.equals("pk")) {
-            packages(app, token, chatId);
+            home(app, token, chatId, name);
         } else if (data.equals("bal")) {
             balance(app, token, tg, chatId);
         } else if (data.equals("ord")) {
             orders(app, token, tg, chatId);
         } else if (data.equals("dep")) {
             depositStart(app, token, tg, chatId);
-        } else if (data.startsWith("sv:")) {
-            serviceDetail(app, token, tg, chatId, data.substring(3));
+        } else if (data.startsWith("p:")) {
+            packageDetail(app, token, tg, chatId, data.substring(2));
         } else if (data.startsWith("m:")) {
             methodChosen(app, token, tg, chatId, data.substring(2));
         } else if (data.equals("buy")) {
@@ -180,7 +179,7 @@ final class BotEngine {
         } else if (admin && data.startsWith("dr:")) {
             decide(app, token, data.substring(3), false, chatId);
         } else {
-            menu(app, token, chatId, name);
+            home(app, token, chatId, name);
         }
     }
 
@@ -192,189 +191,176 @@ final class BotEngine {
     // ---- customer screens ----
 
     /** The start screen: the package list, then the account buttons. */
-    private static void menu(Context app, String token, long chatId, String name) throws Exception {
+    private static void home(Context app, String token, long chatId, String name) throws Exception {
         List<String[]> rows = new ArrayList<>();
-        StringBuilder text = new StringBuilder("Hi " + name + ". Choose a package:");
+        StringBuilder t = new StringBuilder("স্বাগতম, ").append(name).append("! 🌟\n\nনিচের প্যাকেজ থেকে একটি বেছে নিন:");
         for (JSONObject p : BotStore.packages(app)) {
-            if (!p.optBoolean("on", false)) {
+            if (!p.optBoolean("on", false) || rows.size() >= MAX_PACKAGES) {
                 continue;
             }
-            if (rows.size() >= MAX_PACKAGES) {
-                break;
-            }
-            String label = p.optString("name");
-            label = label.length() > 40 ? label.substring(0, 40) : label;
-            text.append("\n").append(p.optString("name")).append(" - ").append(BotStore.money(costPaisa(app, packageService(p), 1000)))
-                    .append(" per 1000");
-            rows.add(new String[]{label + "|sv:" + p.optString("id")});
+            rows.add(new String[]{p.optString("name") + "  —  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
         }
         if (rows.isEmpty()) {
-            text.append("\nNo packages are available yet.");
+            t.append("\n\nএখন কোনো প্যাকেজ নেই। শীঘ্রই নতুন প্যাকেজ আসছে।");
         }
-        rows.add(new String[]{"Balance|bal", "Deposit|dep"});
-        rows.add(new String[]{"My orders|ord"});
-        TelegramApi.send(token, chatId, text.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
+        rows.add(new String[]{"💰 ব্যালেন্স|bal", "➕ ডিপোজিট|dep"});
+        rows.add(new String[]{"🧾 আমার অর্ডার|ord"});
+        TelegramApi.send(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
     }
 
     private static void balance(Context app, String token, long tg, long chatId) throws Exception {
         long bal = BotStore.balance(app, tg);
-        TelegramApi.send(token, chatId, "Your balance: " + BotStore.money(bal), TelegramApi.markup(
-                new String[]{"Deposit|dep"},
-                new String[]{"Back to menu|menu"}));
+        TelegramApi.send(token, chatId, "💰 আপনার ব্যালেন্স: " + taka(bal), TelegramApi.markup(
+                new String[]{"➕ ডিপোজিট|dep"},
+                new String[]{"🏠 মেনু|menu"}));
     }
 
-    private static void packages(Context app, String token, long chatId) throws Exception {
-        menu(app, token, chatId, "there");
-    }
-
-    private static void serviceDetail(Context app, String token, long tg, long chatId, String localId) throws Exception {
-        SmmStore.Service s = findPackageService(app, localId);
-        if (s == null) {
-            TelegramApi.send(token, chatId, "This package is no longer available.", null);
+    private static void packageDetail(Context app, String token, long tg, long chatId, String pid) throws Exception {
+        JSONObject p = activePackage(app, pid);
+        if (p == null) {
+            TelegramApi.send(token, chatId, "এই প্যাকেজটি এখন পাওয়া যাচ্ছে না।", TelegramApi.markup(new String[]{"🏠 মেনু|menu"}));
             return;
         }
-        JSONObject draft = new JSONObject().put("sid", s.id);
-        BotStore.setState(app, tg, "link", draft.toString());
-        TelegramApi.send(token, chatId, s.name + "\nPrice: " + BotStore.money(costPaisa(app, s, 1000)) + " per 1000\n"
-                + "Quantity: " + s.min + " to " + s.max + "\n\nSend the link you want to boost.", TelegramApi.markup(
-                new String[]{"Cancel|menu"}));
+        BotStore.setState(app, tg, "link", new JSONObject().put("pid", pid).toString());
+        TelegramApi.send(token, chatId, "📦 " + p.optString("name") + "\n💰 মূল্য: " + taka(paisaOf(p))
+                + "\n\nঅর্ডার করতে আপনার পেজ বা প্রোফাইলের লিংক পাঠান (https:// দিয়ে শুরু)।", TelegramApi.markup(
+                new String[]{"❌ বাতিল|menu"}));
     }
 
     private static void orderLink(Context app, String token, long tg, long chatId, String text) throws Exception {
-        if (!text.startsWith("http://") && !text.startsWith("https://")) {
-            TelegramApi.send(token, chatId, "Please send a full link that starts with https://", null);
+        if (!text.startsWith("https://") && !text.startsWith("http://")) {
+            TelegramApi.send(token, chatId, "দয়া করে https:// দিয়ে শুরু হওয়া সম্পূর্ণ লিংক পাঠান।", null);
             return;
         }
-        JSONObject draft = new JSONObject(BotStore.draft(app, tg));
-        draft.put("link", text);
-        BotStore.setState(app, tg, "qty", draft.toString());
-        SmmStore.Service s = findPackageService(app, draft.optString("sid"));
-        if (s == null) {
+        JSONObject draft = draftOf(app, tg);
+        JSONObject p = activePackage(app, draft.optString("pid"));
+        if (p == null) {
             BotStore.setState(app, tg, "", "");
-            TelegramApi.send(token, chatId, "This package is no longer available.", null);
+            TelegramApi.send(token, chatId, "এই প্যাকেজটি এখন পাওয়া যাচ্ছে না।", TelegramApi.markup(new String[]{"🏠 মেনু|menu"}));
             return;
         }
-        TelegramApi.send(token, chatId, "How many? Send a number from " + s.min + " to " + s.max + ".", null);
+        draft.put("link", text);
+        BotStore.setState(app, tg, "", draft.toString());
+        showSummary(app, token, tg, chatId, p, text);
     }
 
-    private static void orderQty(Context app, String token, long tg, long chatId, String text) throws Exception {
-        JSONObject draft = new JSONObject(BotStore.draft(app, tg));
-        SmmStore.Service s = findPackageService(app, draft.optString("sid"));
-        if (s == null) {
-            BotStore.setState(app, tg, "", "");
-            TelegramApi.send(token, chatId, "This package is no longer available.", null);
-            return;
-        }
-        long qty;
-        try {
-            qty = Long.parseLong(text.replace(",", ""));
-        } catch (NumberFormatException e) {
-            qty = -1;
-        }
-        if (qty < s.min || (s.max > 0 && qty > s.max)) {
-            TelegramApi.send(token, chatId, "Please send a number from " + s.min + " to " + s.max + ".", null);
-            return;
-        }
-        draft.put("qty", qty);
-        BotStore.setState(app, tg, "", draft.toString());
-        long cost = costPaisa(app, s, qty);
+    private static void showSummary(Context app, String token, long tg, long chatId, JSONObject p, String link) throws Exception {
+        long cost = paisaOf(p);
         long bal = BotStore.balance(app, tg);
-        String note = bal >= cost ? "" : "\nYour balance is not enough. Deposit first.";
-        TelegramApi.send(token, chatId, "Order summary\n" + s.name + "\nQuantity: " + qty + "\nLink: " + draft.optString("link")
-                + "\nCost: " + BotStore.money(cost) + "\nYour balance: " + BotStore.money(bal) + note, TelegramApi.markup(
-                new String[]{"Confirm order|buy"},
-                new String[]{"Cancel|menu"}));
+        StringBuilder t = new StringBuilder("🧾 অর্ডার সারাংশ\n\nপ্যাকেজ: ").append(p.optString("name"))
+                .append("\nলিংক: ").append(link)
+                .append("\nমূল্য: ").append(taka(cost))
+                .append("\nআপনার ব্যালেন্স: ").append(taka(bal));
+        List<String[]> rows = new ArrayList<>();
+        if (bal >= cost) {
+            t.append("\n\nনিশ্চিত করতে নিচের বাটনে ক্লিক করুন।");
+            rows.add(new String[]{"✅ অর্ডার নিশ্চিত করুন|buy"});
+        } else {
+            t.append("\n\n⚠️ ব্যালেন্স কম। আগে ডিপোজিট করুন।");
+            rows.add(new String[]{"➕ ডিপোজিট করুন|dep"});
+        }
+        rows.add(new String[]{"❌ বাতিল|menu"});
+        TelegramApi.send(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
     }
 
     private static void placeOrder(Context app, String token, long tg, long chatId) throws Exception {
-        JSONObject draft = new JSONObject(BotStore.draft(app, tg));
-        SmmStore.Service s = findPackageService(app, draft.optString("sid"));
-        if (s == null || !draft.has("qty") || !draft.has("link")) {
+        JSONObject draft = draftOf(app, tg);
+        JSONObject p = activePackage(app, draft.optString("pid"));
+        String link = draft.optString("link");
+        if (p == null || link.isEmpty()) {
             BotStore.setState(app, tg, "", "");
-            TelegramApi.send(token, chatId, "Nothing to confirm. Choose a package first.", TelegramApi.markup(new String[]{"Packages|pk"}));
+            TelegramApi.send(token, chatId, "কিছু নিশ্চিত করার নেই। আগে একটি প্যাকেজ বেছে নিন।", TelegramApi.markup(new String[]{"🏠 মেনু|menu"}));
             return;
         }
-        SmmStore.Panel p = SmmStore.findPanel(SmmStore.panels(app), s.panelId);
-        if (p == null || !p.hasKey()) {
-            TelegramApi.send(token, chatId, "This package is not available right now.", null);
+        SmmStore.Panel panel = SmmStore.findPanel(SmmStore.panels(app), panelId(app, p));
+        if (panel == null || !panel.hasKey()) {
+            TelegramApi.send(token, chatId, "এই প্যাকেজটি এখন চালু নেই। অ্যাডমিনের সাথে যোগাযোগ করুন।", null);
             return;
         }
-        long qty = draft.getLong("qty");
-        String link = draft.getString("link");
-        long cost = costPaisa(app, s, qty);
+        long cost = paisaOf(p);
+        int qty = (int) p.optLong("qty");
         BotStore.setState(app, tg, "", "");
         if (!BotStore.takeBalance(app, tg, cost)) {
-            TelegramApi.send(token, chatId, "Your balance is not enough for this order. Deposit first.", TelegramApi.markup(
-                    new String[]{"Deposit|dep"}));
+            TelegramApi.send(token, chatId, "আপনার ব্যালেন্স কম। আগে ডিপোজিট করুন।", TelegramApi.markup(new String[]{"➕ ডিপোজিট|dep"}));
             return;
         }
-        SmmStore.Order order = SmmStore.addOrder(app, p, s, link, (int) qty, "tg:" + tg);
+        SmmStore.Service s = toService(app, p);
+        SmmStore.Order order = SmmStore.addOrder(app, panel, s, link, qty, "tg:" + tg);
         BotStore.addBotOrder(app, order.id, tg, s.name, qty, cost);
         try {
-            String panelId = SmmApi.order(p.url, SmmStore.key(p), s.serviceId, link, (int) qty);
-            SmmStore.setResult(app, order.id, SmmStore.ORDERED, panelId);
-            TelegramApi.send(token, chatId, "Order placed: " + s.name + " x " + qty + ".\nCharged: " + BotStore.money(cost)
-                    + "\nYour balance: " + BotStore.money(BotStore.balance(app, tg)), TelegramApi.markup(
-                    new String[]{"My orders|ord"}));
+            String panelOrder = SmmApi.order(panel.url, SmmStore.key(panel), s.serviceId, link, qty);
+            SmmStore.setResult(app, order.id, SmmStore.ORDERED, panelOrder);
+            TelegramApi.send(token, chatId, "✅ অর্ডার সফল হয়েছে!\n\nপ্যাকেজ: " + s.name + "\nচার্জ: " + taka(cost)
+                    + "\nবাকি ব্যালেন্স: " + taka(BotStore.balance(app, tg)) + "\n\nআমাদের সাথে থাকার জন্য ধন্যবাদ।",
+                    TelegramApi.markup(new String[]{"🧾 আমার অর্ডার|ord"}));
         } catch (SmmApi.ApiException e) {
             if (e.uncertain) {
                 SmmStore.setResult(app, order.id, SmmStore.UNKNOWN, null);
-                TelegramApi.send(token, chatId, "The order status is being checked. Contact the admin if it does not appear.", null);
+                TelegramApi.send(token, chatId, "⏳ অর্ডারের অবস্থা যাচাই হচ্ছে। কিছু সমস্যা হলে অ্যাডমিনের সাথে যোগাযোগ করুন।", null);
             } else {
                 SmmStore.setResult(app, order.id, SmmStore.FAILED, null);
                 BotStore.addBalance(app, tg, cost);
-                TelegramApi.send(token, chatId, "The order could not be placed and your balance was refunded.", null);
+                TelegramApi.send(token, chatId, "❌ অর্ডার সম্পন্ন হয়নি। আপনার ব্যালেন্স ফেরত দেওয়া হয়েছে।", null);
             }
         }
     }
 
     private static void orders(Context app, String token, long tg, long chatId) throws Exception {
-        StringBuilder text = new StringBuilder("Your recent orders:");
+        StringBuilder t = new StringBuilder("🧾 আপনার সাম্প্রতিক অর্ডার:");
         int shown = 0;
         for (SmmStore.Order o : SmmStore.orders(app)) {
             if (!("tg:" + tg).equals(o.phone)) {
                 continue;
             }
-            text.append("\n").append(o.serviceName).append(" x ").append(o.qty).append(" - ").append(statusText(o));
+            t.append("\n• ").append(o.serviceName).append(" × ").append(o.qty).append("  —  ").append(statusBn(o));
             if (++shown >= 10) {
                 break;
             }
         }
         if (shown == 0) {
-            text.append("\nNo orders yet.");
+            t.append("\n\nএখনো কোনো অর্ডার নেই।");
         }
-        TelegramApi.send(token, chatId, text.toString(), TelegramApi.markup(new String[]{"Back to menu|menu"}));
+        TelegramApi.send(token, chatId, t.toString(), TelegramApi.markup(new String[]{"🏠 মেনু|menu"}));
     }
 
-    private static String statusText(SmmStore.Order o) {
-        if (SmmStore.ORDERED.equals(o.status)) {
-            return o.lastStatus == null || o.lastStatus.isEmpty() ? "ordered" : o.lastStatus.toLowerCase(Locale.US);
-        }
+    private static String statusBn(SmmStore.Order o) {
         if (SmmStore.FAILED.equals(o.status)) {
-            return "failed";
+            return "ব্যর্থ, ব্যালেন্স ফেরত";
         }
-        return "checking";
+        if (!SmmStore.ORDERED.equals(o.status)) {
+            return "যাচাই চলছে";
+        }
+        String raw = o.lastStatus == null ? "" : o.lastStatus.toLowerCase(Locale.US);
+        if (raw.contains("complet")) {
+            return "সম্পন্ন";
+        }
+        if (raw.contains("pending")) {
+            return "অপেক্ষায়";
+        }
+        return "চলছে";
     }
 
     // ---- deposits ----
 
     private static void depositStart(Context app, String token, long tg, long chatId) throws Exception {
-        StringBuilder text = new StringBuilder("Pay to one of these numbers, then send the amount you paid (minimum ")
-                .append(BotStore.minDeposit(app)).append(" BDT):");
-        boolean any = false;
+        List<String[]> rows = new ArrayList<>();
+        StringBuilder t = new StringBuilder("➕ ডিপোজিট\n\nনিচের যেকোনো নম্বরে Send Money করুন (Personal):\n");
         for (String m : BotStore.METHODS) {
             String number = BotStore.number(app, m);
             if (!number.isEmpty()) {
-                any = true;
-                text.append("\n").append(BotStore.methodLabel(m)).append(": ").append(number);
+                t.append("\n").append(BotStore.methodLabel(m)).append(": ").append(number);
+                rows.add(new String[]{"📋 " + BotStore.methodLabel(m) + " নম্বর কপি করুন|copy:" + number});
             }
         }
-        if (!any) {
-            TelegramApi.send(token, chatId, "Deposits are not set up yet.", TelegramApi.markup(new String[]{"Back to menu|menu"}));
+        if (rows.isEmpty()) {
+            TelegramApi.send(token, chatId, "ডিপোজিট এখন চালু নেই। কিছুক্ষণ পর আবার চেষ্টা করুন।", TelegramApi.markup(new String[]{"🏠 মেনু|menu"}));
             return;
         }
+        t.append("\n\nনম্বরের বাটনে ক্লিক করলে কপি হবে। পেমেন্ট করার পর পরিমাণ লিখে পাঠান।")
+                .append("\nসর্বনিম্ন ডিপোজিট: ").append(BotStore.minDeposit(app)).append("৳");
+        rows.add(new String[]{"🏠 মেনু|menu"});
         BotStore.setState(app, tg, "amount", "");
-        TelegramApi.send(token, chatId, text.toString(), null);
+        TelegramApi.send(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
     }
 
     private static void depositAmount(Context app, String token, long tg, long chatId, String text) throws Exception {
@@ -385,47 +371,48 @@ final class BotEngine {
             bdt = -1;
         }
         if (bdt < BotStore.minDeposit(app)) {
-            TelegramApi.send(token, chatId, "Please send an amount of at least " + BotStore.minDeposit(app) + " BDT.", null);
+            TelegramApi.send(token, chatId, "সর্বনিম্ন " + BotStore.minDeposit(app) + "৳ ডিপোজিট করতে হবে। সঠিক পরিমাণ লিখুন।", null);
             return;
         }
         JSONObject draft = new JSONObject().put("paisa", Math.round(bdt * 100.0));
         BotStore.setState(app, tg, "method", draft.toString());
-        TelegramApi.send(token, chatId, "Which service did you pay with?", TelegramApi.markup(
+        TelegramApi.send(token, chatId, "কোন সার্ভিস দিয়ে পেমেন্ট করেছেন?", TelegramApi.markup(
                 new String[]{"bKash|m:bkash", "Nagad|m:nagad", "Rocket|m:rocket"}));
     }
 
     private static void methodChosen(Context app, String token, long tg, long chatId, String method) throws Exception {
         if (!"method".equals(BotStore.step(app, tg))) {
-            menu(app, token, chatId, "there");
+            home(app, token, chatId, "বন্ধু");
             return;
         }
-        JSONObject draft = new JSONObject(BotStore.draft(app, tg));
+        JSONObject draft = draftOf(app, tg);
         draft.put("method", method);
         BotStore.setState(app, tg, "trx", draft.toString());
-        TelegramApi.send(token, chatId, "Send the TrxID from your payment SMS.", null);
+        TelegramApi.send(token, chatId, "পেমেন্টের SMS থেকে TrxID টি লিখে পাঠান।", null);
     }
 
     private static void depositTrx(Context app, String token, long tg, long chatId, String name, String text) throws Exception {
         String trx = text.trim().toUpperCase(Locale.US);
         if (!trx.matches("[A-Z0-9]{6,20}")) {
-            TelegramApi.send(token, chatId, "That does not look like a TrxID. Send the TrxID from your SMS.", null);
+            TelegramApi.send(token, chatId, "এটি TrxID মনে হচ্ছে না। SMS থেকে সঠিক TrxID লিখে পাঠান।", null);
             return;
         }
-        JSONObject draft = new JSONObject(BotStore.draft(app, tg));
+        JSONObject draft = draftOf(app, tg);
         BotStore.setState(app, tg, "", "");
         long paisa = draft.optLong("paisa", 0L);
         String method = draft.optString("method", "");
         JSONObject dep = BotStore.submitDeposit(app, tg, name, paisa, method, trx);
         if (dep == null) {
-            TelegramApi.send(token, chatId, "This TrxID was already used.", null);
+            TelegramApi.send(token, chatId, "এই TrxID টি আগেই ব্যবহার করা হয়েছে।", null);
             return;
         }
         if (BotStore.CONFIRMED.equals(dep.optString("status"))) {
-            TelegramApi.send(token, chatId, "Payment confirmed: " + BotStore.money(paisa) + " added.\nYour balance: "
-                    + BotStore.money(BotStore.balance(app, tg)), TelegramApi.markup(new String[]{"Packages|pk"}));
+            TelegramApi.send(token, chatId, "✅ পেমেন্ট নিশ্চিত হয়েছে! " + taka(paisa) + " যোগ হয়েছে।\nবর্তমান ব্যালেন্স: "
+                    + taka(BotStore.balance(app, tg)), TelegramApi.markup(new String[]{"📦 প্যাকেজ দেখুন|menu"}));
             return;
         }
-        TelegramApi.send(token, chatId, "Thanks. Your deposit of " + BotStore.money(paisa) + " is waiting for confirmation.", null);
+        TelegramApi.send(token, chatId, "⏳ আপনার ডিপোজিট (" + taka(paisa) + ") যাচাই হচ্ছে। সাধারণত কিছুক্ষণের মধ্যে নিশ্চিত হবে।", TelegramApi.markup(
+                new String[]{"🏠 মেনু|menu"}));
         long admin = BotStore.adminId(app);
         if (admin != 0L) {
             TelegramApi.send(token, admin, "New deposit " + BotStore.money(paisa) + " via " + BotStore.methodLabel(method)
@@ -434,10 +421,11 @@ final class BotEngine {
         }
     }
 
+    /** Tells the customer that a deposit was confirmed (automatically or by the admin). */
     static void depositConfirmed(Context app, String token, JSONObject dep) throws Exception {
         long tg = dep.getLong("tg");
-        TelegramApi.send(token, tg, "Payment confirmed: " + BotStore.money(dep.getLong("paisa")) + " added.\nYour balance: "
-                + BotStore.money(BotStore.balance(app, tg)), null);
+        TelegramApi.send(token, tg, "✅ পেমেন্ট নিশ্চিত হয়েছে! " + taka(dep.getLong("paisa")) + " যোগ হয়েছে।\nবর্তমান ব্যালেন্স: "
+                + taka(BotStore.balance(app, tg)), null);
         long admin = BotStore.adminId(app);
         if (admin != 0L) {
             TelegramApi.send(token, admin, "Deposit confirmed automatically: " + BotStore.money(dep.getLong("paisa"))
@@ -460,6 +448,15 @@ final class BotEngine {
         }
     }
 
+    /** Approve or reject from the app's own screen. Runs on the background thread. */
+    static void decideFromApp(Context app, String id, boolean approve) {
+        try {
+            decide(app, BotStore.token(app), id, approve, BotStore.adminId(app));
+        } catch (Exception e) {
+            CrashLog.record("bot", e);
+        }
+    }
+
     private static void decide(Context app, String token, String id, boolean approve, long adminChat) throws Exception {
         JSONObject d = approve ? BotStore.confirmDeposit(app, id) : BotStore.rejectDeposit(app, id);
         if (d == null) {
@@ -468,21 +465,11 @@ final class BotEngine {
         }
         long tg = d.getLong("tg");
         if (approve) {
-            TelegramApi.send(token, tg, "Payment confirmed: " + BotStore.money(d.getLong("paisa")) + " added.\nYour balance: "
-                    + BotStore.money(BotStore.balance(app, tg)), null);
+            depositConfirmed(app, token, d);
             TelegramApi.send(token, adminChat, "Approved " + BotStore.money(d.getLong("paisa")) + " for " + tg + ".", null);
         } else {
-            TelegramApi.send(token, tg, "Your deposit of " + BotStore.money(d.getLong("paisa")) + " was not approved. Contact the admin if this is wrong.", null);
+            TelegramApi.send(token, tg, "❌ আপনার ডিপোজিট (" + taka(d.getLong("paisa")) + ") অনুমোদন হয়নি। ভুল মনে হলে অ্যাডমিনের সাথে যোগাযোগ করুন।", null);
             TelegramApi.send(token, adminChat, "Rejected deposit of " + tg + ".", null);
-        }
-    }
-
-    /** Approve or reject from the app's own screen. Runs on the background thread. */
-    static void decideFromApp(Context app, String id, boolean approve) {
-        try {
-            decide(app, BotStore.token(app), id, approve, BotStore.adminId(app));
-        } catch (Exception e) {
-            CrashLog.record("bot", e);
         }
     }
 
@@ -498,46 +485,62 @@ final class BotEngine {
         }
         long paisa = Math.round(bdt * 100.0);
         BotStore.addBalance(app, tg, paisa);
-        TelegramApi.send(token, tg, BotStore.money(paisa) + " added to your balance. Your balance: "
-                + BotStore.money(BotStore.balance(app, tg)), null);
+        TelegramApi.send(token, tg, "✅ আপনার ব্যালেন্সে " + taka(paisa) + " যোগ হয়েছে। বর্তমান ব্যালেন্স: "
+                + taka(BotStore.balance(app, tg)), null);
         TelegramApi.send(token, adminChat, "Added " + BotStore.money(paisa) + " to " + tg + ".", null);
     }
 
-    // ---- prices and lookups ----
+    // ---- packages and money ----
 
-    /** Price in paisa for qty units of a package: the package's own BDT price per 1000. */
-    static long costPaisa(Context c, SmmStore.Service s, long qty) {
-        double per1000;
-        try {
-            per1000 = Double.parseDouble(s.price);
-        } catch (NumberFormatException e) {
-            per1000 = 0;
-        }
-        return (long) Math.ceil(per1000 * qty / 1000.0 * 100.0);
-    }
-
-    /** The bot's view of a package, in the shape the order code expects. */
-    static SmmStore.Service packageService(JSONObject p) {
-        SmmStore.Service s = new SmmStore.Service();
-        s.id = p.optString("id");
-        s.panelId = p.optString("panel");
-        s.serviceId = p.optString("sid");
-        s.name = p.optString("name");
-        s.price = String.valueOf(p.optDouble("price", 0));
-        s.min = p.optLong("min", 1L);
-        s.max = p.optLong("max", 0L);
-        return s;
-    }
-
-    /** Finds an enabled package by id. Returns null when it is missing or switched off. */
-    static SmmStore.Service findPackageService(Context c, String id) throws JSONException {
+    /** An enabled package by id, or null when it is missing or switched off. */
+    private static JSONObject activePackage(Context app, String id) throws JSONException {
         if (id == null || id.isEmpty()) {
             return null;
         }
-        JSONObject p = BotStore.packageById(c, id);
-        if (p == null || !p.optBoolean("on", false)) {
-            return null;
+        JSONObject p = BotStore.packageById(app, id);
+        return p == null || !p.optBoolean("on", false) ? null : p;
+    }
+
+    /** The package's own SMM panel, else the default panel, else the first panel. */
+    static String panelId(Context app, JSONObject p) {
+        List<SmmStore.Panel> all = SmmStore.panels(app);
+        String own = p.optString("panel", "");
+        if (!own.isEmpty() && SmmStore.findPanel(all, own) != null) {
+            return own;
         }
-        return packageService(p);
+        String def = BotStore.defaultPanel(app);
+        if (!def.isEmpty() && SmmStore.findPanel(all, def) != null) {
+            return def;
+        }
+        return all.isEmpty() ? "" : all.get(0).id;
+    }
+
+    private static SmmStore.Service toService(Context app, JSONObject p) {
+        SmmStore.Service s = new SmmStore.Service();
+        s.id = p.optString("id");
+        s.panelId = panelId(app, p);
+        s.serviceId = p.optString("sid");
+        s.name = p.optString("name");
+        s.price = String.valueOf(p.optDouble("price", 0));
+        s.min = p.optLong("qty", 0L);
+        s.max = s.min;
+        return s;
+    }
+
+    /** Package price in paisa (1 BDT = 100 paisa). */
+    static long paisaOf(JSONObject p) {
+        return Math.round(p.optDouble("price", 0) * 100.0);
+    }
+
+    /** Customer-facing amount: ৳79 or ৳79.50. */
+    static String taka(long paisa) {
+        long whole = paisa / 100;
+        long frac = paisa % 100;
+        return frac == 0 ? "৳" + whole : String.format(Locale.US, "৳%d.%02d", whole, frac);
+    }
+
+    private static JSONObject draftOf(Context app, long tg) throws JSONException {
+        String raw = BotStore.draft(app, tg);
+        return raw == null || raw.isEmpty() ? new JSONObject() : new JSONObject(raw);
     }
 }
