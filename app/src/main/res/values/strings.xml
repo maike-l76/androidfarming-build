@@ -463,7 +463,7 @@ Total opens: %4$d</string>
     <string name="lock_wrong">Wrong PIN, try again</string>
     <string name="main_accounts">Accounts</string>
     <string name="main_pages">Pages</string>
-    <string name="main_panel">Panel</string>
+    <string name="main_panel">Dashboard</string>
     <string name="main_workplace">Work Place</string>
     <string name="main_admin">Admin Panel</string>
     <string name="main_selected">Selected pages</string>
