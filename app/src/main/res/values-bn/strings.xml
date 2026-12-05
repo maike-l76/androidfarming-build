@@ -527,4 +527,8 @@
     <string name="main_stat_pages">পেজ</string>
     <string name="main_stat_attention">সমস্যা আছে</string>
     <string name="card_checked_ago">যাচাই: %1$s</string>
+    <string name="drv_health_ok">সর্বশেষ সংরক্ষণ: %1$s</string>
+    <string name="drv_health_fail">ব্যর্থ হয়েছে %1$s · %2$s। আবার চেষ্টা করতে ট্যাপ করুন</string>
+    <string name="auto_last_check">সর্বশেষ চালানো: %1$s</string>
+    <string name="auto_never">এখনো চালানো হয়নি</string>
 </resources>

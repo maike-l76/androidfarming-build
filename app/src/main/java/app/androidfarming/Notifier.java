@@ -58,6 +58,7 @@ final class Notifier {
 
     /** The automatic Google Drive backup did not finish. The next change will try again. */
     static void driveFailed(Context context, String reason) {
+        DriveSync.markFailed(context, reason);
         show(context, CH_ALERTS, ID_ALERT, android.R.drawable.stat_notify_error,
                 context.getString(R.string.notif_drive_backup_failed), reason, true);
     }

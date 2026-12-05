@@ -234,7 +234,7 @@ public class SettingsActivity extends BaseActivity {
         final String[] names = {getString(R.string.account_check_auto_off), getString(R.string.account_check_auto_6h), getString(R.string.account_check_auto_24h)};
         long current = AccountCheck.interval(this);
         String currentName = current == intervals[1] ? names[1] : current == intervals[2] ? names[2] : names[0];
-        group4.addView(row(getString(R.string.account_check_auto), currentName, null, new View.OnClickListener() {
+        group4.addView(row(getString(R.string.account_check_auto), currentName + "  ·  " + lastCheckText(), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 new android.app.AlertDialog.Builder(SettingsActivity.this)
@@ -308,7 +308,7 @@ public class SettingsActivity extends BaseActivity {
                 }
             }));
             group6.addView(Ui.divider(this));
-            group6.addView(row(getString(R.string.st_backup_now), getString(R.string.st_backup_now_desc), null, new View.OnClickListener() {
+            group6.addView(row(getString(R.string.st_backup_now), backupHealthText(), null, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     SettingsActivity.this.backupNow();
@@ -509,6 +509,28 @@ public class SettingsActivity extends BaseActivity {
     }
 
     /** Uploads the backup now, off the UI thread, and reports the result (toast and notification). */
+    /** One line under "Back up now": the last good save, or the last failure with its reason. */
+    private String backupHealthText() {
+        long ok = DriveSync.lastOk(this);
+        long fail = DriveSync.lastFail(this);
+        if (fail > 0 && fail >= ok) {
+            return getString(R.string.drv_health_fail, Dialogs.lastLoginAgo(this, fail), DriveSync.lastFailMessage(this));
+        }
+        if (ok > 0) {
+            return getString(R.string.drv_health_ok, Dialogs.lastLoginAgo(this, ok));
+        }
+        return getString(R.string.st_backup_now_desc);
+    }
+
+    /** When the account check last ran for any account. */
+    private String lastCheckText() {
+        long last = 0L;
+        for (Account a : AccountStore.get(this).all()) {
+            last = Math.max(last, AccountCheck.time(this, a.id));
+        }
+        return last > 0 ? getString(R.string.auto_last_check, Dialogs.lastLoginAgo(this, last)) : getString(R.string.auto_never);
+    }
+
     private void backupNow() {
         driveToast(getString(R.string.st_backing_up));
         final Context appContext = getApplicationContext();
@@ -525,7 +547,9 @@ public class SettingsActivity extends BaseActivity {
                         }
                     });
                 } catch (final Exception e) {
-                    Notifier.backupFailed(appContext, e.getMessage() == null ? getString(R.string.st_unknown_error) : e.getMessage());
+                    String reason = e.getMessage() == null ? getString(R.string.st_unknown_error) : e.getMessage();
+                    DriveSync.markFailed(appContext, reason);
+                    Notifier.backupFailed(appContext, reason);
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {

@@ -527,4 +527,8 @@ Total opens: %4$d</string>
     <string name="main_stat_pages">Pages</string>
     <string name="main_stat_attention">Need attention</string>
     <string name="card_checked_ago">Checked %1$s</string>
+    <string name="drv_health_ok">Last saved %1$s</string>
+    <string name="drv_health_fail">Failed %1$s · %2$s. Tap to retry</string>
+    <string name="auto_last_check">Last run %1$s</string>
+    <string name="auto_never">Not run yet</string>
 </resources>

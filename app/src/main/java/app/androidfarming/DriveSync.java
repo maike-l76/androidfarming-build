@@ -217,7 +217,30 @@ final class DriveSync {
             verifyRemote(c, token, new JSONObject(new String(created, StandardCharsets.UTF_8)).getString("id"), data);
         }
         prefs(c).edit().putString(KEY_HASH, hash).putString(KEY_MD5, md5Hex(data)).apply();
+        markOk(c);
         return true;
+    }
+
+    /** Records a successful Drive backup, shown in Settings as the backup health. */
+    static void markOk(Context c) {
+        prefs(c).edit().putLong("last_ok", System.currentTimeMillis()).putLong("last_fail", 0L).remove("last_fail_msg").apply();
+    }
+
+    /** Records a failed Drive backup and its reason, shown in Settings until the next success. */
+    static void markFailed(Context c, String reason) {
+        prefs(c).edit().putLong("last_fail", System.currentTimeMillis()).putString("last_fail_msg", reason == null ? "" : reason).apply();
+    }
+
+    static long lastOk(Context c) {
+        return prefs(c).getLong("last_ok", 0L);
+    }
+
+    static long lastFail(Context c) {
+        return prefs(c).getLong("last_fail", 0L);
+    }
+
+    static String lastFailMessage(Context c) {
+        return prefs(c).getString("last_fail_msg", "");
     }
 
     /** True when the Drive file is not the one this phone last uploaded or downloaded (another phone wrote it). */
