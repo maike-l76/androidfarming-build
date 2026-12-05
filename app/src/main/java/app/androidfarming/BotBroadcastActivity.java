@@ -96,12 +96,31 @@ public class BotBroadcastActivity extends BaseActivity {
 
     private void showAudience() {
         onlyBalButton.setText(onlyBal ? "Audience: customers with a balance" : "Audience: all customers");
-        try {
-            int n = BotStore.broadcastTargets(this, onlyBal).size();
-            audience.setText("Will reach " + n + " customer(s) right now.");
-        } catch (Exception e) {
-            audience.setText("Could not count customers.");
-        }
+        final android.content.Context app = getApplicationContext();
+        final boolean bal = onlyBal;
+        BgWork.run(new Runnable() {
+            @Override
+            public void run() {
+                final String line;
+                try {
+                    line = "Will reach " + BotStore.broadcastTargets(app, bal).size() + " customer(s) right now.";
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            audience.setText("Could not count customers.");
+                        }
+                    });
+                    return;
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        audience.setText(line);
+                    }
+                });
+            }
+        });
     }
 
     private static final java.util.regex.Pattern LINK = java.util.regex.Pattern.compile(
@@ -175,9 +194,30 @@ public class BotBroadcastActivity extends BaseActivity {
     }
 
     private void renderHistory() {
+        final android.content.Context app = getApplicationContext();
+        BgWork.run(new Runnable() {
+            @Override
+            public void run() {
+                List<JSONObject> list;
+                try {
+                    list = BotStore.broadcasts(app);
+                } catch (Exception e) {
+                    list = null;
+                }
+                final List<JSONObject> data = list;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        drawHistory(data);
+                    }
+                });
+            }
+        });
+    }
+
+    private void drawHistory(List<JSONObject> list) {
         history.removeAllViews();
         try {
-            List<JSONObject> list = BotStore.broadcasts(this);
             if (list.isEmpty()) {
                 history.addView(BotUi.muted(this, "No messages sent yet."), BotUi.matchWrap(this, 0));
                 return;

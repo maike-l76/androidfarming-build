@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.107 (versionCode 144)
+- Telegram bot: the keyboard toggle (four squares) appears for customers after they join, and on /start.
+- App: the admin dashboard and the broadcast screen read their data in the background, so they no longer freeze while drawing.
+
 ## 1.10.106 (versionCode 143)
 - Telegram bot: the Menu button with the command list is removed. The keyboard toggle next to the message box (show/hide the bot menu) is kept.
 

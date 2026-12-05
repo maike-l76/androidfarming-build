@@ -213,7 +213,8 @@ final class BotEngine {
             if (needsJoin(app, tg)) {
                 TelegramApi.sendHtml(token, chatId, head("👋", "স্বাগতম, " + name)
                         + "\n\nবট ব্যবহার শুরু করতে নিচের Start বাটনে চাপুন।",
-                        TelegramApi.markup(new String[]{"▶ Start|gstart"}));
+                        TelegramApi.replyMenu(menuRows()));
+                TelegramApi.sendHtml(token, chatId, "⬇️", TelegramApi.markup(new String[]{"▶ Start|gstart"}));
                 return;
             }
             TelegramApi.sendWithMenu(token, chatId, head("👋", "স্বাগতম, " + name)
@@ -374,7 +375,7 @@ final class BotEngine {
             return;
         }
         BotStore.setJoined(app, tg, true);
-        TelegramApi.sendHtml(token, tg, head("✅", "গ্রুপে যোগ দেওয়া হয়েছে") + "\n\nভেরিফাই হয়েছে, বট চালু হলো।", null);
+        TelegramApi.sendHtml(token, tg, head("✅", "গ্রুপে যোগ দেওয়া হয়েছে") + "\n\nভেরিফাই হয়েছে, বট চালু হলো।", TelegramApi.replyMenu(menuRows()));
         home(app, token, tg);
     }
 
@@ -393,7 +394,7 @@ final class BotEngine {
             return;
         }
         BotStore.setJoined(app, tg, true);
-        TelegramApi.sendHtml(token, chatId, head("✅", "ভেরিফাই হয়েছে") + "\n\nবট চালু হলো।", null);
+        TelegramApi.sendHtml(token, chatId, head("✅", "ভেরিফাই হয়েছে") + "\n\nবট চালু হলো।", TelegramApi.replyMenu(menuRows()));
         home(app, token, chatId);
     }
 

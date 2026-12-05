@@ -82,15 +82,82 @@ public class BotDashboardActivity extends BaseActivity {
     }
 
     private void render() {
-        renderStats();
-        renderPending();
-        renderTransactions();
+        final android.content.Context app = getApplicationContext();
+        // The figures, deposits and transactions are read in the background; the cards are drawn on the UI thread.
+        BgWork.run(new Runnable() {
+            @Override
+            public void run() {
+                long[] figures;
+                List<JSONObject> pending;
+                List<Object[]> rows;
+                try {
+                    figures = BotStore.summary(app);
+                } catch (Exception e) {
+                    figures = null;
+                }
+                try {
+                    pending = BotStore.pendingDeposits(app);
+                } catch (Exception e) {
+                    pending = null;
+                }
+                try {
+                    rows = transactionRows(app);
+                } catch (Exception e) {
+                    rows = null;
+                }
+                final long[] f = figures;
+                final List<JSONObject> p = pending;
+                final List<Object[]> r = rows;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        renderStats(f);
+                        renderPending(p);
+                        renderTransactions(r);
+                    }
+                });
+            }
+        });
     }
 
-    private void renderStats() {
+    /** Reads the transaction rows (deposits and bot orders, newest first). Runs in the background. */
+    static List<Object[]> transactionRows(android.content.Context c) throws Exception {
+            List<Object[]> rows = new ArrayList<>();
+            for (JSONObject d : BotStore.allDeposits(c)) {
+                long at = d.optLong("at");
+                String line = "Deposit " + BotStore.money(d.optLong("paisa")) + " via " + BotStore.methodLabel(d.optString("method"));
+                String detail = d.optString("name") + " (" + d.optLong("tg") + ") - TrxID " + d.optString("trx") + " - " + d.optString("status");
+                rows.add(new Object[]{at, line, detail});
+            }
+            java.util.Map<String, SmmStore.Order> byId = new java.util.HashMap<>();
+            for (SmmStore.Order o : SmmStore.orders(c)) {
+                byId.put(o.id, o);
+            }
+            for (JSONObject o : BotStore.botOrders(c)) {
+                SmmStore.Order so = byId.get(o.optString("id"));
+                String st = so == null ? "unknown" : SmmStore.isOwn(so)
+                        ? (SmmStore.isOwnDone(so) ? "own server: completed" : "own server: pending")
+                        : SmmStore.FAILED.equals(so.status) ? "failed (refunded)"
+                        : SmmStore.ORDERED.equals(so.status) ? "ordered" : "checking";
+                String line = "Order " + o.optString("name") + " x " + o.optLong("qty") + " - " + BotStore.money(o.optLong("paisa"));
+                String detail = "Customer " + o.optLong("tg") + " - " + st;
+                rows.add(new Object[]{o.optLong("at"), line, detail, so != null && SmmStore.isOwn(so) ? so : null});
+            }
+            Collections.sort(rows, new Comparator<Object[]>() {
+                @Override
+                public int compare(Object[] a, Object[] b) {
+                    return Long.compare((Long) b[0], (Long) a[0]);
+                }
+            });
+        return rows;
+    }
+
+
+
+    private void renderStats(long[] data) {
         statsBox.removeAllViews();
         try {
-            long[] s = BotStore.summary(this);
+            long[] s = data;
             String state = BotStore.enabled(this) ? (BotEngine.isRunning() ? "Bot is running" : "Bot is on, starting...") : "Bot is off";
             statsBox.addView(Ui.text(this, state, 14.0f, R.color.muted, false), BotUi.matchWrap(this, 0));
             LinearLayout row1 = new LinearLayout(this);
@@ -125,10 +192,10 @@ public class BotDashboardActivity extends BaseActivity {
         return lp;
     }
 
-    private void renderPending() {
+    private void renderPending(List<JSONObject> data) {
         pendingBox.removeAllViews();
         try {
-            List<JSONObject> pending = BotStore.pendingDeposits(this);
+            List<JSONObject> pending = data;
             if (pending.isEmpty()) {
                 pendingBox.addView(BotUi.muted(this, "No pending deposits."), BotUi.matchWrap(this, 0));
                 return;
@@ -165,36 +232,10 @@ public class BotDashboardActivity extends BaseActivity {
         }
     }
 
-    private void renderTransactions() {
+    private void renderTransactions(List<Object[]> data) {
         txBox.removeAllViews();
         try {
-            List<Object[]> rows = new ArrayList<>();
-            for (JSONObject d : BotStore.allDeposits(this)) {
-                long at = d.optLong("at");
-                String line = "Deposit " + BotStore.money(d.optLong("paisa")) + " via " + BotStore.methodLabel(d.optString("method"));
-                String detail = d.optString("name") + " (" + d.optLong("tg") + ") - TrxID " + d.optString("trx") + " - " + d.optString("status");
-                rows.add(new Object[]{at, line, detail});
-            }
-            java.util.Map<String, SmmStore.Order> byId = new java.util.HashMap<>();
-            for (SmmStore.Order o : SmmStore.orders(this)) {
-                byId.put(o.id, o);
-            }
-            for (JSONObject o : BotStore.botOrders(this)) {
-                SmmStore.Order so = byId.get(o.optString("id"));
-                String st = so == null ? "unknown" : SmmStore.isOwn(so)
-                        ? (SmmStore.isOwnDone(so) ? "own server: completed" : "own server: pending")
-                        : SmmStore.FAILED.equals(so.status) ? "failed (refunded)"
-                        : SmmStore.ORDERED.equals(so.status) ? "ordered" : "checking";
-                String line = "Order " + o.optString("name") + " x " + o.optLong("qty") + " - " + BotStore.money(o.optLong("paisa"));
-                String detail = "Customer " + o.optLong("tg") + " - " + st;
-                rows.add(new Object[]{o.optLong("at"), line, detail, so != null && SmmStore.isOwn(so) ? so : null});
-            }
-            Collections.sort(rows, new Comparator<Object[]>() {
-                @Override
-                public int compare(Object[] a, Object[] b) {
-                    return Long.compare((Long) b[0], (Long) a[0]);
-                }
-            });
+            List<Object[]> rows = data;
             if (rows.isEmpty()) {
                 txBox.addView(BotUi.muted(this, "No transactions yet."), BotUi.matchWrap(this, 0));
                 return;
@@ -242,7 +283,7 @@ public class BotDashboardActivity extends BaseActivity {
             labels.add("Mark completed");
             actions.add(() -> {
                 BgWork.run(() -> BotEngine.ownOrderCompleted(app, o));
-                txBox.postDelayed(this::renderTransactions, 400L);
+                ui.postDelayed(this::render, 400L);
             });
         }
         labels.add("Close");
