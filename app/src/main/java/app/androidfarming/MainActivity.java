@@ -66,7 +66,7 @@ public class MainActivity extends BaseActivity {
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[4];
+    private final TextView[] tabViews = new TextView[5];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -245,7 +245,7 @@ public class MainActivity extends BaseActivity {
         this.telegramIcon = plainIcon(R.drawable.ic_p_telegram, R.string.telegram_bot_title, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) BotDashboardActivity.class));
+                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) BotActivity.class));
             }
         });
         linearLayout2.addView(this.telegramIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
@@ -381,9 +381,9 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         this.tabBar.setLayoutParams(barParams);
-        String[] strArr = {"smm", "accounts", "pages", "links"};
-        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.main_workplace)};
-        for (int i = 0; i < 4; i++) {
+        String[] strArr = {"smm", "accounts", "pages", "links", "admin"};
+        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.main_workplace), getString(R.string.main_admin)};
+        for (int i = 0; i < 5; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
             text.setSingleLine(true);
@@ -393,6 +393,10 @@ public class MainActivity extends BaseActivity {
             text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
+                    if ("admin".equals(str)) {
+                        MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) BotActivity.class));
+                        return;
+                    }
                     if (!"links".equals(str)) {
                         if (!MainActivity.this.tab.equals(str)) {
                             MainActivity.this.tab = str;
@@ -415,8 +419,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"smm", "accounts", "pages", "links"};
-        for (int i = 0; i < 4; i++) {
+        String[] strArr = {"smm", "accounts", "pages", "links", "admin"};
+        for (int i = 0; i < 5; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(equals

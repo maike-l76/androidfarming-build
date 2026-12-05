@@ -15,6 +15,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.List;
+
 /** Telegram bot settings for the admin: token, admin ID, prices, payment numbers, on/off, and pending deposits. */
 public class BotActivity extends BaseActivity {
     private static final int REQ_SMS = 9411;
@@ -22,6 +24,7 @@ public class BotActivity extends BaseActivity {
     private TextView status;
     private TextView smsStatus;
     private TextView toggle;
+    private LinearLayout pendingBox;
     private EditText tokenField;
     private EditText adminField;
     private EditText minField;
@@ -59,7 +62,7 @@ public class BotActivity extends BaseActivity {
             }
         });
         top.addView(back);
-        top.addView(Ui.text(this, "Bot settings", 20.0f, R.color.text, true));
+        top.addView(Ui.text(this, "Admin panel", 20.0f, R.color.text, true));
         root.addView(top, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
 
         ScrollView scroll = new ScrollView(this);
@@ -83,6 +86,16 @@ public class BotActivity extends BaseActivity {
             }
         });
         body.addView(toggle, matchWrap(Ui.dp(this, 14.0f)));
+
+        body.addView(Ui.sectionTitle(this, "Manage"), matchWrap(Ui.dp(this, 22.0f)));
+        body.addView(navRow("Packages", BotPackagesActivity.class, "Transactions", BotDashboardActivity.class),
+                matchWrap(Ui.dp(this, 8.0f)));
+        body.addView(navButton("Message customers", BotBroadcastActivity.class),
+                matchWrap(Ui.dp(this, 8.0f)));
+        body.addView(Ui.sectionTitle(this, "Pending deposits"), matchWrap(Ui.dp(this, 22.0f)));
+        pendingBox = new LinearLayout(this);
+        pendingBox.setOrientation(LinearLayout.VERTICAL);
+        body.addView(pendingBox, matchWrap(Ui.dp(this, 8.0f)));
 
         body.addView(Ui.sectionTitle(this, "Setup"), matchWrap(Ui.dp(this, 22.0f)));
         tokenField = field("Bot token from BotFather", "", false);
@@ -201,7 +214,100 @@ public class BotActivity extends BaseActivity {
         return id == 0L ? "" : String.valueOf(id);
     }
 
+    /** Two navigation buttons on one row. A null target starts the restore of standard packages from the packages screen. */
+    private LinearLayout navRow(String first, final Class<?> firstTarget, String second, final Class<?> secondTarget) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(navButton(first, firstTarget), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        gap.leftMargin = Ui.dp(this, 8.0f);
+        row.addView(navButton(second, secondTarget), gap);
+        return row;
+    }
+
+    private TextView navButton(String label, final Class<?> target) {
+        TextView b = Ui.tonalButton(this, label);
+        // Raised look: a soft shadow under each action, so the buttons read as separate, pressable surfaces.
+        b.setElevation(Ui.dp(this, 6.0f));
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (target != null) {
+                    startActivity(new Intent(BotActivity.this, target));
+                }
+            }
+        });
+        return b;
+    }
+
+    /** Shows the newest pending deposits with Approve and Reject, so they can be handled from this panel. */
+    private void renderPending() {
+        pendingBox.removeAllViews();
+        List<org.json.JSONObject> pending;
+        try {
+            pending = BotStore.pendingDeposits(this);
+        } catch (org.json.JSONException e) {
+            pending = new java.util.ArrayList<org.json.JSONObject>();
+        }
+        if (pending.isEmpty()) {
+            pendingBox.addView(Ui.text(this, "No pending deposits.", 14.0f, R.color.muted, false));
+            return;
+        }
+        for (final org.json.JSONObject d : pending) {
+            LinearLayout card = BotUi.card(this);
+            try {
+                final String id = d.getString("id");
+                card.addView(Ui.text(this, BotStore.money(d.getLong("paisa")) + "  ·  " + BotStore.methodLabel(d.optString("method"))
+                        + "\nTrxID " + d.optString("trx") + "  ·  " + d.optString("name") + " (" + d.getLong("tg") + ")",
+                        14.0f, R.color.text, false));
+                LinearLayout buttons = new LinearLayout(this);
+                buttons.setOrientation(LinearLayout.HORIZONTAL);
+                TextView ok = Ui.primaryButton(this, "Approve", R.color.primary);
+                ok.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        decide(id, true);
+                    }
+                });
+                TextView no = Ui.tonalButton(this, "Reject");
+                no.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        decide(id, false);
+                    }
+                });
+                buttons.addView(ok, new LinearLayout.LayoutParams(0, -2, 1.0f));
+                LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(0, -2, 1.0f);
+                gap.leftMargin = Ui.dp(this, 8.0f);
+                buttons.addView(no, gap);
+                card.addView(buttons, matchWrap(Ui.dp(this, 10.0f)));
+            } catch (org.json.JSONException e) {
+                continue;
+            }
+            pendingBox.addView(card, matchWrap(Ui.dp(this, 8.0f)));
+        }
+    }
+
+    private void decide(final String id, final boolean approve) {
+        final android.content.Context app = getApplicationContext();
+        BgWork.run(new Runnable() {
+            @Override
+            public void run() {
+                BotEngine.decideFromApp(app, id, approve);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        renderPending();
+                    }
+                });
+            }
+        });
+    }
+
     private void refresh() {
+        if (pendingBox != null) {
+            renderPending();
+        }
         boolean on = BotStore.enabled(this);
         boolean hasToken = !BotStore.token(this).isEmpty();
         boolean running = BotEngine.isRunning();

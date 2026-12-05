@@ -267,7 +267,7 @@ public class SettingsActivity extends BaseActivity {
         group4.addView(row("Telegram bot", botStatusText(), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                startActivity(new Intent(SettingsActivity.this, BotDashboardActivity.class));
+                startActivity(new Intent(SettingsActivity.this, BotActivity.class));
             }
         }));
         group4.addView(Ui.divider(this));
