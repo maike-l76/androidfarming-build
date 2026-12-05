@@ -46,6 +46,40 @@ final class TelegramApi {
         call(token, "sendMessage", p, 20000);
     }
 
+    /** Sends a message and returns its id so it can be edited later. Returns 0 when sending fails. */
+    static long sendGetId(String token, long chatId, String text, JSONObject markup) {
+        try {
+            JSONObject p = new JSONObject();
+            p.put("chat_id", chatId);
+            p.put("text", text);
+            if (markup != null) {
+                p.put("reply_markup", markup);
+            }
+            return call(token, "sendMessage", p, 20000).getJSONObject("result").getLong("message_id");
+        } catch (Exception e) {
+            Log.w("TelegramApi", "sendMessage failed: " + e.getClass().getSimpleName());
+            return 0L;
+        }
+    }
+
+    /** Replaces the text of an earlier message. Returns false when Telegram refuses, so the caller can send a new one. */
+    static boolean edit(String token, long chatId, long messageId, String text, JSONObject markup) {
+        try {
+            JSONObject p = new JSONObject();
+            p.put("chat_id", chatId);
+            p.put("message_id", messageId);
+            p.put("text", text);
+            if (markup != null) {
+                p.put("reply_markup", markup);
+            }
+            call(token, "editMessageText", p, 20000);
+            return true;
+        } catch (Exception e) {
+            Log.w("TelegramApi", "editMessageText failed: " + e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     static void answer(String token, String callbackId) {
         try {
             call(token, "answerCallbackQuery", new JSONObject().put("callback_query_id", callbackId), 20000);
