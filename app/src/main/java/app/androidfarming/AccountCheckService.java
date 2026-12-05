@@ -164,7 +164,7 @@ public class AccountCheckService extends Service {
             activeCount++;
         } else {
             problemCount++;
-            summary.add((current.name == null ? "Account" : current.name) + ": " + AccountCheck.label(status));
+            summary.add((current.name == null ? "Account" : current.name) + ": " + AccountCheck.label(this, status));
         }
         next();
     }

@@ -565,6 +565,11 @@ public class MainActivity extends BaseActivity {
         if (!Perms.allGranted(this)) {
             this.list.addView(buildPermBanner());
         }
+        if (byId == null && backupFailing()) {
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+            bp.bottomMargin = Ui.dp(this, 12.0f);
+            this.list.addView(buildBackupBanner(), bp);
+        }
         if (byId == null && searchHits(ordered) == null) {
             LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
             summaryParams.bottomMargin = Ui.dp(this, 12.0f);
@@ -814,6 +819,30 @@ public class MainActivity extends BaseActivity {
         this.linkIcon.setVisibility(8);
         int max = Math.max(0, i - 1);
         this.subtitleView.setText(max + (max == 1 ? " page" : " pages"));
+    }
+
+    /** True when the last Google Drive backup failed and no later one succeeded. */
+    private boolean backupFailing() {
+        return DriveSync.signedIn(this) != null && DriveSync.lastFail(this) > 0 && DriveSync.lastFail(this) >= DriveSync.lastOk(this);
+    }
+
+    private View buildBackupBanner() {
+        TextView text = CardUi.label(this, getString(R.string.backup_failed_banner), 14.0f, R.color.danger, true);
+        text.setSingleLine(false);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(0);
+        box.setGravity(16);
+        box.setClickable(true);
+        box.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
+        box.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 14.0f)), 14.0f));
+        box.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        box.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        });
+        return box;
     }
 
     private View buildPermBanner() {

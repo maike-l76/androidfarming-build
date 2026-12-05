@@ -171,7 +171,7 @@ public class AccountCheckActivity extends BaseActivity {
         String name = account.name == null || account.name.isEmpty() ? getString(R.string.account_check_unnamed) : account.name;
         row.addView(Ui.text(this, name, 15.0f, R.color.text, true));
 
-        TextView statusText = Ui.text(this, AccountCheck.label(status), 13.0f, colorOf(status), false);
+        TextView statusText = Ui.text(this, AccountCheck.label(this, status), 13.0f, colorOf(status), false);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
         statusParams.topMargin = Ui.dp(this, 4.0f);
         row.addView(statusText, statusParams);
@@ -244,7 +244,7 @@ public class AccountCheckActivity extends BaseActivity {
         String name = account.name == null || account.name.isEmpty() ? getString(R.string.account_check_unnamed) : account.name;
         row.addView(Ui.text(this, name, 15.0f, R.color.text, true));
 
-        String line = AccountCheck.label(status);
+        String line = AccountCheck.label(this, status);
         if (when > 0) {
             line = line + "  ·  " + android.text.format.DateFormat.format("dd MMM yyyy, HH:mm", when);
         }

@@ -141,25 +141,25 @@ final class AccountCheck {
         return ACTIVE;
     }
 
-    static String label(String status) {
+    static String label(Context context, String status) {
         if (ACTIVE.equals(status)) {
-            return "Active";
+            return context.getString(R.string.acc_status_active);
         }
         if (CHECKPOINT.equals(status)) {
-            return "Needs verification";
+            return context.getString(R.string.acc_status_checkpoint);
         }
         if (SUSPENDED.equals(status)) {
-            return "Suspended / disabled";
+            return context.getString(R.string.acc_status_suspended);
         }
         if (LOGGED_OUT.equals(status)) {
-            return "Signed out";
+            return context.getString(R.string.acc_status_logged_out);
         }
         if (CHECKING.equals(status)) {
-            return "Checking...";
+            return context.getString(R.string.acc_status_checking);
         }
         if (ERROR.equals(status)) {
-            return "Could not check";
+            return context.getString(R.string.acc_status_error);
         }
-        return "Not checked yet";
+        return context.getString(R.string.acc_status_none);
     }
 }
