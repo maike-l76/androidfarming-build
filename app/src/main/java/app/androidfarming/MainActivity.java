@@ -542,6 +542,11 @@ public class MainActivity extends BaseActivity {
         if (!Perms.allGranted(this)) {
             this.list.addView(buildPermBanner());
         }
+        if (byId == null && searchHits(ordered) == null) {
+            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
+            summaryParams.bottomMargin = Ui.dp(this, 12.0f);
+            this.list.addView(buildSummary(all), summaryParams);
+        }
         ArrayList arrayList2 = new ArrayList();
         boolean z = byId == null && this.tab.equals("pages");
         this.tabBar.setVisibility(byId == null ? 0 : 8);
@@ -583,6 +588,48 @@ public class MainActivity extends BaseActivity {
             textView.setText(R.string.add_account);
         }
         updateSelectUi();
+    }
+
+    /** Top summary of the main screen: accounts, pages and how many accounts need attention. */
+    private View buildSummary(List<Account> all) {
+        int accounts = 0;
+        int pages = 0;
+        int attention = 0;
+        for (Account a : all) {
+            if (a.isPage()) {
+                pages++;
+                continue;
+            }
+            if (!AccountStore.isCountedAccount(a)) {
+                continue;
+            }
+            accounts++;
+            String st = AccountCheck.status(this, a.id);
+            if (a.flagged || AccountCheck.CHECKPOINT.equals(st) || AccountCheck.SUSPENDED.equals(st)
+                    || AccountCheck.LOGGED_OUT.equals(st)) {
+                attention++;
+            }
+        }
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setBackground(Ui.card(this, Ui.RADIUS_CARD));
+        int pad = Ui.dp(this, 16.0f);
+        card.setPadding(pad, pad, pad, pad);
+        card.addView(statCell(String.valueOf(accounts), getString(R.string.main_stat_accounts), R.color.text),
+                new LinearLayout.LayoutParams(0, -2, 1.0f));
+        card.addView(statCell(String.valueOf(pages), getString(R.string.main_stat_pages), R.color.text),
+                new LinearLayout.LayoutParams(0, -2, 1.0f));
+        card.addView(statCell(String.valueOf(attention), getString(R.string.main_stat_attention),
+                attention > 0 ? R.color.danger : R.color.success), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        return card;
+    }
+
+    private View statCell(String value, String label, int valueColor) {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.addView(Ui.text(this, value, Ui.TEXT_HEADLINE, valueColor, true));
+        cell.addView(Ui.text(this, label, Ui.TEXT_CAPTION, R.color.muted, false));
+        return cell;
     }
 
     private List<Account> ordered(List<Account> list) {
