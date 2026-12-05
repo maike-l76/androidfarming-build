@@ -1197,34 +1197,11 @@ final class SmmPanelView extends ScrollView {
      * each personal profile, plus pages that have no profile. Personal profiles themselves are not pages.
      */
     private List<Account> ownAccounts() {
-        List<Account> all = AccountStore.get(host).all();
-        List<Account> out = new ArrayList<>();
-        for (Account a : all) {
-            if (a.plat() == Platform.FACEBOOK && !a.isPage()) {
-                for (Account p : all) {
-                    if (p.plat() == Platform.FACEBOOK && p.isPage() && a.id.equals(p.parentId) && !out.contains(p)) {
-                        out.add(p);
-                    }
-                }
-            }
-        }
-        for (Account a : all) {
-            if (a.plat() == Platform.FACEBOOK && a.isPage() && !out.contains(a)) {
-                out.add(a);
-            }
-        }
-        return out;
+        return OwnPages.list(host);
     }
 
-    /** How many of the given pages are signed in; the rest are skipped when the run opens them. */
     private static int signedInCount(List<Account> pages) {
-        int n = 0;
-        for (Account a : pages) {
-            if (a.signedIn()) {
-                n++;
-            }
-        }
-        return n;
+        return OwnPages.signedInCount(pages);
     }
 
     /** Lets the user choose which Work Place own-service links go to. */
@@ -1293,7 +1270,7 @@ final class SmmPanelView extends ScrollView {
             Toast.makeText(host, "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
             return;
         }
-        showRunDialog("Start run", safe, pool, (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce));
+        showRunDialog("Start run", safe, pool, pageStats(existing), (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce));
     }
 
     private String existingLinkId(String url) {
@@ -1311,7 +1288,7 @@ final class SmmPanelView extends ScrollView {
         void run(List<Account> chosen, int atOnce);
     }
 
-    private void showRunDialog(String heading, String linkLine, final List<Account> pool, final RunAction action) {
+    private void showRunDialog(String heading, String linkLine, final List<Account> pool, String stats, final RunAction action) {
         final int total = pool.size();
         final int cap = Math.min(total, 16);
 
@@ -1326,8 +1303,9 @@ final class SmmPanelView extends ScrollView {
         linkText.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
 
-        box.addView(CardUi.label(host, "Pages available: " + total + "   ·   signed in: " + signedInCount(pool)
-                + "   ·   not signed in pages are skipped", 13.0f, R.color.text, true), lp(-1, -2, 0, 14, 0, 0));
+        box.addView(CardUi.label(host, stats, 14.0f, R.color.text, true), lp(-1, -2, 0, 14, 0, 0));
+        box.addView(CardUi.label(host, "Pages not signed in are skipped when the run opens them.", 12.0f, R.color.muted, false),
+                lp(-1, -2, 0, 4, 0, 0));
 
         box.addView(CardUi.label(host, "Pages to open  (1 to " + total + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 20, 0, 0));
         final EditText toOpen = numberField(String.valueOf(total));
@@ -1424,14 +1402,40 @@ final class SmmPanelView extends ScrollView {
         ui.postDelayed(this::renderHistory, 800L);
     }
 
+    /** The page totals shown above the run inputs. linkId is null for a new link. */
+    private String pageStats(String linkId) {
+        List<Account> all = ownAccounts();
+        String total = "Total pages: " + all.size();
+        if (linkId == null) {
+            return total + "   ·   signed in: " + signedInCount(all);
+        }
+        return total + "   ·   already opened: " + OpenedStore.opened(host, linkId).size()
+                + "   ·   left: " + OpenedStore.pending(host, linkId).size();
+    }
+
+    /**
+     * Reset: forgets which pages this link opened, so the next run opens every page from the beginning.
+     * A run that still has windows open is stopped first, the same way Stop does it.
+     */
+    private void resetLink(final RunStore.Run r) {
+        if (r.waiting() > 0 || !OpenedStore.opened(host, r.linkId).isEmpty()) {
+            Popups.stopLink(host, r.linkId);
+        }
+        OpenedStore.reset(host, r.linkId);
+        RunStore.remove(host, r.linkId);
+        Toast.makeText(host, "Reset. Every page of this link can open again.", Toast.LENGTH_SHORT).show();
+        refresh();
+        renderHistory();
+    }
+
     /** Restart: only the pages this link has not opened yet, chosen by count and speed. */
     private void showRestartDialog(final RunStore.Run r) {
         List<Account> pool = OpenedStore.pending(host, r.linkId);
         if (pool.isEmpty()) {
-            Toast.makeText(host, "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, "Every page is already opened for this link. Use Reset to open them again.", Toast.LENGTH_SHORT).show();
             return;
         }
-        showRunDialog("Restart run", r.url, pool, (chosen, atOnce) ->
+        showRunDialog("Restart run", r.url, pool, pageStats(r.linkId), (chosen, atOnce) ->
                 startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, chosen, atOnce));
     }
 
@@ -1477,6 +1481,15 @@ final class SmmPanelView extends ScrollView {
         TextView close = Ui.tonalButton(host, "Close");
         close.setOnClickListener(v -> modal.dismiss());
         buttons.addView(close, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        box.addView(buttons, lp(-1, -2, 0, 20, 0, 0));
+        if (!openedIds.isEmpty()) {
+            TextView reset = Ui.tonalButton(host, "Reset link");
+            reset.setOnClickListener(v -> {
+                modal.dismiss();
+                resetLink(r);
+            });
+            box.addView(reset, lp(-1, -2, 0, 10, 0, 0));
+        }
         if (!left.isEmpty()) {
             TextView restart = Ui.primaryButton(host, "Restart", R.color.primary);
             restart.setOnClickListener(v -> {
@@ -1487,7 +1500,6 @@ final class SmmPanelView extends ScrollView {
             rLp.leftMargin = Ui.dp(host, 10.0f);
             buttons.addView(restart, rLp);
         }
-        box.addView(buttons, lp(-1, -2, 0, 20, 0, 0));
         modal.show();
     }
 
@@ -1845,12 +1857,19 @@ final class SmmPanelView extends ScrollView {
         card.addView(CardUi.label(host, "Bangladeshi own service  \u00B7  " + opened + " opened  \u00B7  "
                 + left + " left  \u00B7  " + when, 12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
 
+        LinearLayout actions = new LinearLayout(host);
+        actions.setGravity(Gravity.END);
+        if (opened > 0) {
+            TextView reset = Ui.textButton(host, "Reset link", R.color.muted);
+            reset.setOnClickListener(v -> resetLink(r));
+            actions.addView(reset);
+        }
         if (left > 0) {
             TextView restart = Ui.textButton(host, "Restart", R.color.primary);
             restart.setOnClickListener(v -> showRestartDialog(r));
-            LinearLayout actions = new LinearLayout(host);
-            actions.setGravity(Gravity.END);
             actions.addView(restart);
+        }
+        if (actions.getChildCount() > 0) {
             card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
         }
         return card;

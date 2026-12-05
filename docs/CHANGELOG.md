@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.93 (versionCode 130)
+- One page list for New Order, Restart and History (`OwnPages`): profiles' pages plus pages without a profile. Counts match the server (75).
+- Run dialog shows total pages, pages already opened and pages left above the inputs; the total is not editable.
+- Restart opens only the pages left. Reset link forgets the opened pages so the link opens fresh (a running link is stopped first).
+- History run cards: Reset link and Restart buttons.
+
 ## 1.10.91 (versionCode 128)
 - Floating window close (X) closes only that window. Cause: every window's teardown cleared the cookie store shared by all windows, so the others failed and closed. Cookies are now cleared only when the last window closes.
 - Floating Stop asks for confirmation (`StopConfirmActivity`, translucent activity), then closes every window of the link, including hidden preloaded ones, and drops pages that have not opened yet.

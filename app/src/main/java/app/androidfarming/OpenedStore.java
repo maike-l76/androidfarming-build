@@ -45,15 +45,20 @@ final class OpenedStore {
         return all;
     }
 
-    /** Signed-in Facebook accounts and pages that this link has not opened yet. */
+    /** Pages (the same list as New Order) that this link has not opened yet. */
     static List<Account> pending(Context c, String linkId) {
         Set<String> done = opened(c, linkId);
         List<Account> out = new ArrayList<>();
-        for (Account a : AccountStore.get(c).all()) {
-            if (a.plat() == Platform.FACEBOOK && a.signedIn() && !done.contains(a.id)) {
+        for (Account a : OwnPages.list(c)) {
+            if (!done.contains(a.id)) {
                 out.add(a);
             }
         }
         return out;
+    }
+
+    /** Forgets which pages this link opened, so a Reset opens them all again from the beginning. */
+    static synchronized void reset(Context c, String linkId) {
+        prefs(c).edit().remove(linkId).commit();
     }
 }
