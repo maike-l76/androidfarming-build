@@ -63,6 +63,7 @@ final class BotStore {
     static void setToken(Context c, String token) {
         String t = token == null ? "" : token.trim();
         prefs(c).edit().putString("token", t.isEmpty() ? "" : SecureStore.protect(t)).apply();
+        DriveSync.onChanged(c);
     }
 
     static long adminId(Context c) {
@@ -71,6 +72,7 @@ final class BotStore {
 
     static void setAdminId(Context c, long id) {
         prefs(c).edit().putLong("admin", id).apply();
+        DriveSync.onChanged(c);
     }
 
     static int minDeposit(Context c) {
@@ -79,6 +81,7 @@ final class BotStore {
 
     static void setMinDeposit(Context c, int bdt) {
         prefs(c).edit().putInt("min_dep", Math.max(1, bdt)).apply();
+        DriveSync.onChanged(c);
     }
 
     static String number(Context c, String method) {
@@ -87,6 +90,7 @@ final class BotStore {
 
     static void setNumber(Context c, String method, String value) {
         prefs(c).edit().putString("num_" + method, value == null ? "" : value.trim()).apply();
+        DriveSync.onChanged(c);
     }
 
     static boolean enabled(Context c) {
@@ -95,6 +99,7 @@ final class BotStore {
 
     static void setEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean("enabled", on).apply();
+        DriveSync.onChanged(c);
     }
 
     static long offset(Context c) {
@@ -122,6 +127,7 @@ final class BotStore {
 
     static void setDefaultPanel(Context c, String panelId) {
         prefs(c).edit().putString("default_panel", panelId == null ? "" : panelId).apply();
+        DriveSync.onChanged(c);
     }
 
     /** The standard follower packages (service 18858). */
@@ -204,6 +210,7 @@ final class BotStore {
             out.put(pkg);
         }
         prefs(c).edit().putString("packages", out.toString()).apply();
+        DriveSync.onChanged(c);
     }
 
     static synchronized void deletePackage(Context c, String id) throws JSONException {
@@ -214,6 +221,115 @@ final class BotStore {
             }
         }
         prefs(c).edit().putString("packages", out.toString()).apply();
+        DriveSync.onChanged(c);
+    }
+
+    // ---- backup (inside the Drive backup, which is encrypted) ----
+
+    /** Everything the bot needs after a reinstall: settings, packages, customer balances, deposits and orders. */
+    static synchronized JSONObject toBackupJson(Context c) throws JSONException {
+        JSONObject settings = new JSONObject()
+                .put("token", token(c))
+                .put("admin", adminId(c))
+                .put("minDeposit", minDeposit(c))
+                .put("defaultPanel", defaultPanel(c))
+                .put("enabled", enabled(c));
+        for (String m : METHODS) {
+            settings.put("num_" + m, number(c, m));
+        }
+        JSONArray pk = new JSONArray();
+        for (JSONObject p : packages(c)) {
+            pk.put(p);
+        }
+        return new JSONObject().put("settings", settings).put("packages", pk).put("ledger", ledger(c));
+    }
+
+    /**
+     * Adds what the backup has and this phone does not. Balances this phone already holds are never
+     * overwritten; a fresh install takes the token, admin ID, prices and settings from the backup.
+     */
+    static synchronized void mergeFrom(Context c, JSONObject bot) throws JSONException {
+        if (bot == null) {
+            return;
+        }
+        // The backup carries its own packages; do not add the standard ones on top of them.
+        prefs(c).edit().putBoolean("seed_v2", true).apply();
+        JSONObject s = bot.optJSONObject("settings");
+        if (s != null) {
+            boolean fresh = token(c).isEmpty();
+            if (fresh && !s.optString("token", "").isEmpty()) {
+                setToken(c, s.optString("token"));
+            }
+            if (adminId(c) == 0L && s.optLong("admin", 0L) != 0L) {
+                setAdminId(c, s.optLong("admin"));
+            }
+            if (fresh) {
+                setMinDeposit(c, s.optInt("minDeposit", 50));
+                setEnabled(c, s.optBoolean("enabled", false));
+            }
+            for (String m : METHODS) {
+                if (number(c, m).isEmpty() && !s.optString("num_" + m, "").isEmpty()) {
+                    setNumber(c, m, s.optString("num_" + m));
+                }
+            }
+            if (defaultPanel(c).isEmpty()) {
+                setDefaultPanel(c, s.optString("defaultPanel", ""));
+            }
+        }
+        JSONArray pk = bot.optJSONArray("packages");
+        for (int i = 0; pk != null && i < pk.length(); i++) {
+            JSONObject p = pk.getJSONObject(i);
+            if (packageById(c, p.optString("id")) == null) {
+                savePackage(c, p);
+            }
+        }
+        JSONObject in = bot.optJSONObject("ledger");
+        if (in != null) {
+            JSONObject l = ledger(c);
+            JSONObject users = l.optJSONObject("users");
+            if (users == null) {
+                users = new JSONObject();
+                l.put("users", users);
+            }
+            JSONObject theirs = in.optJSONObject("users");
+            if (theirs != null) {
+                java.util.Iterator<String> keys = theirs.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    if (!users.has(k)) {
+                        users.put(k, theirs.get(k));
+                    }
+                }
+            }
+            mergeList(l, in, "deposits", "id");
+            mergeList(l, in, "botOrders", "id");
+            mergeList(l, in, "broadcasts", "id");
+            mergeList(l, in, "sms", "trx");
+            saveLedgerQuiet(c, l);
+            DriveSync.onChanged(c);
+        }
+    }
+
+    private static void mergeList(JSONObject l, JSONObject in, String name, String key) throws JSONException {
+        JSONArray theirs = in.optJSONArray(name);
+        if (theirs == null) {
+            return;
+        }
+        JSONArray mine = list(l, name);
+        java.util.HashSet<String> have = new java.util.HashSet<>();
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < mine.length(); i++) {
+            JSONObject o = mine.getJSONObject(i);
+            have.add(o.optString(key));
+            out.put(o);
+        }
+        for (int i = 0; i < theirs.length(); i++) {
+            JSONObject o = theirs.getJSONObject(i);
+            if (have.add(o.optString(key))) {
+                out.put(o);
+            }
+        }
+        l.put(name, out);
     }
 
     // ---- customers, opt-out and broadcasts ----
@@ -225,7 +341,7 @@ final class BotStore {
         u.put("name", name == null ? "" : name);
         u.put("seen", System.currentTimeMillis());
         u.put("blocked", false);
-        saveLedger(c, l);
+        saveLedgerQuiet(c, l);
     }
 
     static synchronized void setOptOut(Context c, long tg, boolean out) throws JSONException {
@@ -369,7 +485,14 @@ final class BotStore {
         return new JSONObject(prefs(c).getString(LEDGER, "{}"));
     }
 
+    /** Saves the ledger and schedules a Drive upload (balances, deposits and orders are part of the backup). */
     private static void saveLedger(Context c, JSONObject l) {
+        prefs(c).edit().putString(LEDGER, l.toString()).commit();
+        DriveSync.onChanged(c);
+    }
+
+    /** Saves the ledger without scheduling an upload (per-message bookkeeping, so a busy bot does not postpone backups). */
+    private static void saveLedgerQuiet(Context c, JSONObject l) {
         prefs(c).edit().putString(LEDGER, l.toString()).commit();
     }
 
@@ -441,7 +564,7 @@ final class BotStore {
         JSONObject u = user(l, tg);
         u.put("step", step == null ? "" : step);
         u.put("draft", draft == null ? "" : draft);
-        saveLedger(c, l);
+        saveLedgerQuiet(c, l);
     }
 
     static synchronized String step(Context c, long tg) throws JSONException {

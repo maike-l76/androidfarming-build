@@ -63,6 +63,8 @@ final class Backup {
         JSONArray history;
         /** SMM panels, services and order history, or null for backups made before they were included. */
         JSONObject smm;
+        /** Telegram bot settings, packages and customer ledger, or null for backups made before the bot. */
+        JSONObject bot;
     }
 
     private Backup() {
@@ -111,6 +113,10 @@ final class Backup {
         if (smm != null && (smm.optJSONArray("panels") != null && smm.optJSONArray("panels").length() > 0)) {
             return true; // an SMM panel of its own is worth keeping, even with no accounts
         }
+        JSONObject bot = extras.optJSONObject("bot");
+        if (bot != null && bot.optJSONArray("packages") != null && bot.optJSONArray("packages").length() > 0) {
+            return true; // Telegram bot packages of their own are worth keeping too
+        }
         for (int i = 0; places != null && i < places.length(); i++) {
             JSONObject place = places.optJSONObject(i);
             if (place != null && !WorkPlaceStore.DEFAULT_ID.equals(place.optString("id"))) {
@@ -157,6 +163,7 @@ final class Backup {
             inner.put("authenticator", extras.optJSONArray("authenticator") != null ? extras.getJSONArray("authenticator") : new JSONArray());
             inner.put("history", extras.optJSONArray("history") != null ? extras.getJSONArray("history") : new JSONArray());
             inner.put("smm", extras.optJSONObject("smm") != null ? extras.getJSONObject("smm") : new JSONObject());
+            inner.put("bot", extras.optJSONObject("bot") != null ? extras.getJSONObject("bot") : new JSONObject());
         }
         String payload = inner.toString();
         JSONObject envelope = new JSONObject();
@@ -278,6 +285,7 @@ final class Backup {
         data.authenticator = root.optJSONArray("authenticator");
         data.history = root.optJSONArray("history");
         data.smm = root.optJSONObject("smm");
+        data.bot = root.optJSONObject("bot");
         return data;
     }
 
