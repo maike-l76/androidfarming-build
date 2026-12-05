@@ -2,6 +2,9 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.103 (versionCode 140)
+- Group gate: a customer who joins the group is verified automatically (Telegram sends the join to the bot, which must be an admin of the group). Verify stays as a fallback.
+
 ## 1.10.102 (versionCode 139)
 - Telegram users: one list only (the ledger that broadcasts use). The overview shows all users and how many can receive messages, so the numbers agree.
 - Group gate: the admin can set a public group link in Settings. A new customer presses Start, joins the group, then presses Verify; after that the bot opens. The bot must be added to that group.

@@ -23,7 +23,7 @@ final class TelegramApi {
         JSONObject p = new JSONObject();
         p.put("offset", offset);
         p.put("timeout", timeoutSec);
-        p.put("allowed_updates", new JSONArray().put("message").put("callback_query"));
+        p.put("allowed_updates", new JSONArray().put("message").put("callback_query").put("chat_member"));
         return call(token, "getUpdates", p, timeoutSec * 1000 + 15000).getJSONArray("result");
     }
 

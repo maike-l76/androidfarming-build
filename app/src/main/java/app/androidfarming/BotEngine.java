@@ -135,6 +135,10 @@ final class BotEngine {
     // ---- routing ----
 
     private static void handle(Context app, String token, JSONObject u) throws Exception {
+        if (u.has("chat_member")) {
+            groupJoined(app, token, u.getJSONObject("chat_member"));
+            return;
+        }
         JSONObject who = u.has("callback_query") ? u.getJSONObject("callback_query").optJSONObject("from")
                 : u.optJSONObject("message") == null ? null : u.getJSONObject("message").optJSONObject("from");
         if (who != null) {
@@ -340,13 +344,38 @@ final class BotEngine {
                         new String[]{"✅ ভেরিফাই|gverify"}));
     }
 
+    /**
+     * Telegram tells the bot when someone joins the group (the bot must be an admin there). The joiner is
+     * verified at once and sent the bot menu, so the customer does not need to press Verify.
+     */
+    private static void groupJoined(Context app, String token, JSONObject update) throws Exception {
+        String group = BotStore.group(app);
+        JSONObject chat = update.optJSONObject("chat");
+        if (group.isEmpty() || chat == null || !group.equalsIgnoreCase("@" + chat.optString("username"))) {
+            return;
+        }
+        JSONObject now = update.optJSONObject("new_chat_member");
+        String status = now == null ? "" : now.optString("status");
+        if (!"member".equals(status) && !"administrator".equals(status) && !"creator".equals(status)) {
+            return;
+        }
+        long tg = now.getJSONObject("user").getLong("id");
+        if (BotStore.joined(app, tg)) {
+            return;
+        }
+        BotStore.setJoined(app, tg);
+        TelegramApi.sendHtml(token, tg, head("✅", "গ্রুপে যোগ দেওয়া হয়েছে") + "\n\nভেরিফাই হয়েছে, বট চালু হলো।", null);
+        home(app, token, tg);
+    }
+
     /** Checks the group membership; a member is let in, anyone else is asked to join first. */
     private static void verifyJoin(Context app, String token, long tg, long chatId) throws Exception {
         boolean member;
         try {
             member = TelegramApi.isMember(token, BotStore.group(app), tg);
         } catch (Exception e) {
-            TelegramApi.sendHtml(token, chatId, "এখন গ্রুপের সদস্য যাচাই করা যাচ্ছে না। একটু পরে আবার ভেরিফাই চাপুন।", null);
+            TelegramApi.sendHtml(token, chatId, "এখন গ্রুপের সদস্য যাচাই করা যাচ্ছে না। গ্রুপে যোগ দেওয়ার কিছুক্ষণ পরে আবার ভেরিফাই চাপুন। "
+                    + "বট গ্রুপের এডমিন না হলে যাচাই হবে না।", null);
             return;
         }
         if (!member) {
