@@ -35,6 +35,8 @@ final class DriveSync {
     private static final String TOKEN_SCOPE = "oauth2:" + SCOPE_DRIVE;
     private static final String FOLDER_NAME = "AndroidFarming Backup";
     private static final String FILE_NAME = "androidfarming-team.swbk";
+    private static final String HISTORY_PREFIX = "androidfarming-team-history-";
+    private static final int HISTORY_KEEP = 5;
     private static final String PREFS = "drive_sync";
     private static final String KEY_PASS = "pass";
     private static final String KEY_HASH = "last_hash";
@@ -195,8 +197,11 @@ final class DriveSync {
         }
         byte[] data = Backup.create(AccountStore.get(c).allForBackup(), Prefs.marked(c), Backup.settingsOf(c), extrasOf(c), pass);
         if (fileId != null) {
+            // The previous version is copied first, so a bad upload can always be rolled back from Drive.
+            keepHistory(token, folder, fileId);
             send("POST", "https://www.googleapis.com/upload/drive/v3/files/" + fileId + "?uploadType=media",
                     token, "application/octet-stream", "PATCH", data);
+            verifyRemote(token, fileId, data);
         } else {
             String boundary = "afbackup" + System.currentTimeMillis();
             JSONObject meta = new JSONObject()
@@ -208,8 +213,9 @@ final class DriveSync {
                     .getBytes(StandardCharsets.UTF_8));
             body.write(data);
             body.write(("\r\n--" + boundary + "--").getBytes(StandardCharsets.UTF_8));
-            send("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+            byte[] created = send("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
                     token, "multipart/related; boundary=" + boundary, null, body.toByteArray());
+            verifyRemote(token, new JSONObject(new String(created, StandardCharsets.UTF_8)).getString("id"), data);
         }
         prefs(c).edit().putString(KEY_HASH, hash).putString(KEY_MD5, md5Hex(data)).apply();
         return true;
@@ -591,6 +597,35 @@ final class DriveSync {
     private static String fileId(String token, String folder) throws Exception {
         String query = "name='" + FILE_NAME + "' and '" + folder + "' in parents and trashed=false";
         return firstId(token, query);
+    }
+
+    /** Copies the current backup to a timestamped history file, then keeps only the newest few. */
+    private static void keepHistory(String token, String folder, String fileId) throws Exception {
+        JSONObject body = new JSONObject()
+                .put("name", HISTORY_PREFIX + System.currentTimeMillis() + ".swbk")
+                .put("parents", new JSONArray().put(folder));
+        send("POST", "https://www.googleapis.com/drive/v3/files/" + fileId + "/copy?fields=id",
+                token, "application/json; charset=UTF-8", null, body.toString().getBytes(StandardCharsets.UTF_8));
+        String query = "name contains '" + HISTORY_PREFIX + "' and '" + folder + "' in parents and trashed=false";
+        String url = "https://www.googleapis.com/drive/v3/files?fields=files(id)&orderBy=name%20desc&pageSize=100&q="
+                + URLEncoder.encode(query, "UTF-8");
+        JSONArray files = new JSONObject(new String(send("GET", url, token, null, null, null), StandardCharsets.UTF_8))
+                .getJSONArray("files");
+        // Names end in a millisecond timestamp, so "name desc" lists the newest copies first.
+        for (int i = HISTORY_KEEP; i < files.length(); i++) {
+            send("DELETE", "https://www.googleapis.com/drive/v3/files/" + files.getJSONObject(i).getString("id"),
+                    token, null, null, null);
+        }
+    }
+
+    /** Confirms Drive stored exactly the bytes that were sent. A mismatch fails the upload so it is retried. */
+    private static void verifyRemote(String token, String fileId, byte[] data) throws Exception {
+        byte[] reply = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?fields=md5Checksum",
+                token, null, null, null);
+        String stored = new JSONObject(new String(reply, StandardCharsets.UTF_8)).optString("md5Checksum", "");
+        if (!stored.isEmpty() && !stored.equalsIgnoreCase(md5Hex(data))) {
+            throw new IOException("Drive copy does not match the backup. It will be retried.");
+        }
     }
 
     private static String firstId(String token, String query) throws Exception {
