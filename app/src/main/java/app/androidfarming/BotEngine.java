@@ -34,13 +34,6 @@ final class BotEngine {
     private static final Map<String, String> EN_TITLE = new HashMap<>();
     /** English labels shown beside the Bangla row labels. */
     private static final Map<String, String> EN_LABEL = new HashMap<>();
-    /** Icon keys for each standard icon, so each can use a premium emoji. */
-    private static final String[][] ICON_KEYS = {
-        {"🟢", "success"}, {"🟡", "pending"}, {"🔴", "failed"}, {"🔵", "info"}, {"🟣", "package"},
-        {"💰", "balance"}, {"➕", "deposit"}, {"🧾", "orders"}, {"💬", "support"}, {"👋", "welcome"},
-        {"🎁", "offer"}, {"🔕", "stop"}};
-    private static volatile Map<String, String> emojiIds = new HashMap<>();
-
     static {
         EN_TITLE.put("আমাদের প্যাকেজ তালিকা", "Our Packages");
         EN_TITLE.put("সাপোর্ট", "Support");
@@ -142,7 +135,6 @@ final class BotEngine {
     // ---- routing ----
 
     private static void handle(Context app, String token, JSONObject u) throws Exception {
-        refreshEmoji(app);
         if (u.has("callback_query")) {
             callback(app, token, u.getJSONObject("callback_query"));
             return;
@@ -161,9 +153,6 @@ final class BotEngine {
         String name = from.optString("first_name", "বন্ধু");
         String text = m.optString("text", "").trim();
         if (text.isEmpty()) {
-            return;
-        }
-        if (isAdmin(app, tg) && !text.startsWith("/") && captureEmojiIds(token, chatId, m)) {
             return;
         }
         BotStore.touchUser(app, tg, name);
@@ -216,10 +205,6 @@ final class BotEngine {
             orders(app, token, tg, chatId);
         } else if (admin && cmd.equals("/help")) {
             adminHelp(token, chatId);
-        } else if (admin && cmd.equals("/setemoji") && parts.length > 2) {
-            setEmojiCommand(app, token, chatId, parts[1], parts[2]);
-        } else if (admin && cmd.equals("/emojis")) {
-            listEmojis(app, token, chatId);
         } else if (admin && cmd.equals("/pending")) {
             listPending(app, token, chatId);
         } else if (admin && (cmd.equals("/approve") || cmd.equals("/reject")) && parts.length > 1) {
@@ -333,71 +318,9 @@ final class BotEngine {
         return false;
     }
 
-    /** The icon as a premium custom emoji when the admin has set one, otherwise the normal emoji. */
+    /** Icons are the normal emoji. */
     private static String icon(String ch) {
-        for (String[] k : ICON_KEYS) {
-            if (k[0].equals(ch)) {
-                String id = emojiIds.get(k[1]);
-                if (id != null && !id.isEmpty()) {
-                    return "<tg-emoji emoji-id=\"" + id + "\">" + ch + "</tg-emoji>";
-                }
-            }
-        }
         return ch;
-    }
-
-    private static void refreshEmoji(Context app) {
-        Map<String, String> m = new HashMap<>();
-        for (String k : BotStore.EMOJI_KEYS) {
-            m.put(k, BotStore.emojiId(app, k));
-        }
-        emojiIds = m;
-    }
-
-    /** When the admin sends premium emoji to the bot, replies with their IDs so they can be assigned. */
-    private static boolean captureEmojiIds(String token, long chatId, JSONObject m) throws JSONException {
-        JSONArray entities = m.optJSONArray("entities");
-        if (entities == null) {
-            return false;
-        }
-        StringBuilder ids = new StringBuilder();
-        for (int i = 0; i < entities.length(); i++) {
-            JSONObject e = entities.getJSONObject(i);
-            if ("custom_emoji".equals(e.optString("type"))) {
-                ids.append("\n▸ <code>").append(esc(e.optString("custom_emoji_id"))).append("</code>");
-            }
-        }
-        if (ids.length() == 0) {
-            return false;
-        }
-        TelegramApi.sendHtml(token, chatId, head("🔵", "Emoji IDs") + ids
-                + "\n\nAssign with <code>/setemoji &lt;key&gt; &lt;id&gt;</code>.\nKeys: " + String.join(", ", BotStore.EMOJI_KEYS), null);
-        return true;
-    }
-
-    private static void setEmojiCommand(Context app, String token, long chatId, String key, String id) {
-        if (!Arrays.asList(BotStore.EMOJI_KEYS).contains(key)) {
-            TelegramApi.sendHtml(token, chatId, "Unknown key. Keys: " + String.join(", ", BotStore.EMOJI_KEYS), null);
-            return;
-        }
-        String value = id.equalsIgnoreCase("off") ? "" : id;
-        if (!value.isEmpty() && !value.matches("[0-9]{5,30}")) {
-            TelegramApi.sendHtml(token, chatId, "Emoji ID must be digits only. Use <code>off</code> to reset.", null);
-            return;
-        }
-        BotStore.setEmoji(app, key, value);
-        refreshEmoji(app);
-        TelegramApi.sendHtml(token, chatId, "Saved <code>" + key + "</code>: "
-                + (value.isEmpty() ? "normal emoji" : "<code>" + value + "</code>"), null);
-    }
-
-    private static void listEmojis(Context app, String token, long chatId) {
-        StringBuilder t = new StringBuilder(head("🔵", "Emoji settings"));
-        for (String k : BotStore.EMOJI_KEYS) {
-            String id = BotStore.emojiId(app, k);
-            t.append("\n▸ <b>").append(k).append("</b>: ").append(id.isEmpty() ? "normal" : "<code>" + id + "</code>");
-        }
-        TelegramApi.sendHtml(token, chatId, t.toString(), null);
     }
 
     /** Escapes text for Telegram HTML, so names and admin-entered text cannot break a message. */
