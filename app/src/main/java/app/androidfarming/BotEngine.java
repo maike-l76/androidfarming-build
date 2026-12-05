@@ -272,10 +272,9 @@ final class BotEngine {
 
     /** The start screen: the balance, then the package list and the account buttons. */
     private static void home(Context app, String token, long chatId) throws Exception {
-        long tg = chatId;
         List<String[]> rows = new ArrayList<>();
-        StringBuilder t = new StringBuilder(head("📦", "প্যাকেজ তালিকা"));
-        t.append("\n\n").append(row("আপনার ব্যালেন্স", taka(BotStore.balance(app, tg)))).append("\n\n");
+        StringBuilder t = new StringBuilder(head("📦", "আমাদের প্যাকেজ তালিকা"));
+        t.append("\n\nআপনার প্রয়োজনীয় সার্ভিসটি বেছে নিন।");
         for (JSONObject p : BotStore.packages(app)) {
             if (!p.optBoolean("on", false) || rows.size() >= MAX_PACKAGES) {
                 continue;
@@ -283,9 +282,7 @@ final class BotEngine {
             rows.add(new String[]{p.optString("name") + "  ·  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
         }
         if (rows.isEmpty()) {
-            t.append("এই মুহূর্তে কোনো প্যাকেজ উপলব্ধ নেই। শীঘ্রই নতুন প্যাকেজ আসবে।");
-        } else {
-            t.append("কিনতে চাইলে একটি প্যাকেজ বেছে নিন।");
+            t.append("\n\nএই মুহূর্তে কোনো প্যাকেজ উপলব্ধ নেই। শীঘ্রই নতুন প্যাকেজ আসবে।");
         }
         rows.add(new String[]{"💰 ব্যালেন্স|bal", "➕ ডিপোজিট|dep"});
         rows.add(new String[]{"🧾 আমার অর্ডার|ord"});
@@ -313,7 +310,7 @@ final class BotEngine {
                 + "\n" + row("পরিমাণ", count(p.optLong("qty")))
                 + "\n\nঅর্ডার করতে আপনার পেজ বা প্রোফাইলের লিংক পাঠান।"
                 + "\nলিংকটি https:// দিয়ে শুরু হতে হবে।", TelegramApi.markup(
-                new String[]{"❌ বাতিল|menu"}));
+                new String[]{"বন্ধ করুন|menu"}));
     }
 
     private static void orderLink(Context app, String token, long tg, long chatId, String text) throws Exception {
@@ -350,7 +347,7 @@ final class BotEngine {
             t.append("⚠️ ব্যালেন্স কম। প্রথমে ডিপোজিট করুন।");
             rows.add(new String[]{"➕ ডিপোজিট করুন|dep"});
         }
-        rows.add(new String[]{"❌ বাতিল|menu"});
+        rows.add(new String[]{"বন্ধ করুন|menu"});
         TelegramApi.send(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
     }
 
