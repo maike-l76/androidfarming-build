@@ -200,6 +200,11 @@ public abstract class BrowserActivity extends BaseActivity {
     public void onPause() {
         if (this.web != null) {
             saveSession();
+            // Remember the page on screen, so the next open continues from the same place.
+            try {
+                Prefs.setResumeUrl(this, this.accountId, this.web.getUrl());
+            } catch (Throwable ignored) {
+            }
             this.web.onPause();
             // Cache only (pages and images). Cookies and login data stay, so the account remains signed in.
             clearHttpCache();
@@ -659,6 +664,21 @@ public abstract class BrowserActivity extends BaseActivity {
         settings.setBlockNetworkImage(dataSaver);
     }
 
+    /**
+     * Where the tab opens: the link it was given, otherwise the page it was on when it was closed,
+     * otherwise the home page.
+     */
+    private String openTarget() {
+        if (this.startUrl != null) {
+            return Links.forMode(this.startUrl, this.desktop);
+        }
+        String resume = Links.safe(Prefs.resumeUrl(this, this.accountId));
+        if (resume != null) {
+            return Links.forMode(resume, this.desktop);
+        }
+        return homeUrl();
+    }
+
     public String homeUrl() {
         return this.desktop ? this.plat.homeDesktop : this.plat.homeMobile;
     }
@@ -740,7 +760,7 @@ public abstract class BrowserActivity extends BaseActivity {
             if (SessionManager.canResume(this, str2, this.accountId, str, this.plat)) {
                 this.sessionReady = true;
                 this.clearHistoryPending = true;
-                this.web.loadUrl(this.startUrl != null ? Links.forMode(this.startUrl, this.desktop) : homeUrl());
+                this.web.loadUrl(openTarget());
             } else {
                 SessionManager.clearOwner(this, str2);
                 this.web.loadUrl("about:blank");
@@ -755,11 +775,7 @@ public abstract class BrowserActivity extends BaseActivity {
                             BrowserActivity.this.sessionReady = true;
                             BrowserActivity.this.clearHistoryPending = true;
                             WebView webView = BrowserActivity.this.web;
-                            if (BrowserActivity.this.startUrl != null) {
-                                homeUrl = Links.forMode(BrowserActivity.this.startUrl, BrowserActivity.this.desktop);
-                            } else {
-                                homeUrl = BrowserActivity.this.homeUrl();
-                            }
+                            homeUrl = BrowserActivity.this.openTarget();
                             webView.loadUrl(homeUrl);
                         }
                     }

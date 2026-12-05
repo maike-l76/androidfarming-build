@@ -490,6 +490,7 @@ public class MainActivity extends BaseActivity {
             return;
         }
         this.smmActive = false;
+        this.store.renumberIfNeeded();
         for (Account account : this.store.all()) {
             if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
                     && (account.isPage() || this.store.pageCountOf(account.id) == 0)) {
@@ -536,6 +537,8 @@ public class MainActivity extends BaseActivity {
         }
         this.headerAll = all;
         updateHeader(byId, arrayList.size());
+        // The summary card below already shows the account and page totals, so the header line is only for an open account.
+        this.subtitleView.setVisibility(byId == null ? 8 : 0);
         if (byId != null) {
             arrayList.remove(0);
         }

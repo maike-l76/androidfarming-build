@@ -12,9 +12,13 @@ import java.io.RandomAccessFile;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -429,6 +433,7 @@ public final class AccountStore {
                     if (!AccountStore.nameTaken(list, str2)) {
                         account.name = str2;
                         list.add(account);
+                        applyNames(list, plannedNames(list));
                         accountArr[0] = account;
                         return true;
                     }
@@ -437,6 +442,85 @@ public final class AccountStore {
             }
         });
         return saved ? accountArr[0] : null; // null when the account could not be saved
+    }
+
+    /**
+     * The names the auto-named accounts should have: "Platform 1", "Platform 2", ... in the order they were
+     * added, so the numbers stay in a row after an add or a remove. Renamed (named) accounts keep their
+     * name and do not take a number. Pages are never renumbered. Returns account id to name, only for
+     * accounts whose name would change.
+     */
+    static Map<String, String> plannedNames(List<Account> list) {
+        Map<String, List<Account>> byPlatform = new LinkedHashMap<>();
+        for (Account a : list) {
+            if (a.isPage() || a.named) {
+                continue;
+            }
+            List<Account> group = byPlatform.get(a.platform);
+            if (group == null) {
+                group = new ArrayList<>();
+                byPlatform.put(a.platform, group);
+            }
+            group.add(a);
+        }
+        Map<String, String> plan = new LinkedHashMap<>();
+        for (Map.Entry<String, List<Account>> entry : byPlatform.entrySet()) {
+            String platformName = Platform.get(entry.getKey()).name;
+            List<Account> group = entry.getValue();
+            Collections.sort(group, new Comparator<Account>() {
+                @Override
+                public int compare(Account x, Account y) {
+                    int c = Long.compare(x.created, y.created);
+                    return c != 0 ? c : x.id.compareTo(y.id);
+                }
+            });
+            int n = 1;
+            for (Account a : group) {
+                String want = platformName + " " + n;
+                while (takenByNamed(list, want)) {
+                    n++;
+                    want = platformName + " " + n;
+                }
+                if (!want.equals(a.name)) {
+                    plan.put(a.id, want);
+                }
+                n++;
+            }
+        }
+        return plan;
+    }
+
+    private static boolean takenByNamed(List<Account> list, String name) {
+        for (Account a : list) {
+            if (a.named && name.equals(a.name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static void applyNames(List<Account> list, Map<String, String> plan) {
+        for (Account a : list) {
+            String name = plan.get(a.id);
+            if (name != null) {
+                a.name = name;
+            }
+        }
+    }
+
+    /** Fixes the numbering of auto-named accounts when it is out of order (for example after an update). */
+    public void renumberIfNeeded() {
+        if (plannedNames(all()).isEmpty()) {
+            return;
+        }
+        edit(new Edit() { // from class: app.androidfarming.AccountStore.9
+            @Override // app.androidfarming.AccountStore.Edit
+            public boolean apply(List<Account> list) {
+                Map<String, String> plan = plannedNames(list);
+                applyNames(list, plan);
+                return !plan.isEmpty();
+            }
+        });
     }
 
     public static boolean nameTaken(List<Account> list, String str) {
@@ -524,6 +608,7 @@ public final class AccountStore {
                         }
                     }
                 }
+                applyNames(list, plannedNames(list));
                 return true;
             }
         });
