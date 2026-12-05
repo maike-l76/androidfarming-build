@@ -132,6 +132,7 @@ public class MainActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        BotService.ensure(this);
         AuthenticatorActivity.migrateAccountKeys(this);
         this.store = AccountStore.get(this);
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.

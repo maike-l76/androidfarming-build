@@ -1,0 +1,109 @@
+package app.androidfarming;
+
+import android.util.Log;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Minimal Telegram Bot API client over HTTPS. The token is only ever put in the request URL, never logged. */
+final class TelegramApi {
+    private static final String BASE = "https://api.telegram.org/bot";
+
+    private TelegramApi() {
+    }
+
+    /** Long-polls for new updates. Blocks for up to timeoutSec seconds when nothing is waiting. */
+    static JSONArray updates(String token, long offset, int timeoutSec) throws IOException, JSONException {
+        JSONObject p = new JSONObject();
+        p.put("offset", offset);
+        p.put("timeout", timeoutSec);
+        p.put("allowed_updates", new JSONArray().put("message").put("callback_query"));
+        return call(token, "getUpdates", p, timeoutSec * 1000 + 15000).getJSONArray("result");
+    }
+
+    static void send(String token, long chatId, String text, JSONObject markup) {
+        try {
+            JSONObject p = new JSONObject();
+            p.put("chat_id", chatId);
+            p.put("text", text);
+            if (markup != null) {
+                p.put("reply_markup", markup);
+            }
+            call(token, "sendMessage", p, 20000);
+        } catch (Exception e) {
+            Log.w("TelegramApi", "sendMessage failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    static void answer(String token, String callbackId) {
+        try {
+            call(token, "answerCallbackQuery", new JSONObject().put("callback_query_id", callbackId), 20000);
+        } catch (Exception e) {
+            Log.w("TelegramApi", "answerCallbackQuery failed");
+        }
+    }
+
+    /** Builds an inline keyboard. Each cell is "Label|callback_data". */
+    static JSONObject markup(String[]... rows) throws JSONException {
+        JSONArray kb = new JSONArray();
+        for (String[] row : rows) {
+            JSONArray r = new JSONArray();
+            for (String cell : row) {
+                int bar = cell.lastIndexOf('|');
+                r.put(new JSONObject().put("text", cell.substring(0, bar)).put("callback_data", cell.substring(bar + 1)));
+            }
+            kb.put(r);
+        }
+        return new JSONObject().put("inline_keyboard", kb);
+    }
+
+    private static JSONObject call(String token, String method, JSONObject params, int readTimeoutMs) throws IOException, JSONException {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(BASE + token + "/" + method).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(readTimeoutMs);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            OutputStream out = conn.getOutputStream();
+            try {
+                out.write(params.toString().getBytes("UTF-8"));
+            } finally {
+                out.close();
+            }
+            int code = conn.getResponseCode();
+            InputStream in = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            String text = in == null ? "" : read(in);
+            JSONObject o = new JSONObject(text);
+            if (!o.optBoolean("ok", false)) {
+                throw new IOException("telegram " + method + ": " + o.optString("description", "error " + code));
+            }
+            return o;
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+    }
+
+    private static String read(InputStream in) throws IOException {
+        try {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] chunk = new byte[4096];
+            int n;
+            while ((n = in.read(chunk)) != -1) {
+                buf.write(chunk, 0, n);
+            }
+            return buf.toString("UTF-8");
+        } finally {
+            in.close();
+        }
+    }
+}

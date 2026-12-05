@@ -1,0 +1,345 @@
+package app.androidfarming;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Telegram bot settings and the bot's own ledger: customer balances (in paisa, 1 BDT = 100),
+ * deposits, and the payment SMS seen on this phone. Ledger changes all happen under this lock.
+ */
+final class BotStore {
+    static final String PENDING = "pending";
+    static final String CONFIRMED = "confirmed";
+    static final String REJECTED = "rejected";
+    static final String[] METHODS = {"bkash", "nagad", "rocket"};
+
+    private static final String PREFS = "bot_store";
+    private static final String LEDGER = "ledger";
+    private static final int MAX_DEPOSITS = 300;
+    private static final int MAX_SMS = 300;
+
+    private BotStore() {
+    }
+
+    private static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    static String methodLabel(String m) {
+        if ("bkash".equals(m)) {
+            return "bKash";
+        }
+        if ("nagad".equals(m)) {
+            return "Nagad";
+        }
+        if ("rocket".equals(m)) {
+            return "Rocket";
+        }
+        return m;
+    }
+
+    /** Formats paisa as a BDT amount, e.g. 1250 -> "12.50 BDT". */
+    static String money(long paisa) {
+        return String.format(Locale.US, "%.2f BDT", paisa / 100.0);
+    }
+
+    // ---- settings (token is stored encrypted) ----
+
+    static String token(Context c) {
+        String enc = prefs(c).getString("token", "");
+        if (enc.isEmpty()) {
+            return "";
+        }
+        String plain = SecureStore.unprotect(enc);
+        return plain == null ? "" : plain;
+    }
+
+    static void setToken(Context c, String token) {
+        String t = token == null ? "" : token.trim();
+        prefs(c).edit().putString("token", t.isEmpty() ? "" : SecureStore.protect(t)).apply();
+    }
+
+    static long adminId(Context c) {
+        return prefs(c).getLong("admin", 0L);
+    }
+
+    static void setAdminId(Context c, long id) {
+        prefs(c).edit().putLong("admin", id).apply();
+    }
+
+    static int markupPercent(Context c) {
+        return prefs(c).getInt("markup", 30);
+    }
+
+    static void setMarkupPercent(Context c, int pct) {
+        prefs(c).edit().putInt("markup", Math.max(0, Math.min(500, pct))).apply();
+    }
+
+    static int minDeposit(Context c) {
+        return prefs(c).getInt("min_dep", 50);
+    }
+
+    static void setMinDeposit(Context c, int bdt) {
+        prefs(c).edit().putInt("min_dep", Math.max(1, bdt)).apply();
+    }
+
+    static String number(Context c, String method) {
+        return prefs(c).getString("num_" + method, "");
+    }
+
+    static void setNumber(Context c, String method, String value) {
+        prefs(c).edit().putString("num_" + method, value == null ? "" : value.trim()).apply();
+    }
+
+    static boolean enabled(Context c) {
+        return prefs(c).getBoolean("enabled", false);
+    }
+
+    static void setEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean("enabled", on).apply();
+    }
+
+    static long offset(Context c) {
+        return prefs(c).getLong("offset", 0L);
+    }
+
+    static void setOffset(Context c, long value) {
+        prefs(c).edit().putLong("offset", value).apply();
+    }
+
+    static long smsSince(Context c) {
+        return prefs(c).getLong("sms_since", 0L);
+    }
+
+    static void setSmsSince(Context c, long value) {
+        prefs(c).edit().putLong("sms_since", value).apply();
+    }
+
+    // ---- ledger ----
+
+    private static JSONObject ledger(Context c) throws JSONException {
+        return new JSONObject(prefs(c).getString(LEDGER, "{}"));
+    }
+
+    private static void saveLedger(Context c, JSONObject l) {
+        prefs(c).edit().putString(LEDGER, l.toString()).commit();
+    }
+
+    private static JSONObject user(JSONObject l, long tg) throws JSONException {
+        JSONObject users = l.optJSONObject("users");
+        if (users == null) {
+            users = new JSONObject();
+            l.put("users", users);
+        }
+        String key = String.valueOf(tg);
+        JSONObject u = users.optJSONObject(key);
+        if (u == null) {
+            u = new JSONObject();
+            u.put("bal", 0L);
+            u.put("step", "");
+            u.put("draft", "");
+            users.put(key, u);
+        }
+        return u;
+    }
+
+    private static JSONArray list(JSONObject l, String name) throws JSONException {
+        JSONArray a = l.optJSONArray(name);
+        if (a == null) {
+            a = new JSONArray();
+            l.put(name, a);
+        }
+        return a;
+    }
+
+    /** Returns a new array with one item in front and the list capped at max items. */
+    private static JSONArray prepend(JSONArray old, JSONObject item, int max) throws JSONException {
+        JSONArray out = new JSONArray();
+        out.put(item);
+        for (int i = 0; i < old.length() && out.length() < max; i++) {
+            out.put(old.get(i));
+        }
+        return out;
+    }
+
+    static synchronized long balance(Context c, long tg) throws JSONException {
+        return user(ledger(c), tg).optLong("bal", 0L);
+    }
+
+    static synchronized long addBalance(Context c, long tg, long paisa) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject u = user(l, tg);
+        long now = u.optLong("bal", 0L) + paisa;
+        u.put("bal", now);
+        saveLedger(c, l);
+        return now;
+    }
+
+    /** Takes the amount from the balance. Returns false, and changes nothing, when the balance is too low. */
+    static synchronized boolean takeBalance(Context c, long tg, long paisa) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject u = user(l, tg);
+        long have = u.optLong("bal", 0L);
+        if (have < paisa) {
+            return false;
+        }
+        u.put("bal", have - paisa);
+        saveLedger(c, l);
+        return true;
+    }
+
+    static synchronized void setState(Context c, long tg, String step, String draft) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject u = user(l, tg);
+        u.put("step", step == null ? "" : step);
+        u.put("draft", draft == null ? "" : draft);
+        saveLedger(c, l);
+    }
+
+    static synchronized String step(Context c, long tg) throws JSONException {
+        return user(ledger(c), tg).optString("step", "");
+    }
+
+    static synchronized String draft(Context c, long tg) throws JSONException {
+        return user(ledger(c), tg).optString("draft", "");
+    }
+
+    // ---- SMS payments seen on this phone ----
+
+    private static Long smsPaisa(JSONObject l, String trx) throws JSONException {
+        JSONArray sms = list(l, "sms");
+        for (int i = 0; i < sms.length(); i++) {
+            JSONObject s = sms.getJSONObject(i);
+            if (trx.equals(s.optString("trx"))) {
+                return s.optLong("paisa", 0L);
+            }
+        }
+        return null;
+    }
+
+    static synchronized void addSms(Context c, String trx, long paisa, String sender, long at) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONArray sms = list(l, "sms");
+        for (int i = 0; i < sms.length(); i++) {
+            if (trx.equals(sms.getJSONObject(i).optString("trx"))) {
+                return;
+            }
+        }
+        JSONObject s = new JSONObject();
+        s.put("trx", trx);
+        s.put("paisa", paisa);
+        s.put("sender", sender);
+        s.put("at", at);
+        l.put("sms", prepend(sms, s, MAX_SMS));
+        saveLedger(c, l);
+    }
+
+    // ---- deposits ----
+
+    /**
+     * Records a customer's deposit claim. Returns null when this TrxID was already credited.
+     * If the matching SMS was already seen with the same amount, the deposit is confirmed and credited at once.
+     */
+    static synchronized JSONObject submitDeposit(Context c, long tg, String name, long paisa, String method, String trx) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONArray deps = list(l, "deposits");
+        for (int i = 0; i < deps.length(); i++) {
+            JSONObject d = deps.getJSONObject(i);
+            if (!trx.equals(d.optString("trx"))) {
+                continue;
+            }
+            if (CONFIRMED.equals(d.optString("status"))) {
+                return null;
+            }
+            if (PENDING.equals(d.optString("status"))) {
+                return d;
+            }
+        }
+        JSONObject d = new JSONObject();
+        d.put("id", SmmStore.newId());
+        d.put("tg", tg);
+        d.put("name", name == null ? "" : name);
+        d.put("paisa", paisa);
+        d.put("method", method);
+        d.put("trx", trx);
+        d.put("at", System.currentTimeMillis());
+        Long seen = smsPaisa(l, trx);
+        boolean auto = seen != null && seen.longValue() == paisa;
+        d.put("status", auto ? CONFIRMED : PENDING);
+        if (auto) {
+            JSONObject u = user(l, tg);
+            u.put("bal", u.optLong("bal", 0L) + paisa);
+        }
+        l.put("deposits", prepend(deps, d, MAX_DEPOSITS));
+        saveLedger(c, l);
+        return d;
+    }
+
+    /** Confirms a pending deposit when an SMS with the same TrxID and amount arrives. Returns it, or null. */
+    static synchronized JSONObject confirmByTrx(Context c, String trx, long paisa) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONArray deps = list(l, "deposits");
+        for (int i = 0; i < deps.length(); i++) {
+            JSONObject d = deps.getJSONObject(i);
+            if (PENDING.equals(d.optString("status")) && trx.equals(d.optString("trx")) && d.optLong("paisa", -1L) == paisa) {
+                return confirmAt(c, l, d);
+            }
+        }
+        return null;
+    }
+
+    /** Admin approval of a pending deposit by its id. Returns it, or null when it is not pending. */
+    static synchronized JSONObject confirmDeposit(Context c, String id) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject d = findPending(list(l, "deposits"), id);
+        return d == null ? null : confirmAt(c, l, d);
+    }
+
+    static synchronized JSONObject rejectDeposit(Context c, String id) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject d = findPending(list(l, "deposits"), id);
+        if (d == null) {
+            return null;
+        }
+        d.put("status", REJECTED);
+        saveLedger(c, l);
+        return d;
+    }
+
+    static synchronized List<JSONObject> pendingDeposits(Context c) throws JSONException {
+        JSONArray deps = list(ledger(c), "deposits");
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; i < deps.length(); i++) {
+            JSONObject d = deps.getJSONObject(i);
+            if (PENDING.equals(d.optString("status"))) {
+                out.add(d);
+            }
+        }
+        return out;
+    }
+
+    private static JSONObject findPending(JSONArray deps, String id) throws JSONException {
+        for (int i = 0; i < deps.length(); i++) {
+            JSONObject d = deps.getJSONObject(i);
+            if (PENDING.equals(d.optString("status")) && id.equals(d.optString("id"))) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    private static JSONObject confirmAt(Context c, JSONObject l, JSONObject d) throws JSONException {
+        d.put("status", CONFIRMED);
+        long tg = d.getLong("tg");
+        JSONObject u = user(l, tg);
+        u.put("bal", u.optLong("bal", 0L) + d.getLong("paisa"));
+        saveLedger(c, l);
+        return d;
+    }
+}

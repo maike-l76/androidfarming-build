@@ -264,6 +264,13 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         group4.addView(Ui.divider(this));
+        group4.addView(row("Telegram bot", botStatusText(), null, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(SettingsActivity.this, BotActivity.class));
+            }
+        }));
+        group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.last_error_title), getString(R.string.last_error_desc), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -523,6 +530,13 @@ public class SettingsActivity extends BaseActivity {
     }
 
     /** When the SMM order statuses were last checked. */
+    private String botStatusText() {
+        if (!BotStore.enabled(this)) {
+            return "Off";
+        }
+        return BotEngine.isRunning() ? "Running" : "On";
+    }
+
     private String smmCheckText() {
         long t = SmmStore.lastChecked(this);
         return t > 0 ? getString(R.string.smm_last_check, Dialogs.lastLoginAgo(this, t)) : getString(R.string.smm_never_checked);
