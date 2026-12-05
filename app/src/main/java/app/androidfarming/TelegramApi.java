@@ -126,6 +126,24 @@ final class TelegramApi {
         }
     }
 
+    /** Shows the bot's commands in the Menu button of every private chat. Returns false if Telegram refused. */
+    static boolean setMenuCommands(String token) {
+        try {
+            JSONArray list = new JSONArray()
+                    .put(new JSONObject().put("command", "start").put("description", "Start / শুরু করুন"))
+                    .put(new JSONObject().put("command", "menu").put("description", "Packages / প্যাকেজ"))
+                    .put(new JSONObject().put("command", "balance").put("description", "Balance / ব্যালেন্স"))
+                    .put(new JSONObject().put("command", "orders").put("description", "Orders / অর্ডার"))
+                    .put(new JSONObject().put("command", "stop").put("description", "Stop promotions / প্রচার বন্ধ"));
+            call(token, "setMyCommands", new JSONObject().put("commands", list), 20000);
+            call(token, "setChatMenuButton", new JSONObject().put("menu_button", new JSONObject().put("type", "commands")), 20000);
+            return true;
+        } catch (Exception e) {
+            Log.w("TelegramApi", "setMyCommands failed");
+            return false;
+        }
+    }
+
     /** True when the user is a member, admin or owner of the group. Throws when Telegram cannot check it. */
     static boolean isMember(String token, String group, long userId) throws IOException, JSONException {
         JSONObject r = call(token, "getChatMember", new JSONObject().put("chat_id", group).put("user_id", userId), 20000);

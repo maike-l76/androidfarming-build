@@ -97,11 +97,16 @@ final class BotEngine {
 
     private static void loop(Context app) {
         long lastSms = 0L;
+        boolean commandsSet = false;
         while (running) {
             String token = BotStore.token(app);
             if (token.isEmpty()) {
                 running = false;
                 break;
+            }
+            if (!commandsSet) {
+                // The Menu button next to the message box lists these commands.
+                commandsSet = TelegramApi.setMenuCommands(token);
             }
             try {
                 JSONArray updates = TelegramApi.updates(token, BotStore.offset(app), 25);
