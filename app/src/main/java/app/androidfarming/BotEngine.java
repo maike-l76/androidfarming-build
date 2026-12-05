@@ -223,6 +223,11 @@ final class BotEngine {
         long chatId = cq.getJSONObject("message").getJSONObject("chat").getLong("id");
         String data = cq.optString("data", "");
         boolean admin = isAdmin(app, tg);
+        // A step the customer has moved past is removed: the package list vanishes once a package is chosen.
+        long stepMessage = cq.getJSONObject("message").optLong("message_id", 0L);
+        if (stepMessage != 0L && (data.startsWith("p:") || data.startsWith("m:") || data.equals("buy"))) {
+            TelegramApi.delete(token, chatId, stepMessage);
+        }
         if (data.equals("menu")) {
             BotStore.setState(app, tg, "", "");
             home(app, token, chatId);
@@ -333,8 +338,7 @@ final class BotEngine {
     /** The start screen: the balance, then the package list and the account buttons. */
     private static void home(Context app, String token, long chatId) throws Exception {
         List<String[]> rows = new ArrayList<>();
-        StringBuilder t = new StringBuilder(head("🟣", "আমাদের প্যাকেজ তালিকা"));
-        t.append("\n\nআপনার প্রয়োজনীয় সার্ভিসটি বেছে নিন।");
+        StringBuilder t = new StringBuilder(head("🟣", "প্যাকেজ বেছে নিন"));
         StringBuilder offers = new StringBuilder();
         for (JSONObject p : BotStore.packages(app)) {
             if (!p.optBoolean("on", false) || rows.size() >= MAX_PACKAGES) {
@@ -350,7 +354,7 @@ final class BotEngine {
             t.append("\n\n🎁 বিশেষ অফার").append(offers);
         }
         if (rows.isEmpty()) {
-            t.append("\n\nএই মুহূর্তে কোনো প্যাকেজ উপলব্ধ নেই। শীঘ্রই নতুন প্যাকেজ আসবে।");
+            t.append("\n\nএখন কোনো প্যাকেজ নেই।");
         }
         rows.add(new String[]{"💰 ব্যালেন্স|bal", "➕ ডিপোজিট|dep"});
         rows.add(new String[]{"🧾 আমার অর্ডার|ord"});
@@ -377,8 +381,7 @@ final class BotEngine {
                 + "\n\n" + row("মূল্য", taka(paisaOf(p)))
                 + "\n" + row("পরিমাণ", count(p.optLong("qty")))
                 + (p.optString("offer", "").trim().isEmpty() ? "" : "\n" + row("🎁 অফার", p.optString("offer").trim()))
-                + "\n\nঅর্ডার করতে আপনার পেজ বা প্রোফাইলের লিংক পাঠান।"
-                + "\nলিংকটি https:// দিয়ে শুরু হতে হবে।", TelegramApi.markup(
+                + "\n\nআপনার পেজ বা প্রোফাইলের লিংক পাঠান।", TelegramApi.markup(
                 new String[]{"বন্ধ করুন|menu"}));
     }
 
@@ -406,14 +409,12 @@ final class BotEngine {
                 .append("\n\n").append(row("প্যাকেজ", p.optString("name")))
                 .append("\n").append(row("লিংক", link))
                 .append("\n").append(row("মূল্য", taka(cost)))
-                .append("\n").append(row("আপনার ব্যালেন্স", taka(bal)))
                 .append("\n\n");
         List<String[]> rows = new ArrayList<>();
         if (bal >= cost) {
-            t.append("🟢 সব ঠিক থাকলে নিচের বাটনে চাপুন।");
             rows.add(new String[]{"🟢 অর্ডার নিশ্চিত করুন|buy"});
         } else {
-            t.append("🟡 ব্যালেন্স কম। প্রথমে ডিপোজিট করুন।");
+            t.append("🟡 ব্যালেন্স কম।");
             rows.add(new String[]{"➕ ডিপোজিট করুন|dep"});
         }
         rows.add(new String[]{"বন্ধ করুন|menu"});

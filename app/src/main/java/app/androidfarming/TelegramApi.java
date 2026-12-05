@@ -114,6 +114,18 @@ final class TelegramApi {
         }
     }
 
+    /** Removes a message the bot sent, so a finished step does not stay on the chat. Failures are ignored. */
+    static void delete(String token, long chatId, long messageId) {
+        try {
+            JSONObject p = new JSONObject();
+            p.put("chat_id", chatId);
+            p.put("message_id", messageId);
+            call(token, "deleteMessage", p, 20000);
+        } catch (Exception e) {
+            Log.w("TelegramApi", "deleteMessage failed: " + e.getClass().getSimpleName());
+        }
+    }
+
     static void answer(String token, String callbackId) {
         try {
             call(token, "answerCallbackQuery", new JSONObject().put("callback_query_id", callbackId), 20000);
