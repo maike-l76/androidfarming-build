@@ -93,6 +93,16 @@ final class BotStore {
         DriveSync.onChanged(c);
     }
 
+    /** True when the number is a merchant "Payment" number; false means a personal "Send Money" number. */
+    static boolean isPaymentNumber(Context c, String method) {
+        return "payment".equals(prefs(c).getString("type_" + method, "personal"));
+    }
+
+    static void setPaymentNumber(Context c, String method, boolean payment) {
+        prefs(c).edit().putString("type_" + method, payment ? "payment" : "personal").apply();
+        DriveSync.onChanged(c);
+    }
+
     static boolean enabled(Context c) {
         return prefs(c).getBoolean("enabled", false);
     }
@@ -235,7 +245,7 @@ final class BotStore {
                 .put("defaultPanel", defaultPanel(c))
                 .put("enabled", enabled(c));
         for (String m : METHODS) {
-            settings.put("num_" + m, number(c, m));
+            settings.put("num_" + m, number(c, m)).put("type_" + m, isPaymentNumber(c, m) ? "payment" : "personal");
         }
         JSONArray pk = new JSONArray();
         for (JSONObject p : packages(c)) {
@@ -270,6 +280,7 @@ final class BotStore {
             for (String m : METHODS) {
                 if (number(c, m).isEmpty() && !s.optString("num_" + m, "").isEmpty()) {
                     setNumber(c, m, s.optString("num_" + m));
+                    setPaymentNumber(c, m, "payment".equals(s.optString("type_" + m)));
                 }
             }
             if (defaultPanel(c).isEmpty()) {

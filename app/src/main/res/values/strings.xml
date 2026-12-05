@@ -40,6 +40,7 @@
     <string name="links_opening">Opening the link in your accounts…</string>
     <string name="links_run_all">Run in all accounts</string>
     <string name="links_title">Work Place</string>
+    <string name="telegram_bot_title">Telegram bot</string>
     <string name="links_url_hint">Paste a link</string>
     <string name="menu_copy_link">Copy link</string>
     <string name="menu_desktop">Desktop site</string>

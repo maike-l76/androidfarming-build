@@ -43,6 +43,7 @@ public class MainActivity extends BaseActivity {
     private TextView emptyTitle;
     private View emptyView;
     private ImageButton linkIcon;
+    private ImageButton telegramIcon;
     private LinearLayout list;
     private SmmPanelView smmView;
     private View listScroll;
@@ -241,6 +242,13 @@ public class MainActivity extends BaseActivity {
         });
         this.linkIcon = plainIcon;
         linearLayout2.addView(plainIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        this.telegramIcon = plainIcon(R.drawable.ic_p_telegram, R.string.telegram_bot_title, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) BotDashboardActivity.class));
+            }
+        });
+        linearLayout2.addView(this.telegramIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         linearLayout2.addView(plainIcon(R.drawable.ic_backup, R.string.backup_now, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -796,6 +804,7 @@ public class MainActivity extends BaseActivity {
             this.backButton.setVisibility(8);
             this.usersIcon.setVisibility(0);
             this.linkIcon.setVisibility(8);
+            this.telegramIcon.setVisibility(8);
             Iterator<Account> it = this.headerAll.iterator();
             while (true) {
                 i2 = i3;
@@ -818,6 +827,7 @@ public class MainActivity extends BaseActivity {
         this.backButton.setVisibility(0);
         this.usersIcon.setVisibility(8);
         this.linkIcon.setVisibility(8);
+        this.telegramIcon.setVisibility(8);
         int max = Math.max(0, i - 1);
         this.subtitleView.setText(max + (max == 1 ? " page" : " pages"));
     }

@@ -458,10 +458,14 @@ final class BotEngine {
         JSONObject draft = new JSONObject().put("method", method);
         BotStore.setState(app, tg, "amount", draft.toString());
         String label = BotStore.methodLabel(method);
-        TelegramApi.send(token, chatId, label + " নম্বর (Send Money, Personal):\n\n" + number
-                + "\n\nধাপ ১: নিচের বাটনে চাপলে নম্বরটি কপি হবে। সেই নম্বরে " + label + " থেকে টাকা পাঠান।"
-                + "\nধাপ ২: কত টাকা পাঠালেন তার পরিমাণ লিখে পাঠান (সর্বনিম্ন " + BotStore.minDeposit(app) + "৳)।"
-                + "\nধাপ ৩: পেমেন্টের SMS থেকে TrxID লিখে পাঠান।",
+        boolean payment = BotStore.isPaymentNumber(app, method);
+        String kind = payment ? "পেমেন্ট নম্বর (Payment)" : "ব্যক্তিগত নম্বর (Send Money)";
+        String action = payment ? "পেমেন্ট" : "Send Money";
+        TelegramApi.send(token, chatId, label + " ডিপোজিট\n\n" + kind + ":\n" + number
+                + "\n\nধাপ ১: নিচের বাটনে চাপলে নম্বরটি কপি হবে।"
+                + "\nধাপ ২: " + label + " অ্যাপ থেকে ওই নম্বরে " + action + " করে টাকা পাঠান।"
+                + "\nধাপ ৩: কত টাকা পাঠিয়েছেন তার পরিমাণ লিখে পাঠান (সর্বনিম্ন " + BotStore.minDeposit(app) + "৳)।"
+                + "\nধাপ ৪: পেমেন্টের SMS থেকে TrxID লিখে পাঠান।",
                 TelegramApi.markup(
                         new String[]{"📋 " + label + " নম্বর কপি করুন|copy:" + number},
                         new String[]{"🏠 মেনু|menu"}));

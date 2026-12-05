@@ -26,6 +26,8 @@ public class BotActivity extends BaseActivity {
     private EditText adminField;
     private EditText minField;
     private final EditText[] numberFields = new EditText[3];
+    private final boolean[] paymentFlags = new boolean[3];
+    private final TextView[] typeButtons = new TextView[3];
 
     @Override
     public void onCreate(Bundle bundle) {
@@ -119,7 +121,26 @@ public class BotActivity extends BaseActivity {
         String[] labels = {"bKash number", "Nagad number", "Rocket number"};
         for (int i = 0; i < BotStore.METHODS.length; i++) {
             numberFields[i] = field(labels[i], BotStore.number(this, BotStore.METHODS[i]), true);
-            body.addView(numberFields[i], matchWrap(Ui.dp(this, 8.0f)));
+            final int idx = i;
+            paymentFlags[i] = BotStore.isPaymentNumber(this, BotStore.METHODS[i]);
+            final TextView typeBtn = Ui.tonalButton(this, "");
+            typeButtons[i] = typeBtn;
+            showType(i);
+            typeBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    paymentFlags[idx] = !paymentFlags[idx];
+                    showType(idx);
+                }
+            });
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(numberFields[i], new LinearLayout.LayoutParams(0, -2, 1.0f));
+            LinearLayout.LayoutParams typeParams = new LinearLayout.LayoutParams(-2, -2);
+            typeParams.leftMargin = Ui.dp(this, 8.0f);
+            row.addView(typeBtn, typeParams);
+            body.addView(row, matchWrap(Ui.dp(this, 8.0f)));
         }
         TextView save = Ui.tonalButton(this, "Save settings");
         save.setOnClickListener(new View.OnClickListener() {
@@ -161,6 +182,11 @@ public class BotActivity extends BaseActivity {
         int p = Ui.dp(this, 12.0f);
         e.setPadding(p, p, p, p);
         return e;
+    }
+
+    /** Shows whether a deposit number is a merchant Payment number or a personal Send Money number. */
+    private void showType(int i) {
+        typeButtons[i].setText(paymentFlags[i] ? "Payment" : "Personal");
     }
 
     private static String idText(long id) {
@@ -219,6 +245,7 @@ public class BotActivity extends BaseActivity {
         }
         for (int i = 0; i < BotStore.METHODS.length; i++) {
             BotStore.setNumber(this, BotStore.METHODS[i], numberFields[i].getText().toString());
+            BotStore.setPaymentNumber(this, BotStore.METHODS[i], paymentFlags[i]);
         }
         Toast.makeText(this, "Saved.", Toast.LENGTH_SHORT).show();
         refresh();
