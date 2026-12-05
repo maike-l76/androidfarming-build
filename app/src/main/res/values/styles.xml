@@ -15,6 +15,20 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowAnimationStyle">@style/ScreenAnimation</item>
+        <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
+    </style>
+    <!-- Every system dialog (AlertDialog) uses the app's colour tokens, so text and background always match. -->
+    <style name="AppDialogTheme" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/AppDialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/AppDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/AppDialogButton</item>
+    </style>
+    <style name="AppDialogButton" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:textColor">@color/primary</item>
     </style>
     <!-- Smooth, consistent slide and fade between screens (system animation speed is respected). -->
     <style name="ScreenAnimation" parent="">

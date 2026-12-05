@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.99 (versionCode 136)
+- Dialogs use the app's colours: the dark-on-white order details problem is fixed for every system dialog.
+- Removed the unused Stop confirmation screen (replaced by the card on the floating windows).
+
 ## 1.10.98 (versionCode 135)
 - Stop closes every window of the link, including ones that are ready to open, and any window still showing the link.
 - Own-server order marked completed sends the Telegram "order completed" message to the customer (from the app or the admin panel).
