@@ -166,14 +166,20 @@ public class BotPackagesActivity extends BaseActivity {
                     text.addView(BotUi.muted(this, "Offer: " + p.optString("offer").trim()));
                 }
                 card.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
-                card.setOnClickListener(new View.OnClickListener() {
+                TextView edit = Ui.tonalButton(this, "Edit");
+                LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(-2, -2);
+                editLp.leftMargin = Ui.dp(this, 8.0f);
+                card.addView(edit, editLp);
+                View.OnClickListener openEditor = new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
                         Intent i = new Intent(BotPackagesActivity.this, BotPackageActivity.class);
                         i.putExtra("id", id);
                         startActivity(i);
                     }
-                });
+                };
+                edit.setOnClickListener(openEditor);
+                card.setOnClickListener(openEditor);
                 list.addView(card, BotUi.matchWrap(this, 8));
             }
         } catch (Exception e) {
