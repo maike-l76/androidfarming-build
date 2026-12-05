@@ -1,10 +1,13 @@
 package app.androidfarming;
 
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.widget.Toast;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.text.SimpleDateFormat;
@@ -179,11 +182,13 @@ public class BotDashboardActivity extends BaseActivity {
             }
             for (JSONObject o : BotStore.botOrders(this)) {
                 SmmStore.Order so = byId.get(o.optString("id"));
-                String st = so == null ? "unknown" : SmmStore.FAILED.equals(so.status) ? "failed (refunded)"
+                String st = so == null ? "unknown" : SmmStore.isOwn(so)
+                        ? (SmmStore.isOwnDone(so) ? "own server: completed" : "own server: pending")
+                        : SmmStore.FAILED.equals(so.status) ? "failed (refunded)"
                         : SmmStore.ORDERED.equals(so.status) ? "ordered" : "checking";
                 String line = "Order " + o.optString("name") + " x " + o.optLong("qty") + " - " + BotStore.money(o.optLong("paisa"));
                 String detail = "Customer " + o.optLong("tg") + " - " + st;
-                rows.add(new Object[]{o.optLong("at"), line, detail});
+                rows.add(new Object[]{o.optLong("at"), line, detail, so != null && SmmStore.isOwn(so) ? so : null});
             }
             Collections.sort(rows, new Comparator<Object[]>() {
                 @Override
@@ -203,11 +208,45 @@ public class BotDashboardActivity extends BaseActivity {
                 LinearLayout card = BotUi.card(this);
                 card.addView(Ui.text(this, r[1] + "", 15.0f, R.color.text, true));
                 card.addView(BotUi.muted(this, r[2] + "  -  " + when.format(new java.util.Date((Long) r[0]))));
+                if (r.length > 3 && r[3] instanceof SmmStore.Order) {
+                    final SmmStore.Order own = (SmmStore.Order) r[3];
+                    card.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            showOwnOrder(own);
+                        }
+                    });
+                }
                 txBox.addView(card, BotUi.matchWrap(this, 8));
             }
         } catch (Exception e) {
             txBox.addView(BotUi.muted(this, "Could not read transactions."), BotUi.matchWrap(this, 0));
         }
+    }
+
+    /** One own-server order: its details, the link to open, and Mark completed. */
+    private void showOwnOrder(final SmmStore.Order o) {
+        final android.content.Context app = getApplicationContext();
+        String message = "Service: " + o.serviceName + "\nQuantity: " + o.qty + "\nCustomer: " + o.phone
+                + "\nLink: " + o.link + "\nStatus: " + (SmmStore.isOwnDone(o) ? "Completed" : "Pending");
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle("Own server order")
+                .setMessage(message)
+                .setPositiveButton("Open link", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(o.link)));
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Could not open the link.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Close", null);
+        if (!SmmStore.isOwnDone(o)) {
+            b.setNeutralButton("Mark completed", (d, w) -> {
+                BgWork.run(() -> SmmStore.setStatusInfo(app, o.id, SmmStore.OWN_DONE, ""));
+                txBox.postDelayed(this::renderTransactions, 400L);
+            });
+        }
+        b.show();
     }
 
     private void decide(final String id, final boolean approve) {

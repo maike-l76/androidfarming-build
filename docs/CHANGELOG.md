@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.97 (versionCode 134)
+- New Order (own service): pending own-server orders are listed right under the form. Work Place and pages boxes are removed from this section.
+- Telegram admin dashboard (Transactions): own-server orders show Pending or Completed. Tap one for details, Open link, or Mark completed.
+- Own-server orders are worked on manually. They are not sent to an SMM panel.
+
 ## 1.10.96 (versionCode 133)
 - Package editor: two clear choices, "নিজের সার্ভার (Own server)" and "SMM panel". The service ID is hidden for the own server.
 

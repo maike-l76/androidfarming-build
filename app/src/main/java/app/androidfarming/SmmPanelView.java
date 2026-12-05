@@ -237,8 +237,8 @@ final class SmmPanelView extends ScrollView {
     private TextView pagesRow;
     /** Shows the Work Place own-service links are saved to; tap to choose another. */
     private TextView placeRow;
-    /** Own-server orders waiting to be worked on; tap to see them. */
-    private TextView pendingRow;
+    /** Own-server orders waiting to be worked on, listed right here in own-service mode. */
+    private LinearLayout pendingBox;
     /** Pages the next run dialog starts with (the order's quantity); 0 means all pages. */
     private int wantedPages;
     /** How many pages the own-service run opens at the same time. */
@@ -649,11 +649,9 @@ final class SmmPanelView extends ScrollView {
         placeRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
         placeRow.setOnClickListener(v -> pickWorkPlace());
         formRest.addView(placeRow, lp(-1, -2, 0, 10, 0, 0));
-        pendingRow = CardUi.label(host, "", 14.0f, R.color.text, true);
-        pendingRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
-        pendingRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
-        pendingRow.setOnClickListener(v -> showOwnPending());
-        formRest.addView(pendingRow, lp(-1, -2, 0, 10, 0, 0));
+        pendingBox = new LinearLayout(host);
+        pendingBox.setOrientation(LinearLayout.VERTICAL);
+        formRest.addView(pendingBox, lp(-1, -2, 0, 10, 0, 0));
         pagesRow = CardUi.label(host, "", 14.0f, R.color.text, true);
         pagesRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
         pagesRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
@@ -1157,12 +1155,10 @@ final class SmmPanelView extends ScrollView {
         if (ownAtOnce < 1 || ownAtOnce > maxAt) {
             ownAtOnce = Math.max(1, Math.min(maxAt, Prefs.floatMax(host)));
         }
-        placeRow.setVisibility(ownMode ? VISIBLE : GONE);
-        placeRow.setText("Work Place: " + currentPlace().name + "  \u00B7  tap to change");
-        int pendingOwn = SmmStore.ownPending(host).size();
-        pendingRow.setVisibility(ownMode ? VISIBLE : GONE);
-        pendingRow.setText("Pending orders: " + pendingOwn + "  \u00B7  tap to view");
-        pagesRow.setVisibility(ownMode ? VISIBLE : GONE);
+        // The Work Place and pages boxes are removed from the own-service section; the run dialog asks for pages and speed.
+        placeRow.setVisibility(GONE);
+        pagesRow.setVisibility(GONE);
+        refreshOwnPending();
         pagesRow.setText(pages == 0 ? "No pages found. Add a Facebook profile or page first."
                 : "Pages: " + pages + "  (" + signedInCount(ownPages) + " signed in)\nOpen at once: " + ownAtOnce
                 + "  \u00B7  tap to change");
@@ -1416,39 +1412,29 @@ final class SmmPanelView extends ScrollView {
         ui.postDelayed(this::renderHistory, 800L);
     }
 
-    /** Own-server orders still waiting: a list; tap one for its details. */
-    private void showOwnPending() {
-        final List<SmmStore.Order> list = SmmStore.ownPending(host);
-        if (list.isEmpty()) {
-            Toast.makeText(host, "No pending orders.", Toast.LENGTH_SHORT).show();
+    /** Lists the own-server orders that are still pending, right under the New Order form. */
+    private void refreshOwnPending() {
+        pendingBox.removeAllViews();
+        pendingBox.setVisibility(ownMode ? VISIBLE : GONE);
+        if (!ownMode) {
             return;
         }
-        LinearLayout box = new LinearLayout(host);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 22.0f);
-        box.setPadding(pad, pad, pad, pad);
-        box.setBackground(Ui.card(host, 22.0f));
-        box.addView(CardUi.label(host, "Pending orders (" + list.size() + ")", 19.0f, R.color.text, true));
-        LinearLayout rows = new LinearLayout(host);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        final Dialog[] holder = new Dialog[1];
+        List<SmmStore.Order> list = SmmStore.ownPending(host);
+        pendingBox.addView(CardUi.label(host, "Pending orders (" + list.size() + ")", 14.0f, R.color.text, true),
+                lp(-1, -2, 0, 0, 0, 6));
+        if (list.isEmpty()) {
+            pendingBox.addView(CardUi.label(host, "No pending orders.", 13.0f, R.color.muted, false));
+            return;
+        }
         for (final SmmStore.Order o : list) {
             TextView row = CardUi.label(host, o.serviceName + "  \u00B7  " + o.qty + "  \u00B7  "
                     + new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(o.createdAt)),
                     14.0f, R.color.text, false);
             row.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
             row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
-            row.setOnClickListener(v -> {
-                holder[0].dismiss();
-                showOwnOrderDetails(o);
-            });
-            rows.addView(row, lp(-1, -2, 0, 8, 0, 0));
+            row.setOnClickListener(v -> showOwnOrderDetails(o));
+            pendingBox.addView(row, lp(-1, -2, 0, 8, 0, 0));
         }
-        ScrollView scroll = new ScrollView(host);
-        scroll.addView(rows);
-        box.addView(scroll, lp(-1, Ui.dp(host, 320.0f), 0, 12, 0, 0));
-        holder[0] = Ui.modal(host, box);
-        holder[0].show();
     }
 
     /** One own-server order: what to work on, and the buttons to work on it or mark it done. */
