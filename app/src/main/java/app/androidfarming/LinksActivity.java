@@ -916,19 +916,6 @@ public class LinksActivity extends BaseActivity {
         return dialogBox;
     }
 
-    private ScrollView pickerList(LinearLayout linearLayout, int i) {
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setVerticalScrollBarEnabled(false);
-        scrollView.addView(linearLayout);
-        int i2 = (int) (getResources().getDisplayMetrics().heightPixels * 0.5f);
-        if (Ui.dp(this, 112.0f) * i <= i2) {
-            i2 = -2;
-        }
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, i2);
-        layoutParams.topMargin = Ui.dp(this, 14.0f);
-        scrollView.setLayoutParams(layoutParams);
-        return scrollView;
-    }
 
     /* JADX INFO: Access modifiers changed from: private */
     public List<Account> selectionOf(List<Account> list, EditText editText, EditText editText2) {

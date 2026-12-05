@@ -79,27 +79,6 @@ public class MainActivity extends BaseActivity {
         super.setContentView(view);
     }
 
-    private void floatAllPages() {
-        ArrayList arrayList = new ArrayList();
-        for (Account account : this.store.all()) {
-            if (account.isPage() && this.parentId.equals(account.parentId)) {
-                arrayList.add(account);
-            }
-        }
-        if (!arrayList.isEmpty()) {
-            if (!Popups.canDraw(this)) {
-                Popups.askPermission(this);
-                return;
-            }
-            Account find = this.store.find(this.parentId);
-            int[] startRun = Popups.startRun(this, "all:" + this.parentId, find == null ? "All pages" : find.name + " - all pages", null, this.parentId, arrayList);
-            if (startRun[0] == 0) {
-                Ui.toast(this, R.string.popup_signin_first);
-            } else {
-                Toast.makeText(this, "Floating " + startRun[0] + " pages, " + Popups.maxFloats(this) + " at a time. Closing one opens the next.", 1).show();
-            }
-        }
-    }
 
     /** Backup icon: turns automatic backup back on if it was stopped, and uploads now. */
     private void backupNow() {
@@ -812,37 +791,7 @@ public class MainActivity extends BaseActivity {
         this.selectCount.setAlpha(this.selected.isEmpty() ? 0.5f : 1.0f);
     }
 
-    private View buildCheck(boolean z) {
-        FrameLayout frameLayout = new FrameLayout(this);
-        FrameLayout frameLayout2 = new FrameLayout(this);
-        int color = Ui.color(this, R.color.primary);
-        GradientDrawable shape = Ui.shape(z ? color : 0, Ui.dp(this, 12.0f));
-        int dp = Ui.dp(this, 2.0f);
-        if (!z) {
-            color = Ui.color(this, R.color.muted);
-        }
-        shape.setStroke(dp, color);
-        frameLayout2.setBackground(shape);
-        if (z) {
-            frameLayout2.addView(Ui.icon(this, R.drawable.ic_check, 16, R.color.on_primary), new FrameLayout.LayoutParams(Ui.dp(this, 16.0f), Ui.dp(this, 16.0f), 17));
-        }
-        frameLayout.addView(frameLayout2, new FrameLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f), 17));
-        frameLayout.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
-        return frameLayout;
-    }
 
-    private LinearLayout boxTop(View view, View view2) {
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
-        linearLayout.addView(view, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        linearLayout.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1.0f));
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f));
-        layoutParams.rightMargin = -Ui.dp(this, 10.0f);
-        layoutParams.topMargin = -Ui.dp(this, 4.0f);
-        linearLayout.addView(view2, layoutParams);
-        return linearLayout;
-    }
 
     private LinearLayout box() {
         LinearLayout linearLayout = new LinearLayout(this);
@@ -854,21 +803,7 @@ public class MainActivity extends BaseActivity {
         return linearLayout;
     }
 
-    private TextView oneLine(String str, int i, int i2, boolean z) {
-        TextView text = Ui.text(this, str, i, i2, z);
-        text.setSingleLine(true);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        return text;
-    }
 
-    private String pageLabel(Account account, List<Account> list) {
-        for (Account account2 : list) {
-            if (account2.id.equals(account.parentId)) {
-                return getString(R.string.tag_page_of, new Object[]{account2.name});
-            }
-        }
-        return getString(R.string.tag_page);
-    }
 
     private View buildCard(final Account account, List<Account> list) {
         View check;

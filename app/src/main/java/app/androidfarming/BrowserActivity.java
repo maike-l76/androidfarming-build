@@ -427,25 +427,6 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
-    private static String displayUrl(String str) {
-        if (str == null || str.isEmpty() || str.startsWith("about:")) {
-            return "";
-        }
-        try {
-            Uri parse = Uri.parse(str);
-            String host = parse.getHost();
-            if (host == null) {
-                return "";
-            }
-            String path = parse.getPath();
-            if (path == null || path.equals("/")) {
-                path = "";
-            }
-            return host + path;
-        } catch (Exception e) {
-            return "";
-        }
-    }
 
     public void setCurrentUrl(String str) {
         if (str != null && !str.startsWith("about:")) {

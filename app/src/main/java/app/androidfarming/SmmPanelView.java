@@ -1224,43 +1224,6 @@ final class SmmPanelView extends ScrollView {
         });
     }
 
-    /** Reads what the panel charged for orders that do not have it stored yet (all=true re-reads every order). */
-    private void syncCharges(final boolean all) {
-        final SmmStore.Panel p = panel;
-        if (syncing || p == null || !p.hasKey()) {
-            return;
-        }
-        final List<SmmStore.Order> targets = new ArrayList<>();
-        for (SmmStore.Order o : SmmStore.orders(host)) {
-            if (p.id.equals(o.panelId) && o.panelOrderId != null && (all || o.charge == null) && targets.size() < MAX_SYNC) {
-                targets.add(o);
-            }
-        }
-        if (targets.isEmpty()) {
-            return;
-        }
-        syncing = true;
-        final String key = SmmStore.key(p);
-        final Context app = host.getApplicationContext();
-        BgWork.run(() -> {
-            for (SmmStore.Order o : targets) {
-                try {
-                    JSONObject st = SmmApi.status(p.url, key, o.panelOrderId);
-                    SmmStore.setStatusInfo(app, o.id, st.optString("status"), st.optString("charge"));
-                } catch (SmmApi.ApiException e) {
-                    // try again next time
-                }
-            }
-            ui.post(() -> {
-                syncing = false;
-                if (host.isFinishing()) {
-                    return;
-                }
-                refreshStats();
-                renderHistory();
-            });
-        });
-    }
 
     // ---------- ordering ----------
 

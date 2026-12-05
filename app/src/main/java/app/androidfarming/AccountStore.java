@@ -164,14 +164,6 @@ public final class AccountStore {
         return account;
     }
 
-    private static List<Account> copyOf(List<Account> list) {
-        ArrayList arrayList = new ArrayList(list.size());
-        Iterator<Account> it = list.iterator();
-        while (it.hasNext()) {
-            arrayList.add(it.next().copy());
-        }
-        return arrayList;
-    }
 
     private List<Account> applyMode(List<Account> list) {
         boolean desktopMode = Prefs.desktopMode(this.f0app);

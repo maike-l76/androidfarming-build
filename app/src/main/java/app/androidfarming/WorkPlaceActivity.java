@@ -193,66 +193,6 @@ public class WorkPlaceActivity extends BaseActivity {
         return row;
     }
 
-    /**
-     * Spreads the signed-in pages over this Work Place's links (page 1 gets link 1, page 2 link 2, ...
-     * then back to link 1). Each link runs as its own queue, so every floating window shows its own link.
-     */
-    private void runEachLinkInOwnWindow(WorkPlaceStore.WorkPlace place) {
-        final List<SavedLink> links = LinkStore.inPlace(LinkStore.get(this).all(), place.id);
-        if (links.isEmpty()) {
-            say(getString(R.string.ui_need_link));
-            return;
-        }
-        List<Account> pages = new java.util.ArrayList<>();
-        for (Account account : AccountStore.get(this).all()) {
-            if (account.plat() == Platform.FACEBOOK && account.isPage() && account.signedIn()) {
-                pages.add(account);
-            }
-        }
-        if (pages.isEmpty()) {
-            say(getString(R.string.ui_no_pages));
-            return;
-        }
-        // A page that already opened a link is never sent to that link again (even after a restore).
-        List<java.util.Set<String>> usedPerLink = new java.util.ArrayList<>();
-        for (SavedLink link : links) {
-            usedPerLink.add(LinkHistory.usedAccountIds(this, link.id));
-        }
-        List<List<Account>> groups = new java.util.ArrayList<>();
-        for (int j = 0; j < links.size(); j++) {
-            groups.add(new java.util.ArrayList<Account>());
-        }
-        int skipped = 0;
-        int next = 0;
-        for (Account page : pages) {
-            boolean placed = false;
-            for (int k = 0; k < links.size() && !placed; k++) {
-                int j = (next + k) % links.size();
-                if (!usedPerLink.get(j).contains(page.id)) {
-                    groups.get(j).add(page);
-                    next = j + 1;
-                    placed = true;
-                }
-            }
-            if (!placed) {
-                skipped++;
-            }
-        }
-        int started = 0;
-        for (int j = 0; j < links.size(); j++) {
-            if (groups.get(j).isEmpty()) {
-                continue;
-            }
-            SavedLink link = links.get(j);
-            started += Popups.startRun(this, link.id, link.display(), link.url, null, groups.get(j))[0];
-        }
-        if (started == 0) {
-            say(skipped > 0 ? "Every signed-in page already opened these links" : getString(R.string.ui_sign_in_first));
-        } else {
-            String note = skipped > 0 ? " (" + skipped + " skipped, already opened)" : "";
-            say(started + " pages queued" + note + ", " + Popups.maxFloats(this) + " windows at a time");
-        }
-    }
 
     private void openTargetLinks(WorkPlaceStore.WorkPlace place) {
         WorkPlaceStore.setCurrent(this, place.id);

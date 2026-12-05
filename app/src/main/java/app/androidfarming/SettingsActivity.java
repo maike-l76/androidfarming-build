@@ -250,7 +250,6 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         group4.addView(Ui.divider(this));
-        group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.account_check), getString(R.string.account_check_desc), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -409,9 +408,6 @@ public class SettingsActivity extends BaseActivity {
         return linearLayout;
     }
 
-    private TextView valueText(String str) {
-        return Ui.text(this, str, 15.0f, R.color.primary_text, true);
-    }
 
     /** Shows the last recorded error so it can be copied or shared with support. Nothing is sent automatically. */
     private void showLastError() {
