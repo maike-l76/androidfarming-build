@@ -37,6 +37,14 @@ public class BotDashboardActivity extends BaseActivity {
                 startActivity(new Intent(BotDashboardActivity.this, BotPackagesActivity.class));
             }
         });
+        TextView messages = Ui.tonalButton(this, "Message customers");
+        messages.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(BotDashboardActivity.this, BotBroadcastActivity.class));
+            }
+        });
+        body.addView(messages, BotUi.matchWrap(this, 8));
         TextView settings = Ui.tonalButton(this, "Bot settings");
         settings.setOnClickListener(new View.OnClickListener() {
             @Override

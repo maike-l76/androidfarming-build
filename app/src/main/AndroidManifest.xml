@@ -305,6 +305,9 @@
             android:name="app.androidfarming.BotPackagesActivity"
             android:exported="false"/>
         <activity
+            android:name="app.androidfarming.BotBroadcastActivity"
+            android:exported="false"/>
+        <activity
             android:name="app.androidfarming.BotPackageActivity"
             android:exported="false"/>
         <service

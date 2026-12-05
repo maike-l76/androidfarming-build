@@ -62,6 +62,20 @@ public class BotPackagesActivity extends BaseActivity {
             }
         }), weightGap());
         body.addView(bulk, BotUi.matchWrap(this, 14));
+        TextView restore = Ui.tonalButton(this, "Restore standard packages");
+        restore.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                try {
+                    BotStore.restoreStandardPackages(BotPackagesActivity.this);
+                    Toast.makeText(BotPackagesActivity.this, "Standard packages restored.", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(BotPackagesActivity.this, "Could not restore.", Toast.LENGTH_SHORT).show();
+                }
+                render();
+            }
+        });
+        body.addView(restore, BotUi.matchWrap(this, 8));
 
         LinearLayout second = new LinearLayout(this);
         second.setOrientation(LinearLayout.HORIZONTAL);

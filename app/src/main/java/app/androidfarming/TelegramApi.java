@@ -29,16 +29,21 @@ final class TelegramApi {
 
     static void send(String token, long chatId, String text, JSONObject markup) {
         try {
-            JSONObject p = new JSONObject();
-            p.put("chat_id", chatId);
-            p.put("text", text);
-            if (markup != null) {
-                p.put("reply_markup", markup);
-            }
-            call(token, "sendMessage", p, 20000);
+            sendChecked(token, chatId, text, markup);
         } catch (Exception e) {
             Log.w("TelegramApi", "sendMessage failed: " + e.getClass().getSimpleName());
         }
+    }
+
+    /** Sends a message and reports the error, so a broadcast can tell a blocked customer from a temporary failure. */
+    static void sendChecked(String token, long chatId, String text, JSONObject markup) throws IOException, JSONException {
+        JSONObject p = new JSONObject();
+        p.put("chat_id", chatId);
+        p.put("text", text);
+        if (markup != null) {
+            p.put("reply_markup", markup);
+        }
+        call(token, "sendMessage", p, 20000);
     }
 
     static void answer(String token, String callbackId) {

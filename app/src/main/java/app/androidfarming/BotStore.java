@@ -124,30 +124,46 @@ final class BotStore {
         prefs(c).edit().putString("default_panel", panelId == null ? "" : panelId).apply();
     }
 
-    /** The first time the bot starts, the standard follower packages are added (service 18858). */
+    /** The standard follower packages (service 18858). */
+    static List<JSONObject> standardPackages() throws JSONException {
+        List<JSONObject> out = new ArrayList<>();
+        String[] names = {"১ হাজার ফলোয়ার", "৫ হাজার ফলোয়ার", "১০ হাজার ফলোয়ার", "২৫ হাজার ফলোয়ার", "৫০ হাজার ফলোয়ার", "১ লক্ষ ফলোয়ার"};
+        long[] qty = {1000L, 5000L, 10000L, 25000L, 50000L, 100000L};
+        double[] price = {79.0, 395.0, 790.0, 1975.0, 3950.0, 7900.0};
+        for (int i = 0; i < names.length; i++) {
+            JSONObject p = new JSONObject();
+            p.put("id", "pkg" + (i + 1));
+            p.put("name", names[i]);
+            p.put("panel", "");
+            p.put("sid", "18858");
+            p.put("qty", qty[i]);
+            p.put("price", price[i]);
+            p.put("on", true);
+            out.add(p);
+        }
+        return out;
+    }
+
+    /** The first time the bot starts, the standard follower packages are added. */
     private static void seedIfNeeded(Context c) throws JSONException {
         if (prefs(c).getBoolean("seeded", false)) {
             return;
         }
-        JSONArray out = new JSONArray();
         if (new JSONArray(prefs(c).getString("packages", "[]")).length() == 0) {
-            String[] names = {"১ হাজার ফলোয়ার", "৫ হাজার ফলোয়ার", "১০ হাজার ফলোয়ার", "২৫ হাজার ফলোয়ার", "৫০ হাজার ফলোয়ার", "১ লক্ষ ফলোয়ার"};
-            long[] qty = {1000L, 5000L, 10000L, 25000L, 50000L, 100000L};
-            double[] price = {79.0, 395.0, 790.0, 1975.0, 3950.0, 7900.0};
-            for (int i = 0; i < names.length; i++) {
-                JSONObject p = new JSONObject();
-                p.put("id", "pkg" + (i + 1));
-                p.put("name", names[i]);
-                p.put("panel", "");
-                p.put("sid", "18858");
-                p.put("qty", qty[i]);
-                p.put("price", price[i]);
-                p.put("on", true);
+            JSONArray out = new JSONArray();
+            for (JSONObject p : standardPackages()) {
                 out.put(p);
             }
             prefs(c).edit().putString("packages", out.toString()).putBoolean("seeded", true).apply();
         } else {
             prefs(c).edit().putBoolean("seeded", true).apply();
+        }
+    }
+
+    /** Puts the standard packages back: replaces any with the same id, adds the missing ones. */
+    static synchronized void restoreStandardPackages(Context c) throws JSONException {
+        for (JSONObject std : standardPackages()) {
+            savePackage(c, std);
         }
     }
 
@@ -197,6 +213,90 @@ final class BotStore {
             }
         }
         prefs(c).edit().putString("packages", out.toString()).apply();
+    }
+
+    // ---- customers, opt-out and broadcasts ----
+
+    /** Records that a customer wrote to the bot. Clears a previous "blocked" mark, since they are reachable again. */
+    static synchronized void touchUser(Context c, long tg, String name) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject u = user(l, tg);
+        u.put("name", name == null ? "" : name);
+        u.put("seen", System.currentTimeMillis());
+        u.put("blocked", false);
+        saveLedger(c, l);
+    }
+
+    static synchronized void setOptOut(Context c, long tg, boolean out) throws JSONException {
+        JSONObject l = ledger(c);
+        user(l, tg).put("out", out);
+        saveLedger(c, l);
+    }
+
+    static synchronized void markBlocked(Context c, long tg) throws JSONException {
+        JSONObject l = ledger(c);
+        user(l, tg).put("blocked", true);
+        saveLedger(c, l);
+    }
+
+    /** Customers a broadcast can reach: not opted out, not blocked, and optionally only those with a balance. */
+    static synchronized List<Long> broadcastTargets(Context c, boolean onlyWithBalance) throws JSONException {
+        List<Long> out = new ArrayList<>();
+        JSONObject users = ledger(c).optJSONObject("users");
+        if (users == null) {
+            return out;
+        }
+        java.util.Iterator<String> keys = users.keys();
+        while (keys.hasNext()) {
+            String k = keys.next();
+            JSONObject u = users.getJSONObject(k);
+            if (u.optBoolean("out") || u.optBoolean("blocked")) {
+                continue;
+            }
+            if (onlyWithBalance && u.optLong("bal", 0L) <= 0L) {
+                continue;
+            }
+            out.add(Long.parseLong(k));
+        }
+        return out;
+    }
+
+    static synchronized JSONObject addBroadcast(Context c, String text, String button, boolean onlyBal, int total) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject b = new JSONObject();
+        b.put("id", SmmStore.newId());
+        b.put("text", text);
+        b.put("button", button);
+        b.put("bal", onlyBal);
+        b.put("total", total);
+        b.put("sent", 0);
+        b.put("failed", 0);
+        b.put("at", System.currentTimeMillis());
+        l.put("broadcasts", prepend(list(l, "broadcasts"), b, 100));
+        saveLedger(c, l);
+        return b;
+    }
+
+    static synchronized void finishBroadcast(Context c, String id, int sent, int failed) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONArray arr = list(l, "broadcasts");
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject b = arr.getJSONObject(i);
+            if (id.equals(b.optString("id"))) {
+                b.put("sent", sent);
+                b.put("failed", failed);
+            }
+        }
+        saveLedger(c, l);
+    }
+
+    static synchronized List<JSONObject> broadcasts(Context c) throws JSONException {
+        JSONArray arr = list(ledger(c), "broadcasts");
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            out.add(arr.getJSONObject(i));
+        }
+        return out;
     }
 
     // ---- dashboard figures ----

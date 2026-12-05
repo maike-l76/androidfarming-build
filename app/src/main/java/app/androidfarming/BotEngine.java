@@ -109,6 +109,12 @@ final class BotEngine {
         if (text.isEmpty()) {
             return;
         }
+        BotStore.touchUser(app, tg, name);
+        if (text.equalsIgnoreCase("/stop")) {
+            BotStore.setOptOut(app, tg, true);
+            TelegramApi.send(token, chatId, "ঠিক আছে, এরপর থেকে প্রচারমূলক বার্তা পাঠানো হবে না। অর্ডার ও ডিপোজিটের বার্তা আগের মতোই আসবে। আবার পেতে /start লিখুন।", null);
+            return;
+        }
         if (text.startsWith("/")) {
             command(app, token, tg, chatId, name, text);
             return;
@@ -134,6 +140,9 @@ final class BotEngine {
         }
         boolean admin = isAdmin(app, tg);
         if (cmd.equals("/start") || cmd.equals("/menu")) {
+            if (cmd.equals("/start")) {
+                BotStore.setOptOut(app, tg, false);
+            }
             BotStore.setState(app, tg, "", "");
             home(app, token, chatId, name);
         } else if (cmd.equals("/balance")) {
@@ -203,6 +212,7 @@ final class BotEngine {
         if (rows.isEmpty()) {
             t.append("\n\nএখন কোনো প্যাকেজ নেই। শীঘ্রই নতুন প্যাকেজ আসছে।");
         }
+        t.append("\n\nপ্রচারমূলক বার্তা বন্ধ করতে /stop লিখুন।");
         rows.add(new String[]{"💰 ব্যালেন্স|bal", "➕ ডিপোজিট|dep"});
         rows.add(new String[]{"🧾 আমার অর্ডার|ord"});
         TelegramApi.send(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
@@ -418,6 +428,24 @@ final class BotEngine {
             TelegramApi.send(token, admin, "New deposit " + BotStore.money(paisa) + " via " + BotStore.methodLabel(method)
                     + "\nTrxID: " + trx + "\nCustomer: " + name + " (" + tg + ")", TelegramApi.markup(
                     new String[]{"Approve|da:" + dep.getString("id"), "Reject|dr:" + dep.getString("id")}));
+        }
+    }
+
+    /** Tells a customer that their order finished. Called from the background order check. */
+    static void orderCompleted(Context app, SmmStore.Order o) {
+        if (o.phone == null || !o.phone.startsWith("tg:")) {
+            return;
+        }
+        try {
+            long tg = Long.parseLong(o.phone.substring(3));
+            String token = BotStore.token(app);
+            if (token.isEmpty()) {
+                return;
+            }
+            TelegramApi.send(token, tg, "✅ আপনার অর্ডার সম্পন্ন হয়েছে!\n\nপ্যাকেজ: " + o.serviceName
+                    + "\n\nআরও প্যাকেজ দেখতে /start লিখুন। ধন্যবাদ!", null);
+        } catch (NumberFormatException ignored) {
+            // not a customer order
         }
     }
 
