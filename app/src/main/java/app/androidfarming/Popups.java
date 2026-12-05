@@ -606,18 +606,27 @@ final class Popups {
     public static void stopLink(Context context, String linkId) {
         Prefs.setLinkHeld(context, linkId, true);
         Set<String> stopped = Prefs.stoppedIds(context, linkId);
-        Set<String> owners = floatingOwners(context); // one process-list read for the whole link
+        Set<String> linkIds = new HashSet<>();
         for (RunStore.Run run : RunStore.all(context)) {
-            if (!run.linkId.equals(linkId)) {
+            if (linkId.equals(run.linkId)) {
+                linkIds.addAll(run.ids);
+            }
+        }
+        // Sweep every slot, not only the running ones: hidden preloaded windows of this link are closed too.
+        for (int i = 1; i <= SLOTS; i++) {
+            String owner = ownerOf(context, i);
+            String[] hold = holdInfo(context, i);
+            String heldId = hold == null ? null : hold[0];
+            String accountId = owner != null && linkIds.contains(owner) ? owner
+                    : heldId != null && linkIds.contains(heldId) ? heldId : null;
+            if (accountId == null) {
                 continue;
             }
-            for (String accountId : run.ids) {
-                if (owners.contains(accountId)) {
-                    close(context, accountId);
-                    stopped.add(accountId);
-                    RunStore.unclaim(context, linkId, accountId);
-                }
-            }
+            clearPending(context, i);
+            clearHold(context, i);
+            context.stopService(new Intent(context, cls(i)));
+            stopped.add(accountId);
+            RunStore.unclaim(context, linkId, accountId);
         }
         Prefs.setStoppedIds(context, linkId, stopped);
     }

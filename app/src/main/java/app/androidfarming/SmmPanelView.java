@@ -1235,36 +1235,85 @@ final class SmmPanelView extends ScrollView {
             Ui.toast(host, R.string.popup_signin_first);
             return;
         }
-        final int pages = accounts.size();
-        final int atOnce = Math.min(ownAtOnce, pages);
+        final int total = accounts.size();
+        final int cap = Math.min(total, 16);
 
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 20.0f);
-        box.setPadding(pad, pad, pad, Ui.dp(host, 24.0f));
-        box.setBackground(Ui.card(host, 20.0f));
-        box.addView(CardUi.label(host, "Start run", 19.0f, R.color.text, true));
-        box.addView(CardUi.label(host, safe, 13.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
-        box.addView(summaryRow("Pages available", String.valueOf(pages)), lp(-1, -2, 0, 16, 0, 0));
-        box.addView(summaryRow("Open at once", String.valueOf(atOnce)), lp(-1, -2, 0, 10, 0, 0));
-        box.addView(summaryRow("Total to open", String.valueOf(pages)), lp(-1, -2, 0, 10, 0, 0));
+        int pad = Ui.dp(host, 22.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(host, 22.0f));
+        box.setBackground(Ui.card(host, 22.0f));
+        box.addView(CardUi.label(host, "Start run", 20.0f, R.color.text, true));
+        TextView linkText = CardUi.label(host, safe, 12.0f, R.color.muted, false);
+        linkText.setSingleLine(true);
+        linkText.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
+
+        box.addView(CardUi.label(host, "Pages to open  (1 to " + total + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 20, 0, 0));
+        final EditText toOpen = numberField(String.valueOf(total));
+        box.addView(toOpen, lp(-1, -2, 0, 6, 0, 0));
+
+        box.addView(CardUi.label(host, "Open at once  (1 to " + cap + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 14, 0, 0));
+        final EditText atOnceField = numberField(String.valueOf(Math.max(1, Math.min(ownAtOnce, cap))));
+        box.addView(atOnceField, lp(-1, -2, 0, 6, 0, 0));
+
+        final TextView summary = CardUi.label(host, "", 13.0f, R.color.muted, false);
+        box.addView(summary, lp(-1, -2, 0, 14, 0, 0));
+
+        final Dialog modal = Ui.modal(host, box);
+        final TextView cancel = Ui.tonalButton(host, "Cancel");
+        final TextView go = Ui.primaryButton(host, "Start run", R.color.primary);
+        cancel.setOnClickListener(v -> modal.dismiss());
+        final Runnable check = () -> {
+            int k = intOf(toOpen, -1);
+            int a2 = intOf(atOnceField, -1);
+            boolean ok = k >= 1 && k <= total && a2 >= 1 && a2 <= cap;
+            summary.setText(ok ? "Will open " + k + " of " + total + " pages, " + a2 + " at a time."
+                    : "Enter a number in the ranges above.");
+            go.setEnabled(ok);
+            go.setAlpha(ok ? 1.0f : 0.5f);
+        };
+        toOpen.addTextChangedListener(watcher(check));
+        atOnceField.addTextChangedListener(watcher(check));
+        check.run();
+        go.setOnClickListener(v -> {
+            int k = intOf(toOpen, -1);
+            int a2 = intOf(atOnceField, -1);
+            if (k < 1 || k > total || a2 < 1 || a2 > cap) {
+                return;
+            }
+            modal.dismiss();
+            runOwn(url, safe, accounts.subList(0, k), a2);
+        });
 
         LinearLayout buttons = new LinearLayout(host);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
-        final Dialog modal = Ui.modal(host, box);
-        TextView cancel = Ui.tonalButton(host, "Cancel");
-        TextView go = Ui.primaryButton(host, "Start run", R.color.primary);
-        cancel.setOnClickListener(v -> modal.dismiss());
-        go.setOnClickListener(v -> {
-            modal.dismiss();
-            runOwn(url, safe, accounts, atOnce);
-        });
         buttons.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1.0f));
         LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         goLp.leftMargin = Ui.dp(host, 10.0f);
         buttons.addView(go, goLp);
-        box.addView(buttons, lp(-1, -2, 0, 20, 0, 0));
+        box.addView(buttons, lp(-1, -2, 0, 22, 0, 0));
         modal.show();
+    }
+
+    private EditText numberField(String value) {
+        EditText e = new EditText(host);
+        e.setText(value);
+        e.setSingleLine(true);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        e.setTextColor(Ui.color(host, R.color.text));
+        e.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
+        int p = Ui.dp(host, 14.0f);
+        e.setPadding(p, p, p, p);
+        return e;
+    }
+
+    private static int intOf(EditText e, int fallback) {
+        try {
+            return Integer.parseInt(e.getText().toString().trim());
+        } catch (NumberFormatException ex) {
+            return fallback;
+        }
     }
 
     private LinearLayout summaryRow(String label, String value) {
@@ -1614,6 +1663,14 @@ final class SmmPanelView extends ScrollView {
         historyRefreshBtn.setEnabled(!refreshing);
     }
 
+    /** Starts again the pages of a stopped run that are still waiting. */
+    private void restartRun(final String linkId) {
+        final Context app = host.getApplicationContext();
+        BgWork.run(() -> Popups.restartLink(app, linkId, true));
+        Toast.makeText(host, "Restarting the waiting pages", Toast.LENGTH_SHORT).show();
+        ui.postDelayed(this::renderHistory, 1500L);
+    }
+
     /** An own-service run in history: its link, how many accounts have opened, and whether it is done. */
     private View runCard(RunStore.Run r) {
         boolean done = r.waiting() == 0;
@@ -1632,6 +1689,15 @@ final class SmmPanelView extends ScrollView {
         top.addView(CardUi.label(host, done ? "Completed" : "Running", 12.0f,
                 done ? R.color.muted : R.color.primary_text, true));
         card.addView(top);
+
+        if (r.waiting() > 0) {
+            TextView restart = Ui.textButton(host, "Restart", R.color.primary);
+            restart.setOnClickListener(v -> restartRun(r.linkId));
+            LinearLayout actions = new LinearLayout(host);
+            actions.setGravity(Gravity.END);
+            actions.addView(restart);
+            card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
+        }
 
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(r.started));
         card.addView(CardUi.label(host, "Bangladeshi own service  \u00B7  " + r.openedCount() + "/" + r.total()
