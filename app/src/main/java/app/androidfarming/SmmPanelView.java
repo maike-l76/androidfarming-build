@@ -235,6 +235,8 @@ final class SmmPanelView extends ScrollView {
     private LinearLayout apiBox;
     private TextView serverLine;
     private TextView pagesRow;
+    /** Shows the Work Place own-service links are saved to; tap to choose another. */
+    private TextView placeRow;
     /** How many pages the own-service run opens at the same time. */
     private int ownAtOnce = 1;
 
@@ -638,6 +640,11 @@ final class SmmPanelView extends ScrollView {
         serverLine.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
         serverLine.setBackground(Ui.shape(Ui.color(host, R.color.primary_soft), Ui.dp(host, 10.0f)));
         formRest.addView(serverLine, lp(-1, -2, 0, 14, 0, 0));
+        placeRow = CardUi.label(host, "", 14.0f, R.color.text, true);
+        placeRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
+        placeRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
+        placeRow.setOnClickListener(v -> pickWorkPlace());
+        formRest.addView(placeRow, lp(-1, -2, 0, 10, 0, 0));
         pagesRow = CardUi.label(host, "", 14.0f, R.color.text, true);
         pagesRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
         pagesRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
@@ -1135,14 +1142,18 @@ final class SmmPanelView extends ScrollView {
         formRest.setVisibility(picked ? VISIBLE : GONE);
         apiBox.setVisibility(service != null ? VISIBLE : GONE);
         serverLine.setVisibility(ownMode ? VISIBLE : GONE);
-        int pages = ownAccounts().size();
+        List<Account> ownPages = ownAccounts();
+        int pages = ownPages.size();
         int maxAt = Math.min(pages, 16);
         if (ownAtOnce < 1 || ownAtOnce > maxAt) {
             ownAtOnce = Math.max(1, Math.min(maxAt, Prefs.floatMax(host)));
         }
+        placeRow.setVisibility(ownMode ? VISIBLE : GONE);
+        placeRow.setText("Work Place: " + currentPlace().name + "  \u00B7  tap to change");
         pagesRow.setVisibility(ownMode ? VISIBLE : GONE);
-        pagesRow.setText(pages == 0 ? "No signed-in pages yet. Sign in to an account first."
-                : "Open at once: " + ownAtOnce + " of " + pages + " pages  \u00B7  tap to change");
+        pagesRow.setText(pages == 0 ? "No pages found. Add a Facebook profile or page first."
+                : "Pages: " + pages + "  (" + signedInCount(ownPages) + " signed in)\nOpen at once: " + ownAtOnce
+                + "  \u00B7  tap to change");
 
         List<String> links = parseLinks(linksField.getText().toString());
         int count = links.size();
@@ -1181,15 +1192,57 @@ final class SmmPanelView extends ScrollView {
         return p;
     }
 
-    /** Signed-in Facebook accounts and pages: the ones an own-service run opens. */
+    /**
+     * Facebook pages the own-service run can open, counted as the Work Place always did: the pages of
+     * each personal profile, plus pages that have no profile. Personal profiles themselves are not pages.
+     */
     private List<Account> ownAccounts() {
+        List<Account> all = AccountStore.get(host).all();
         List<Account> out = new ArrayList<>();
-        for (Account a : AccountStore.get(host).all()) {
-            if (a.plat() == Platform.FACEBOOK && a.signedIn()) {
+        for (Account a : all) {
+            if (a.plat() == Platform.FACEBOOK && !a.isPage()) {
+                for (Account p : all) {
+                    if (p.plat() == Platform.FACEBOOK && p.isPage() && a.id.equals(p.parentId) && !out.contains(p)) {
+                        out.add(p);
+                    }
+                }
+            }
+        }
+        for (Account a : all) {
+            if (a.plat() == Platform.FACEBOOK && a.isPage() && !out.contains(a)) {
                 out.add(a);
             }
         }
         return out;
+    }
+
+    /** How many of the given pages are signed in; the rest are skipped when the run opens them. */
+    private static int signedInCount(List<Account> pages) {
+        int n = 0;
+        for (Account a : pages) {
+            if (a.signedIn()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Lets the user choose which Work Place own-service links go to. */
+    private void pickWorkPlace() {
+        final List<WorkPlaceStore.WorkPlace> places = WorkPlaceStore.all(host);
+        List<String> labels = new ArrayList<>();
+        int selected = 0;
+        String currentId = currentPlace().id;
+        for (int i = 0; i < places.size(); i++) {
+            labels.add(places.get(i).name);
+            if (places.get(i).id.equals(currentId)) {
+                selected = i;
+            }
+        }
+        openPicker("Work Place", labels, selected, index -> {
+            WorkPlaceStore.setCurrent(host, places.get(index).id);
+            refresh();
+        });
     }
 
     /** Lets the user choose 1 to N: how many pages open at the same time. */
@@ -1272,6 +1325,9 @@ final class SmmPanelView extends ScrollView {
         linkText.setSingleLine(true);
         linkText.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
+
+        box.addView(CardUi.label(host, "Pages available: " + total + "   ·   signed in: " + signedInCount(pool)
+                + "   ·   not signed in pages are skipped", 13.0f, R.color.text, true), lp(-1, -2, 0, 14, 0, 0));
 
         box.addView(CardUi.label(host, "Pages to open  (1 to " + total + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 20, 0, 0));
         final EditText toOpen = numberField(String.valueOf(total));
