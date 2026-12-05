@@ -257,7 +257,7 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         group4.addView(Ui.divider(this));
-        group4.addView(row(getString(R.string.smm_settings_row), getString(R.string.smm_settings_desc), null, new View.OnClickListener() {
+        group4.addView(row(getString(R.string.smm_settings_row), smmCheckText(), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 startActivity(new Intent(SettingsActivity.this, SmmActivity.class));
@@ -520,6 +520,12 @@ public class SettingsActivity extends BaseActivity {
             return getString(R.string.drv_health_ok, Dialogs.lastLoginAgo(this, ok));
         }
         return getString(R.string.st_backup_now_desc);
+    }
+
+    /** When the SMM order statuses were last checked. */
+    private String smmCheckText() {
+        long t = SmmStore.lastChecked(this);
+        return t > 0 ? getString(R.string.smm_last_check, Dialogs.lastLoginAgo(this, t)) : getString(R.string.smm_never_checked);
     }
 
     /** When the account check last ran for any account. */

@@ -287,6 +287,15 @@ final class SmmStore {
     // ---- orders ----
 
     /** Newest first. */
+    /** Records when the order statuses were last checked (by the screen or the background check). */
+    static void markChecked(Context c) {
+        prefs(c).edit().putLong("last_check", System.currentTimeMillis()).apply();
+    }
+
+    static long lastChecked(Context c) {
+        return prefs(c).getLong("last_check", 0L);
+    }
+
     static synchronized List<Order> orders(Context c) {
         List<Order> out = new ArrayList<>();
         long now = System.currentTimeMillis();

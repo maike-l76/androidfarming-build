@@ -542,4 +542,6 @@ Total opens: %4$d</string>
     <string name="menu_restore_session">Restore last good session</string>
     <string name="session_restored">Session restored</string>
     <string name="session_no_good">No saved good session to restore</string>
+    <string name="smm_last_check">Last order check %1$s</string>
+    <string name="smm_never_checked">No order checked yet</string>
 </resources>

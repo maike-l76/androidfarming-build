@@ -542,4 +542,6 @@
     <string name="menu_restore_session">শেষ ভালো সেশন ফেরান</string>
     <string name="session_restored">সেশন ফেরানো হয়েছে</string>
     <string name="session_no_good">ফেরানোর মতো ভালো সেশন নেই</string>
+    <string name="smm_last_check">Last order check %1$s</string>
+    <string name="smm_never_checked">No order checked yet</string>
 </resources>

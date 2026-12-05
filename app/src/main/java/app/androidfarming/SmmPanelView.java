@@ -1511,6 +1511,7 @@ final class SmmPanelView extends ScrollView {
                     // keep the last known status
                 }
             }
+            SmmStore.markChecked(app);
             final int done = updated;
             ui.post(() -> {
                 refreshing = false;

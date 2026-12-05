@@ -86,6 +86,7 @@ final class SmmWatch {
                 // keep the last known status; the next check tries again
             }
         }
+        SmmStore.markChecked(c);
         schedule(c);
     }
 }
