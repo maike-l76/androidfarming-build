@@ -49,10 +49,6 @@ final class SmmPanelView extends ScrollView {
     private static final String SEC_NEW = "new";
     private static final String SEC_MASS = "mass";
     private static final String SEC_HISTORY = "history";
-    private static final String FILTER_ALL = "all";
-    private static final String FILTER_OK = "ordered";
-    private static final String FILTER_FAILED = "failed";
-    private static final String FILTER_CHECK = "check";
     private static final int MAX_HISTORY = 100;
     private static final int MAX_SYNC = 40;
 
@@ -214,7 +210,6 @@ final class SmmPanelView extends ScrollView {
     private double spentSum;
     private int ordersCount;
     private String section = SEC_NEW;
-    private String filter = FILTER_ALL;
 
     private TextView panelPick;
     private TextView noPanelText;
@@ -234,7 +229,6 @@ final class SmmPanelView extends ScrollView {
     private LinearLayout historyPane;
     private TextView noServiceText;
     private LinearLayout formBody;
-    private EditText searchField;
     private TextView categoryLabel;
     private Dropdown categoryDd;
     private Dropdown serviceDd;
@@ -247,8 +241,6 @@ final class SmmPanelView extends ScrollView {
     private EditText phoneField;
     private TextView placeBtn;
     private LinearLayout resultCard;
-    private final TextView[] filterViews = new TextView[4];
-    private final String[] filterKeys = {FILTER_ALL, FILTER_OK, FILTER_FAILED, FILTER_CHECK};
     private TextView historyRefreshBtn;
     private LinearLayout historyList;
     private TextView historyEmpty;
@@ -293,7 +285,6 @@ final class SmmPanelView extends ScrollView {
 
         balanceHidden = SmmStore.balanceHidden(host);
         select(SEC_NEW);
-        setFilter(FILTER_ALL);
     }
 
     /** Called each time the Panel section is shown: reloads panels, services, balance and history. */
@@ -337,6 +328,9 @@ final class SmmPanelView extends ScrollView {
             }
             if (isShown() && !host.isFinishing()) {
                 fetchBalance(true);
+                if (historyPane != null && historyPane.getVisibility() == VISIBLE) {
+                    refreshStatuses(true);
+                }
             }
             ui.postDelayed(this, 5000L);
         }
@@ -347,6 +341,7 @@ final class SmmPanelView extends ScrollView {
         super.onAttachedToWindow();
         ui.removeCallbacks(ticker);
         ui.postDelayed(ticker, 5000L);
+        SmmWatch.schedule(host);
     }
 
     @Override
@@ -614,17 +609,6 @@ final class SmmPanelView extends ScrollView {
         formBody = new LinearLayout(host);
         formBody.setOrientation(LinearLayout.VERTICAL);
 
-        searchField = field(s(R.string.smm_search_service));
-        searchField.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_s_search, 0, 0, 0);
-        searchField.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.color(host, R.color.muted)));
-        searchField.setCompoundDrawablePadding(Ui.dp(host, 10.0f));
-        searchField.addTextChangedListener(watcher(() -> {
-            if (searchField.getText().length() > 0 || serviceDd.open) {
-                categoryDd.setOpen(false);
-                serviceDd.setOpen(true);
-            }
-        }));
-        formBody.addView(searchField, lp(-1, -2, 0, 0, 0, 0));
 
         categoryLabel = fieldLabel(s(R.string.smm_field_category));
         formBody.addView(categoryLabel, lp(-1, -2, 0, 14, 0, 6));
@@ -688,23 +672,8 @@ final class SmmPanelView extends ScrollView {
         pane.setOrientation(LinearLayout.VERTICAL);
         pane.setVisibility(GONE);
 
-        LinearLayout filters = new LinearLayout(host);
-        filters.setOrientation(LinearLayout.HORIZONTAL);
-        String[] labels = {s(R.string.smm_filter_all), s(R.string.smm_filter_ordered), s(R.string.smm_filter_failed), s(R.string.smm_filter_check)};
-        for (int i = 0; i < filterViews.length; i++) {
-            final String key = filterKeys[i];
-            TextView t = Ui.text(host, labels[i], 12.0f, R.color.muted, true);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, Ui.dp(host, 8.0f), 0, Ui.dp(host, 8.0f));
-            t.setClickable(true);
-            t.setOnClickListener(v -> setFilter(key));
-            filterViews[i] = t;
-            filters.addView(t, weight(i == 0 ? 0 : 6, 0));
-        }
-        pane.addView(filters, lp(-1, -2, 0, 0, 0, 12));
-
         historyRefreshBtn = Ui.tonalButton(host, s(R.string.smm_refresh));
-        historyRefreshBtn.setOnClickListener(v -> refreshStatuses());
+        historyRefreshBtn.setOnClickListener(v -> refreshStatuses(false));
         pane.addView(historyRefreshBtn, lp(-1, -2, 0, 0, 0, 12));
 
         historyList = new LinearLayout(host);
@@ -713,16 +682,6 @@ final class SmmPanelView extends ScrollView {
         historyEmpty = CardUi.label(host, s(R.string.smm_no_orders), 14.0f, R.color.muted, false);
         pane.addView(historyEmpty, lp(-1, -2, 0, 12, 0, 0));
         return pane;
-    }
-
-    private void setFilter(String key) {
-        filter = key;
-        for (int i = 0; i < filterViews.length; i++) {
-            boolean on = filterKeys[i].equals(key);
-            filterViews[i].setTextColor(Ui.color(host, on ? R.color.primary_text : R.color.muted));
-            filterViews[i].setBackground(Ui.shape(Ui.color(host, on ? R.color.primary_light : R.color.chip), Ui.dp(host, 12.0f)));
-        }
-        renderHistory();
     }
 
     // ---------- platform grid and category ----------
@@ -750,7 +709,7 @@ final class SmmPanelView extends ScrollView {
 
     private List<SmmStore.Service> filtered() {
         List<SmmStore.Service> out = new ArrayList<>();
-        String q = searchField == null ? "" : searchField.getText().toString().trim().toLowerCase(Locale.US);
+        String q = "";
         for (SmmStore.Service x : services) {
             if (!platformKey.isEmpty() && !platformOf(x.name).equals(platformKey)) {
                 continue;
@@ -1385,13 +1344,11 @@ final class SmmPanelView extends ScrollView {
             return;
         }
         historyList.removeAllViews();
+        SmmWatch.schedule(host);
         List<SmmStore.Order> all = SmmStore.orders(host);
         int shown = 0;
         for (SmmStore.Order o : all) {
             if (panel != null && !panel.id.equals(o.panelId)) {
-                continue;
-            }
-            if (!matches(o)) {
                 continue;
             }
             if (shown++ >= MAX_HISTORY) {
@@ -1403,59 +1360,46 @@ final class SmmPanelView extends ScrollView {
         historyRefreshBtn.setEnabled(!refreshing);
     }
 
-    private boolean matches(SmmStore.Order o) {
-        if (FILTER_ALL.equals(filter)) {
-            return true;
-        }
-        if (FILTER_OK.equals(filter)) {
-            return SmmStore.ORDERED.equals(o.status);
-        }
-        if (FILTER_FAILED.equals(filter)) {
-            return SmmStore.FAILED.equals(o.status);
-        }
-        return !SmmStore.ORDERED.equals(o.status) && !SmmStore.FAILED.equals(o.status);
-    }
-
     private View orderCard(final SmmStore.Order o) {
+        boolean done = isCompleted(o);
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.card(host, 16.0f));
-        int pad = Ui.dp(host, 14.0f);
-        card.setPadding(pad, pad, pad, pad);
+        card.setBackground(Ui.card(host, 14.0f));
+        int padX = Ui.dp(host, 12.0f);
+        int padY = Ui.dp(host, 10.0f);
+        card.setPadding(padX, padY, padX, padY);
 
         LinearLayout top = new LinearLayout(host);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(CardUi.label(host, o.serviceName, 15.0f, R.color.text, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        top.addView(CardUi.label(host, o.serviceName, 14.0f, R.color.text, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
         top.addView(statusPill(o));
         card.addView(top);
 
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(o.createdAt));
-        card.addView(CardUi.label(host, s(R.string.smm_summary_qty, String.valueOf(o.qty)) + "  ·  " + when,
-                12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
-
-        LinearLayout idRow = new LinearLayout(host);
-        idRow.setOrientation(LinearLayout.HORIZONTAL);
-        idRow.setGravity(Gravity.CENTER_VERTICAL);
-        String idText = o.panelOrderId != null ? s(R.string.smm_order_id) + ": " + o.panelOrderId : s(R.string.smm_no_order_id);
-        idRow.addView(CardUi.label(host, idText, 13.0f, R.color.text, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        LinearLayout meta = new LinearLayout(host);
+        meta.setOrientation(LinearLayout.HORIZONTAL);
+        meta.setGravity(Gravity.CENTER_VERTICAL);
+        meta.addView(CardUi.label(host, s(R.string.smm_summary_qty, String.valueOf(o.qty)) + "  ·  " + when,
+                12.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
         if (o.panelOrderId != null) {
-            idRow.addView(copyButton(o.panelOrderId));
+            meta.addView(CardUi.label(host, "#" + o.panelOrderId, 12.0f, R.color.text, true));
+            meta.addView(copyButton(o.panelOrderId));
+        } else {
+            meta.addView(CardUi.label(host, s(R.string.smm_no_order_id), 12.0f, R.color.muted, false));
         }
-        card.addView(idRow, lp(-1, -2, 0, 8, 0, 0));
+        card.addView(meta, lp(-1, -2, 0, 4, 0, 0));
 
         if (o.phone != null && !o.phone.isEmpty() && o.panelOrderId != null) {
-            LinearLayout wa = new LinearLayout(host);
-            wa.setOrientation(LinearLayout.HORIZONTAL);
-            TextView sent = Ui.tonalButton(host, s(R.string.smm_wa_submitted));
-            sent.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_submitted_msg, o.panelOrderId)));
-            wa.addView(sent, weight(0, 8));
-            if (isCompleted(o)) {
-                TextView done = Ui.tonalButton(host, s(R.string.smm_wa_completed));
-                done.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_completed_msg, o.panelOrderId)));
-                wa.addView(done, weight(0, 0));
+            TextView btn;
+            if (done) {
+                btn = Ui.tonalButton(host, s(R.string.smm_wa_completed));
+                btn.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_completed_msg, o.panelOrderId)));
+            } else {
+                btn = Ui.tonalButton(host, s(R.string.smm_wa_submitted));
+                btn.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_submitted_msg, o.panelOrderId)));
             }
-            card.addView(wa, lp(-1, -2, 0, 10, 0, 0));
+            card.addView(btn, lp(-1, -2, 0, 8, 0, 0));
         }
         return card;
     }
@@ -1527,22 +1471,26 @@ final class SmmPanelView extends ScrollView {
         }
     }
 
-    private void refreshStatuses() {
+    void refreshStatuses(final boolean silent) {
         if (refreshing) {
             return;
         }
         final List<SmmStore.Order> targets = new ArrayList<>();
         for (SmmStore.Order o : SmmStore.orders(host)) {
-            if (o.panelOrderId != null && o.panelId != null) {
+            if (o.panelOrderId != null && o.panelId != null && !(silent && SmmWatch.finished(o))) {
                 targets.add(o);
             }
         }
         if (targets.isEmpty()) {
-            showText(s(R.string.smm_no_order_id));
+            if (!silent) {
+                showText(s(R.string.smm_no_order_id));
+            }
             return;
         }
         refreshing = true;
-        renderHistory();
+        if (!silent) {
+            renderHistory();
+        }
         final List<SmmStore.Panel> all = SmmStore.panels(host);
         final Context app = host.getApplicationContext();
         BgWork.run(() -> {
@@ -1569,9 +1517,13 @@ final class SmmPanelView extends ScrollView {
                 if (host.isFinishing()) {
                     return;
                 }
-                showText(s(R.string.smm_refreshed, done));
-                refreshStats();
-                renderHistory();
+                if (!silent) {
+                    showText(s(R.string.smm_refreshed, done));
+                }
+                if (!silent || done > 0) {
+                    refreshStats();
+                    renderHistory();
+                }
             });
         });
     }

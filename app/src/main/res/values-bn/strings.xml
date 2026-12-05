@@ -518,4 +518,7 @@
     <string name="browser_save_msg">পেজ আইডি: %1$s\n\nএই পেজ সংরক্ষণ করবেন?</string>
     <string name="drv_restoring">%1$d টি অ্যাকাউন্ট পুনরুদ্ধার হচ্ছে...</string>
     <string name="drv_damaged">ব্যাকআপ ফাইল নষ্ট বা অসম্পূর্ণ: </string>
+    <string name="notif_orders">অর্ডার</string>
+    <string name="notif_order_done">অর্ডার সম্পন্ন হয়েছে</string>
+    <string name="notif_order_done_text">%1$s · অর্ডার আইডি %2$s</string>
 </resources>

@@ -518,4 +518,7 @@ Total opens: %4$d</string>
     <string name="browser_save_msg">Page ID: %1$s\n\nSave this page?</string>
     <string name="drv_restoring">Restoring %1$d accounts...</string>
     <string name="drv_damaged">The backup file is damaged or incomplete: </string>
+    <string name="notif_orders">Orders</string>
+    <string name="notif_order_done">Order completed</string>
+    <string name="notif_order_done_text">%1$s · Order ID %2$s</string>
 </resources>

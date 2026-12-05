@@ -287,5 +287,12 @@
             <receiver
             android:name="app.androidfarming.FloatScheduleReceiver"
             android:exported="false"/>
+        <receiver
+            android:name="app.androidfarming.SmmWatchReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
