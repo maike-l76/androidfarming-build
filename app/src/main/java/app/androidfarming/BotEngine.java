@@ -289,7 +289,6 @@ final class BotEngine {
         if (rows.isEmpty()) {
             t.append("\n\nএখন কোনো প্যাকেজ নেই। শীঘ্রই নতুন প্যাকেজ আসছে।");
         }
-        t.append("\n\nপ্রচারমূলক বার্তা বন্ধ করতে /stop লিখুন।");
         rows.add(new String[]{"💰 ব্যালেন্স|bal", "➕ ডিপোজিট|dep"});
         rows.add(new String[]{"🧾 আমার অর্ডার|ord"});
         TelegramApi.send(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
@@ -431,23 +430,41 @@ final class BotEngine {
 
     private static void depositStart(Context app, String token, long tg, long chatId) throws Exception {
         List<String[]> rows = new ArrayList<>();
-        StringBuilder t = new StringBuilder("➕ ডিপোজিট\n\nনিচের যেকোনো নম্বরে Send Money করুন (Personal):\n");
         for (String m : BotStore.METHODS) {
-            String number = BotStore.number(app, m);
-            if (!number.isEmpty()) {
-                t.append("\n").append(BotStore.methodLabel(m)).append(": ").append(number);
-                rows.add(new String[]{"📋 " + BotStore.methodLabel(m) + " নম্বর কপি করুন|copy:" + number});
+            if (!BotStore.number(app, m).isEmpty()) {
+                rows.add(new String[]{BotStore.methodLabel(m) + "|m:" + m});
             }
         }
         if (rows.isEmpty()) {
             TelegramApi.send(token, chatId, "ডিপোজিট এখন চালু নেই। কিছুক্ষণ পর আবার চেষ্টা করুন।", TelegramApi.markup(new String[]{"🏠 মেনু|menu"}));
             return;
         }
-        t.append("\n\nনম্বরের বাটনে ক্লিক করলে কপি হবে। পেমেন্ট করার পর পরিমাণ লিখে পাঠান।")
-                .append("\nসর্বনিম্ন ডিপোজিট: ").append(BotStore.minDeposit(app)).append("৳");
         rows.add(new String[]{"🏠 মেনু|menu"});
-        BotStore.setState(app, tg, "amount", "");
-        TelegramApi.send(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
+        BotStore.setState(app, tg, "method", "");
+        TelegramApi.send(token, chatId, "➕ ডিপোজিট\n\nকোন মাধ্যমে টাকা পাঠাবেন?", TelegramApi.markup(rows.toArray(new String[0][])));
+    }
+
+    /** The customer picked a method: show its number with a copy button and the steps to follow. */
+    private static void methodChosen(Context app, String token, long tg, long chatId, String method) throws Exception {
+        if (!"method".equals(BotStore.step(app, tg))) {
+            home(app, token, chatId, "বন্ধু");
+            return;
+        }
+        String number = BotStore.number(app, method);
+        if (number.isEmpty()) {
+            TelegramApi.send(token, chatId, "এই মাধ্যমটি এখন চালু নেই। অন্য একটি বেছে নিন।", null);
+            return;
+        }
+        JSONObject draft = new JSONObject().put("method", method);
+        BotStore.setState(app, tg, "amount", draft.toString());
+        String label = BotStore.methodLabel(method);
+        TelegramApi.send(token, chatId, label + " নম্বর (Send Money, Personal):\n\n" + number
+                + "\n\nধাপ ১: নিচের বাটনে চাপলে নম্বরটি কপি হবে। সেই নম্বরে " + label + " থেকে টাকা পাঠান।"
+                + "\nধাপ ২: কত টাকা পাঠালেন তার পরিমাণ লিখে পাঠান (সর্বনিম্ন " + BotStore.minDeposit(app) + "৳)।"
+                + "\nধাপ ৩: পেমেন্টের SMS থেকে TrxID লিখে পাঠান।",
+                TelegramApi.markup(
+                        new String[]{"📋 " + label + " নম্বর কপি করুন|copy:" + number},
+                        new String[]{"🏠 মেনু|menu"}));
     }
 
     private static void depositAmount(Context app, String token, long tg, long chatId, String text) throws Exception {
@@ -461,21 +478,10 @@ final class BotEngine {
             TelegramApi.send(token, chatId, "সর্বনিম্ন " + BotStore.minDeposit(app) + "৳ ডিপোজিট করতে হবে। সঠিক পরিমাণ লিখুন।", null);
             return;
         }
-        JSONObject draft = new JSONObject().put("paisa", Math.round(bdt * 100.0));
-        BotStore.setState(app, tg, "method", draft.toString());
-        TelegramApi.send(token, chatId, "কোন সার্ভিস দিয়ে পেমেন্ট করেছেন?", TelegramApi.markup(
-                new String[]{"bKash|m:bkash", "Nagad|m:nagad", "Rocket|m:rocket"}));
-    }
-
-    private static void methodChosen(Context app, String token, long tg, long chatId, String method) throws Exception {
-        if (!"method".equals(BotStore.step(app, tg))) {
-            home(app, token, chatId, "বন্ধু");
-            return;
-        }
         JSONObject draft = draftOf(app, tg);
-        draft.put("method", method);
+        draft.put("paisa", Math.round(bdt * 100.0));
         BotStore.setState(app, tg, "trx", draft.toString());
-        TelegramApi.send(token, chatId, "পেমেন্টের SMS থেকে TrxID টি লিখে পাঠান।", null);
+        TelegramApi.send(token, chatId, "ধন্যবাদ। এখন পেমেন্টের SMS থেকে TrxID লিখে পাঠান।", null);
     }
 
     private static void depositTrx(Context app, String token, long tg, long chatId, String name, String text) throws Exception {
