@@ -1184,14 +1184,29 @@ final class SmmPanelView extends ScrollView {
         });
     }
 
-    /** Own service: saves the pasted link to the chosen Work Place, then opens that place's link list to start it. */
+    /** Own service: saves the pasted link to the chosen Work Place and starts the floating system from here. */
     private void startOwnWork() {
         List<String> links = parseLinks(linksField.getText().toString());
         if (links.size() != 1) {
             return;
         }
+        if (!Popups.supported()) {
+            Ui.toast(host, R.string.popup_old_android);
+            return;
+        }
+        if (!Popups.canDraw(host)) {
+            Ui.toast(host, R.string.popup_need_permission);
+            Popups.askPermission(host);
+            return;
+        }
+        String url = links.get(0);
+        String safe = Links.safe(url);
+        if (safe == null) {
+            Ui.toast(host, R.string.link_unsafe);
+            return;
+        }
         WorkPlaceStore.WorkPlace place = currentPlace();
-        int saved = LinkStore.get(host).add(host, null, links.get(0), place.id, null);
+        int saved = LinkStore.get(host).add(host, null, url, place.id, null);
         if (saved == LinkStore.FULL) {
             showText("This work place is full. Choose another one.");
             return;
@@ -1200,10 +1215,32 @@ final class SmmPanelView extends ScrollView {
             showText("Could not save the link. Try again.");
             return;
         }
+        SavedLink link = null;
+        for (SavedLink x : LinkStore.get(host).all()) {
+            if (place.id.equals(x.workPlace) && url.equals(x.url)) {
+                link = x;
+                break;
+            }
+        }
+        if (link == null) {
+            showText("Could not save the link. Try again.");
+            return;
+        }
+        List<Account> accounts = AccountStore.get(host).all();
+        // Same bookkeeping as the Links screen's run dialog, with every account selected and the default float count.
+        host.getSharedPreferences("target_run", 0).edit()
+                .putInt("start_" + link.id, 1)
+                .putInt("count_" + link.id, accounts.size())
+                .putLong("last_" + link.id, System.currentTimeMillis())
+                .commit();
+        int[] run = Popups.startRun(host, link.id, link.display(), safe, null, accounts);
+        if (run[0] == 0) {
+            Ui.toast(host, R.string.popup_signin_first);
+            return;
+        }
         linksField.setText("");
-        Intent intent = new Intent(host, LinksActivity.class);
-        intent.putExtra(LinksActivity.EXTRA_PLACE, place.id);
-        host.startActivity(intent);
+        Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(Prefs.floatMax(host), run[0])), Toast.LENGTH_SHORT).show();
+        refresh();
     }
 
     /** Pastes the copied link into the link field. In Mass Order it is added as a new line. */
