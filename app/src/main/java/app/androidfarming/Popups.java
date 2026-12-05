@@ -53,7 +53,10 @@ final class Popups {
             FileLock lock = null;
             try {
                 raf = new RandomAccessFile(new File(context.getCacheDir(), "popup_slots.lock"), "rw");
-                lock = raf.getChannel().lock();
+                lock = FileLocks.tryAcquire(raf.getChannel());
+                if (lock == null) {
+                    Log.w("Popups", "slot lock busy; continuing without it");
+                }
             } catch (Throwable th) {
                 Log.e("Popups", "slot lock unavailable", th);
             }

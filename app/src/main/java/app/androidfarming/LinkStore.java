@@ -228,7 +228,10 @@ public final class LinkStore {
             FileLock lock = null;
             try {
                 raf = new RandomAccessFile(this.lockFile, "rw");
-                lock = raf.getChannel().lock();
+                lock = FileLocks.tryAcquire(raf.getChannel());
+                if (lock == null) {
+                    throw new java.io.IOException("file is busy");
+                }
                 Loaded loaded = read();
                 if (loaded == null || loaded.dropped) {
                     Log.w("LinkStore", "Saved links not changed: the stored file could not be read in full");

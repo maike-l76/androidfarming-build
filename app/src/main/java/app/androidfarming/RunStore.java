@@ -200,7 +200,10 @@ public final class RunStore {
             FileLock lock = null;
             try {
                 raf = new RandomAccessFile(lockFile(context), "rw");
-                lock = raf.getChannel().lock();
+                lock = FileLocks.tryAcquire(raf.getChannel());
+                if (lock == null) {
+                    throw new java.io.IOException("file is busy");
+                }
                 List<Run> data = read(context);
                 if (data == null) {
                     // The file could not be read: never write a list built from nothing over it.

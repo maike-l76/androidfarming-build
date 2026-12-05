@@ -140,7 +140,10 @@ final class LinkHistory {
             FileLock lock = null;
             try {
                 raf = new RandomAccessFile(lockFile(context), "rw");
-                lock = raf.getChannel().lock();
+                lock = FileLocks.tryAcquire(raf.getChannel());
+                if (lock == null) {
+                    throw new java.io.IOException("file is busy");
+                }
                 Loaded loaded = read(context);
                 if (loaded == null || loaded.dropped) {
                     Log.w("LinkHistory", "History not changed: the stored file could not be read in full");

@@ -318,21 +318,9 @@ public final class AccountStore {
             FileLock lock = null;
             try {
                 raf = new RandomAccessFile(this.lockFile, "rw");
-                // Another process (a floating window) may hold the lock for a moment. Wait a little, but never
-                // freeze the screen: after a few seconds the change is skipped and the old data is kept.
-                long until = System.currentTimeMillis() + 3000L;
-                while (lock == null) {
-                    try {
-                        lock = raf.getChannel().tryLock();
-                    } catch (java.nio.channels.OverlappingFileLockException busy) {
-                        lock = null;
-                    }
-                    if (lock == null) {
-                        if (System.currentTimeMillis() > until) {
-                            throw new IOException("account file is busy");
-                        }
-                        Thread.sleep(15L);
-                    }
+                lock = FileLocks.tryAcquire(raf.getChannel());
+                if (lock == null) {
+                    throw new IOException("account file is busy");
                 }
                 List<Account> data = read();
                 if (data != null && edit.apply(data)) {

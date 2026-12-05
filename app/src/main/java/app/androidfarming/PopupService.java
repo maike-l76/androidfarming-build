@@ -93,7 +93,6 @@ public abstract class PopupService extends Service {
         }
     };
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private int sizeStep = 1;
     private static final long REBUILD_WINDOW_MS = 60000L;
     /** Times of the last three renderer rebuilds; used to stop a page that keeps crashing. */
     private final long[] rebuildTimes = new long[3];
@@ -250,10 +249,9 @@ public abstract class PopupService extends Service {
     }
 
     private void buildWindow() {
-        DisplayMetrics screen = screen();
         this.window = new LinearLayout(this.ui);
         this.window.setOrientation(1);
-        this.window.setBackground(Ui.card(this.ui, 16.0f));
+        this.window.setBackground(Ui.card(this.ui, 0.0f));
         this.window.setClipToOutline(true);
         this.window.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         LinearLayout linearLayout = new LinearLayout(this.ui);
@@ -297,15 +295,6 @@ public abstract class PopupService extends Service {
             }
         });
         linearLayout.addView(this.desktopBtn);
-        ImageButton barButton2 = barButton(R.drawable.ic_resize, R.string.popup_size, R.color.text);
-        barButton2.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.4
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                PopupService.this.sizeStep = (PopupService.this.sizeStep + 1) % 3;
-                PopupService.this.applyPreset(PopupService.this.sizeStep);
-            }
-        });
-        linearLayout.addView(barButton2);
         ImageButton stopButton = barButton(R.drawable.ic_stop, R.string.float_stop, R.color.text);
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -379,78 +368,22 @@ public abstract class PopupService extends Service {
         this.progress = new ProgressLine(this.ui);
         this.content.addView(this.progress, new FrameLayout.LayoutParams(-1, Ui.dp(this.ui, 3.0f)));
         this.loader = new LoadingView(this.ui, 52, true);
-        ImageView imageView = new ImageView(this.ui);
-        GradientDrawable shape = Ui.shape(Ui.color(this.ui, R.color.primary), Ui.dp(this.ui, 20.0f));
-        shape.setAlpha(215);
-        imageView.setBackground(shape);
-        imageView.setImageResource(R.drawable.ic_grip);
-        imageView.setImageTintList(ColorStateList.valueOf(Ui.color(this.ui, R.color.on_primary)));
-        imageView.setScaleType(ImageView.ScaleType.CENTER);
-        imageView.setContentDescription(getString(R.string.popup_size));
-        imageView.setOnTouchListener(new View.OnTouchListener() { // from class: app.androidfarming.PopupService.8
-            private float downX;
-            private float downY;
-            private int startH;
-            private int startW;
-
-            @Override // android.view.View.OnTouchListener
-            public boolean onTouch(View view, MotionEvent motionEvent) {
-                DisplayMetrics screen2 = PopupService.this.screen();
-                switch (motionEvent.getActionMasked()) {
-                    case 0:
-                        this.downX = motionEvent.getRawX();
-                        this.downY = motionEvent.getRawY();
-                        this.startW = PopupService.this.winParams.width;
-                        this.startH = PopupService.this.winParams.height;
-                        return true;
-                    case 1:
-                    case 3:
-                        PopupService.this.rememberSize();
-                        return true;
-                    case 2:
-                        int rawX = this.startW + ((int) (motionEvent.getRawX() - this.downX));
-                        int rawY = this.startH + ((int) (motionEvent.getRawY() - this.downY));
-                        PopupService.this.winParams.width = Math.max(PopupService.this.minWidth(), Math.min(rawX, screen2.widthPixels - PopupService.this.winParams.x));
-                        PopupService.this.winParams.height = Math.max(PopupService.this.minHeight(), Math.min(rawY, screen2.heightPixels - PopupService.this.winParams.y));
-                        if (PopupService.this.windowShown) {
-                            try {
-                                PopupService.this.wm.updateViewLayout(PopupService.this.window, PopupService.this.winParams);
-                            } catch (Exception ignored) {
-                            }
-                        }
-                        return true;
-                    default:
-                        return true;
-                }
-            }
-        });
-        FrameLayout.LayoutParams layoutParams2 = new FrameLayout.LayoutParams(Ui.dp(this.ui, 40.0f), Ui.dp(this.ui, 40.0f), 8388693);
-        layoutParams2.setMargins(0, 0, Ui.dp(this.ui, 6.0f), Ui.dp(this.ui, 6.0f));
         this.content.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
         this.loader.show(12000L);
-        this.content.addView(imageView, layoutParams2);
         this.window.addView(this.content, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         int slot = slot() - 1;
-        // Regular size: a comfortable phone-sized window, same as the "regular" preset below.
-        int min = Math.min(Math.round(screen.widthPixels * 0.84f), Ui.dp(this.ui, 400.0f));
-        int round = Math.round(screen.heightPixels * 0.56f);
-        int popupW = Prefs.popupW(this);
-        int popupH = Prefs.popupH(this);
-        if (popupW > 0 && popupH > 0) {
-            min = Ui.dp(this.ui, popupW);
-            round = Ui.dp(this.ui, popupH);
-        }
-        int max = Math.max(minWidth(), Math.min(min, screen.widthPixels));
-        int max2 = Math.max(minHeight(), Math.min(round, screen.heightPixels));
+        // Always full screen: the window covers the whole usable screen, like a phone screen.
+        DisplayMetrics fullScreen = screen();
+        int fullH = Math.max(minHeight(), fullScreen.heightPixels - systemBar("status_bar_height") - systemBar("navigation_bar_height"));
         // NOT_FOCUSABLE by default: the window never takes the keyboard away from the phone.
         // It becomes focusable only while a text field on the page is being edited (see FieldBridge).
-        this.winParams = new WindowManager.LayoutParams(max, max2, overlayType(), 16777248 | 8, -3);
+        this.winParams = new WindowManager.LayoutParams(fullScreen.widthPixels, fullH, overlayType(), 16777248 | 8, -3);
         this.winParams.gravity = 8388659;
         this.winParams.softInputMode = 32;
         centerWindow();
     }
 
-    /** Puts the window exactly in the middle of the visible screen (between status bar and navigation bar). */
+    /** Keeps the window full screen: whole width, from under the status bar down to the navigation bar. */
     private void centerWindow() {
         if (this.winParams == null) {
             return;
@@ -458,9 +391,10 @@ public abstract class PopupService extends Service {
         DisplayMetrics s = screen();
         int top = systemBar("status_bar_height");
         int bottom = systemBar("navigation_bar_height");
-        int availH = s.heightPixels - top - bottom;
-        this.winParams.x = Math.max(0, (s.widthPixels - this.winParams.width) / 2);
-        this.winParams.y = Math.max(0, top + (availH - this.winParams.height) / 2);
+        this.winParams.width = s.widthPixels;
+        this.winParams.height = Math.max(minHeight(), s.heightPixels - top - bottom);
+        this.winParams.x = 0;
+        this.winParams.y = top;
     }
 
     private int systemBar(String name) {
@@ -559,44 +493,6 @@ public abstract class PopupService extends Service {
 
     public int minHeight() {
         return Ui.dp(this.ui, 200.0f);
-    }
-
-    public void applyPreset(int i) {
-        float f;
-        float f2;
-        if (this.winParams != null) {
-            DisplayMetrics screen = screen();
-            if (i == 0) {
-                f = 0.68f;
-            } else {
-                f = i == 1 ? 0.84f : 1.0f;
-            }
-            if (i == 0) {
-                f2 = 0.36f;
-            } else {
-                f2 = i == 1 ? 0.56f : 0.86f;
-            }
-            int round = Math.round(f * screen.widthPixels);
-            int round2 = Math.round(f2 * screen.heightPixels);
-            this.winParams.width = Math.max(minWidth(), Math.min(i == 1 ? Math.min(round, Ui.dp(this.ui, 400.0f)) : round, screen.widthPixels));
-            this.winParams.height = Math.max(minHeight(), Math.min(round2, screen.heightPixels));
-            this.winParams.x = Math.max(0, Math.min(this.winParams.x, screen.widthPixels - this.winParams.width));
-            this.winParams.y = Math.max(0, Math.min(this.winParams.y, screen.heightPixels - this.winParams.height));
-            if (this.windowShown) {
-                try {
-                    this.wm.updateViewLayout(this.window, this.winParams);
-                } catch (Exception e) {
-                }
-            }
-            rememberSize();
-        }
-    }
-
-    public void rememberSize() {
-        if (this.winParams != null) {
-            float f = screen().density;
-            Prefs.setPopupSize(this, Math.round(this.winParams.width / f), Math.round(this.winParams.height / f));
-        }
     }
 
     public void moveTo(View view, WindowManager.LayoutParams layoutParams, int i, int i2) {
