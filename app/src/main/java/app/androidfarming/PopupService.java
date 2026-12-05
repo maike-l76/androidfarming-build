@@ -23,6 +23,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.DownloadListener;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
@@ -441,7 +442,9 @@ public abstract class PopupService extends Service {
         }
         int max = Math.max(minWidth(), Math.min(min, screen.widthPixels));
         int max2 = Math.max(minHeight(), Math.min(round, screen.heightPixels));
-        this.winParams = new WindowManager.LayoutParams(max, max2, overlayType(), 16777248, -3);
+        // NOT_FOCUSABLE by default: the window never takes the keyboard away from the phone.
+        // It becomes focusable only while a text field on the page is being edited (see FieldBridge).
+        this.winParams = new WindowManager.LayoutParams(max, max2, overlayType(), 16777248 | 8, -3);
         this.winParams.gravity = 8388659;
         this.winParams.softInputMode = 32;
         centerWindow();
@@ -681,8 +684,9 @@ public abstract class PopupService extends Service {
             this.hold = false;
             if (this.winParams != null) {
                 this.winParams.alpha = 1.0f;
-                // Visible again: clear NOT_TOUCHABLE and NOT_FOCUSABLE so the page can take keyboard input.
-                this.winParams.flags &= -25;
+                // Visible again: clear NOT_TOUCHABLE. The window stays NOT_FOCUSABLE until a text field is edited.
+                this.winParams.flags &= -17;
+                this.winParams.flags |= 8;
                 if (this.windowShown && this.window != null) {
                     try {
                         this.wm.updateViewLayout(this.window, this.winParams);
@@ -749,10 +753,52 @@ public abstract class PopupService extends Service {
         this.content = null;
     }
 
+    /** Keeps the window focusable only while the page is editing a text field, so the keyboard works. */
+    private void setFocusable(boolean on) {
+        if (this.winParams == null) {
+            return;
+        }
+        if (on) {
+            this.winParams.flags &= ~8;
+        } else {
+            this.winParams.flags |= 8;
+        }
+        if (this.windowShown && this.window != null && this.wm != null) {
+            try {
+                this.wm.updateViewLayout(this.window, this.winParams);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** Receives "a text field got focus / lost focus" from the page's script. */
+    private final class FieldBridge {
+        @JavascriptInterface
+        public void field(final boolean editing) {
+            PopupService.this.handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    PopupService.this.setFocusable(editing);
+                }
+            });
+        }
+    }
+
+    // Reports text fields to FieldBridge. Waits briefly on focus loss so moving between fields does not flicker.
+    private static final String FIELD_SCRIPT = "(function(){if(window.__afField)return;window.__afField=true;"
+            + "var t=null;function isField(el){if(!el)return false;var n=(el.tagName||'').toLowerCase();"
+            + "if(n==='textarea'||el.isContentEditable)return true;"
+            + "return n==='input'&&!/^(button|submit|checkbox|radio|range|file|color|image|reset|hidden)$/i.test(el.type||'text');}"
+            + "document.addEventListener('focusin',function(e){if(t){clearTimeout(t);t=null;}"
+            + "if(isField(e.target)&&window.AFField)AFField.field(true);},true);"
+            + "document.addEventListener('focusout',function(){if(t)clearTimeout(t);"
+            + "t=setTimeout(function(){t=null;if(!isField(document.activeElement)&&window.AFField)AFField.field(false);},250);},true);})();";
+
     private void createWeb() {
         this.web = new WebView(this.ui);
         this.web.setBackgroundColor(Ui.color(this.ui, R.color.bg));
         configureWeb();
+        this.web.addJavascriptInterface(new FieldBridge(), "AFField");
         this.content.addView(this.web, 0, new FrameLayout.LayoutParams(-1, -1));
     }
 
@@ -829,6 +875,7 @@ public abstract class PopupService extends Service {
 
             @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
+                webView.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
                 PopupService.this.showUrl(str);
                 PopupService.this.progress.setProgress(0);
                 PopupService.this.loader.hide();
