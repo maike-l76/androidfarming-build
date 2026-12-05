@@ -64,7 +64,10 @@ final class TelegramApi {
                 String label = cell.substring(0, bar);
                 String data = cell.substring(bar + 1);
                 JSONObject b = new JSONObject().put("text", label);
-                if (data.startsWith("copy:")) {
+                if (data.startsWith("url:")) {
+                    // Opens a link, such as tg://user?id=... to start a chat with the admin.
+                    b.put("url", data.substring(4));
+                } else if (data.startsWith("copy:")) {
                     // One tap copies the text to the customer's clipboard (Bot API 7.11+ clients).
                     b.put("copy_text", new JSONObject().put("text", data.substring(5)));
                 } else {
