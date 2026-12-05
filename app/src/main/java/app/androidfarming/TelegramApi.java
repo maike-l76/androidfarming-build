@@ -46,12 +46,44 @@ final class TelegramApi {
         call(token, "sendMessage", p, 20000);
     }
 
+    /**
+     * Sends a message with Telegram HTML formatting (bold, monospace). Callers must escape dynamic text.
+     * If Telegram rejects the markup, the same text is sent without the tags.
+     */
+    static void sendHtml(String token, long chatId, String text, JSONObject markup) {
+        try {
+            JSONObject p = new JSONObject();
+            p.put("chat_id", chatId);
+            p.put("text", text);
+            p.put("parse_mode", "HTML");
+            p.put("disable_web_page_preview", true);
+            if (markup != null) {
+                p.put("reply_markup", markup);
+            }
+            call(token, "sendMessage", p, 20000);
+        } catch (Exception e) {
+            String why = e.getMessage() == null ? "" : e.getMessage();
+            if (!why.contains("parse")) {
+                Log.w("TelegramApi", "sendMessage failed: " + e.getClass().getSimpleName());
+                return;
+            }
+            send(token, chatId, stripHtml(text), markup);
+        }
+    }
+
+    /** Removes the HTML tags used here and restores the escaped characters. */
+    static String stripHtml(String text) {
+        return text.replaceAll("</?[a-z]+>", "").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+    }
+
     /** Sends a message and returns its id so it can be edited later. Returns 0 when sending fails. */
     static long sendGetId(String token, long chatId, String text, JSONObject markup) {
         try {
             JSONObject p = new JSONObject();
             p.put("chat_id", chatId);
             p.put("text", text);
+            p.put("parse_mode", "HTML");
+            p.put("disable_web_page_preview", true);
             if (markup != null) {
                 p.put("reply_markup", markup);
             }
@@ -69,6 +101,8 @@ final class TelegramApi {
             p.put("chat_id", chatId);
             p.put("message_id", messageId);
             p.put("text", text);
+            p.put("parse_mode", "HTML");
+            p.put("disable_web_page_preview", true);
             if (markup != null) {
                 p.put("reply_markup", markup);
             }
@@ -128,7 +162,7 @@ final class TelegramApi {
     }
 
     static void sendWithMenu(String token, long chatId, String text, JSONObject menu) {
-        send(token, chatId, text, menu);
+        sendHtml(token, chatId, text, menu);
     }
 
     private static JSONObject call(String token, String method, JSONObject params, int readTimeoutMs) throws IOException, JSONException {
