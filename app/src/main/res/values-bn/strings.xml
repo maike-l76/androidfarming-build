@@ -539,4 +539,7 @@
     <string name="acc_status_error">যাচাই করা যায়নি</string>
     <string name="acc_status_none">এখনো যাচাই হয়নি</string>
     <string name="backup_failed_banner">Google Drive ব্যাকআপ শেষ হয়নি। সেটিংস দেখতে ট্যাপ করুন।</string>
+    <string name="menu_restore_session">শেষ ভালো সেশন ফেরান</string>
+    <string name="session_restored">সেশন ফেরানো হয়েছে</string>
+    <string name="session_no_good">ফেরানোর মতো ভালো সেশন নেই</string>
 </resources>

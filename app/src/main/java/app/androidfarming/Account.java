@@ -6,6 +6,8 @@ import org.json.JSONObject;
 /* loaded from: classes.dex */
 public final class Account {
     String cookies;
+    /** The last login that was known to work. Kept when the live cookies are lost, so the session can be brought back. */
+    String goodCookies;
     long created;
     boolean desktop;
     String id;
@@ -35,6 +37,7 @@ public final class Account {
     public Account copy() {
         Account account = new Account();
         account.cookies = this.cookies;
+        account.goodCookies = this.goodCookies;
         account.created = this.created;
         account.desktop = this.desktop;
         account.id = this.id;
@@ -80,6 +83,7 @@ public final class Account {
         jSONObject.put("lastUsed", this.lastUsed);
         jSONObject.put("userId", this.userId == null ? "" : this.userId);
         jSONObject.put("cookies", this.cookies == null ? "" : this.cookies);
+        jSONObject.put("goodCookies", this.goodCookies == null ? "" : this.goodCookies);
         jSONObject.put("named", this.named);
         jSONObject.put("draft", this.draft);
         jSONObject.put("flagged", this.flagged);
@@ -112,6 +116,8 @@ public final class Account {
             optString2 = null;
         }
         account.cookies = optString2;
+        String goodCookies = jSONObject.optString("goodCookies");
+        account.goodCookies = goodCookies.length() == 0 ? null : goodCookies;
         account.named = jSONObject.optBoolean("named", true);
         account.draft = jSONObject.optBoolean("draft", false);
         account.flagged = jSONObject.optBoolean("flagged", false);

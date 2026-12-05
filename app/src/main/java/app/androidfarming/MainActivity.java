@@ -1002,6 +1002,9 @@ public class MainActivity extends BaseActivity {
         } else {
             menu.add(0, 9, 6, account.limitedSince > 0 ? R.string.menu_clear_limit : R.string.menu_mark_limited);
         }
+        if (!account.isPage() && account.goodCookies != null && !account.signedIn()) {
+            menu.add(0, 11, 0, R.string.menu_restore_session);
+        }
         menu.add(0, 10, 2, R.string.menu_authenticator);
         menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
@@ -1015,6 +1018,10 @@ public class MainActivity extends BaseActivity {
                     MainActivity.this.selecting = true;
                     MainActivity.this.selected.clear();
                     MainActivity.this.selected.add(account.id);
+                    MainActivity.this.refresh();
+                } else if (menuItem.getItemId() == 11) {
+                    boolean ok = MainActivity.this.store.restoreGoodSession(account.id);
+                    Ui.toast(MainActivity.this, ok ? R.string.session_restored : R.string.session_no_good);
                     MainActivity.this.refresh();
                 } else if (menuItem.getItemId() == 10) {
                     MainActivity.this.openAuthenticator(account);

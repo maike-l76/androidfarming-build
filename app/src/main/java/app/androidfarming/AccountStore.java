@@ -663,6 +663,31 @@ public final class AccountStore {
         return n;
     }
 
+    /**
+     * Brings back the last working login when the live one is gone. Returns false when there is
+     * nothing better to restore (no saved good login, or the live login is still fine).
+     */
+    public boolean restoreGoodSession(final String id) {
+        final boolean[] restored = new boolean[1];
+        edit(new Edit() { // from class: app.androidfarming.AccountStore.10
+            @Override // app.androidfarming.AccountStore.Edit
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, id);
+                if (byId == null || byId.goodCookies == null) {
+                    return false;
+                }
+                Platform platform = Platform.get(byId.platform);
+                if (!platform.loggedIn(byId.goodCookies) || platform.loggedIn(byId.cookies)) {
+                    return false;
+                }
+                byId.cookies = byId.goodCookies;
+                restored[0] = true;
+                return true;
+            }
+        });
+        return restored[0];
+    }
+
     public void updateSession(final String str, final String str2, final String str3) {
         edit(new Edit() { // from class: app.androidfarming.AccountStore.4
             @Override // app.androidfarming.AccountStore.Edit
@@ -674,6 +699,9 @@ public final class AccountStore {
                     return false;
                 }
                 byId.cookies = str2;
+                if (str2 != null && Platform.get(byId.platform).loggedIn(str2)) {
+                    byId.goodCookies = str2;
+                }
                 if (str3 != null) {
                     byId.userId = str3;
                 }

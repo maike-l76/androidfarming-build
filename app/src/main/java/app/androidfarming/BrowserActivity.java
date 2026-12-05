@@ -827,6 +827,9 @@ public abstract class BrowserActivity extends BaseActivity {
         Account latest = this.store.find(this.accountId);
         if (latest != null && latest.cookies != null && this.plat.loggedIn(latest.cookies)) {
             this.savedCookies = latest.cookies;
+        } else if (latest != null && latest.goodCookies != null && this.plat.loggedIn(latest.goodCookies)) {
+            // The live login is gone: fall back to the last login that worked.
+            this.savedCookies = latest.goodCookies;
         }
         final String cookies = this.savedCookies;
         final String url = this.web == null ? null : this.web.getUrl();

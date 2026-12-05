@@ -539,4 +539,7 @@ Total opens: %4$d</string>
     <string name="acc_status_error">Could not check</string>
     <string name="acc_status_none">Not checked yet</string>
     <string name="backup_failed_banner">Google Drive backup did not finish. Tap to check Settings.</string>
+    <string name="menu_restore_session">Restore last good session</string>
+    <string name="session_restored">Session restored</string>
+    <string name="session_no_good">No saved good session to restore</string>
 </resources>
