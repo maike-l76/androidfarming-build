@@ -1418,14 +1418,22 @@ final class SmmPanelView extends ScrollView {
      * A run that still has windows open is stopped first, the same way Stop does it.
      */
     private void resetLink(final RunStore.Run r) {
-        if (r.waiting() > 0 || !OpenedStore.opened(host, r.linkId).isEmpty()) {
-            Popups.stopLink(host, r.linkId);
-        }
-        OpenedStore.reset(host, r.linkId);
-        RunStore.remove(host, r.linkId);
+        final android.content.Context app = host.getApplicationContext();
+        final String linkId = r.linkId;
+        final boolean mayHaveWindows = r.waiting() > 0 || !OpenedStore.opened(host, linkId).isEmpty();
+        // File and window work runs off the UI thread; the screen refreshes once it is done.
+        BgWork.run(() -> {
+            if (mayHaveWindows) {
+                Popups.stopLink(app, linkId);
+            }
+            OpenedStore.reset(app, linkId);
+            RunStore.remove(app, linkId);
+        });
         Toast.makeText(host, "Reset. Every page of this link can open again.", Toast.LENGTH_SHORT).show();
-        refresh();
-        renderHistory();
+        ui.postDelayed(() -> {
+            refresh();
+            renderHistory();
+        }, 600L);
     }
 
     /** Restart: only the pages this link has not opened yet, chosen by count and speed. */
@@ -1816,8 +1824,11 @@ final class SmmPanelView extends ScrollView {
             }
             items.add(new Object[]{o.createdAt, orderCard(o)});
         }
-        for (RunStore.Run r : RunStore.all(host)) {
-            items.add(new Object[]{r.started, runCard(r)});
+        // Read the run list and the page list once for the whole draw: each read is a file or account read.
+        List<RunStore.Run> runs = RunStore.all(host);
+        List<Account> pages = OwnPages.list(host);
+        for (RunStore.Run r : runs) {
+            items.add(new Object[]{r.started, runCard(r, runs, pages)});
         }
         java.util.Collections.sort(items, (x, y) -> Long.compare((Long) y[0], (Long) x[0]));
         int shown = 0;
@@ -1832,10 +1843,11 @@ final class SmmPanelView extends ScrollView {
     }
 
     /** An own-service run in history: link, progress and state. Tap for details; Restart when pages are left. */
-    private View runCard(final RunStore.Run r) {
+    private View runCard(final RunStore.Run r, List<RunStore.Run> runs, List<Account> pages) {
         boolean done = r.waiting() == 0;
-        int left = OpenedStore.pending(host, r.linkId).size();
-        int opened = OpenedStore.opened(host, r.linkId).size();
+        java.util.Set<String> openedIds = OpenedStore.opened(host, r.linkId, runs);
+        int opened = openedIds.size();
+        int left = OpenedStore.pending(r.linkId, openedIds, pages).size();
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(host, 14.0f));

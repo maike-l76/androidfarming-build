@@ -36,8 +36,13 @@ final class OpenedStore {
 
     /** Every account already opened for this link: the saved ones plus those of its current run. */
     static Set<String> opened(Context c, String linkId) {
+        return opened(c, linkId, RunStore.all(c));
+    }
+
+    /** Same as opened(), using a run list the caller already read (History reads the file once per draw). */
+    static Set<String> opened(Context c, String linkId, List<RunStore.Run> runs) {
         Set<String> all = saved(c, linkId);
-        for (RunStore.Run run : RunStore.all(c)) {
+        for (RunStore.Run run : runs) {
             if (linkId.equals(run.linkId)) {
                 all.addAll(run.opened);
             }
@@ -47,9 +52,13 @@ final class OpenedStore {
 
     /** Pages (the same list as New Order) that this link has not opened yet. */
     static List<Account> pending(Context c, String linkId) {
-        Set<String> done = opened(c, linkId);
+        return pending(linkId, opened(c, linkId), OwnPages.list(c));
+    }
+
+    /** Same as pending(), using data the caller already read. Reads no files and no accounts itself. */
+    static List<Account> pending(String linkId, Set<String> done, List<Account> pages) {
         List<Account> out = new ArrayList<>();
-        for (Account a : OwnPages.list(c)) {
+        for (Account a : pages) {
             if (!done.contains(a.id)) {
                 out.add(a);
             }

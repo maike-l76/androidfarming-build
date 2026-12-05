@@ -169,6 +169,7 @@ public abstract class PopupService extends Service {
 
     @Override // android.app.Service
     public void onDestroy() {
+        removeStopCard();
         // Keep the login before the popup's cookies are wiped below.
         final String savedId = this.accountId;
         String captured = null;
@@ -255,6 +256,71 @@ public abstract class PopupService extends Service {
         return 2038;
     }
 
+    /** The Stop confirmation card. It is an overlay window like the floating windows, added last, so it shows above them. */
+    private View stopCard;
+
+    private void showStopConfirm(final String linkId) {
+        if (this.stopCard != null || this.wm == null) {
+            return;
+        }
+        final Context app = getApplicationContext();
+        LinearLayout card = new LinearLayout(this.ui);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.card(this.ui, 22.0f));
+        int pad = Ui.dp(this.ui, 22.0f);
+        card.setPadding(pad, pad, pad, pad);
+        card.addView(Ui.text(this.ui, "Stop this run?", 19.0f, R.color.text, true));
+        TextView message = Ui.text(this.ui, "All open windows of this link will close, and pages not opened yet are dropped. "
+                + "Pages already opened are remembered; you can restart the rest from History.", 14.0f, R.color.muted, false);
+        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(-1, -2);
+        msgLp.topMargin = Ui.dp(this.ui, 10.0f);
+        card.addView(message, msgLp);
+
+        LinearLayout row = new LinearLayout(this.ui);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        TextView cancel = Ui.tonalButton(this.ui, "Cancel");
+        TextView stop = Ui.primaryButton(this.ui, "Stop all", R.color.primary);
+        cancel.setOnClickListener(v -> removeStopCard());
+        stop.setOnClickListener(v -> {
+            removeStopCard();
+            // Stop closes every window of the link; the work runs off the UI thread.
+            BgWork.run(() -> Popups.stopLink(app, linkId));
+        });
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        row.addView(cancel, cancelLp);
+        LinearLayout.LayoutParams stopLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        stopLp.leftMargin = Ui.dp(this.ui, 10.0f);
+        row.addView(stop, stopLp);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+        rowLp.topMargin = Ui.dp(this.ui, 20.0f);
+        card.addView(row, rowLp);
+
+        int margin = Ui.dp(this.ui, 16.0f);
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                screen().widthPixels - 2 * margin, -2, overlayType(), 256 | 2, -3);
+        params.gravity = 17;
+        params.dimAmount = 0.6f;
+        try {
+            this.wm.addView(card, params);
+            this.stopCard = card;
+        } catch (RuntimeException e) {
+            // The overlay could not be added: nothing is closed, the user can try Stop again.
+            this.stopCard = null;
+        }
+    }
+
+    private void removeStopCard() {
+        if (this.stopCard == null || this.wm == null) {
+            return;
+        }
+        try {
+            this.wm.removeView(this.stopCard);
+        } catch (RuntimeException ignored) {
+            // already gone
+        }
+        this.stopCard = null;
+    }
+
     private void buildWindow() {
         this.window = new LinearLayout(this.ui);
         this.window.setOrientation(1);
@@ -315,10 +381,7 @@ public abstract class PopupService extends Service {
                     PopupService.this.stopSelf();
                     return;
                 }
-                android.content.Intent confirm = new android.content.Intent(app, StopConfirmActivity.class);
-                confirm.putExtra(StopConfirmActivity.EXTRA_LINK, linkId);
-                confirm.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                app.startActivity(confirm);
+                PopupService.this.showStopConfirm(linkId);
             }
         });
         linearLayout.addView(stopButton);

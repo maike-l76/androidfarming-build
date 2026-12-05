@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.94 (versionCode 131)
+- Hang fix: History reads the run list and the page list once per draw, not once for each card. Reset link no longer stops windows on the UI thread.
+- Stop confirmation is an overlay card above the floating windows (was a separate screen below them). Confirm closes every window of the link and opens nothing new.
+- Reset link is also on the run card in History.
+
 ## 1.10.93 (versionCode 130)
 - One page list for New Order, Restart and History (`OwnPages`): profiles' pages plus pages without a profile. Counts match the server (75).
 - Run dialog shows total pages, pages already opened and pages left above the inputs; the total is not editable.
