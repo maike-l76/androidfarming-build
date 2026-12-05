@@ -298,6 +298,15 @@
         <activity
             android:name="app.androidfarming.BotActivity"
             android:exported="false"/>
+        <activity
+            android:name="app.androidfarming.BotDashboardActivity"
+            android:exported="false"/>
+        <activity
+            android:name="app.androidfarming.BotPackagesActivity"
+            android:exported="false"/>
+        <activity
+            android:name="app.androidfarming.BotPackageActivity"
+            android:exported="false"/>
         <service
             android:name="app.androidfarming.BotService"
             android:exported="false"

@@ -73,14 +73,6 @@ final class BotStore {
         prefs(c).edit().putLong("admin", id).apply();
     }
 
-    static int markupPercent(Context c) {
-        return prefs(c).getInt("markup", 30);
-    }
-
-    static void setMarkupPercent(Context c, int pct) {
-        prefs(c).edit().putInt("markup", Math.max(0, Math.min(500, pct))).apply();
-    }
-
     static int minDeposit(Context c) {
         return prefs(c).getInt("min_dep", 50);
     }
@@ -119,6 +111,118 @@ final class BotStore {
 
     static void setSmsSince(Context c, long value) {
         prefs(c).edit().putLong("sms_since", value).apply();
+    }
+
+    // ---- packages (the bot's own price list, separate from the SMM service list) ----
+
+    static synchronized List<JSONObject> packages(Context c) throws JSONException {
+        JSONArray arr = new JSONArray(prefs(c).getString("packages", "[]"));
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            out.add(arr.getJSONObject(i));
+        }
+        return out;
+    }
+
+    static synchronized JSONObject packageById(Context c, String id) throws JSONException {
+        for (JSONObject p : packages(c)) {
+            if (id.equals(p.optString("id"))) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** Adds a new package, or replaces the one with the same id. */
+    static synchronized void savePackage(Context c, JSONObject pkg) throws JSONException {
+        List<JSONObject> list = packages(c);
+        JSONArray out = new JSONArray();
+        boolean replaced = false;
+        for (JSONObject p : list) {
+            if (pkg.optString("id").equals(p.optString("id"))) {
+                out.put(pkg);
+                replaced = true;
+            } else {
+                out.put(p);
+            }
+        }
+        if (!replaced) {
+            out.put(pkg);
+        }
+        prefs(c).edit().putString("packages", out.toString()).apply();
+    }
+
+    static synchronized void deletePackage(Context c, String id) throws JSONException {
+        JSONArray out = new JSONArray();
+        for (JSONObject p : packages(c)) {
+            if (!id.equals(p.optString("id"))) {
+                out.put(p);
+            }
+        }
+        prefs(c).edit().putString("packages", out.toString()).apply();
+    }
+
+    // ---- dashboard figures ----
+
+    /** Every deposit, newest first. */
+    static synchronized List<JSONObject> allDeposits(Context c) throws JSONException {
+        JSONArray deps = list(ledger(c), "deposits");
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; i < deps.length(); i++) {
+            out.add(deps.getJSONObject(i));
+        }
+        return out;
+    }
+
+    /** Records a bot order and what the customer was charged for it. */
+    static synchronized void addBotOrder(Context c, String orderId, long tg, String name, long qty, long paisa) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONObject o = new JSONObject();
+        o.put("id", orderId);
+        o.put("tg", tg);
+        o.put("name", name);
+        o.put("qty", qty);
+        o.put("paisa", paisa);
+        o.put("at", System.currentTimeMillis());
+        l.put("botOrders", prepend(list(l, "botOrders"), o, MAX_DEPOSITS));
+        saveLedger(c, l);
+    }
+
+    static synchronized List<JSONObject> botOrders(Context c) throws JSONException {
+        JSONArray arr = list(ledger(c), "botOrders");
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            out.add(arr.getJSONObject(i));
+        }
+        return out;
+    }
+
+    /** Totals for the dashboard: confirmed deposits (paisa), pending count, customer count, balances held (paisa). */
+    static synchronized long[] summary(Context c) throws JSONException {
+        JSONObject l = ledger(c);
+        long confirmed = 0L;
+        long pending = 0L;
+        JSONArray deps = list(l, "deposits");
+        for (int i = 0; i < deps.length(); i++) {
+            JSONObject d = deps.getJSONObject(i);
+            if (CONFIRMED.equals(d.optString("status"))) {
+                confirmed += d.optLong("paisa", 0L);
+            } else if (PENDING.equals(d.optString("status"))) {
+                pending++;
+            }
+        }
+        long customers = 0L;
+        long held = 0L;
+        JSONObject users = l.optJSONObject("users");
+        if (users != null) {
+            java.util.Iterator<String> keys = users.keys();
+            while (keys.hasNext()) {
+                JSONObject u = users.getJSONObject(keys.next());
+                customers++;
+                held += u.optLong("bal", 0L);
+            }
+        }
+        return new long[]{confirmed, pending, customers, held};
     }
 
     // ---- ledger ----

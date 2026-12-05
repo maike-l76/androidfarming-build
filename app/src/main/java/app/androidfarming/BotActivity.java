@@ -14,8 +14,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.util.List;
-import org.json.JSONObject;
 
 /** Telegram bot settings for the admin: token, admin ID, prices, payment numbers, on/off, and pending deposits. */
 public class BotActivity extends BaseActivity {
@@ -24,10 +22,8 @@ public class BotActivity extends BaseActivity {
     private TextView status;
     private TextView smsStatus;
     private TextView toggle;
-    private LinearLayout pendingBox;
     private EditText tokenField;
     private EditText adminField;
-    private EditText markupField;
     private EditText minField;
     private final EditText[] numberFields = new EditText[3];
 
@@ -60,7 +56,7 @@ public class BotActivity extends BaseActivity {
             }
         });
         top.addView(back);
-        top.addView(Ui.text(this, "Telegram bot", 20.0f, R.color.text, true));
+        top.addView(Ui.text(this, "Bot settings", 20.0f, R.color.text, true));
         root.addView(top, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
 
         ScrollView scroll = new ScrollView(this);
@@ -91,8 +87,6 @@ public class BotActivity extends BaseActivity {
         body.addView(tokenField, matchWrap(Ui.dp(this, 8.0f)));
         adminField = field("Your Telegram ID (admin)", idText(BotStore.adminId(this)), true);
         body.addView(adminField, matchWrap(Ui.dp(this, 8.0f)));
-        markupField = field("Markup % on panel price", String.valueOf(BotStore.markupPercent(this)), true);
-        body.addView(markupField, matchWrap(Ui.dp(this, 8.0f)));
         minField = field("Minimum deposit (BDT)", String.valueOf(BotStore.minDeposit(this)), true);
         body.addView(minField, matchWrap(Ui.dp(this, 8.0f)));
         String[] labels = {"bKash number", "Nagad number", "Rocket number"};
@@ -117,10 +111,6 @@ public class BotActivity extends BaseActivity {
         });
         body.addView(allowSms, matchWrap(Ui.dp(this, 8.0f)));
 
-        body.addView(Ui.sectionTitle(this, "Pending deposits"), matchWrap(Ui.dp(this, 22.0f)));
-        pendingBox = new LinearLayout(this);
-        pendingBox.setOrientation(LinearLayout.VERTICAL);
-        body.addView(pendingBox, matchWrap(0));
         return root;
     }
 
@@ -161,64 +151,6 @@ public class BotActivity extends BaseActivity {
         boolean granted = checkSelfPermission(Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
         smsStatus.setText(granted ? "SMS access: allowed. Payments are matched automatically."
                 : "SMS access: not allowed. Deposits will need manual approval.");
-        renderPending();
-    }
-
-    private void renderPending() {
-        pendingBox.removeAllViews();
-        try {
-            List<JSONObject> pending = BotStore.pendingDeposits(this);
-            if (pending.isEmpty()) {
-                pendingBox.addView(Ui.text(this, "No pending deposits.", 14.0f, R.color.muted, false), matchWrap(0));
-                return;
-            }
-            for (final JSONObject d : pending) {
-                final String id = d.optString("id");
-                TextView line = Ui.text(this, BotStore.money(d.optLong("paisa")) + " via " + BotStore.methodLabel(d.optString("method"))
-                        + "\nTrxID " + d.optString("trx") + " - " + d.optString("name") + " (" + d.optLong("tg") + ")", 14.0f, R.color.text, false);
-                pendingBox.addView(line, matchWrap(Ui.dp(this, 10.0f)));
-                LinearLayout row = new LinearLayout(this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                TextView ok = Ui.primaryButton(this, "Approve", R.color.primary);
-                ok.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        decide(id, true);
-                    }
-                });
-                TextView no = Ui.tonalButton(this, "Reject");
-                no.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        decide(id, false);
-                    }
-                });
-                row.addView(ok, new LinearLayout.LayoutParams(0, -2, 1.0f));
-                LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(0, -2, 1.0f);
-                gap.leftMargin = Ui.dp(this, 8.0f);
-                row.addView(no, gap);
-                pendingBox.addView(row, matchWrap(Ui.dp(this, 6.0f)));
-            }
-        } catch (Exception e) {
-            pendingBox.addView(Ui.text(this, "Could not read deposits.", 14.0f, R.color.muted, false), matchWrap(0));
-        }
-    }
-
-    private void decide(final String id, final boolean approve) {
-        final android.content.Context app = getApplicationContext();
-        BgWork.run(new Runnable() {
-            @Override
-            public void run() {
-                BotEngine.decideFromApp(app, id, approve);
-            }
-        });
-        Toast.makeText(this, approve ? "Approving..." : "Rejecting...", Toast.LENGTH_SHORT).show();
-        ui.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                refresh();
-            }
-        }, 1500L);
     }
 
     private void switchBot() {
@@ -253,10 +185,6 @@ public class BotActivity extends BaseActivity {
             BotStore.setAdminId(this, Long.parseLong(adminField.getText().toString().trim()));
         } catch (NumberFormatException e) {
             BotStore.setAdminId(this, 0L);
-        }
-        try {
-            BotStore.setMarkupPercent(this, Integer.parseInt(markupField.getText().toString().trim()));
-        } catch (NumberFormatException ignored) {
         }
         try {
             BotStore.setMinDeposit(this, Integer.parseInt(minField.getText().toString().trim()));

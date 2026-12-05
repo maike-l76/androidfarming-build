@@ -1,0 +1,220 @@
+package app.androidfarming;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONObject;
+
+/** Admin dashboard for the Telegram bot: figures, pending deposits, every transaction, and links to packages and settings. */
+public class BotDashboardActivity extends BaseActivity {
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private LinearLayout body;
+    private LinearLayout pendingBox;
+    private LinearLayout txBox;
+    private LinearLayout statsBox;
+    private final SimpleDateFormat when = new SimpleDateFormat("dd MMM HH:mm", Locale.US);
+
+    @Override
+    public void onCreate(Bundle bundle) {
+        super.onCreate(bundle);
+        LinearLayout[] out = new LinearLayout[1];
+        LinearLayout root = BotUi.screen(this, "Telegram bot", out);
+        body = out[0];
+        TextView packages = Ui.tonalButton(this, "Packages");
+        packages.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(BotDashboardActivity.this, BotPackagesActivity.class));
+            }
+        });
+        TextView settings = Ui.tonalButton(this, "Bot settings");
+        settings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(BotDashboardActivity.this, BotActivity.class));
+            }
+        });
+        body.addView(packages, BotUi.matchWrap(this, 8));
+        body.addView(settings, BotUi.matchWrap(this, 8));
+        statsBox = new LinearLayout(this);
+        statsBox.setOrientation(LinearLayout.VERTICAL);
+        body.addView(statsBox, BotUi.matchWrap(this, 16));
+        body.addView(Ui.sectionTitle(this, "Pending deposits"), BotUi.matchWrap(this, 22));
+        pendingBox = new LinearLayout(this);
+        pendingBox.setOrientation(LinearLayout.VERTICAL);
+        body.addView(pendingBox, BotUi.matchWrap(this, 0));
+        body.addView(Ui.sectionTitle(this, "Transactions"), BotUi.matchWrap(this, 22));
+        txBox = new LinearLayout(this);
+        txBox.setOrientation(LinearLayout.VERTICAL);
+        body.addView(txBox, BotUi.matchWrap(this, 0));
+        setContentView(root);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                render();
+            }
+        });
+    }
+
+    private void render() {
+        renderStats();
+        renderPending();
+        renderTransactions();
+    }
+
+    private void renderStats() {
+        statsBox.removeAllViews();
+        try {
+            long[] s = BotStore.summary(this);
+            String state = BotStore.enabled(this) ? (BotEngine.isRunning() ? "Bot is running" : "Bot is on, starting...") : "Bot is off";
+            statsBox.addView(Ui.text(this, state, 14.0f, R.color.muted, false), BotUi.matchWrap(this, 0));
+            LinearLayout row1 = new LinearLayout(this);
+            row1.setOrientation(LinearLayout.HORIZONTAL);
+            row1.addView(stat("Confirmed deposits", BotStore.money(s[0])), weight());
+            row1.addView(stat("Pending", String.valueOf(s[1])), weightGap());
+            LinearLayout row2 = new LinearLayout(this);
+            row2.setOrientation(LinearLayout.HORIZONTAL);
+            row2.addView(stat("Customers", String.valueOf(s[2])), weight());
+            row2.addView(stat("Balances held", BotStore.money(s[3])), weightGap());
+            statsBox.addView(row1, BotUi.matchWrap(this, 10));
+            statsBox.addView(row2, BotUi.matchWrap(this, 10));
+        } catch (Exception e) {
+            statsBox.addView(BotUi.muted(this, "Could not read the figures."), BotUi.matchWrap(this, 0));
+        }
+    }
+
+    private View stat(String label, String value) {
+        LinearLayout card = BotUi.card(this);
+        card.addView(Ui.text(this, value, 17.0f, R.color.text, true));
+        card.addView(BotUi.muted(this, label));
+        return card;
+    }
+
+    private static LinearLayout.LayoutParams weight() {
+        return new LinearLayout.LayoutParams(0, -2, 1.0f);
+    }
+
+    private LinearLayout.LayoutParams weightGap() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        lp.leftMargin = Ui.dp(this, 10.0f);
+        return lp;
+    }
+
+    private void renderPending() {
+        pendingBox.removeAllViews();
+        try {
+            List<JSONObject> pending = BotStore.pendingDeposits(this);
+            if (pending.isEmpty()) {
+                pendingBox.addView(BotUi.muted(this, "No pending deposits."), BotUi.matchWrap(this, 0));
+                return;
+            }
+            for (JSONObject d : pending) {
+                final String id = d.optString("id");
+                LinearLayout card = BotUi.card(this);
+                card.addView(Ui.text(this, BotStore.money(d.optLong("paisa")) + " via " + BotStore.methodLabel(d.optString("method")),
+                        15.0f, R.color.text, true));
+                card.addView(BotUi.muted(this, "TrxID " + d.optString("trx") + " - " + d.optString("name") + " (" + d.optLong("tg") + ")"));
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                TextView ok = Ui.primaryButton(this, "Approve", R.color.primary);
+                ok.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        decide(id, true);
+                    }
+                });
+                TextView no = Ui.tonalButton(this, "Reject");
+                no.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        decide(id, false);
+                    }
+                });
+                row.addView(ok, weight());
+                row.addView(no, weightGap());
+                card.addView(row, BotUi.matchWrap(this, 10));
+                pendingBox.addView(card, BotUi.matchWrap(this, 8));
+            }
+        } catch (Exception e) {
+            pendingBox.addView(BotUi.muted(this, "Could not read deposits."), BotUi.matchWrap(this, 0));
+        }
+    }
+
+    private void renderTransactions() {
+        txBox.removeAllViews();
+        try {
+            List<Object[]> rows = new ArrayList<>();
+            for (JSONObject d : BotStore.allDeposits(this)) {
+                long at = d.optLong("at");
+                String line = "Deposit " + BotStore.money(d.optLong("paisa")) + " via " + BotStore.methodLabel(d.optString("method"));
+                String detail = d.optString("name") + " (" + d.optLong("tg") + ") - TrxID " + d.optString("trx") + " - " + d.optString("status");
+                rows.add(new Object[]{at, line, detail});
+            }
+            java.util.Map<String, SmmStore.Order> byId = new java.util.HashMap<>();
+            for (SmmStore.Order o : SmmStore.orders(this)) {
+                byId.put(o.id, o);
+            }
+            for (JSONObject o : BotStore.botOrders(this)) {
+                SmmStore.Order so = byId.get(o.optString("id"));
+                String st = so == null ? "unknown" : SmmStore.FAILED.equals(so.status) ? "failed (refunded)"
+                        : SmmStore.ORDERED.equals(so.status) ? "ordered" : "checking";
+                String line = "Order " + o.optString("name") + " x " + o.optLong("qty") + " - " + BotStore.money(o.optLong("paisa"));
+                String detail = "Customer " + o.optLong("tg") + " - " + st;
+                rows.add(new Object[]{o.optLong("at"), line, detail});
+            }
+            Collections.sort(rows, new Comparator<Object[]>() {
+                @Override
+                public int compare(Object[] a, Object[] b) {
+                    return Long.compare((Long) b[0], (Long) a[0]);
+                }
+            });
+            if (rows.isEmpty()) {
+                txBox.addView(BotUi.muted(this, "No transactions yet."), BotUi.matchWrap(this, 0));
+                return;
+            }
+            int shown = 0;
+            for (Object[] r : rows) {
+                if (shown++ >= 80) {
+                    break;
+                }
+                LinearLayout card = BotUi.card(this);
+                card.addView(Ui.text(this, r[1] + "", 15.0f, R.color.text, true));
+                card.addView(BotUi.muted(this, r[2] + "  -  " + when.format(new java.util.Date((Long) r[0]))));
+                txBox.addView(card, BotUi.matchWrap(this, 8));
+            }
+        } catch (Exception e) {
+            txBox.addView(BotUi.muted(this, "Could not read transactions."), BotUi.matchWrap(this, 0));
+        }
+    }
+
+    private void decide(final String id, final boolean approve) {
+        final android.content.Context app = getApplicationContext();
+        BgWork.run(new Runnable() {
+            @Override
+            public void run() {
+                BotEngine.decideFromApp(app, id, approve);
+            }
+        });
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                render();
+            }
+        }, 1500L);
+    }
+}

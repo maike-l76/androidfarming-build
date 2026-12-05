@@ -121,7 +121,7 @@ final class BotEngine {
         } else if ("qty".equals(step)) {
             orderQty(app, token, tg, chatId, text);
         } else {
-            menu(token, chatId, name);
+            menu(app, token, chatId, name);
         }
     }
 
@@ -135,7 +135,7 @@ final class BotEngine {
         boolean admin = isAdmin(app, tg);
         if (cmd.equals("/start") || cmd.equals("/menu")) {
             BotStore.setState(app, tg, "", "");
-            menu(token, chatId, name);
+            menu(app, token, chatId, name);
         } else if (cmd.equals("/balance")) {
             balance(app, token, tg, chatId);
         } else if (admin && cmd.equals("/pending")) {
@@ -145,7 +145,7 @@ final class BotEngine {
         } else if (admin && cmd.equals("/credit") && parts.length > 2) {
             adminCredit(app, token, chatId, parts[1], parts[2]);
         } else {
-            menu(token, chatId, name);
+            menu(app, token, chatId, name);
         }
     }
 
@@ -159,7 +159,7 @@ final class BotEngine {
         boolean admin = isAdmin(app, tg);
         if (data.equals("menu")) {
             BotStore.setState(app, tg, "", "");
-            menu(token, chatId, name);
+            menu(app, token, chatId, name);
         } else if (data.equals("pk")) {
             packages(app, token, chatId);
         } else if (data.equals("bal")) {
@@ -179,7 +179,7 @@ final class BotEngine {
         } else if (admin && data.startsWith("dr:")) {
             decide(app, token, data.substring(3), false, chatId);
         } else {
-            menu(token, chatId, name);
+            menu(app, token, chatId, name);
         }
     }
 
@@ -190,10 +190,29 @@ final class BotEngine {
 
     // ---- customer screens ----
 
-    private static void menu(String token, long chatId, String name) throws Exception {
-        TelegramApi.send(token, chatId, "Hi " + name + ". Choose an option:", TelegramApi.markup(
-                new String[]{"Packages|pk", "Balance|bal"},
-                new String[]{"Deposit|dep", "My orders|ord"}));
+    /** The start screen: the package list, then the account buttons. */
+    private static void menu(Context app, String token, long chatId, String name) throws Exception {
+        List<String[]> rows = new ArrayList<>();
+        StringBuilder text = new StringBuilder("Hi " + name + ". Choose a package:");
+        for (JSONObject p : BotStore.packages(app)) {
+            if (!p.optBoolean("on", false)) {
+                continue;
+            }
+            if (rows.size() >= MAX_PACKAGES) {
+                break;
+            }
+            String label = p.optString("name");
+            label = label.length() > 40 ? label.substring(0, 40) : label;
+            text.append("\n").append(p.optString("name")).append(" - ").append(BotStore.money(costPaisa(app, packageService(p), 1000)))
+                    .append(" per 1000");
+            rows.add(new String[]{label + "|sv:" + p.optString("id")});
+        }
+        if (rows.isEmpty()) {
+            text.append("\nNo packages are available yet.");
+        }
+        rows.add(new String[]{"Balance|bal", "Deposit|dep"});
+        rows.add(new String[]{"My orders|ord"});
+        TelegramApi.send(token, chatId, text.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
     }
 
     private static void balance(Context app, String token, long tg, long chatId) throws Exception {
@@ -204,28 +223,11 @@ final class BotEngine {
     }
 
     private static void packages(Context app, String token, long chatId) throws Exception {
-        List<String[]> rows = new ArrayList<>();
-        StringBuilder text = new StringBuilder("Packages (price per 1000, in BDT):");
-        for (SmmStore.Panel p : SmmStore.panels(app)) {
-            for (SmmStore.Service s : SmmStore.services(app, p.id)) {
-                if (rows.size() >= MAX_PACKAGES) {
-                    break;
-                }
-                String label = s.name.length() > 40 ? s.name.substring(0, 40) : s.name;
-                text.append("\n").append(s.name).append(" - ").append(BotStore.money(costPaisa(app, s, 1000)));
-                rows.add(new String[]{label + "|sv:" + s.id});
-            }
-        }
-        if (rows.isEmpty()) {
-            TelegramApi.send(token, chatId, "No packages are available yet.", TelegramApi.markup(new String[]{"Back to menu|menu"}));
-            return;
-        }
-        rows.add(new String[]{"Back to menu|menu"});
-        TelegramApi.send(token, chatId, text.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
+        menu(app, token, chatId, "there");
     }
 
     private static void serviceDetail(Context app, String token, long tg, long chatId, String localId) throws Exception {
-        SmmStore.Service s = findService(app, localId);
+        SmmStore.Service s = findPackageService(app, localId);
         if (s == null) {
             TelegramApi.send(token, chatId, "This package is no longer available.", null);
             return;
@@ -245,7 +247,7 @@ final class BotEngine {
         JSONObject draft = new JSONObject(BotStore.draft(app, tg));
         draft.put("link", text);
         BotStore.setState(app, tg, "qty", draft.toString());
-        SmmStore.Service s = findService(app, draft.optString("sid"));
+        SmmStore.Service s = findPackageService(app, draft.optString("sid"));
         if (s == null) {
             BotStore.setState(app, tg, "", "");
             TelegramApi.send(token, chatId, "This package is no longer available.", null);
@@ -256,7 +258,7 @@ final class BotEngine {
 
     private static void orderQty(Context app, String token, long tg, long chatId, String text) throws Exception {
         JSONObject draft = new JSONObject(BotStore.draft(app, tg));
-        SmmStore.Service s = findService(app, draft.optString("sid"));
+        SmmStore.Service s = findPackageService(app, draft.optString("sid"));
         if (s == null) {
             BotStore.setState(app, tg, "", "");
             TelegramApi.send(token, chatId, "This package is no longer available.", null);
@@ -285,7 +287,7 @@ final class BotEngine {
 
     private static void placeOrder(Context app, String token, long tg, long chatId) throws Exception {
         JSONObject draft = new JSONObject(BotStore.draft(app, tg));
-        SmmStore.Service s = findService(app, draft.optString("sid"));
+        SmmStore.Service s = findPackageService(app, draft.optString("sid"));
         if (s == null || !draft.has("qty") || !draft.has("link")) {
             BotStore.setState(app, tg, "", "");
             TelegramApi.send(token, chatId, "Nothing to confirm. Choose a package first.", TelegramApi.markup(new String[]{"Packages|pk"}));
@@ -306,6 +308,7 @@ final class BotEngine {
             return;
         }
         SmmStore.Order order = SmmStore.addOrder(app, p, s, link, (int) qty, "tg:" + tg);
+        BotStore.addBotOrder(app, order.id, tg, s.name, qty, cost);
         try {
             String panelId = SmmApi.order(p.url, SmmStore.key(p), s.serviceId, link, (int) qty);
             SmmStore.setResult(app, order.id, SmmStore.ORDERED, panelId);
@@ -392,7 +395,7 @@ final class BotEngine {
 
     private static void methodChosen(Context app, String token, long tg, long chatId, String method) throws Exception {
         if (!"method".equals(BotStore.step(app, tg))) {
-            menu(token, chatId, "there");
+            menu(app, token, chatId, "there");
             return;
         }
         JSONObject draft = new JSONObject(BotStore.draft(app, tg));
@@ -501,7 +504,7 @@ final class BotEngine {
 
     // ---- prices and lookups ----
 
-    /** Price in paisa for qty units of a package: the panel's price converted to BDT, plus the markup. */
+    /** Price in paisa for qty units of a package: the package's own BDT price per 1000. */
     static long costPaisa(Context c, SmmStore.Service s, long qty) {
         double per1000;
         try {
@@ -509,25 +512,31 @@ final class BotEngine {
         } catch (NumberFormatException e) {
             per1000 = 0;
         }
-        double rate = SmmStore.usdRate(c);
-        if (rate <= 0) {
-            rate = 122.0;
-        }
-        double bdt = per1000 * qty / 1000.0 * rate * (100 + BotStore.markupPercent(c)) / 100.0;
-        return (long) Math.ceil(bdt * 100.0);
+        return (long) Math.ceil(per1000 * qty / 1000.0 * 100.0);
     }
 
-    static SmmStore.Service findService(Context c, String localId) {
-        if (localId == null || localId.isEmpty()) {
+    /** The bot's view of a package, in the shape the order code expects. */
+    static SmmStore.Service packageService(JSONObject p) {
+        SmmStore.Service s = new SmmStore.Service();
+        s.id = p.optString("id");
+        s.panelId = p.optString("panel");
+        s.serviceId = p.optString("sid");
+        s.name = p.optString("name");
+        s.price = String.valueOf(p.optDouble("price", 0));
+        s.min = p.optLong("min", 1L);
+        s.max = p.optLong("max", 0L);
+        return s;
+    }
+
+    /** Finds an enabled package by id. Returns null when it is missing or switched off. */
+    static SmmStore.Service findPackageService(Context c, String id) throws JSONException {
+        if (id == null || id.isEmpty()) {
             return null;
         }
-        for (SmmStore.Panel p : SmmStore.panels(c)) {
-            for (SmmStore.Service s : SmmStore.services(c, p.id)) {
-                if (localId.equals(s.id)) {
-                    return s;
-                }
-            }
+        JSONObject p = BotStore.packageById(c, id);
+        if (p == null || !p.optBoolean("on", false)) {
+            return null;
         }
-        return null;
+        return packageService(p);
     }
 }
