@@ -618,7 +618,6 @@ final class SmmPanelView extends ScrollView {
         formBody = new LinearLayout(host);
         formBody.setOrientation(LinearLayout.VERTICAL);
 
-
         categoryLabel = fieldLabel(s(R.string.smm_field_category));
         formBody.addView(categoryLabel, lp(-1, -2, 0, 14, 0, 6));
         categoryDd = new Dropdown(() -> {
@@ -1465,46 +1464,7 @@ final class SmmPanelView extends ScrollView {
         }
     }
 
-
     /** Saves the link to the first Work Place, then starts the run with the chosen number of pages at a time. */
-    private void runOwn(String url, String safe, List<Account> accounts, int atOnce) {
-        WorkPlaceStore.WorkPlace place = currentPlace();
-        int saved = LinkStore.get(host).add(host, null, url, place.id, null);
-        if (saved == LinkStore.FULL) {
-            showText("This work place is full. Choose another one.");
-            return;
-        }
-        if (saved == 0) {
-            showText("Could not save the link. Try again.");
-            return;
-        }
-        SavedLink link = null;
-        for (SavedLink x : LinkStore.get(host).all()) {
-            if (place.id.equals(x.workPlace) && url.equals(x.url)) {
-                link = x;
-                break;
-            }
-        }
-        if (link == null) {
-            showText("Could not save the link. Try again.");
-            return;
-        }
-        Prefs.setFloatMax(host, atOnce);
-        // Same bookkeeping as the Links screen's run dialog.
-        host.getSharedPreferences("target_run", 0).edit()
-                .putInt("start_" + link.id, 1)
-                .putInt("count_" + link.id, accounts.size())
-                .putLong("last_" + link.id, System.currentTimeMillis())
-                .commit();
-        int[] run = Popups.startRun(host, link.id, link.display(), safe, null, accounts);
-        if (run[0] == 0) {
-            Ui.toast(host, R.string.popup_signin_first);
-            return;
-        }
-        linksField.setText("");
-        Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(atOnce, run[0])), Toast.LENGTH_SHORT).show();
-        refresh();
-    }
 
     /** Pastes the copied link into the link field. In Mass Order it is added as a new line. */
     private void pasteLink() {
@@ -1614,7 +1574,6 @@ final class SmmPanelView extends ScrollView {
             });
         });
     }
-
 
     // ---------- ordering ----------
 
