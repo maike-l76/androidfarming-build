@@ -177,6 +177,11 @@ public abstract class PopupService extends Service {
                 captured = SessionManager.capture(Platform.FACEBOOK);
             } catch (Throwable ignored) {
             }
+            try {
+                // Remember the page on screen, so a Restart continues from the same place.
+                Prefs.setResumeUrl(this, savedId, this.web.getUrl());
+            } catch (Throwable ignored) {
+            }
         }
         closeViews();
         try {
@@ -304,7 +309,7 @@ public abstract class PopupService extends Service {
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // Stops every open window of this link together, and holds its waiting pages.
+                // One tap: this window is marked stopped and closes now. Other windows of the link close too.
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 final Context app = PopupService.this.getApplicationContext();
                 final String id = PopupService.this.accountId;
@@ -313,12 +318,16 @@ public abstract class PopupService extends Service {
                     public void run() {
                         String linkId = Popups.linkOf(app, id);
                         if (linkId != null) {
+                            java.util.Set<String> stopped = Prefs.stoppedIds(app, linkId);
+                            stopped.add(id);
+                            Prefs.setStoppedIds(app, linkId, stopped);
                             Popups.stopLink(app, linkId);
                         } else {
                             Popups.close(app, id);
                         }
                     }
                 });
+                PopupService.this.stopSelf();
             }
         });
         linearLayout.addView(stopButton);
@@ -749,13 +758,16 @@ public abstract class PopupService extends Service {
 
     private void startSession() {
         final WebView webView = this.web;
+        final String resume = takeResume();
         SessionManager.restore(this.cookies, new Runnable() { // from class: app.androidfarming.PopupService.10
             @Override // java.lang.Runnable
             public void run() {
                 String homeUrl;
                 if (PopupService.this.web != null && PopupService.this.web == webView) {
                     WebView webView2 = PopupService.this.web;
-                    if (PopupService.this.startUrl != null) {
+                    if (resume != null) {
+                        homeUrl = Links.forMode(resume, PopupService.this.desktop);
+                    } else if (PopupService.this.startUrl != null) {
                         homeUrl = Links.forMode(PopupService.this.startUrl, PopupService.this.desktop);
                     } else {
                         homeUrl = PopupService.this.homeUrl();
@@ -764,6 +776,15 @@ public abstract class PopupService extends Service {
                 }
             }
         });
+    }
+
+    /** After a Restart, the window continues from the page it last showed. Taken once. */
+    private String takeResume() {
+        String id = this.accountId;
+        if (id == null || !Prefs.consumeResume(this, id)) {
+            return null;
+        }
+        return Links.safe(Prefs.resumeUrl(this, id));
     }
 
     private void configureWeb() {

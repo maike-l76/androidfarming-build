@@ -127,6 +127,35 @@ final class Prefs {
         sp(context).edit().remove("focus_link").remove("focus_ids").commit();
     }
 
+    /** Accounts whose stopped window continues from its last page when it starts again (set by Restart). */
+    public static void addResumeIds(Context context, Set<String> ids) {
+        Set<String> all = new HashSet(sp(context).getStringSet("resume_ids", new HashSet()));
+        all.addAll(ids);
+        sp(context).edit().putStringSet("resume_ids", all).commit();
+    }
+
+    /** True once per account: the window is starting after a Restart and should resume. */
+    public static boolean consumeResume(Context context, String id) {
+        Set<String> all = new HashSet(sp(context).getStringSet("resume_ids", new HashSet()));
+        if (!all.remove(id)) {
+            return false;
+        }
+        sp(context).edit().putStringSet("resume_ids", all).commit();
+        return true;
+    }
+
+    /** The page a window showed when it last closed. */
+    public static String resumeUrl(Context context, String id) {
+        return sp(context).getString("resume_" + id, null);
+    }
+
+    public static void setResumeUrl(Context context, String id, String url) {
+        if (url == null || !url.startsWith("http")) {
+            return;
+        }
+        sp(context).edit().putString("resume_" + id, url).commit();
+    }
+
     public static boolean desktopMode(Context context) {
         return sp(context).getBoolean(DESKTOP_MODE, false);
     }

@@ -648,6 +648,7 @@ final class Popups {
         Prefs.setStoppedIds(context, linkId, new HashSet<String>());
         if (onlyStopped) {
             Prefs.setFocus(context, linkId, stopped);
+            Prefs.addResumeIds(context, stopped);
         } else {
             Prefs.clearFocus(context);
         }
