@@ -24,6 +24,8 @@ public final class SessionManager {
 
     public static String capture(Platform platform) {
         CookieManager cookieManager = CookieManager.getInstance();
+        // Write pending cookies to disk first, so the newest login survives if the app is closed right after.
+        cookieManager.flush();
         LinkedHashMap<String, String> linkedHashMap = new LinkedHashMap<>();
         for (String str : platform.readUrls) {
             String cookie = cookieManager.getCookie(str);
@@ -98,12 +100,10 @@ public final class SessionManager {
             public void onReceiveValue(Boolean bool) {
                 if (i == SessionManager.generation) {
                     if (str != null) {
-                        for (String str2 : str.split(";")) {
-                            int indexOf = str2.indexOf(61);
-                            if (indexOf > 0 && SessionManager.allowedCookie(platform, str2.substring(0, indexOf).trim())) {
-                                String trim = str2.substring(0, indexOf).trim();
-                                cookieManager.setCookie(platform.writeUrl, trim + "=" + str2.substring(indexOf + 1).trim() + "; Domain=" + platform.domain + "; Path=/; Secure; Max-Age=" + SessionManager.ONE_YEAR + (platform.httpOnly.contains(trim) ? "; HttpOnly" : ""));
-                            }
+                        SessionManager.writeCookies(cookieManager, platform, str);
+                        // Check the login really landed in the browser; if not, write it once more before the page opens.
+                        if (platform.loggedIn(str) && !platform.loggedIn(capture(platform))) {
+                            SessionManager.writeCookies(cookieManager, platform, str);
                         }
                     }
                     cookieManager.flush();
@@ -114,6 +114,17 @@ public final class SessionManager {
                 }
             }
         });
+    }
+
+    /** Writes every allowed cookie of a saved session into the browser's cookie store. */
+    private static void writeCookies(CookieManager cookieManager, Platform platform, String str) {
+        for (String str2 : str.split(";")) {
+            int indexOf = str2.indexOf(61);
+            if (indexOf > 0 && allowedCookie(platform, str2.substring(0, indexOf).trim())) {
+                String trim = str2.substring(0, indexOf).trim();
+                cookieManager.setCookie(platform.writeUrl, trim + "=" + str2.substring(indexOf + 1).trim() + "; Domain=" + platform.domain + "; Path=/; Secure; Max-Age=" + ONE_YEAR + (platform.httpOnly.contains(trim) ? "; HttpOnly" : ""));
+            }
+        }
     }
 
     public static boolean allowedCookie(Platform platform, String str) {
