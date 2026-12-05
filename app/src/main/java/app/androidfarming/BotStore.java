@@ -568,9 +568,9 @@ final class BotStore {
         return u != null && u.optBoolean("ok", false);
     }
 
-    static synchronized void setJoined(Context c, long tg) throws JSONException {
+    static synchronized void setJoined(Context c, long tg, boolean joined) throws JSONException {
         JSONObject l = ledger(c);
-        user(l, tg).put("ok", true);
+        user(l, tg).put("ok", joined);
         saveLedgerQuiet(c, l);
     }
 

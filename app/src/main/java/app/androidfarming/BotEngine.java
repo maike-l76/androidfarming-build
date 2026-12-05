@@ -361,6 +361,11 @@ final class BotEngine {
         }
         JSONObject now = update.optJSONObject("new_chat_member");
         String status = now == null ? "" : now.optString("status");
+        if ("left".equals(status) || "kicked".equals(status)) {
+            // Leaving the group locks the bot again: the next message asks the customer to rejoin.
+            BotStore.setJoined(app, now.getJSONObject("user").getLong("id"), false);
+            return;
+        }
         if (!"member".equals(status) && !"administrator".equals(status) && !"creator".equals(status)) {
             return;
         }
@@ -368,7 +373,7 @@ final class BotEngine {
         if (BotStore.joined(app, tg)) {
             return;
         }
-        BotStore.setJoined(app, tg);
+        BotStore.setJoined(app, tg, true);
         TelegramApi.sendHtml(token, tg, head("✅", "গ্রুপে যোগ দেওয়া হয়েছে") + "\n\nভেরিফাই হয়েছে, বট চালু হলো।", null);
         home(app, token, tg);
     }
@@ -387,7 +392,7 @@ final class BotEngine {
             joinPrompt(app, token, chatId);
             return;
         }
-        BotStore.setJoined(app, tg);
+        BotStore.setJoined(app, tg, true);
         TelegramApi.sendHtml(token, chatId, head("✅", "ভেরিফাই হয়েছে") + "\n\nবট চালু হলো।", null);
         home(app, token, chatId);
     }

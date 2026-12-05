@@ -2,6 +2,9 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.105 (versionCode 142)
+- Group gate: a customer who leaves the group is locked again, and the bot asks them to rejoin and verify.
+
 ## 1.10.104 (versionCode 141)
 - Telegram bot: the Menu button next to the message box lists the bot's commands (/start, /menu, /balance, /orders, /stop).
 
