@@ -367,8 +367,10 @@ final class SmmPanelView extends ScrollView {
         return Color.rgb(r, g, b);
     }
 
+    /** Flat fill in the given colour (the app uses solid colours, not gradients). */
     private GradientDrawable gradient(int from, int to, float radiusDp) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{from, to});
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(from);
         g.setCornerRadius(Ui.dp(host, radiusDp));
         return g;
     }
@@ -484,10 +486,8 @@ final class SmmPanelView extends ScrollView {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         int surface = Ui.color(host, R.color.surface);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{blend(a, surface, 0.16f), surface});
-        bg.setCornerRadius(Ui.dp(host, 18.0f));
-        bg.setStroke(Math.max(1, Ui.dp(host, 1.0f)), blend(a, Ui.color(host, R.color.outline), 0.28f));
+        GradientDrawable bg = Ui.shape(surface, Ui.dp(host, 14.0f));
+        bg.setStroke(Math.max(1, Ui.dp(host, 1.0f)), Ui.color(host, R.color.outline));
         card.setBackground(bg);
         int pad = Ui.dp(host, 12.0f);
         card.setPadding(pad, pad, pad, pad);

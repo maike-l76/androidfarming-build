@@ -35,10 +35,10 @@ final class Ui {
     static final float SPACE_S = 8f;
     static final float SPACE_M = 12f;
     static final float SPACE_L = 16f;
-    static final float RADIUS_S = 10f;
-    static final float RADIUS_M = 14f;
-    static final float RADIUS_CARD = 16f;
-    static final float RADIUS_L = 20f;
+    static final float RADIUS_S = 8f;
+    static final float RADIUS_M = 10f;
+    static final float RADIUS_CARD = 12f;
+    static final float RADIUS_L = 16f;
     static final float TOUCH_MIN = 44f;
     static final float TEXT_CAPTION = 12f;
     static final float TEXT_SMALL = 13f;
@@ -223,10 +223,10 @@ final class Ui {
         TextView text = text(context, charSequence, TEXT_LARGE - 1f, textColor, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, 52.0f));
-        text.setLetterSpacing(0.01f);
+        text.setMinHeight(dp(context, 48.0f));
+        text.setLetterSpacing(0.0f);
         text.setPadding(dp(context, 20.0f), dp(context, SPACE_S), dp(context, 20.0f), dp(context, SPACE_S));
-        text.setBackground(ripple(context, shape(color(context, fillColor), dp(context, 16.0f)), 16.0f));
+        text.setBackground(ripple(context, shape(color(context, fillColor), dp(context, 12.0f)), 12.0f));
         text.setElevation(0.0f);
         pressFeedback(text);
         return text;
