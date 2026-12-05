@@ -26,6 +26,7 @@ public class BotActivity extends BaseActivity {
     private EditText adminField;
     private EditText minField;
     private final EditText[] numberFields = new EditText[3];
+    private final EditText[] emojiFields = new EditText[BotStore.EMOJI_KEYS.length];
     private final boolean[] paymentFlags = new boolean[3];
     private final TextView[] typeButtons = new TextView[3];
 
@@ -149,6 +150,13 @@ public class BotActivity extends BaseActivity {
                 saveSettings();
             }
         });
+        body.addView(Ui.sectionTitle(this, "Premium emoji"), matchWrap(Ui.dp(this, 22.0f)));
+        body.addView(BotUi.muted(this, "Paste the custom emoji ID for each icon. Leave a field empty to use the normal emoji."),
+                matchWrap(Ui.dp(this, 4.0f)));
+        for (int i = 0; i < BotStore.EMOJI_KEYS.length; i++) {
+            emojiFields[i] = field(BotStore.EMOJI_KEYS[i] + " emoji ID", BotStore.emojiId(this, BotStore.EMOJI_KEYS[i]), true);
+            body.addView(emojiFields[i], matchWrap(Ui.dp(this, 8.0f)));
+        }
         body.addView(save, matchWrap(Ui.dp(this, 12.0f)));
         TextView allowSms = Ui.tonalButton(this, "Allow SMS access");
         allowSms.setOnClickListener(new View.OnClickListener() {
@@ -246,6 +254,12 @@ public class BotActivity extends BaseActivity {
         for (int i = 0; i < BotStore.METHODS.length; i++) {
             BotStore.setNumber(this, BotStore.METHODS[i], numberFields[i].getText().toString());
             BotStore.setPaymentNumber(this, BotStore.METHODS[i], paymentFlags[i]);
+        }
+        for (int i = 0; i < BotStore.EMOJI_KEYS.length; i++) {
+            String id = emojiFields[i].getText().toString().trim();
+            if (id.isEmpty() || id.matches("[0-9]{5,30}")) {
+                BotStore.setEmoji(this, BotStore.EMOJI_KEYS[i], id);
+            }
         }
         Toast.makeText(this, "Saved.", Toast.LENGTH_SHORT).show();
         refresh();

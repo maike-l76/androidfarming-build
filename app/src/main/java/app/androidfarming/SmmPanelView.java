@@ -264,7 +264,8 @@ final class SmmPanelView extends ScrollView {
         noPanelText = CardUi.label(host, s(R.string.smm_no_panels_yet), 14.0f, R.color.muted, false);
         content.addView(noPanelText, lp(-1, -2, 0, 0, 0, 12));
 
-        content.addView(buildStats(), lp(-1, -2, 0, 0, 0, 12));
+        // The panel and balance cards are removed. Their widgets are still built so the order checks keep working.
+        buildStats();
 
         platformCard = new LinearLayout(host);
         platformCard.setOrientation(LinearLayout.VERTICAL);
@@ -629,7 +630,16 @@ final class SmmPanelView extends ScrollView {
         formRest.addView(linksLabel, lp(-1, -2, 0, 14, 0, 6));
         linksField = field("https://");
         linksField.addTextChangedListener(watcher(this::refresh));
-        formRest.addView(linksField, lp(-1, -2, 0, 0, 0, 0));
+        LinearLayout linkRow = new LinearLayout(host);
+        linkRow.setOrientation(LinearLayout.HORIZONTAL);
+        linkRow.setGravity(Gravity.CENTER_VERTICAL);
+        linkRow.addView(linksField, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView pasteBtn = Ui.textButton(host, "Paste", R.color.primary);
+        pasteBtn.setOnClickListener(v -> pasteLink());
+        LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, -2);
+        pasteLp.leftMargin = Ui.dp(host, 8.0f);
+        linkRow.addView(pasteBtn, pasteLp);
+        formRest.addView(linkRow, lp(-1, -2, 0, 0, 0, 0));
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
 
@@ -1096,6 +1106,30 @@ final class SmmPanelView extends ScrollView {
         placeBtn.setText(placing ? s(R.string.smm_placing)
                 : (mass() && count > 1 ? s(R.string.smm_place_order_n, count) : s(R.string.smm_submit)));
         showBalance();
+    }
+
+    /** Pastes the copied link into the link field. In Mass Order it is added as a new line. */
+    private void pasteLink() {
+        try {
+            ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip().getItemCount() == 0) {
+                return;
+            }
+            CharSequence copied = cm.getPrimaryClip().getItemAt(0).coerceToText(host);
+            String text = copied == null ? "" : copied.toString().trim();
+            if (text.isEmpty()) {
+                return;
+            }
+            String current = linksField.getText().toString().trim();
+            if (mass() && !current.isEmpty()) {
+                linksField.setText(current + "\n" + text);
+            } else {
+                linksField.setText(text);
+            }
+            linksField.setSelection(linksField.getText().length());
+        } catch (Exception ignored) {
+            // The clipboard can refuse access; the field simply stays as it was.
+        }
     }
 
     private void showBalance() {

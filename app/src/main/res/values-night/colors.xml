@@ -9,13 +9,13 @@
     <color name="outline_strong">#ff4a5568</color>
     <color name="scrim">#99000000</color>
     <!-- Text -->
-    <color name="text">#ffeef2ff</color>
+    <color name="text">#ffEFF6FF</color>
     <color name="muted">#ff94a3b8</color>
     <!-- Brand -->
-    <color name="primary">#ff818cf8</color>
-    <color name="primary_text">#ffc7d2fe</color>
-    <color name="primary_light">#ff2e2a6b</color>
-    <color name="primary_soft">#ff1e1b4b</color>
+    <color name="primary">#ff60A5FA</color>
+    <color name="primary_text">#ffBFDBFE</color>
+    <color name="primary_light">#ff1E3A8A</color>
+    <color name="primary_soft">#ff172554</color>
     <color name="on_primary">#ff0b0f1a</color>
     <color name="ripple">#33818cf8</color>
     <!-- Status -->
