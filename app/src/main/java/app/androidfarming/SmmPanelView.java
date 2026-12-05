@@ -1209,7 +1209,7 @@ final class SmmPanelView extends ScrollView {
         });
     }
 
-    /** Own service Start: checks the link and the phone, then shows the run summary before anything opens. */
+    /** Own service Start: checks the link, then asks how many pages to open and how many at once. */
     private void startOwnWork() {
         List<String> links = parseLinks(linksField.getText().toString());
         if (links.size() != 1) {
@@ -1230,12 +1230,37 @@ final class SmmPanelView extends ScrollView {
             Ui.toast(host, R.string.link_unsafe);
             return;
         }
-        final List<Account> accounts = ownAccounts();
-        if (accounts.isEmpty()) {
+        if (ownAccounts().isEmpty()) {
             Ui.toast(host, R.string.popup_signin_first);
             return;
         }
-        final int total = accounts.size();
+        // A link that already opened some pages never opens them again: only the rest are offered.
+        String existing = existingLinkId(url);
+        List<Account> pool = existing == null ? ownAccounts() : OpenedStore.pending(host, existing);
+        if (pool.isEmpty()) {
+            Toast.makeText(host, "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        showRunDialog("Start run", safe, pool, (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce));
+    }
+
+    private String existingLinkId(String url) {
+        WorkPlaceStore.WorkPlace place = currentPlace();
+        for (SavedLink x : LinkStore.get(host).all()) {
+            if (place.id.equals(x.workPlace) && url.equals(x.url)) {
+                return x.id;
+            }
+        }
+        return null;
+    }
+
+    /** Chooses a run: how many pages to open (1 to the pool size) and how many at the same time. */
+    private interface RunAction {
+        void run(List<Account> chosen, int atOnce);
+    }
+
+    private void showRunDialog(String heading, String linkLine, final List<Account> pool, final RunAction action) {
+        final int total = pool.size();
         final int cap = Math.min(total, 16);
 
         LinearLayout box = new LinearLayout(host);
@@ -1243,8 +1268,8 @@ final class SmmPanelView extends ScrollView {
         int pad = Ui.dp(host, 22.0f);
         box.setPadding(pad, pad, pad, Ui.dp(host, 22.0f));
         box.setBackground(Ui.card(host, 22.0f));
-        box.addView(CardUi.label(host, "Start run", 20.0f, R.color.text, true));
-        TextView linkText = CardUi.label(host, safe, 12.0f, R.color.muted, false);
+        box.addView(CardUi.label(host, heading, 20.0f, R.color.text, true));
+        TextView linkText = CardUi.label(host, linkLine == null ? "" : linkLine, 12.0f, R.color.muted, false);
         linkText.setSingleLine(true);
         linkText.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
@@ -1282,8 +1307,9 @@ final class SmmPanelView extends ScrollView {
             if (k < 1 || k > total || a2 < 1 || a2 > cap) {
                 return;
             }
+            ownAtOnce = a2;
             modal.dismiss();
-            runOwn(url, safe, accounts.subList(0, k), a2);
+            action.run(pool.subList(0, k), a2);
         });
 
         LinearLayout buttons = new LinearLayout(host);
@@ -1294,6 +1320,129 @@ final class SmmPanelView extends ScrollView {
         buttons.addView(go, goLp);
         box.addView(buttons, lp(-1, -2, 0, 22, 0, 0));
         modal.show();
+    }
+
+    /** Saves the link to the first Work Place, then starts the chosen pages. */
+    private void runOwn(String url, String safe, List<Account> chosen, int atOnce) {
+        WorkPlaceStore.WorkPlace place = currentPlace();
+        int saved = LinkStore.get(host).add(host, null, url, place.id, null);
+        if (saved == LinkStore.FULL) {
+            showText("This work place is full. Choose another one.");
+            return;
+        }
+        if (saved == 0) {
+            showText("Could not save the link. Try again.");
+            return;
+        }
+        SavedLink link = null;
+        for (SavedLink x : LinkStore.get(host).all()) {
+            if (place.id.equals(x.workPlace) && url.equals(x.url)) {
+                link = x;
+                break;
+            }
+        }
+        if (link == null) {
+            showText("Could not save the link. Try again.");
+            return;
+        }
+        linksField.setText("");
+        startLinkRun(link.id, link.display(), safe, chosen, atOnce);
+    }
+
+    /** Starts a run of the chosen pages for a link. Used by Start and by Restart. */
+    private void startLinkRun(String linkId, String title, String url, List<Account> chosen, int atOnce) {
+        Prefs.setLinkHeld(host, linkId, false);
+        Prefs.setStoppedIds(host, linkId, new java.util.HashSet<String>());
+        Prefs.setFloatMax(host, atOnce);
+        host.getSharedPreferences("target_run", 0).edit()
+                .putInt("start_" + linkId, 1)
+                .putInt("count_" + linkId, chosen.size())
+                .putLong("last_" + linkId, System.currentTimeMillis())
+                .commit();
+        int[] run = Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen);
+        if (run[0] == 0) {
+            Ui.toast(host, R.string.popup_signin_first);
+            return;
+        }
+        Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(atOnce, run[0])), Toast.LENGTH_SHORT).show();
+        refresh();
+        ui.postDelayed(this::renderHistory, 800L);
+    }
+
+    /** Restart: only the pages this link has not opened yet, chosen by count and speed. */
+    private void showRestartDialog(final RunStore.Run r) {
+        List<Account> pool = OpenedStore.pending(host, r.linkId);
+        if (pool.isEmpty()) {
+            Toast.makeText(host, "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        showRunDialog("Restart run", r.url, pool, (chosen, atOnce) ->
+                startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, chosen, atOnce));
+    }
+
+    /** Details of a run: which pages are already opened, how many are left, and a Restart. */
+    private void showRunDetails(final RunStore.Run r) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(host, 22.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(host, 22.0f));
+        box.setBackground(Ui.card(host, 22.0f));
+        box.addView(CardUi.label(host, r.title == null ? "Own service run" : r.title, 19.0f, R.color.text, true));
+        TextView linkText = CardUi.label(host, r.url == null ? "" : r.url, 12.0f, R.color.muted, false);
+        linkText.setSingleLine(true);
+        linkText.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
+
+        java.util.Set<String> openedIds = OpenedStore.opened(host, r.linkId);
+        List<Account> left = OpenedStore.pending(host, r.linkId);
+        box.addView(summaryRow("Opened", String.valueOf(openedIds.size())), lp(-1, -2, 0, 16, 0, 0));
+        box.addView(summaryRow("Not opened yet", String.valueOf(left.size())), lp(-1, -2, 0, 8, 0, 0));
+        box.addView(CardUi.label(host, "Opened pages", 13.0f, R.color.muted, true), lp(-1, -2, 0, 18, 0, 0));
+
+        java.util.Map<String, String> names = new java.util.HashMap<>();
+        for (Account a : AccountStore.get(host).all()) {
+            names.put(a.id, a.name == null || a.name.isEmpty() ? a.id : a.name);
+        }
+        LinearLayout list = new LinearLayout(host);
+        list.setOrientation(LinearLayout.VERTICAL);
+        if (openedIds.isEmpty()) {
+            list.addView(CardUi.label(host, "No page opened yet.", 14.0f, R.color.muted, false));
+        }
+        for (String id : openedIds) {
+            list.addView(CardUi.label(host, names.containsKey(id) ? names.get(id) : id, 14.0f, R.color.text, false),
+                    lp(-1, -2, 0, 6, 0, 0));
+        }
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(list);
+        box.addView(scroll, lp(-1, Ui.dp(host, 220.0f), 0, 6, 0, 0));
+
+        final Dialog modal = Ui.modal(host, box);
+        LinearLayout buttons = new LinearLayout(host);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        TextView close = Ui.tonalButton(host, "Close");
+        close.setOnClickListener(v -> modal.dismiss());
+        buttons.addView(close, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        if (!left.isEmpty()) {
+            TextView restart = Ui.primaryButton(host, "Restart", R.color.primary);
+            restart.setOnClickListener(v -> {
+                modal.dismiss();
+                showRestartDialog(r);
+            });
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            rLp.leftMargin = Ui.dp(host, 10.0f);
+            buttons.addView(restart, rLp);
+        }
+        box.addView(buttons, lp(-1, -2, 0, 20, 0, 0));
+        modal.show();
+    }
+
+    private LinearLayout summaryRow(String label, String value) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(CardUi.label(host, label, 14.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        row.addView(CardUi.label(host, value, 16.0f, R.color.text, true));
+        return row;
     }
 
     private EditText numberField(String value) {
@@ -1316,14 +1465,6 @@ final class SmmPanelView extends ScrollView {
         }
     }
 
-    private LinearLayout summaryRow(String label, String value) {
-        LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(CardUi.label(host, label, 14.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        row.addView(CardUi.label(host, value, 16.0f, R.color.text, true));
-        return row;
-    }
 
     /** Saves the link to the first Work Place, then starts the run with the chosen number of pages at a time. */
     private void runOwn(String url, String safe, List<Account> accounts, int atOnce) {
@@ -1663,23 +1804,18 @@ final class SmmPanelView extends ScrollView {
         historyRefreshBtn.setEnabled(!refreshing);
     }
 
-    /** Starts again the pages of a stopped run that are still waiting. */
-    private void restartRun(final String linkId) {
-        final Context app = host.getApplicationContext();
-        BgWork.run(() -> Popups.restartLink(app, linkId, true));
-        Toast.makeText(host, "Restarting the waiting pages", Toast.LENGTH_SHORT).show();
-        ui.postDelayed(this::renderHistory, 1500L);
-    }
-
-    /** An own-service run in history: its link, how many accounts have opened, and whether it is done. */
-    private View runCard(RunStore.Run r) {
+    /** An own-service run in history: link, progress and state. Tap for details; Restart when pages are left. */
+    private View runCard(final RunStore.Run r) {
         boolean done = r.waiting() == 0;
+        int left = OpenedStore.pending(host, r.linkId).size();
+        int opened = OpenedStore.opened(host, r.linkId).size();
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(host, 14.0f));
         int padX = Ui.dp(host, 14.0f);
         int padY = Ui.dp(host, 12.0f);
         card.setPadding(padX, padY, padX, padY);
+        card.setOnClickListener(v -> showRunDetails(r));
 
         LinearLayout top = new LinearLayout(host);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -1690,18 +1826,18 @@ final class SmmPanelView extends ScrollView {
                 done ? R.color.muted : R.color.primary_text, true));
         card.addView(top);
 
-        if (r.waiting() > 0) {
+        String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(r.started));
+        card.addView(CardUi.label(host, "Bangladeshi own service  \u00B7  " + opened + " opened  \u00B7  "
+                + left + " left  \u00B7  " + when, 12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+
+        if (left > 0) {
             TextView restart = Ui.textButton(host, "Restart", R.color.primary);
-            restart.setOnClickListener(v -> restartRun(r.linkId));
+            restart.setOnClickListener(v -> showRestartDialog(r));
             LinearLayout actions = new LinearLayout(host);
             actions.setGravity(Gravity.END);
             actions.addView(restart);
             card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
         }
-
-        String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(r.started));
-        card.addView(CardUi.label(host, "Bangladeshi own service  \u00B7  " + r.openedCount() + "/" + r.total()
-                + " opened  \u00B7  " + when, 12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
         return card;
     }
 

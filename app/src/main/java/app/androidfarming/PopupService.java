@@ -184,9 +184,16 @@ public abstract class PopupService extends Service {
             }
         }
         closeViews();
-        try {
-            SessionManager.restore(null, null);
-        } catch (Throwable th) {
+        // Cookies are shared by every open window: only clear them when this is the last window.
+        java.util.Set<String> others = Popups.floatingOwners(this);
+        if (savedId != null) {
+            others.remove(savedId);
+        }
+        if (others.isEmpty()) {
+            try {
+                SessionManager.restore(null, null);
+            } catch (Throwable th) {
+            }
         }
         saveLogin(savedId, captured);
         final File slotFile = Popups.slotFile(this, slot());
@@ -299,29 +306,19 @@ public abstract class PopupService extends Service {
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // One tap: this window is marked stopped and closes now. Other windows of the link close too.
+                // Stop closes every window of this link, after a confirmation.
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 final Context app = PopupService.this.getApplicationContext();
                 final String id = PopupService.this.accountId;
                 final String linkId = Popups.linkOf(app, id);
-                if (linkId != null) {
-                    // Hold the link now, on this thread, so the run does not open the next page when this window closes.
-                    Prefs.setLinkHeld(app, linkId, true);
+                if (linkId == null) {
+                    PopupService.this.stopSelf();
+                    return;
                 }
-                BgWork.run(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (linkId != null) {
-                            java.util.Set<String> stopped = Prefs.stoppedIds(app, linkId);
-                            stopped.add(id);
-                            Prefs.setStoppedIds(app, linkId, stopped);
-                            Popups.stopLink(app, linkId);
-                        } else {
-                            Popups.close(app, id);
-                        }
-                    }
-                });
-                PopupService.this.stopSelf();
+                android.content.Intent confirm = new android.content.Intent(app, StopConfirmActivity.class);
+                confirm.putExtra(StopConfirmActivity.EXTRA_LINK, linkId);
+                confirm.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                app.startActivity(confirm);
             }
         });
         linearLayout.addView(stopButton);

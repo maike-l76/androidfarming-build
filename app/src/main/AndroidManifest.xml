@@ -296,6 +296,11 @@
             </intent-filter>
         </receiver>
         <activity
+            android:name="app.androidfarming.StopConfirmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity
             android:name="app.androidfarming.BotActivity"
             android:exported="false"/>
         <activity

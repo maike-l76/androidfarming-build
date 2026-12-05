@@ -284,6 +284,12 @@ final class Popups {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static int[] startRun(Context context, final String str, final String str2, String str3, final String str4, List<Account> list) {
+        // A new run replaces the old one for this link: keep what the old run already opened.
+        for (RunStore.Run old : RunStore.all(context)) {
+            if (str.equals(old.linkId)) {
+                OpenedStore.add(context, str, old.opened);
+            }
+        }
         final ArrayList<String> ids = new ArrayList<>();
         int skipped = 0;
         for (Account account : list) {
@@ -626,9 +632,15 @@ final class Popups {
             clearHold(context, i);
             context.stopService(new Intent(context, cls(i)));
             stopped.add(accountId);
-            RunStore.unclaim(context, linkId, accountId);
         }
         Prefs.setStoppedIds(context, linkId, stopped);
+        // Remember what was opened, then drop the pages still waiting: a restart opens only the rest.
+        for (RunStore.Run run : RunStore.all(context)) {
+            if (linkId.equals(run.linkId)) {
+                OpenedStore.add(context, linkId, run.opened);
+            }
+        }
+        RunStore.stopWaiting(context, linkId);
     }
 
     /**
