@@ -907,6 +907,12 @@ public class MainActivity extends BaseActivity {
         if (account.isPage() && account.flagged) {
             CardUi.addFooter(this, build, getString(R.string.card_flagged), R.color.danger);
         }
+        if (!account.isPage()) {
+            long checked = AccountCheck.time(this, account.id);
+            if (checked > 0) {
+                CardUi.addFooter(this, build, getString(R.string.card_checked_ago, Dialogs.lastLoginAgo(this, checked)), R.color.muted);
+            }
+        }
         if (this.selecting && !z2) {
             build.setTag(Float.valueOf(0.4f));
         }

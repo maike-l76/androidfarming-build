@@ -526,4 +526,5 @@
     <string name="main_stat_accounts">অ্যাকাউন্ট</string>
     <string name="main_stat_pages">পেজ</string>
     <string name="main_stat_attention">সমস্যা আছে</string>
+    <string name="card_checked_ago">যাচাই: %1$s</string>
 </resources>
