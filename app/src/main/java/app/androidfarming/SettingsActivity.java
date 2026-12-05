@@ -277,7 +277,7 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout3.addView(group4);
-        linearLayout3.addView(sectionTitleText("Google Drive"));
+        linearLayout3.addView(sectionTitleText(getString(R.string.st_drive_section)));
         LinearLayout group6 = group();
         final boolean connected = DriveSync.signedIn(this) != null;
         final boolean unlocked = connected && DriveSync.hasPassphrase(this);

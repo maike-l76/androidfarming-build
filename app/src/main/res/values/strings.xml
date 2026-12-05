@@ -521,4 +521,6 @@ Total opens: %4$d</string>
     <string name="notif_orders">Orders</string>
     <string name="notif_order_done">Order completed</string>
     <string name="notif_order_done_text">%1$s · Order ID %2$s</string>
+    <string name="perm_allow">Allow</string>
+    <string name="st_drive_section">Google Drive</string>
 </resources>

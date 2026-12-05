@@ -287,7 +287,7 @@ public final class PageControlActivity extends BaseActivity {
                         int[] startRun = Popups.startRun(PageControlActivity.this, "control", "Page control", safe, null, selectedAccounts);
                         if (startRun[0] != 0) {
                             if (startRun[0] > i) {
-                                Toast.makeText(PageControlActivity.this, "Floating " + startRun[0] + " pages, " + i + " at a time. Closing one opens the next.", 1).show();
+                                Toast.makeText(PageControlActivity.this, getString(R.string.main_float_started, startRun[0], i), 1).show();
                                 return;
                             } else {
                                 Ui.toast(PageControlActivity.this, R.string.page_control_opened);

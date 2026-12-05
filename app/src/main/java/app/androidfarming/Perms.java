@@ -105,7 +105,7 @@ public final class Perms {
                 str = activity.getString(R.string.perm_keep_running);
                 str2 = activity.getString(R.string.perm_battery_desc);
             }
-            new AlertDialog.Builder(activity).setTitle(str).setMessage(str2).setPositiveButton("Allow", new DialogInterface.OnClickListener() { // from class: app.androidfarming.Perms.1
+            new AlertDialog.Builder(activity).setTitle(str).setMessage(str2).setPositiveButton(activity.getString(R.string.perm_allow), new DialogInterface.OnClickListener() { // from class: app.androidfarming.Perms.1
                 @Override // android.content.DialogInterface.OnClickListener
                 public void onClick(DialogInterface dialogInterface, int i2) {
                     if (i == 0) {
