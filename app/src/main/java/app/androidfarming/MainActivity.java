@@ -490,7 +490,21 @@ public class MainActivity extends BaseActivity {
             return;
         }
         this.smmActive = false;
-        this.store.renumberIfNeeded();
+        // The numbering check reads the account file, so it runs in the background; the list refreshes only if it changed.
+        final AccountStore store = this.store;
+        BgWork.run(new Runnable() {
+            @Override
+            public void run() {
+                if (store.renumberIfNeeded()) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            MainActivity.this.refresh();
+                        }
+                    });
+                }
+            }
+        });
         for (Account account : this.store.all()) {
             if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
                     && (account.isPage() || this.store.pageCountOf(account.id) == 0)) {

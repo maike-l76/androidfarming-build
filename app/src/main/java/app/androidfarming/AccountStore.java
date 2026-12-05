@@ -318,7 +318,22 @@ public final class AccountStore {
             FileLock lock = null;
             try {
                 raf = new RandomAccessFile(this.lockFile, "rw");
-                lock = raf.getChannel().lock();
+                // Another process (a floating window) may hold the lock for a moment. Wait a little, but never
+                // freeze the screen: after a few seconds the change is skipped and the old data is kept.
+                long until = System.currentTimeMillis() + 3000L;
+                while (lock == null) {
+                    try {
+                        lock = raf.getChannel().tryLock();
+                    } catch (java.nio.channels.OverlappingFileLockException busy) {
+                        lock = null;
+                    }
+                    if (lock == null) {
+                        if (System.currentTimeMillis() > until) {
+                            throw new IOException("account file is busy");
+                        }
+                        Thread.sleep(15L);
+                    }
+                }
                 List<Account> data = read();
                 if (data != null && edit.apply(data)) {
                     write(data);
@@ -526,11 +541,11 @@ public final class AccountStore {
     }
 
     /** Fixes the numbering of auto-named accounts when it is out of order (for example after an update). */
-    public void renumberIfNeeded() {
+    public boolean renumberIfNeeded() {
         if (plannedNames(all()).isEmpty()) {
-            return;
+            return false;
         }
-        edit(new Edit() { // from class: app.androidfarming.AccountStore.9
+        return edit(new Edit() { // from class: app.androidfarming.AccountStore.9
             @Override // app.androidfarming.AccountStore.Edit
             public boolean apply(List<Account> list) {
                 Map<String, String> plan = plannedNames(list);
