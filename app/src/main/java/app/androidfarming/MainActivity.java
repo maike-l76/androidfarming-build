@@ -413,7 +413,7 @@ public class MainActivity extends BaseActivity {
             this.tabViews[i].setBackground(equals
                     ? Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 12.0f))
                     : Ui.shape(0, Ui.dp(this, 12.0f)));
-            this.tabViews[i].setElevation(equals ? Ui.dp(this, 2.0f) : 0f);
+            this.tabViews[i].setElevation(0f);
         }
     }
 
@@ -799,7 +799,7 @@ public class MainActivity extends BaseActivity {
         linearLayout.setClickable(true);
         linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
         linearLayout.setBackground(Ui.ripple(this, Ui.card(this, 20.0f), 20.0f));
-        linearLayout.setElevation(Ui.dp(this, 2.0f));
+        linearLayout.setElevation(0f);
         return linearLayout;
     }
 
