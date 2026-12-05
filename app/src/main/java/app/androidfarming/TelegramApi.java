@@ -77,6 +77,23 @@ final class TelegramApi {
         return new JSONObject().put("inline_keyboard", kb);
     }
 
+    /** A persistent bottom menu. Each row is a list of button labels; tapping one sends its label as a message. */
+    static JSONObject replyMenu(String[]... rows) throws JSONException {
+        JSONArray kb = new JSONArray();
+        for (String[] row : rows) {
+            JSONArray r = new JSONArray();
+            for (String label : row) {
+                r.put(new JSONObject().put("text", label));
+            }
+            kb.put(r);
+        }
+        return new JSONObject().put("keyboard", kb).put("resize_keyboard", true).put("is_persistent", true);
+    }
+
+    static void sendWithMenu(String token, long chatId, String text, JSONObject menu) {
+        send(token, chatId, text, menu);
+    }
+
     private static JSONObject call(String token, String method, JSONObject params, int readTimeoutMs) throws IOException, JSONException {
         HttpURLConnection conn = null;
         try {
