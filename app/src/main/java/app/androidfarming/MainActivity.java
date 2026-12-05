@@ -241,7 +241,6 @@ public class MainActivity extends BaseActivity {
             }
         });
         this.linkIcon = plainIcon;
-        linearLayout2.addView(plainIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         this.telegramIcon = plainIcon(R.drawable.ic_p_telegram, R.string.telegram_bot_title, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -381,8 +380,8 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         this.tabBar.setLayoutParams(barParams);
-        String[] strArr = {"smm", "accounts", "pages", "links", "admin"};
-        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.main_workplace), getString(R.string.main_admin)};
+        String[] strArr = {"smm", "links", "accounts", "pages", "admin"};
+        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_workplace), getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.main_admin)};
         for (int i = 0; i < 5; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
@@ -419,7 +418,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"smm", "accounts", "pages", "links", "admin"};
+        String[] strArr = {"smm", "links", "accounts", "pages", "admin"};
         for (int i = 0; i < 5; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));

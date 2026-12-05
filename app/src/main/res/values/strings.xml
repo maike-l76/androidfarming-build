@@ -465,7 +465,7 @@ Total opens: %4$d</string>
     <string name="main_pages">Pages</string>
     <string name="main_panel">Panel</string>
     <string name="main_workplace">Work Place</string>
-    <string name="main_admin">Admin Panel</string>
+    <string name="main_admin">Admin</string>
     <string name="main_selected">Selected pages</string>
     <string name="main_no_accounts">No accounts yet</string>
     <string name="main_no_pages">No pages yet</string>
