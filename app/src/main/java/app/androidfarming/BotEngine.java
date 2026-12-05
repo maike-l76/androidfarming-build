@@ -665,6 +665,12 @@ final class BotEngine {
     }
 
     /** Tells a customer that their order finished. Called from the background order check. */
+    /** Marks an own-server order completed and tells the customer on Telegram. Called from the app and the admin panel. */
+    static void ownOrderCompleted(Context app, SmmStore.Order o) {
+        SmmStore.setStatusInfo(app, o.id, SmmStore.OWN_DONE, "");
+        orderCompleted(app, o);
+    }
+
     static void orderCompleted(Context app, SmmStore.Order o) {
         if (o.phone == null || !o.phone.startsWith("tg:")) {
             return;

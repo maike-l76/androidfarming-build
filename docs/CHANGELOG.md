@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.98 (versionCode 135)
+- Stop closes every window of the link, including ones that are ready to open, and any window still showing the link.
+- Own-server order marked completed sends the Telegram "order completed" message to the customer (from the app or the admin panel).
+- Admin panel reorganised: status, overview, a tile grid for Packages, Orders, Customers and Settings, and pending deposits. Settings open from their tile.
+- Admin panel reads its figures and pending deposits in the background, so it does not freeze while it draws.
+
 ## 1.10.97 (versionCode 134)
 - New Order (own service): pending own-server orders are listed right under the form. Work Place and pages boxes are removed from this section.
 - Telegram admin dashboard (Transactions): own-server orders show Pending or Completed. Tap one for details, Open link, or Mark completed.

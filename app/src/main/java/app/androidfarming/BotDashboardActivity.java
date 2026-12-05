@@ -242,7 +242,7 @@ public class BotDashboardActivity extends BaseActivity {
                 .setNegativeButton("Close", null);
         if (!SmmStore.isOwnDone(o)) {
             b.setNeutralButton("Mark completed", (d, w) -> {
-                BgWork.run(() -> SmmStore.setStatusInfo(app, o.id, SmmStore.OWN_DONE, ""));
+                BgWork.run(() -> BotEngine.ownOrderCompleted(app, o));
                 txBox.postDelayed(this::renderTransactions, 400L);
             });
         }

@@ -71,13 +71,12 @@ public class BotActivity extends BaseActivity {
         statsBox.setOrientation(LinearLayout.VERTICAL);
         body.addView(statsBox, BotUi.matchWrap(this, 0));
 
-        // Manage: the other screens, one button each, same size.
+        // Quick actions: one tile per screen, two per row.
         body.addView(Ui.sectionTitle(this, "Manage"), BotUi.matchWrap(this, 20));
-        LinearLayout manage = card();
-        manage.addView(navButton("Packages", BotPackagesActivity.class), BotUi.matchWrap(this, 0));
-        manage.addView(navButton("Transactions", BotDashboardActivity.class), BotUi.matchWrap(this, 10));
-        manage.addView(navButton("Message customers", BotBroadcastActivity.class), BotUi.matchWrap(this, 10));
-        body.addView(manage, BotUi.matchWrap(this, 0));
+        body.addView(twoAcross(tile("Packages", "Prices and services", BotPackagesActivity.class),
+                tile("Orders", "Orders and transactions", BotDashboardActivity.class)), BotUi.matchWrap(this, 0));
+        body.addView(twoAcross(tile("Customers", "Send a message", BotBroadcastActivity.class),
+                tile("Settings", "Telegram and deposits", null)), BotUi.matchWrap(this, 10));
 
         // Pending deposits: approve or reject from here.
         body.addView(Ui.sectionTitle(this, "Pending deposits"), BotUi.matchWrap(this, 20));
@@ -85,18 +84,22 @@ public class BotActivity extends BaseActivity {
         pendingBox.setOrientation(LinearLayout.VERTICAL);
         body.addView(pendingBox, BotUi.matchWrap(this, 0));
 
-        // Telegram settings.
-        body.addView(Ui.sectionTitle(this, "Telegram"), BotUi.matchWrap(this, 20));
+        // Telegram settings (shown when the Settings tile is tapped).
+        settingsBox = new LinearLayout(this);
+        settingsBox.setOrientation(LinearLayout.VERTICAL);
+        settingsBox.setVisibility(View.GONE);
+        body.addView(settingsBox, BotUi.matchWrap(this, 0));
+        settingsBox.addView(Ui.sectionTitle(this, "Telegram"), BotUi.matchWrap(this, 20));
         LinearLayout telegramCard = card();
         tokenField = field("Bot token from BotFather", "", false);
         tokenField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         telegramCard.addView(tokenField, BotUi.matchWrap(this, 0));
         adminField = field("Your Telegram ID (admin)", idText(BotStore.adminId(this)), true);
         telegramCard.addView(adminField, BotUi.matchWrap(this, 10));
-        body.addView(telegramCard, BotUi.matchWrap(this, 0));
+        settingsBox.addView(telegramCard, BotUi.matchWrap(this, 0));
 
         // Deposit settings.
-        body.addView(Ui.sectionTitle(this, "Deposits"), BotUi.matchWrap(this, 20));
+        settingsBox.addView(Ui.sectionTitle(this, "Deposits"), BotUi.matchWrap(this, 20));
         LinearLayout depositCard = card();
         minField = field("Minimum deposit (BDT)", String.valueOf(BotStore.minDeposit(this)), true);
         depositCard.addView(minField, BotUi.matchWrap(this, 0));
@@ -126,7 +129,7 @@ public class BotActivity extends BaseActivity {
             row.addView(typeBtn, typeParams);
             depositCard.addView(row, BotUi.matchWrap(this, 10));
         }
-        body.addView(depositCard, BotUi.matchWrap(this, 0));
+        settingsBox.addView(depositCard, BotUi.matchWrap(this, 0));
 
         TextView save = button("Save settings", true);
         save.setOnClickListener(new View.OnClickListener() {
@@ -135,7 +138,7 @@ public class BotActivity extends BaseActivity {
                 saveSettings();
             }
         });
-        body.addView(save, BotUi.matchWrap(this, 20));
+        settingsBox.addView(save, BotUi.matchWrap(this, 20));
         TextView allowSms = button("Allow SMS access", false);
         allowSms.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -143,12 +146,34 @@ public class BotActivity extends BaseActivity {
                 requestPermissions(new String[]{Manifest.permission.READ_SMS}, REQ_SMS);
             }
         });
-        body.addView(allowSms, BotUi.matchWrap(this, 10));
+        settingsBox.addView(allowSms, BotUi.matchWrap(this, 10));
 
         return root;
     }
 
+    /** One quick-action tile: a title and a short line. Opens its screen, or opens the settings box. */
+    private View tile(String title, String subtitle, final Class<?> target) {
+        LinearLayout t = card();
+        t.setMinimumHeight(Ui.dp(this, 84.0f));
+        t.addView(Ui.text(this, title, 16.0f, R.color.text, true));
+        t.addView(BotUi.muted(this, subtitle), BotUi.matchWrap(this, 2));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (target == null) {
+                    settingsBox.setVisibility(settingsBox.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                } else {
+                    startActivity(new Intent(BotActivity.this, target));
+                }
+            }
+        });
+        return t;
+    }
+
     /** A white card that groups related items. */
+    /** The settings box, shown from the Settings tile. */
+    private LinearLayout settingsBox;
+
     private LinearLayout card() {
         LinearLayout c = BotUi.card(this);
         c.setElevation(Ui.dp(this, 3.0f));
@@ -243,10 +268,9 @@ public class BotActivity extends BaseActivity {
     }
 
     /** Rebuilds the overview figures. */
-    private void renderStats() {
+    private void renderStats(long[] s) {
         statsBox.removeAllViews();
         try {
-            long[] s = BotStore.summary(this);
             statsBox.addView(twoAcross(stat("Confirmed deposits", BotStore.money(s[0])), stat("Pending", String.valueOf(s[1]))),
                     BotUi.matchWrap(this, 0));
             statsBox.addView(twoAcross(stat("Customers", String.valueOf(s[2])), stat("Balances held", BotStore.money(s[3]))),
@@ -264,12 +288,9 @@ public class BotActivity extends BaseActivity {
     }
 
     /** Lists the newest pending deposits with Approve and Reject. */
-    private void renderPending() {
+    private void renderPending(List<JSONObject> pending) {
         pendingBox.removeAllViews();
-        List<JSONObject> pending;
-        try {
-            pending = BotStore.pendingDeposits(this);
-        } catch (Exception e) {
+        if (pending == null) {
             pendingBox.addView(BotUi.muted(this, "Could not read deposits."), BotUi.matchWrap(this, 0));
             return;
         }
@@ -277,7 +298,14 @@ public class BotActivity extends BaseActivity {
             pendingBox.addView(BotUi.muted(this, "No pending deposits."), BotUi.matchWrap(this, 0));
             return;
         }
+        // Ten at a time, so the screen stays short.
+        int shown = 0;
         for (JSONObject d : pending) {
+            if (shown++ >= 10) {
+                pendingBox.addView(BotUi.muted(this, "Showing 10 of " + pending.size() + ". Open Orders for the rest."),
+                        BotUi.matchWrap(this, 8));
+                break;
+            }
             final String id = d.optString("id");
             LinearLayout card = card();
             card.addView(Ui.text(this, BotStore.money(d.optLong("paisa")) + " via " + BotStore.methodLabel(d.optString("method")),
@@ -323,8 +351,38 @@ public class BotActivity extends BaseActivity {
         if (statsBox == null) {
             return;
         }
-        renderStats();
-        renderPending();
+        final android.content.Context app = getApplicationContext();
+        // The figures and the pending deposits are read in the background; the screen is drawn on the UI thread.
+        BgWork.run(new Runnable() {
+            @Override
+            public void run() {
+                long[] figures;
+                List<JSONObject> pending;
+                try {
+                    figures = BotStore.summary(app);
+                } catch (Exception e) {
+                    figures = null;
+                }
+                try {
+                    pending = BotStore.pendingDeposits(app);
+                } catch (Exception e) {
+                    pending = null;
+                }
+                final long[] f = figures;
+                final List<JSONObject> p = pending;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        renderStats(f);
+                        renderPending(p);
+                    }
+                });
+            }
+        });
+        renderStatus();
+    }
+
+    private void renderStatus() {
         boolean on = BotStore.enabled(this);
         boolean hasToken = !BotStore.token(this).isEmpty();
         boolean running = BotEngine.isRunning();

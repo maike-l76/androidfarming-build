@@ -625,6 +625,13 @@ final class Popups {
             String heldId = hold == null ? null : hold[0];
             String accountId = owner != null && linkIds.contains(owner) ? owner
                     : heldId != null && linkIds.contains(heldId) ? heldId : null;
+            // A window still showing this link is closed even if the run list no longer names it.
+            if (accountId == null && owner != null && linkId.equals(linkOf(context, owner))) {
+                accountId = owner;
+            }
+            if (accountId == null && heldId != null && linkId.equals(linkOf(context, heldId))) {
+                accountId = heldId;
+            }
             if (accountId == null) {
                 continue;
             }

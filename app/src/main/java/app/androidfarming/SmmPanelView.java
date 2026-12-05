@@ -1479,7 +1479,7 @@ final class SmmPanelView extends ScrollView {
             done.setOnClickListener(v -> {
                 modal.dismiss();
                 final android.content.Context app = host.getApplicationContext();
-                BgWork.run(() -> SmmStore.setStatusInfo(app, o.id, SmmStore.OWN_DONE, ""));
+                BgWork.run(() -> BotEngine.ownOrderCompleted(app, o));
                 Toast.makeText(host, "Marked completed.", Toast.LENGTH_SHORT).show();
                 ui.postDelayed(() -> {
                     refresh();
