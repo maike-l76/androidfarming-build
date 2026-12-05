@@ -233,7 +233,7 @@ final class SmmPanelView extends ScrollView {
     /** True when the Bangladeshi own service is picked: a link is taken and started in a Work Place. */
     private boolean ownMode;
     private LinearLayout apiBox;
-    private TextView ownPlaceBtn;
+    private TextView serverLine;
 
     private Dropdown categoryDd;
     private Dropdown serviceDd;
@@ -631,9 +631,11 @@ final class SmmPanelView extends ScrollView {
         formRest = new LinearLayout(host);
         formRest.setOrientation(LinearLayout.VERTICAL);
 
-        ownPlaceBtn = Ui.tonalButton(host, "");
-        ownPlaceBtn.setOnClickListener(v -> pickWorkPlace());
-        formRest.addView(ownPlaceBtn, lp(-1, -2, 0, 14, 0, 0));
+        serverLine = CardUi.label(host, "\u2713  Server selected", 14.0f, R.color.primary_text, true);
+        serverLine.setGravity(Gravity.CENTER);
+        serverLine.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
+        serverLine.setBackground(Ui.shape(Ui.color(host, R.color.primary_soft), Ui.dp(host, 10.0f)));
+        formRest.addView(serverLine, lp(-1, -2, 0, 14, 0, 0));
 
         linksLabel = fieldLabel(s(R.string.smm_field_link));
         formRest.addView(linksLabel, lp(-1, -2, 0, 14, 0, 6));
@@ -883,7 +885,7 @@ final class SmmPanelView extends ScrollView {
         }
         categoryDd.content(categoryLine(platformKey));
         if (ownMode) {
-            serviceDd.content(Ui.text(host, "বাংলাদেশী ওন সার্ভিস", 15.0f, R.color.text, true));
+            serviceDd.content(Ui.text(host, "\uD83C\uDDE7\uD83C\uDDE9  Bangladeshi own service (non-drop)", 15.0f, R.color.text, true));
         } else if (service == null) {
             TextView hint = Ui.text(host, s(R.string.smm_pick_service), 15.0f, R.color.muted, false);
             serviceDd.content(hint);
@@ -917,8 +919,8 @@ final class SmmPanelView extends ScrollView {
         if (ownMode) {
             row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
         }
-        row.addView(Ui.text(host, "বাংলাদেশী ওন সার্ভিস", 14.0f, R.color.text, true));
-        row.addView(CardUi.label(host, "Bangladeshi own service  ·  paste a link and start", 12.0f, R.color.muted, false),
+        row.addView(Ui.text(host, "\uD83C\uDDE7\uD83C\uDDE9  Bangladeshi own service (non-drop)", 14.0f, R.color.text, true));
+        row.addView(CardUi.label(host, "Paste a link and start", 12.0f, R.color.muted, false),
                 lp(-1, -2, 0, 4, 0, 0));
         row.setOnClickListener(v -> {
             ownMode = true;
@@ -1125,10 +1127,7 @@ final class SmmPanelView extends ScrollView {
         boolean picked = service != null || ownMode;
         formRest.setVisibility(picked ? VISIBLE : GONE);
         apiBox.setVisibility(service != null ? VISIBLE : GONE);
-        ownPlaceBtn.setVisibility(ownMode ? VISIBLE : GONE);
-        if (ownMode) {
-            ownPlaceBtn.setText("Work place: " + currentPlace().name + "  -  tap to change");
-        }
+        serverLine.setVisibility(ownMode ? VISIBLE : GONE);
 
         List<String> links = parseLinks(linksField.getText().toString());
         int count = links.size();
@@ -1165,23 +1164,6 @@ final class SmmPanelView extends ScrollView {
             p = WorkPlaceStore.all(host).get(0);
         }
         return p;
-    }
-
-    private void pickWorkPlace() {
-        final List<WorkPlaceStore.WorkPlace> places = WorkPlaceStore.all(host);
-        List<String> labels = new ArrayList<>();
-        int selected = 0;
-        String current = currentPlace().id;
-        for (int i = 0; i < places.size(); i++) {
-            labels.add(places.get(i).name);
-            if (places.get(i).id.equals(current)) {
-                selected = i;
-            }
-        }
-        openPicker("Work place", labels, selected, index -> {
-            WorkPlaceStore.setCurrent(host, places.get(index).id);
-            refresh();
-        });
     }
 
     /** Own service: saves the pasted link to the chosen Work Place and starts the floating system from here. */
@@ -1518,19 +1500,52 @@ final class SmmPanelView extends ScrollView {
         }
         historyList.removeAllViews();
         SmmWatch.schedule(host);
-        List<SmmStore.Order> all = SmmStore.orders(host);
-        int shown = 0;
-        for (SmmStore.Order o : all) {
+        // Each entry is {time, view}: API orders and own-service runs, newest first.
+        List<Object[]> items = new ArrayList<>();
+        for (SmmStore.Order o : SmmStore.orders(host)) {
             if (panel != null && !panel.id.equals(o.panelId)) {
                 continue;
             }
+            items.add(new Object[]{o.createdAt, orderCard(o)});
+        }
+        for (RunStore.Run r : RunStore.all(host)) {
+            items.add(new Object[]{r.started, runCard(r)});
+        }
+        java.util.Collections.sort(items, (x, y) -> Long.compare((Long) y[0], (Long) x[0]));
+        int shown = 0;
+        for (Object[] item : items) {
             if (shown++ >= MAX_HISTORY) {
                 break;
             }
-            historyList.addView(orderCard(o), lp(-1, -2, 0, 0, 0, 10));
+            historyList.addView((View) item[1], lp(-1, -2, 0, 0, 0, 10));
         }
         historyEmpty.setVisibility(shown == 0 ? VISIBLE : GONE);
         historyRefreshBtn.setEnabled(!refreshing);
+    }
+
+    /** An own-service run in history: its link, how many accounts have opened, and whether it is done. */
+    private View runCard(RunStore.Run r) {
+        boolean done = r.waiting() == 0;
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.card(host, 14.0f));
+        int padX = Ui.dp(host, 14.0f);
+        int padY = Ui.dp(host, 12.0f);
+        card.setPadding(padX, padY, padX, padY);
+
+        LinearLayout top = new LinearLayout(host);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(CardUi.label(host, r.title == null ? "Own service" : r.title, 14.0f, R.color.text, true),
+                new LinearLayout.LayoutParams(0, -2, 1.0f));
+        top.addView(CardUi.label(host, done ? "Completed" : "Running", 12.0f,
+                done ? R.color.muted : R.color.primary_text, true));
+        card.addView(top);
+
+        String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(r.started));
+        card.addView(CardUi.label(host, "Bangladeshi own service  \u00B7  " + r.openedCount() + "/" + r.total()
+                + " opened  \u00B7  " + when, 12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+        return card;
     }
 
     private View orderCard(final SmmStore.Order o) {
@@ -1566,10 +1581,10 @@ final class SmmPanelView extends ScrollView {
         if (o.phone != null && !o.phone.isEmpty() && o.panelOrderId != null) {
             TextView btn;
             if (done) {
-                btn = Ui.tonalButton(host, s(R.string.smm_wa_completed));
+                btn = Ui.textButton(host, s(R.string.smm_wa_completed), R.color.primary);
                 btn.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_completed_msg, o.panelOrderId)));
             } else {
-                btn = Ui.tonalButton(host, s(R.string.smm_wa_submitted));
+                btn = Ui.textButton(host, s(R.string.smm_wa_submitted), R.color.primary);
                 btn.setOnClickListener(v -> openWhatsApp(o.phone, s(R.string.order_submitted_msg, o.panelOrderId)));
             }
             card.addView(btn, lp(-1, -2, 0, 8, 0, 0));
