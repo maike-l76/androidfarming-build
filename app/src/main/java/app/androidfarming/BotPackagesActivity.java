@@ -4,6 +4,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
@@ -23,6 +24,8 @@ import org.json.JSONObject;
  */
 public class BotPackagesActivity extends BaseActivity {
     private LinearLayout list;
+    private LinearLayout bar;
+    private TextView barTitle;
     private final Set<String> selected = new HashSet<>();
 
     @Override
@@ -31,6 +34,7 @@ public class BotPackagesActivity extends BaseActivity {
         LinearLayout[] out = new LinearLayout[1];
         LinearLayout root = BotUi.screen(this, "Packages", out);
         LinearLayout body = out[0];
+
         TextView add = Ui.primaryButton(this, "Add package", R.color.primary);
         add.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -38,31 +42,72 @@ public class BotPackagesActivity extends BaseActivity {
                 startActivity(new Intent(BotPackagesActivity.this, BotPackageActivity.class));
             }
         });
-        body.addView(add, BotUi.matchWrap(this, 8));
+        body.addView(add, BotUi.matchWrap(this, 4));
 
-        LinearLayout bulk = new LinearLayout(this);
-        bulk.setOrientation(LinearLayout.HORIZONTAL);
-        bulk.addView(tonal("Service ID", new View.OnClickListener() {
+        // Shown only while packages are ticked: every bulk action lives here.
+        bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setBackground(Ui.card(this, Ui.RADIUS_CARD));
+        int pad = Ui.dp(this, 12.0f);
+        bar.setPadding(pad, pad, pad, pad);
+        bar.setVisibility(View.GONE);
+        LinearLayout barTop = new LinearLayout(this);
+        barTop.setOrientation(LinearLayout.HORIZONTAL);
+        barTop.setGravity(Gravity.CENTER_VERTICAL);
+        barTitle = Ui.text(this, "", 14.0f, R.color.text, true);
+        barTop.addView(barTitle, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        barTop.addView(textAction("Clear", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                changeServiceId();
+                selected.clear();
+                render();
             }
-        }), weight());
-        bulk.addView(tonal("Turn on", new View.OnClickListener() {
+        }));
+        bar.addView(barTop, BotUi.matchWrap(this, 0));
+        LinearLayout barRow = new LinearLayout(this);
+        barRow.setOrientation(LinearLayout.HORIZONTAL);
+        barRow.addView(tonal("Turn on", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 setOn(true);
             }
-        }), weightGap());
-        bulk.addView(tonal("Turn off", new View.OnClickListener() {
+        }), weight());
+        barRow.addView(tonal("Turn off", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 setOn(false);
             }
         }), weightGap());
-        body.addView(bulk, BotUi.matchWrap(this, 14));
-        TextView restore = Ui.tonalButton(this, "Restore standard packages");
-        restore.setOnClickListener(new View.OnClickListener() {
+        barRow.addView(tonal("Service ID", new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                changeServiceId();
+            }
+        }), weightGap());
+        bar.addView(barRow, BotUi.matchWrap(this, 10));
+        TextView delete = Ui.tonalButton(this, "Delete selected");
+        delete.setTextColor(Ui.color(this, R.color.danger));
+        delete.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                confirmDelete();
+            }
+        });
+        bar.addView(delete, BotUi.matchWrap(this, 8));
+        body.addView(bar, BotUi.matchWrap(this, 12));
+
+        // Always visible: the less frequent actions, as quiet text links.
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        tools.addView(textAction("Select all", new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                selectAll();
+            }
+        }));
+        tools.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1.0f));
+        tools.addView(textAction("Restore standard", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 try {
@@ -73,38 +118,33 @@ public class BotPackagesActivity extends BaseActivity {
                 }
                 render();
             }
-        });
-        body.addView(restore, BotUi.matchWrap(this, 8));
-
-        LinearLayout second = new LinearLayout(this);
-        second.setOrientation(LinearLayout.HORIZONTAL);
-        second.addView(tonal("Select all", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                selectAll();
-            }
-        }), weight());
-        second.addView(tonal("Clear", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                selected.clear();
-                render();
-            }
-        }), weightGap());
-        second.addView(tonal("Delete", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                confirmDelete();
-            }
-        }), weightGap());
-        body.addView(second, BotUi.matchWrap(this, 8));
+        }));
+        body.addView(tools, BotUi.matchWrap(this, 8));
 
         body.addView(BotUi.muted(this, "Customers see only packages that are switched on. Tap a package to edit it."),
-                BotUi.matchWrap(this, 12));
+                BotUi.matchWrap(this, 8));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        body.addView(list, BotUi.matchWrap(this, 8));
+        body.addView(list, BotUi.matchWrap(this, 12));
         setContentView(root);
+    }
+
+    /** A small text action with the app's tap feedback. */
+    private TextView textAction(String label, View.OnClickListener click) {
+        TextView t = Ui.text(this, label, 14.0f, R.color.primary_text, true);
+        t.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f));
+        t.setClickable(true);
+        t.setOnClickListener(click);
+        android.util.TypedValue tv = new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+        t.setBackgroundResource(tv.resourceId);
+        return t;
+    }
+
+    private void updateBar() {
+        int n = selected.size();
+        bar.setVisibility(n == 0 ? View.GONE : View.VISIBLE);
+        barTitle.setText(n + (n == 1 ? " package selected" : " packages selected"));
     }
 
     private TextView tonal(String label, View.OnClickListener click) {
@@ -130,6 +170,7 @@ public class BotPackagesActivity extends BaseActivity {
     }
 
     private void render() {
+        updateBar();
         list.removeAllViews();
         try {
             List<JSONObject> packages = BotStore.packages(this);
@@ -152,15 +193,16 @@ public class BotPackagesActivity extends BaseActivity {
                         } else {
                             selected.remove(id);
                         }
+                        updateBar();
                     }
                 });
                 card.addView(box, new LinearLayout.LayoutParams(-2, -2));
                 LinearLayout text = new LinearLayout(this);
                 text.setOrientation(LinearLayout.VERTICAL);
                 text.addView(Ui.text(this, p.optString("name") + (p.optBoolean("on") ? "" : "  (off)"), 16.0f, R.color.text, true));
-                text.addView(BotUi.muted(this, BotStore.money(Math.round(p.optDouble("price") * 100)) + "  -  "
-                        + p.optLong("qty") + " followers  -  service ID " + p.optString("sid")));
-                text.addView(BotUi.muted(this, "Position " + p.optInt("order", 0) + "  -  Panel: " + panelName(p)));
+                text.addView(BotUi.muted(this, BotStore.money(Math.round(p.optDouble("price") * 100)) + "  ·  "
+                        + p.optLong("qty") + " followers"));
+                text.addView(BotUi.muted(this, "Service " + p.optString("sid") + "  ·  " + panelName(p)));
                 if (!p.optString("offer", "").trim().isEmpty()) {
                     text.addView(BotUi.muted(this, "Offer: " + p.optString("offer").trim()));
                 }

@@ -50,34 +50,48 @@ public class BotActivity extends BaseActivity {
         LinearLayout root = BotUi.screen(this, "Admin panel", out);
         LinearLayout body = out[0];
 
-        // Status: bot on/off and SMS access.
+        // Status: one row with the bot state, SMS access, and a compact on/off button.
         LinearLayout statusCard = card();
+        LinearLayout statusRow = new LinearLayout(this);
+        statusRow.setOrientation(LinearLayout.HORIZONTAL);
+        statusRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout statusText = new LinearLayout(this);
+        statusText.setOrientation(LinearLayout.VERTICAL);
         status = Ui.text(this, "", 16.0f, R.color.text, true);
-        statusCard.addView(status);
+        statusText.addView(status);
         smsStatus = Ui.text(this, "", 13.0f, R.color.muted, false);
-        statusCard.addView(smsStatus, BotUi.matchWrap(this, 4));
-        toggle = button("", true);
+        statusText.addView(smsStatus, BotUi.matchWrap(this, 3));
+        statusRow.addView(statusText, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        toggle = Ui.tonalButton(this, "");
+        toggle.setMinHeight(Ui.dp(this, 40.0f));
+        toggle.setTextSize(14.0f);
         toggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 switchBot();
             }
         });
-        statusCard.addView(toggle, BotUi.matchWrap(this, 12));
+        statusRow.addView(toggle, new LinearLayout.LayoutParams(-2, -2));
+        statusCard.addView(statusRow);
         body.addView(statusCard, BotUi.matchWrap(this, 0));
 
-        // Overview: confirmed deposits, pending, customers, balances held.
-        body.addView(Ui.sectionTitle(this, "Overview"), BotUi.matchWrap(this, 20));
+        // Overview: one card, one row per figure.
+        body.addView(Ui.sectionTitle(this, "Overview"), BotUi.matchWrap(this, 22));
         statsBox = new LinearLayout(this);
         statsBox.setOrientation(LinearLayout.VERTICAL);
         body.addView(statsBox, BotUi.matchWrap(this, 0));
 
-        // Quick actions: one tile per screen, two per row.
-        body.addView(Ui.sectionTitle(this, "Manage"), BotUi.matchWrap(this, 20));
-        body.addView(twoAcross(tile("Packages", "Prices and services", BotPackagesActivity.class),
-                tile("Orders", "Orders and transactions", BotDashboardActivity.class)), BotUi.matchWrap(this, 0));
-        body.addView(twoAcross(tile("Customers", "Send a message", BotBroadcastActivity.class),
-                tile("Settings", "Telegram and deposits", null)), BotUi.matchWrap(this, 10));
+        // Manage: one grouped list, each row opens its screen.
+        body.addView(Ui.sectionTitle(this, "Manage"), BotUi.matchWrap(this, 22));
+        LinearLayout manage = card();
+        manage.addView(navRow("Packages", "Prices, services and on/off", BotPackagesActivity.class), BotUi.matchWrap(this, 0));
+        manage.addView(divider(), BotUi.matchWrap(this, 0));
+        manage.addView(navRow("Orders", "Orders and transactions", BotDashboardActivity.class), BotUi.matchWrap(this, 0));
+        manage.addView(divider(), BotUi.matchWrap(this, 0));
+        manage.addView(navRow("Customers", "Send a message to customers", BotBroadcastActivity.class), BotUi.matchWrap(this, 0));
+        manage.addView(divider(), BotUi.matchWrap(this, 0));
+        manage.addView(navRow("Settings", "Telegram, group and deposits", null), BotUi.matchWrap(this, 0));
+        body.addView(manage, BotUi.matchWrap(this, 0));
 
         // Pending deposits: approve or reject from here.
         body.addView(Ui.sectionTitle(this, "Pending deposits"), BotUi.matchWrap(this, 20));
@@ -157,13 +171,33 @@ public class BotActivity extends BaseActivity {
         return root;
     }
 
-    /** One quick-action tile: a title and a short line. Opens its screen, or opens the settings box. */
-    private View tile(String title, String subtitle, final Class<?> target) {
-        LinearLayout t = card();
-        t.setMinimumHeight(Ui.dp(this, 84.0f));
-        t.addView(Ui.text(this, title, 16.0f, R.color.text, true));
-        t.addView(BotUi.muted(this, subtitle), BotUi.matchWrap(this, 2));
-        t.setOnClickListener(new View.OnClickListener() {
+    /** One figure in the overview: a label on the left, the value on the right. */
+    private LinearLayout statRow(String label, String value) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.text(this, label, 14.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        row.addView(Ui.text(this, value, 16.0f, R.color.text, true));
+        return row;
+    }
+
+    /** A row in the Manage list: title, short line, and a chevron. Opens the screen, or the settings box. */
+    private LinearLayout navRow(String title, String subtitle, final Class<?> target) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, Ui.dp(this, 10.0f), 0, Ui.dp(this, 10.0f));
+        row.setClickable(true);
+        android.util.TypedValue tv = new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+        row.setBackgroundResource(tv.resourceId);
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.addView(Ui.text(this, title, 16.0f, R.color.text, true));
+        text.addView(BotUi.muted(this, subtitle), BotUi.matchWrap(this, 2));
+        row.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        row.addView(Ui.text(this, "\u203A", 22.0f, R.color.muted, false));
+        row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 if (target == null) {
@@ -173,7 +207,14 @@ public class BotActivity extends BaseActivity {
                 }
             }
         });
-        return t;
+        return row;
+    }
+
+    private View divider() {
+        View v = new View(this);
+        v.setBackgroundColor(Ui.color(this, R.color.outline));
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(this, 1.0f)));
+        return v;
     }
 
     /** The settings box, shown from the Settings tile. */
@@ -272,26 +313,24 @@ public class BotActivity extends BaseActivity {
         return id == 0L ? "" : String.valueOf(id);
     }
 
-    /** Rebuilds the overview figures. */
+    /** Rebuilds the overview figures: one card, one row per figure. */
     private void renderStats(long[] s) {
         statsBox.removeAllViews();
         try {
-            statsBox.addView(twoAcross(stat("Confirmed deposits", BotStore.money(s[0])), stat("Pending", String.valueOf(s[1]))),
-                    BotUi.matchWrap(this, 0));
-            statsBox.addView(twoAcross(stat("Telegram users", String.valueOf(s[2])),
-                    stat("Can receive messages", String.valueOf(s[4]))), BotUi.matchWrap(this, 10));
-            statsBox.addView(twoAcross(stat("Balances held", BotStore.money(s[3])), new LinearLayout(this)),
-                    BotUi.matchWrap(this, 10));
+            LinearLayout card = card();
+            card.addView(statRow("Confirmed deposits", BotStore.money(s[0])), BotUi.matchWrap(this, 0));
+            card.addView(divider(), BotUi.matchWrap(this, 10));
+            card.addView(statRow("Pending deposits", String.valueOf(s[1])), BotUi.matchWrap(this, 10));
+            card.addView(divider(), BotUi.matchWrap(this, 10));
+            card.addView(statRow("Telegram users", String.valueOf(s[2])), BotUi.matchWrap(this, 10));
+            card.addView(divider(), BotUi.matchWrap(this, 10));
+            card.addView(statRow("Can receive messages", String.valueOf(s[4])), BotUi.matchWrap(this, 10));
+            card.addView(divider(), BotUi.matchWrap(this, 10));
+            card.addView(statRow("Balances held", BotStore.money(s[3])), BotUi.matchWrap(this, 10));
+            statsBox.addView(card, BotUi.matchWrap(this, 0));
         } catch (Exception e) {
             statsBox.addView(BotUi.muted(this, "Could not read the figures."), BotUi.matchWrap(this, 0));
         }
-    }
-
-    private View stat(String label, String value) {
-        LinearLayout card = card();
-        card.addView(Ui.text(this, value, 17.0f, R.color.text, true));
-        card.addView(BotUi.muted(this, label), BotUi.matchWrap(this, 2));
-        return card;
     }
 
     /** Lists the newest pending deposits with Approve and Reject. */

@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.111 (versionCode 148)
+- Admin panel: one status row with a compact on/off button, one overview card, and one grouped Manage list.
+- Packages: one Add button. Bulk actions (turn on, turn off, service ID, delete) appear only when packages are ticked. Select all and Restore are quiet text links.
+
 ## 1.10.110 (versionCode 147)
 - App: an Admin tab next to Pages. It opens the Telegram admin panel; the Telegram icon in the header is removed.
 - Telegram bot: shorter button labels, and no decorative rule under bot message titles.
