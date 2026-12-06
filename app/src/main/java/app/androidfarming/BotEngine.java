@@ -37,6 +37,7 @@ final class BotEngine {
     static {
         EN_TITLE.put("আমাদের প্যাকেজ তালিকা", "Our Packages");
         EN_TITLE.put("সাপোর্ট", "Support");
+        EN_TITLE.put("আগে গ্রুপে যোগ দিন", "Join the group first");
         EN_TITLE.put("আমার অর্ডার", "My Orders");
         EN_TITLE.put("অর্ডার সারাংশ", "Order Summary");
         EN_TITLE.put("আমার ব্যালেন্স", "My Balance");
@@ -212,7 +213,9 @@ final class BotEngine {
             BotStore.setState(app, tg, "", "");
             if (needsJoin(app, tg)) {
                 // One step: the customer is asked to join the group straight away, no second Start press.
-                TelegramApi.sendHtml(token, chatId, head("👋", "স্বাগতম, " + name), TelegramApi.replyMenu(menuRows()));
+                TelegramApi.sendHtml(token, chatId, head("👋", "স্বাগতম, " + name)
+                        + "\n\nপ্যাকেজ কিনতে, ব্যালেন্স দেখতে ও অর্ডার ট্র্যাক করতে নিচের মেনু ব্যবহার করুন।",
+                        TelegramApi.replyMenu(menuRows()));
                 joinPrompt(app, token, chatId);
                 return;
             }
@@ -258,7 +261,7 @@ final class BotEngine {
             return;
         }
         if (data.equals("gverify")) {
-            verifyJoin(app, token, tg, chatId);
+            verifyJoin(app, token, tg, chatId, cq.getJSONObject("message").optLong("message_id", 0L));
             return;
         }
         if (needsJoin(app, tg)) {
@@ -357,10 +360,33 @@ final class BotEngine {
             home(app, token, chatId);
             return;
         }
-        TelegramApi.sendHtml(token, chatId, head("👥", "গ্রুপে যোগ দিন")
-                + "\n\nবট ব্যবহার করতে প্রথমে আমাদের গ্রুপে যোগ দিন। যোগ দেওয়ার পর ভেরিফাই চাপুন।",
-                TelegramApi.markup(new String[]{"👥 গ্রুপে যোগ দিন|url:https://t.me/" + group.substring(1)},
-                        new String[]{"✅ ভেরিফাই|gverify"}));
+        long id = TelegramApi.sendGetId(token, chatId, joinText(""), joinMarkup(group));
+        if (id != 0L) {
+            BotStore.setJoinPrompt(app, chatId, id);
+        }
+    }
+
+    private static String joinText(String note) {
+        return head("🔒", "আগে গ্রুপে যোগ দিন")
+                + "\n\nবট ব্যবহার করতে আমাদের গ্রুপে যোগ দিন।\n\n"
+                + "যোগ দিলেই বট নিজে থেকে চালু হবে, আর কিছু করতে হবে না।" + note;
+    }
+
+    private static JSONObject joinMarkup(String group) throws Exception {
+        return TelegramApi.markup(new String[]{"👥 গ্রুপে যোগ দিন|url:https://t.me/" + group.substring(1)},
+                new String[]{"✅ যোগ দিয়েছি, চালু করুন|gverify"});
+    }
+
+    /** Removes the join message (and the one the button was on) once the customer is in. */
+    private static void clearJoinPrompt(Context app, String token, long tg, long buttonMessage) throws Exception {
+        long id = BotStore.joinPromptId(app, tg);
+        if (id != 0L) {
+            TelegramApi.delete(token, tg, id);
+        }
+        if (buttonMessage != 0L && buttonMessage != id) {
+            TelegramApi.delete(token, tg, buttonMessage);
+        }
+        BotStore.setJoinPrompt(app, tg, 0L);
     }
 
     /**
@@ -388,26 +414,33 @@ final class BotEngine {
             return;
         }
         BotStore.setJoined(app, tg, true);
-        TelegramApi.sendHtml(token, tg, head("✅", "গ্রুপে যোগ দেওয়া হয়েছে") + "\n\nভেরিফাই হয়েছে, বট চালু হলো।", TelegramApi.replyMenu(menuRows()));
+        clearJoinPrompt(app, token, tg, 0L);
         home(app, token, tg);
     }
 
     /** Checks the group membership; a member is let in, anyone else is asked to join first. */
-    private static void verifyJoin(Context app, String token, long tg, long chatId) throws Exception {
+    private static void verifyJoin(Context app, String token, long tg, long chatId, long buttonMessage) throws Exception {
+        String group = BotStore.group(app);
         boolean member;
         try {
-            member = TelegramApi.isMember(token, BotStore.group(app), tg);
+            member = TelegramApi.isMember(token, group, tg);
         } catch (Exception e) {
-            TelegramApi.sendHtml(token, chatId, "এখন গ্রুপের সদস্য যাচাই করা যাচ্ছে না। গ্রুপে যোগ দেওয়ার কিছুক্ষণ পরে আবার ভেরিফাই চাপুন। "
-                    + "বট গ্রুপের এডমিন না হলে যাচাই হবে না।", null);
+            // Telegram cannot check membership (for example, the bot is not an admin of the group yet).
+            String note = "\n\n⚠️ এখন যাচাই করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।";
+            if (buttonMessage == 0L || !TelegramApi.edit(token, chatId, buttonMessage, joinText(note), joinMarkup(group))) {
+                joinPrompt(app, token, chatId);
+            }
             return;
         }
         if (!member) {
-            joinPrompt(app, token, chatId);
+            String note = "\n\n⚠️ এখনো গ্রুপে পাওয়া যায়নি। যোগ দিয়ে আবার চাপুন।";
+            if (buttonMessage == 0L || !TelegramApi.edit(token, chatId, buttonMessage, joinText(note), joinMarkup(group))) {
+                joinPrompt(app, token, chatId);
+            }
             return;
         }
         BotStore.setJoined(app, tg, true);
-        TelegramApi.sendHtml(token, chatId, head("✅", "ভেরিফাই হয়েছে") + "\n\nবট চালু হলো।", TelegramApi.replyMenu(menuRows()));
+        clearJoinPrompt(app, token, tg, buttonMessage);
         home(app, token, chatId);
     }
 

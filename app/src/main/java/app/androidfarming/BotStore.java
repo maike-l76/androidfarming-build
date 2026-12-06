@@ -568,6 +568,19 @@ final class BotStore {
         return u != null && u.optBoolean("ok", false);
     }
 
+    /** The id of the group-join message the bot sent this customer, so it can be removed after verification. */
+    static synchronized void setJoinPrompt(Context c, long tg, long messageId) throws JSONException {
+        JSONObject l = ledger(c);
+        user(l, tg).put("jmsg", messageId);
+        saveLedgerQuiet(c, l);
+    }
+
+    static synchronized long joinPromptId(Context c, long tg) throws JSONException {
+        JSONObject users = ledger(c).optJSONObject("users");
+        JSONObject u = users == null ? null : users.optJSONObject(String.valueOf(tg));
+        return u == null ? 0L : u.optLong("jmsg", 0L);
+    }
+
     static synchronized void setJoined(Context c, long tg, boolean joined) throws JSONException {
         JSONObject l = ledger(c);
         user(l, tg).put("ok", joined);

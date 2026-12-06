@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.109 (versionCode 146)
+- Telegram bot: after verification the join message is removed automatically. A failed check edits the same message instead of adding a new one.
+- Telegram bot: friendlier join and welcome text.
+- The bot starts again after the app is updated (not only after a restart), so it works while the app is installed and switched on.
+
 ## 1.10.108 (versionCode 145)
 - Group gate: /start asks the customer to join the group straight away (no second Start press).
 - Admin menu in the bot (admin account only): summary, pending deposits, commands.
