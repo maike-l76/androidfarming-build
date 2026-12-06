@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.114 (versionCode 151)
+- Telegram bot: My Orders shows the last three orders in the detail format, with Next and Previous buttons for the rest.
+- Telegram bot: English comes first everywhere, with the Bangla in brackets: headings, labels, buttons, statuses, and the menu keyboard. Old keyboards keep working.
+- Telegram bot: package buttons show the name first and the price last, as before.
+
 ## 1.10.113 (versionCode 150)
 - Telegram bot: package buttons show the price first, so it stays visible when the name is long. Balance and deposit buttons are removed from the package list.
 - Telegram bot: order confirmations say orders finish within 1 to 12 hours.
