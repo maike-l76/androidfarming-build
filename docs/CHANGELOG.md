@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.112 (versionCode 149)
+- Admin tab opens inside the main screen (like Pages and Accounts). The old admin screen now forwards to this tab.
+- Admin panel: shorter status and copy, one balance tool (add or deduct for a Telegram ID, the customer is told in the bot), and an editable Support message.
+
 ## 1.10.111 (versionCode 148)
 - Admin panel: one status row with a compact on/off button, one overview card, and one grouped Manage list.
 - Packages: one Add button. Bulk actions (turn on, turn off, service ID, delete) appear only when packages are ticked. Select all and Restore are quiet text links.

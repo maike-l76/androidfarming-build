@@ -66,6 +66,7 @@ public class MainActivity extends BaseActivity {
     private boolean animateTiles = true;
     private String tab = "accounts";
     private final TextView[] tabViews = new TextView[4];
+    private BotAdminView adminView;
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -302,6 +303,9 @@ public class MainActivity extends BaseActivity {
         this.smmView = new SmmPanelView(this);
         this.smmView.setVisibility(8);
         linearLayout.addView(this.smmView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        this.adminView = new BotAdminView(this);
+        this.adminView.setVisibility(8);
+        linearLayout.addView(this.adminView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout frameLayout2 = new FrameLayout(this);
@@ -354,7 +358,7 @@ public class MainActivity extends BaseActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String requested = intent == null ? null : intent.getStringExtra("tab");
-        if ("accounts".equals(requested) || "pages".equals(requested)) {
+        if ("accounts".equals(requested) || "pages".equals(requested) || "admin".equals(requested)) {
             this.tab = requested;
             this.parentId = null;
             this.animateTiles = true;
@@ -384,10 +388,6 @@ public class MainActivity extends BaseActivity {
             text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
-                    if ("admin".equals(str)) {
-                        MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) BotActivity.class));
-                        return;
-                    }
                     if (!"links".equals(str)) {
                         if (!MainActivity.this.tab.equals(str)) {
                             MainActivity.this.tab = str;
@@ -482,9 +482,17 @@ public class MainActivity extends BaseActivity {
 
     public void refresh() {
         boolean smm = "smm".equals(this.tab);
-        this.listScroll.setVisibility(smm ? 8 : 0);
+        boolean admin = "admin".equals(this.tab);
+        this.listScroll.setVisibility(smm || admin ? 8 : 0);
         this.smmView.setVisibility(smm ? 0 : 8);
-        this.bottomBar.setVisibility(smm ? 8 : 0);
+        this.adminView.setVisibility(admin ? 0 : 8);
+        this.bottomBar.setVisibility(smm || admin ? 8 : 0);
+        if (admin) {
+            this.smmActive = false;
+            this.adminView.activate();
+            styleTabs();
+            return;
+        }
         if (smm) {
             if (!this.smmActive) {
                 this.smmActive = true;

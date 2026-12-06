@@ -341,9 +341,11 @@ final class BotEngine {
             TelegramApi.sendHtml(token, chatId, "🔵 সাপোর্ট এখন বন্ধ আছে। কিছুক্ষণ পর আবার চেষ্টা করুন।", null);
             return;
         }
-        TelegramApi.sendHtml(token, chatId, head("💬", "সাপোর্ট")
-                + "\n\nনিচের বাটনে চাপলে সরাসরি আমাদের অ্যাডমিনের সাথে চ্যাট শুরু হবে।"
-                + "\nসেখানে আপনার প্রশ্ন বা সমস্যাটি লিখে পাঠান।",
+        String custom = BotStore.supportText(app);
+        String body = custom.isEmpty()
+                ? "নিচের বাটনে চাপলে সরাসরি আমাদের অ্যাডমিনের সাথে চ্যাট শুরু হবে।\nসেখানে আপনার প্রশ্ন বা সমস্যাটি লিখে পাঠান।"
+                : esc(custom);
+        TelegramApi.sendHtml(token, chatId, head("💬", "সাপোর্ট") + "\n\n" + body,
                 TelegramApi.markup(new String[]{"💬 অ্যাডমিনের সাথে চ্যাট করুন|url:tg://user?id=" + admin}));
     }
 

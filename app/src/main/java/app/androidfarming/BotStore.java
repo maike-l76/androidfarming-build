@@ -67,6 +67,15 @@ final class BotStore {
         DriveSync.onChanged(c);
     }
 
+    /** Text the bot shows on the Support button. Empty means the standard text. */
+    static String supportText(Context c) {
+        return prefs(c).getString("support_text", "");
+    }
+
+    static void setSupportText(Context c, String text) {
+        prefs(c).edit().putString("support_text", text == null ? "" : text.trim()).apply();
+    }
+
     static long adminId(Context c) {
         return prefs(c).getLong("admin", 0L);
     }
