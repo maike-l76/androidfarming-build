@@ -504,6 +504,24 @@ final class BotStore {
         saveLedger(c, l);
     }
 
+    /**
+     * Removes a bot order from the customer ledger. The customer balance is not changed here:
+     * the admin decides separately whether a refund is due.
+     */
+    static synchronized void removeBotOrder(Context c, String orderId) throws JSONException {
+        JSONObject l = ledger(c);
+        JSONArray arr = list(l, "botOrders");
+        JSONArray kept = new JSONArray();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.getJSONObject(i);
+            if (!orderId.equals(o.optString("id"))) {
+                kept.put(o);
+            }
+        }
+        l.put("botOrders", kept);
+        saveLedger(c, l);
+    }
+
     static synchronized List<JSONObject> botOrders(Context c) throws JSONException {
         JSONArray arr = list(ledger(c), "botOrders");
         List<JSONObject> out = new ArrayList<>();

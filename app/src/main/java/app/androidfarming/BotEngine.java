@@ -279,6 +279,8 @@ final class BotEngine {
             balance(app, token, tg, chatId);
         } else if (data.equals("ord")) {
             orders(app, token, tg, chatId);
+        } else if (data.startsWith("od:")) {
+            orderDetail(app, token, tg, chatId, data.substring(3));
         } else if (data.equals("dep")) {
             depositStart(app, token, tg, chatId);
         } else if (data.startsWith("p:")) {
@@ -494,7 +496,8 @@ final class BotEngine {
             if (!p.optBoolean("on", false) || rows.size() >= MAX_PACKAGES) {
                 continue;
             }
-            rows.add(new String[]{p.optString("name") + "  ·  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
+            // The price comes first so it stays visible even when the package name is long.
+            rows.add(new String[]{taka(paisaOf(p)) + "  ·  " + p.optString("name") + "|p:" + p.optString("id")});
             String offer = p.optString("offer", "").trim();
             if (!offer.isEmpty()) {
                 offers.append("\n▸ <b>").append(esc(p.optString("name"))).append(":</b> ").append(esc(offer));
@@ -506,7 +509,6 @@ final class BotEngine {
         if (rows.isEmpty()) {
             t.append("\n\nএখন কোনো প্যাকেজ নেই।");
         }
-        rows.add(new String[]{"💰 ব্যালেন্স|bal", "➕ ডিপোজিট|dep"});
         rows.add(new String[]{"🧾 আমার অর্ডার|ord"});
         TelegramApi.sendHtml(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
     }
@@ -616,7 +618,7 @@ final class BotEngine {
                     + "\n\n" + row("প্যাকেজ", s.name)
                     + "\n" + row("চার্জ", taka(cost))
                     + "\n" + row("বাকি ব্যালেন্স", taka(BotStore.balance(app, tg)))
-                    + "\n\nঅগ্রগতি জানতে 🧾 আমার অর্ডার বাটনে চাপুন।",
+                    + "\n\n⏱ অর্ডার ১ থেকে ১২ ঘণ্টার মধ্যে সম্পন্ন হবে।\nঅগ্রগতি জানতে 🧾 আমার অর্ডার বাটনে চাপুন।",
                     TelegramApi.markup(new String[]{"🧾 আমার অর্ডার|ord"}));
             return;
         }
@@ -637,7 +639,7 @@ final class BotEngine {
                     + "\n\n" + row("প্যাকেজ", s.name)
                     + "\n" + row("চার্জ", taka(cost))
                     + "\n" + row("বাকি ব্যালেন্স", taka(BotStore.balance(app, tg)))
-                    + "\n\nঅগ্রগতি জানতে 🧾 আমার অর্ডার বাটনে চাপুন।",
+                    + "\n\n⏱ অর্ডার ১ থেকে ১২ ঘণ্টার মধ্যে সম্পন্ন হবে।\nঅগ্রগতি জানতে 🧾 আমার অর্ডার বাটনে চাপুন।",
                     TelegramApi.markup(new String[]{"🧾 আমার অর্ডার|ord"}));
         } catch (SmmApi.ApiException e) {
             if (e.uncertain) {
@@ -681,21 +683,67 @@ final class BotEngine {
 
     private static void orders(Context app, String token, long tg, long chatId) throws Exception {
         StringBuilder t = new StringBuilder(head("🧾", "আমার অর্ডার")).append("\n");
-        int shown = 0;
+        List<String[]> rows = new ArrayList<>();
         for (SmmStore.Order o : SmmStore.orders(app)) {
             if (!("tg:" + tg).equals(o.phone)) {
                 continue;
             }
             t.append("\n▸ <b>").append(esc(o.serviceName)).append("</b>  ×  ").append(count(o.qty))
                     .append("\n   ").append(statusBn(o)).append('\n');
-            if (++shown >= MAX_ORDERS_SHOWN) {
+            rows.add(new String[]{"📄 " + shortName(o.serviceName) + "  ·  " + count(o.qty) + "|od:" + o.id});
+            if (rows.size() >= MAX_ORDERS_SHOWN) {
                 break;
             }
         }
-        if (shown == 0) {
+        if (rows.isEmpty()) {
             t.append("\nএখনো কোনো অর্ডার নেই। 📦 প্যাকেজ থেকে শুরু করুন।");
+        } else {
+            t.append("\nবিস্তারিত দেখতে অর্ডারে চাপুন।");
         }
-        TelegramApi.sendHtml(token, chatId, t.toString().trim(), TelegramApi.markup(new String[]{"🏠 প্যাকেজ|menu"}));
+        rows.add(new String[]{"🏠 প্যাকেজ|menu"});
+        TelegramApi.sendHtml(token, chatId, t.toString().trim(), TelegramApi.markup(rows.toArray(new String[0][])));
+    }
+
+    private static String shortName(String name) {
+        return name.length() > 24 ? name.substring(0, 24) + "…" : name;
+    }
+
+    /** One order with its full details. A customer can open only their own orders. */
+    private static void orderDetail(Context app, String token, long tg, long chatId, String id) throws Exception {
+        SmmStore.Order found = null;
+        for (SmmStore.Order o : SmmStore.orders(app)) {
+            if (id.equals(o.id) && ("tg:" + tg).equals(o.phone)) {
+                found = o;
+                break;
+            }
+        }
+        if (found == null) {
+            orders(app, token, tg, chatId);
+            return;
+        }
+        long paisa = 0;
+        for (JSONObject b : BotStore.botOrders(app)) {
+            if (id.equals(b.optString("id"))) {
+                paisa = b.optLong("paisa");
+                break;
+            }
+        }
+        StringBuilder t = new StringBuilder(head("🧾", "অর্ডারের বিবরণ")).append("\n\n")
+                .append(row("প্যাকেজ", found.serviceName)).append('\n')
+                .append(row("পরিমাণ", count(found.qty))).append('\n');
+        if (paisa > 0) {
+            t.append(row("চার্জ", taka(paisa))).append('\n');
+        }
+        t.append(row("অবস্থা", statusBn(found))).append('\n');
+        if (found.createdAt > 0) {
+            String when = new java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US)
+                    .format(new java.util.Date(found.createdAt));
+            t.append(row("সময়", when)).append('\n');
+        }
+        t.append(row("লিংক", found.link));
+        TelegramApi.sendHtml(token, chatId, t.toString(), TelegramApi.markup(
+                new String[]{"🔙 অর্ডার তালিকা|ord"},
+                new String[]{"🏠 প্যাকেজ|menu"}));
     }
 
     private static String statusBn(SmmStore.Order o) {

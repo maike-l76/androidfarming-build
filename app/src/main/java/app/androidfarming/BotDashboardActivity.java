@@ -141,7 +141,9 @@ public class BotDashboardActivity extends BaseActivity {
                         : SmmStore.ORDERED.equals(so.status) ? "ordered" : "checking";
                 String line = "Order " + o.optString("name") + " x " + o.optLong("qty") + " - " + BotStore.money(o.optLong("paisa"));
                 String detail = "Customer " + o.optLong("tg") + " - " + st;
-                rows.add(new Object[]{o.optLong("at"), line, detail, so != null && SmmStore.isOwn(so) ? so : null});
+                // Own-server orders open their details; failed or never-submitted orders can be removed.
+                SmmStore.Order tap = so;
+                rows.add(new Object[]{o.optLong("at"), line, detail, tap, o.optString("id")});
             }
             Collections.sort(rows, new Comparator<Object[]>() {
                 @Override
@@ -248,20 +250,57 @@ public class BotDashboardActivity extends BaseActivity {
                 LinearLayout card = BotUi.card(this);
                 card.addView(Ui.text(this, r[1] + "", 15.0f, R.color.text, true));
                 card.addView(BotUi.muted(this, r[2] + "  -  " + when.format(new java.util.Date((Long) r[0]))));
-                if (r.length > 3 && r[3] instanceof SmmStore.Order) {
-                    final SmmStore.Order own = (SmmStore.Order) r[3];
-                    card.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            showOwnOrder(own);
-                        }
-                    });
+                if (r.length > 4) {
+                    final SmmStore.Order order = r[3] instanceof SmmStore.Order ? (SmmStore.Order) r[3] : null;
+                    final String botOrderId = String.valueOf(r[4]);
+                    final String label = String.valueOf(r[1]);
+                    boolean removable = order == null || SmmStore.FAILED.equals(order.status)
+                            || SmmStore.PENDING.equals(order.status);
+                    if (order != null && SmmStore.isOwn(order)) {
+                        card.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                showOwnOrder(order);
+                            }
+                        });
+                    } else if (removable) {
+                        card.addView(BotUi.muted(this, "Tap to remove (failed or not submitted)"));
+                        card.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                confirmRemove(botOrderId, order, label);
+                            }
+                        });
+                    }
                 }
                 txBox.addView(card, BotUi.matchWrap(this, 8));
             }
         } catch (Exception e) {
             txBox.addView(BotUi.muted(this, "Could not read transactions."), BotUi.matchWrap(this, 0));
         }
+    }
+
+    /**
+     * Removes a failed or never-submitted order from the history and the customer ledger.
+     * The customer balance is not changed: a refund, if due, is the admin's separate decision.
+     */
+    private void confirmRemove(final String botOrderId, final SmmStore.Order order, String label) {
+        final android.content.Context app = getApplicationContext();
+        Prompt.confirm(this, "Remove this order?",
+                label + "\n\nThe customer's balance is not changed. If a refund is due, add it separately.",
+                "Remove", () -> {
+                    BgWork.run(() -> {
+                        try {
+                            BotStore.removeBotOrder(app, botOrderId);
+                            if (order != null) {
+                                SmmStore.removeOrder(app, order.id);
+                            }
+                        } catch (Exception e) {
+                            CrashLog.record("remove order", e);
+                        }
+                    });
+                    ui.postDelayed(this::render, 400L);
+                }).show();
     }
 
     /** One own-server order: its details, the link to open, and Mark completed. */

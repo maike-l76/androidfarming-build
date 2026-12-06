@@ -255,9 +255,8 @@ final class BotAdminView extends ScrollView {
     private LinearLayout settingsBox;
 
     private LinearLayout card() {
-        LinearLayout c = BotUi.card(getContext());
-        c.setElevation(Ui.dp(getContext(), 3.0f));
-        return c;
+        // Flat cards: the border from BotUi is enough, so no shadow is drawn over the rows around them.
+        return BotUi.card(getContext());
     }
 
     /** Every action button in this panel: same height, same text size, same look. Primary is the filled one. */
@@ -266,7 +265,6 @@ final class BotAdminView extends ScrollView {
         b.setMinHeight(Ui.dp(getContext(), 48.0f));
         b.setGravity(Gravity.CENTER);
         b.setTextSize(15.0f);
-        b.setElevation(Ui.dp(getContext(), 3.0f));
         return b;
     }
 

@@ -2,6 +2,13 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.113 (versionCode 150)
+- Telegram bot: package buttons show the price first, so it stays visible when the name is long. Balance and deposit buttons are removed from the package list.
+- Telegram bot: order confirmations say orders finish within 1 to 12 hours.
+- Telegram bot: "My orders" lists each order as a button. Tapping one shows its full details (package, quantity, charge, status, time, link).
+- Admin: failed and not-submitted orders can be removed from the Transactions list. Removal does not change the customer's balance.
+- Admin panel: flatter cards and buttons (no shadows), so spacing looks cleaner.
+
 ## 1.10.112 (versionCode 149)
 - Admin tab opens inside the main screen (like Pages and Accounts). The old admin screen now forwards to this tab.
 - Admin panel: shorter status and copy, one balance tool (add or deduct for a Telegram ID, the customer is told in the bot), and an editable Support message.

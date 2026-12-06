@@ -390,6 +390,17 @@ final class SmmStore {
         writeOrders(c, list);
     }
 
+    /** Removes one order from the history. Used by the admin for failed or never-submitted orders. */
+    static synchronized void removeOrder(Context c, String localId) {
+        List<Order> kept = new ArrayList<>();
+        for (Order x : orders(c)) {
+            if (!x.id.equals(localId)) {
+                kept.add(x);
+            }
+        }
+        writeOrders(c, kept);
+    }
+
     private static Order orderFromJson(JSONObject o) {
         Order x = new Order();
         x.id = o.optString("id");
