@@ -211,19 +211,24 @@ final class BotEngine {
             BotStore.setOptOut(app, tg, false);
             BotStore.setState(app, tg, "", "");
             if (needsJoin(app, tg)) {
-                TelegramApi.sendHtml(token, chatId, head("👋", "স্বাগতম, " + name)
-                        + "\n\nবট ব্যবহার শুরু করতে নিচের Start বাটনে চাপুন।",
-                        TelegramApi.replyMenu(menuRows()));
-                TelegramApi.sendHtml(token, chatId, "⬇️", TelegramApi.markup(new String[]{"▶ Start|gstart"}));
+                // One step: the customer is asked to join the group straight away, no second Start press.
+                TelegramApi.sendHtml(token, chatId, head("👋", "স্বাগতম, " + name), TelegramApi.replyMenu(menuRows()));
+                joinPrompt(app, token, chatId);
                 return;
             }
             TelegramApi.sendWithMenu(token, chatId, head("👋", "স্বাগতম, " + name)
                     + "\n\nআমাদের প্যাকেজ কিনতে ও অর্ডার ট্র্যাক করতে নিচের মেনু ব্যবহার করুন।",
                     TelegramApi.replyMenu(menuRows()));
             home(app, token, chatId);
+            if (admin) {
+                adminMenu(token, chatId);
+            }
         } else if (cmd.equals("/menu")) {
             BotStore.setState(app, tg, "", "");
             home(app, token, chatId);
+            if (admin) {
+                adminMenu(token, chatId);
+            }
         } else if (cmd.equals("/balance")) {
             balance(app, token, tg, chatId);
         } else if (cmd.equals("/orders")) {
@@ -280,6 +285,14 @@ final class BotEngine {
             methodChosen(app, token, tg, chatId, data.substring(2));
         } else if (data.equals("buy")) {
             placeOrder(app, token, tg, chatId);
+        } else if (admin && data.equals("adm")) {
+            adminMenu(token, chatId);
+        } else if (admin && data.equals("asum")) {
+            adminSummary(app, token, chatId);
+        } else if (admin && data.equals("apend")) {
+            listPending(app, token, chatId);
+        } else if (admin && data.equals("ahelp")) {
+            adminHelp(token, chatId);
         } else if (admin && data.startsWith("da:")) {
             decide(app, token, data.substring(3), true, chatId);
         } else if (admin && data.startsWith("dr:")) {
@@ -807,6 +820,24 @@ final class BotEngine {
     }
 
     // ---- admin ----
+
+    /** The admin's menu: shown to the admin account only, under the customer menu. */
+    private static void adminMenu(String token, long chatId) throws Exception {
+        TelegramApi.sendHtml(token, chatId, head("🛠", "এডমিন প্যানেল") + "\n\nনিচের বাটন থেকে কাজ করুন।",
+                TelegramApi.markup(new String[]{"📊 সারাংশ|asum", "⏳ পেন্ডিং ডিপোজিট|apend"},
+                        new String[]{"❓ কমান্ড|ahelp"}));
+    }
+
+    private static void adminSummary(Context app, String token, long chatId) throws Exception {
+        long[] s = BotStore.summary(app);
+        TelegramApi.sendHtml(token, chatId, head("📊", "সারাংশ") + "\n\n"
+                + row("কনফার্মড ডিপোজিট", BotStore.money(s[0])) + "\n"
+                + row("পেন্ডিং ডিপোজিট", String.valueOf(s[1])) + "\n"
+                + row("Telegram ইউজার", String.valueOf(s[2])) + "\n"
+                + row("ব্রডকাস্ট পাবে", String.valueOf(s[4])) + "\n"
+                + row("ব্যালেন্স জমা", BotStore.money(s[3])),
+                TelegramApi.markup(new String[]{"⏳ পেন্ডিং ডিপোজিট|apend"}));
+    }
 
     private static void adminHelp(String token, long chatId) {
         TelegramApi.sendHtml(token, chatId, head("🔵", "Admin commands") + "\n\n"
