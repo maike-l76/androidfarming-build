@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.110 (versionCode 147)
+- App: an Admin tab next to Pages. It opens the Telegram admin panel; the Telegram icon in the header is removed.
+- Telegram bot: shorter button labels, and no decorative rule under bot message titles.
+
 ## 1.10.109 (versionCode 146)
 - Telegram bot: after verification the join message is removed automatically. A failed check edits the same message instead of adding a new one.
 - Telegram bot: friendlier join and welcome text.

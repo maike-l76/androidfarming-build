@@ -43,7 +43,6 @@ public class MainActivity extends BaseActivity {
     private TextView emptyTitle;
     private View emptyView;
     private ImageButton linkIcon;
-    private ImageButton telegramIcon;
     private LinearLayout list;
     private SmmPanelView smmView;
     private View listScroll;
@@ -66,7 +65,7 @@ public class MainActivity extends BaseActivity {
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[3];
+    private final TextView[] tabViews = new TextView[4];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -241,13 +240,6 @@ public class MainActivity extends BaseActivity {
             }
         });
         this.linkIcon = plainIcon;
-        this.telegramIcon = plainIcon(R.drawable.ic_p_telegram, R.string.telegram_bot_title, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) BotActivity.class));
-            }
-        });
-        linearLayout2.addView(this.telegramIcon, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         linearLayout2.addView(plainIcon(R.drawable.ic_backup, R.string.backup_now, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -380,9 +372,9 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         this.tabBar.setLayoutParams(barParams);
-        String[] strArr = {"smm", "accounts", "pages"};
-        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages)};
-        for (int i = 0; i < 3; i++) {
+        String[] strArr = {"smm", "accounts", "pages", "admin"};
+        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.admin_tab)};
+        for (int i = 0; i < 4; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
             text.setSingleLine(true);
@@ -418,8 +410,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"smm", "accounts", "pages"};
-        for (int i = 0; i < 3; i++) {
+        String[] strArr = {"smm", "accounts", "pages", "admin"};
+        for (int i = 0; i < 4; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(equals
@@ -807,7 +799,6 @@ public class MainActivity extends BaseActivity {
             this.backButton.setVisibility(8);
             this.usersIcon.setVisibility(0);
             this.linkIcon.setVisibility(8);
-            this.telegramIcon.setVisibility(0);
             Iterator<Account> it = this.headerAll.iterator();
             while (true) {
                 i2 = i3;
@@ -830,7 +821,6 @@ public class MainActivity extends BaseActivity {
         this.backButton.setVisibility(0);
         this.usersIcon.setVisibility(8);
         this.linkIcon.setVisibility(8);
-        this.telegramIcon.setVisibility(8);
         int max = Math.max(0, i - 1);
         this.subtitleView.setText(max + (max == 1 ? " page" : " pages"));
     }

@@ -20,15 +20,14 @@ final class BotEngine {
     private static final long SMS_EVERY_MS = 60000L;
     private static final int MAX_PACKAGES = 30;
     private static final int MAX_ORDERS_SHOWN = 10;
-    private static final String RULE = "━━━━━━━━━━━━━━━━━━";
     private static Thread thread;
     private static volatile boolean running;
 
-    static final String BTN_PACKAGES = "📦 প্যাকেজ · Packages";
-    static final String BTN_BALANCE = "💰 ব্যালেন্স · Balance";
-    static final String BTN_DEPOSIT = "➕ ডিপোজিট · Deposit";
-    static final String BTN_ORDERS = "🧾 অর্ডার · Orders";
-    static final String BTN_SUPPORT = "💬 সাপোর্ট · Support";
+    static final String BTN_PACKAGES = "📦 প্যাকেজ";
+    static final String BTN_BALANCE = "💰 ব্যালেন্স";
+    static final String BTN_DEPOSIT = "➕ ডিপোজিট";
+    static final String BTN_ORDERS = "🧾 অর্ডার";
+    static final String BTN_SUPPORT = "💬 সাপোর্ট";
 
     /** English headings shown beside the Bangla ones. */
     private static final Map<String, String> EN_TITLE = new HashMap<>();
@@ -315,18 +314,18 @@ final class BotEngine {
     /** Handles taps on the bottom menu. Returns true when the text was one of its buttons. */
     private static boolean menuButton(Context app, String token, long tg, long chatId, String text) throws Exception {
         // Both the current labels and the older Bangla-only labels still work, so old keyboards keep responding.
-        if (is(text, BTN_PACKAGES, "📦 প্যাকেজ")) {
+        if (is(text, BTN_PACKAGES, "📦 প্যাকেজ · Packages")) {
             BotStore.setState(app, tg, "", "");
             home(app, token, chatId);
-        } else if (is(text, BTN_BALANCE, "💰 আমার ব্যালেন্স")) {
+        } else if (is(text, BTN_BALANCE, "💰 ব্যালেন্স · Balance", "💰 আমার ব্যালেন্স")) {
             BotStore.setState(app, tg, "", "");
             balance(app, token, tg, chatId);
-        } else if (is(text, BTN_DEPOSIT)) {
+        } else if (is(text, BTN_DEPOSIT, "➕ ডিপোজিট · Deposit")) {
             depositStart(app, token, tg, chatId);
-        } else if (is(text, BTN_ORDERS, "🧾 আমার অর্ডার")) {
+        } else if (is(text, BTN_ORDERS, "🧾 অর্ডার · Orders", "🧾 আমার অর্ডার")) {
             BotStore.setState(app, tg, "", "");
             orders(app, token, tg, chatId);
-        } else if (is(text, BTN_SUPPORT, "💬 সাপোর্ট")) {
+        } else if (is(text, BTN_SUPPORT, "💬 সাপোর্ট · Support")) {
             BotStore.setState(app, tg, "", "");
             support(app, token, chatId);
         } else {
@@ -454,7 +453,7 @@ final class BotEngine {
     /** A screen title: an icon, a bold Bangla heading, the English heading beside it, and a rule. */
     private static String head(String icon, String title) {
         String en = EN_TITLE.get(title);
-        return icon(icon) + "  <b>" + esc(title) + "</b>" + (en == null ? "" : "  <i>" + en + "</i>") + "\n" + RULE;
+        return icon(icon) + "  <b>" + esc(title) + "</b>" + (en == null ? "" : "  <i>" + en + "</i>");
     }
 
     /** A labelled line, such as "▸ মূল্য (Price): ৳79", with a bold label. */
