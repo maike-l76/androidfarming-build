@@ -16,6 +16,18 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowAnimationStyle">@style/ScreenAnimation</item>
         <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
+        <!-- Popup menus (⋮) and dropdown lists: the system default is a white box, which made the
+             light night-mode text unreadable. They now use the same surface colour as the rest. -->
+        <item name="android:popupMenuStyle">@style/AppPopupMenu</item>
+        <item name="android:listPopupWindowStyle">@style/AppPopupMenu</item>
+        <item name="android:dropDownListViewStyle">@style/AppDropDownList</item>
+    </style>
+    <style name="AppPopupMenu" parent="@android:style/Widget.Material.Light.PopupMenu">
+        <item name="android:popupBackground">@drawable/popup_bg</item>
+        <item name="android:popupElevation">8dp</item>
+    </style>
+    <style name="AppDropDownList" parent="@android:style/Widget.Material.Light.ListView.DropDown">
+        <item name="android:divider">@null</item>
     </style>
     <!-- Every system dialog (AlertDialog) uses the app's colour tokens, so text and background always match. -->
     <style name="AppDialogTheme" parent="@android:style/Theme.Material.Light.Dialog.Alert">
