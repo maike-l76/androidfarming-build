@@ -89,7 +89,7 @@ public abstract class PopupService extends Service {
             if (PopupService.this.windowShown) {
                 PopupService.this.updateStats();
             }
-            PopupService.this.handler.postDelayed(this, 5000L);
+            PopupService.this.handler.postDelayed(this, 15000L);
         }
     };
     private final Handler handler = new Handler(Looper.getMainLooper());
