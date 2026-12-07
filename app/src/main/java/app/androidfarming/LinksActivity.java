@@ -124,9 +124,6 @@ public class LinksActivity extends BaseActivity {
         if (Prefs.isLinkHeld(c, run.linkId)) {
             return c.getString(R.string.status_reason_held);
         }
-        if (Prefs.windowOn(c) && !Popups.inWindow(c)) {
-            return c.getString(R.string.status_reason_window);
-        }
         if (floating >= Popups.maxFloats(c)) {
             return c.getString(R.string.status_reason_full);
         }

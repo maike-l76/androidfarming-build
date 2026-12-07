@@ -207,9 +207,6 @@
     <string name="link_resume">এই লিংক চালু করুন</string>
     <string name="link_held_toast">লিংক আটকানো হয়েছে। এর অপেক্ষারত পেজগুলো খুলবে না।</string>
     <string name="link_resumed_toast">লিংক চালু হয়েছে।</string>
-    <string name="work_window">কাজের সময়</string>
-    <string name="work_window_desc">প্রতিদিন এই সময়ে ফ্লোটিং চলবে। এর বাইরে সারি অপেক্ষা করবে।</string>
-    <string name="work_window_time">%1$s – %2$s</string>
     <string name="link_stop_short">বন্ধ</string>
     <string name="link_restart_short">আবার চালু</string>
     <string name="links_phone_hint">WhatsApp নম্বর (ঐচ্ছিক)</string>
@@ -256,7 +253,6 @@
     <string name="status_counts">খোলা %1$d / %2$d · অপেক্ষায় %3$d · ফ্লোটিং %4$d</string>
     <string name="status_skipped">%d টি সাইন-ইন করা নেই</string>
     <string name="status_reason_held">বিরতিতে আছে। চালু করতে Restart চাপুন।</string>
-    <string name="status_reason_window">কাজের সময়ের বাইরে। সময় এলে পেজ নিজে থেকে খুলবে।</string>
     <string name="status_reason_full">ফ্লোটিংয়ের সীমা পূর্ণ। একটি উইন্ডো বন্ধ হলে পরেরটি খুলবে।</string>
     <string name="ui_wp_limit">আপনি সর্বোচ্চ %d টি ওয়ার্ক প্লেস রাখতে পারবেন</string>
     <string name="ui_delete_title">“%s” মুছবেন?</string>

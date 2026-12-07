@@ -191,7 +191,7 @@ final class Popups {
                 running[i] = false;
                 clearHold(context, i);
             }
-            if (AppLock.needsUnlock(context) || !inWindow(context)) {
+            if (AppLock.needsUnlock(context)) {
                 return;
             }
             int i2 = 0;
@@ -564,21 +564,6 @@ final class Popups {
             Log.e("Popups", "start refused", e);
             return false;
         }
-    }
-
-    /** True when floating may run now: always, unless the daily work window is on and the time is outside it. */
-    public static boolean inWindow(Context context) {
-        if (!Prefs.windowOn(context)) {
-            return true;
-        }
-        java.util.Calendar now = java.util.Calendar.getInstance();
-        int minute = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
-        int start = Prefs.windowStart(context);
-        int end = Prefs.windowEnd(context);
-        if (start == end) {
-            return true;
-        }
-        return start < end ? (minute >= start && minute < end) : (minute >= start || minute < end);
     }
 
     /** Closes every floating account window and clears queued opens. Used when the app lock engages. */

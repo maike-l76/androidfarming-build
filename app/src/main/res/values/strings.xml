@@ -207,9 +207,6 @@
     <string name="link_resume">Resume this link</string>
     <string name="link_held_toast">Link held. Its waiting pages will not open.</string>
     <string name="link_resumed_toast">Link resumed.</string>
-    <string name="work_window">Work window</string>
-    <string name="work_window_desc">Floating runs only during this time each day. Outside it, the queue waits.</string>
-    <string name="work_window_time">%1$s – %2$s</string>
     <string name="link_stop_short">Stop</string>
     <string name="link_restart_short">Restart</string>
     <string name="links_phone_hint">WhatsApp number (optional)</string>
@@ -256,7 +253,6 @@
     <string name="status_counts">Opened %1$d of %2$d · %3$d waiting · %4$d floating</string>
     <string name="status_skipped">%d not signed in</string>
     <string name="status_reason_held">Paused. Press Restart to continue.</string>
-    <string name="status_reason_window">Outside the work window. Pages will open automatically.</string>
     <string name="status_reason_full">The floating limit is full. The next page opens when a window closes.</string>
     <string name="ui_wp_limit">You can have up to %d Work Places</string>
     <string name="ui_delete_title">Delete “%s”?</string>

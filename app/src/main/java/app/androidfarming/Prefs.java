@@ -11,9 +11,6 @@ final class Prefs {
     private static final String DATA_SAVER = "data_saver";
     private static final String FLOAT_PAUSED = "float_paused";
     private static final String HELD_LINKS = "held_links";
-    private static final String WIN_ON = "win_on";
-    private static final String WIN_START = "win_start";
-    private static final String WIN_END = "win_end";
     private static final String DESKTOP_MODE = "desktop_mode";
     private static final String FILE = "settings";
     private static final String FLOAT_MAX = "float_max";
@@ -66,23 +63,6 @@ final class Prefs {
             set.remove(id);
         }
         sp(context).edit().putStringSet(HELD_LINKS, set).commit();
-    }
-
-    /** Daily work window: floating runs only between start and end (minutes from midnight). */
-    public static boolean windowOn(Context context) {
-        return sp(context).getBoolean(WIN_ON, false);
-    }
-
-    public static int windowStart(Context context) {
-        return sp(context).getInt(WIN_START, 20 * 60);
-    }
-
-    public static int windowEnd(Context context) {
-        return sp(context).getInt(WIN_END, 21 * 60);
-    }
-
-    public static void setWindow(Context context, boolean on, int startMinutes, int endMinutes) {
-        sp(context).edit().putBoolean(WIN_ON, on).putInt(WIN_START, startMinutes).putInt(WIN_END, endMinutes).commit();
     }
 
     public static void setFloatPaused(Context context, boolean z) {
