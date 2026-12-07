@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/stability-hang-crash]
   workflow_dispatch:
 
 permissions:
