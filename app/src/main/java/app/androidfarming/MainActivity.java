@@ -404,6 +404,7 @@ public class MainActivity extends BaseActivity {
             });
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 40.0f), 1.0f);
             this.tabViews[i] = text;
+            Ui.pressFeedback(text);
             this.tabBar.addView(text, layoutParams);
         }
         return this.tabBar;

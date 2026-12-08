@@ -373,7 +373,7 @@ public abstract class PopupService extends Service {
             @Override
             public void onClick(View view) {
                 // Stop closes every floating window and blocks new ones, after a confirmation.
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                Haptics.heavy(view);
                 final Context app = PopupService.this.getApplicationContext();
                 final String id = PopupService.this.accountId;
                 final String linkId = Popups.linkOf(app, id);
@@ -393,7 +393,7 @@ public abstract class PopupService extends Service {
         barButton4.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.6
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                Haptics.heavy(view);
                 PopupService.this.stopSelf();
             }
         });

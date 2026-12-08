@@ -11,6 +11,8 @@
     <string name="clear_cache_desc">জায়গা খালি করে। আপনি সাইন-ইন থাকবেন।</string>
     <string name="close">বন্ধ করুন</string>
     <string name="float_stop">ফ্লোটিং বন্ধ করুন</string>
+    <string name="vibration">ভাইব্রেশন</string>
+    <string name="vibration_desc">ট্যাপ ও গুরুত্বপূর্ণ কাজে হালকা ভাইব্রেশন</string>
     <string name="data_saver">ডেটা সেভার</string>
     <string name="data_saver_desc">কম ডেটা ব্যবহারের জন্য ছবি লোড করবে না</string>
     <string name="desktop_badge">ডেস্কটপ</string>

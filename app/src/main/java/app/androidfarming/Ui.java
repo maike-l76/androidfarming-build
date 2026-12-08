@@ -166,6 +166,11 @@ final class Ui {
         view.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
+                if (event.getActionMasked() == MotionEvent.ACTION_UP && v.isEnabled()
+                        && event.getX() >= 0 && event.getX() <= v.getWidth()
+                        && event.getY() >= 0 && event.getY() <= v.getHeight()) {
+                    Haptics.tick(v);
+                }
                 if (!motionOn()) {
                     return false;
                 }
@@ -240,6 +245,7 @@ final class Ui {
         text.setMinHeight(dp(context, TOUCH_MIN));
         text.setPadding(dp(context, 16.0f), dp(context, 10.0f), dp(context, 16.0f), dp(context, 10.0f));
         text.setBackground(ripple(context, null, RADIUS_M));
+        pressFeedback(text);
         return text;
     }
 

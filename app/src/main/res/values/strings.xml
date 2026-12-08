@@ -11,6 +11,8 @@
     <string name="clear_cache_desc">Frees up space. You stay signed in.</string>
     <string name="close">Close</string>
     <string name="float_stop">Stop floating windows</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_desc">Short vibration on taps and important actions</string>
     <string name="data_saver">Data saver</string>
     <string name="data_saver_desc">Do not load images to use less data</string>
     <string name="desktop_badge">Desktop</string>

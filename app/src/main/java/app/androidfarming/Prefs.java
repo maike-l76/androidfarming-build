@@ -38,6 +38,14 @@ final class Prefs {
         sp(context).edit().putString(LANG, str).apply();
     }
 
+    public static boolean vibration(Context context) {
+        return sp(context).getBoolean("vibration", true);
+    }
+
+    public static void setVibration(Context context, boolean z) {
+        sp(context).edit().putBoolean("vibration", z).apply();
+    }
+
     public static boolean dataSaver(Context context) {
         return sp(context).getBoolean(DATA_SAVER, false);
     }

@@ -193,6 +193,24 @@ public class SettingsActivity extends BaseActivity {
                 Prefs.setDataSaver(SettingsActivity.this, z);
             }
         });
+        final Switch vibrationSwitch = new Switch(this);
+        vibrationSwitch.setChecked(Prefs.vibration(this));
+        vibrationSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean z) {
+                Prefs.setVibration(SettingsActivity.this, z);
+                if (z) {
+                    Haptics.click(compoundButton);
+                }
+            }
+        });
+        group4.addView(row(getString(R.string.vibration), getString(R.string.vibration_desc), vibrationSwitch, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                vibrationSwitch.toggle();
+            }
+        }));
+        group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.data_saver), getString(R.string.data_saver_desc), r53, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.13
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -418,6 +436,7 @@ public class SettingsActivity extends BaseActivity {
             linearLayout.addView(view, layoutParams2);
         }
         linearLayout.setOnClickListener(onClickListener);
+        Ui.pressFeedback(linearLayout);
         return linearLayout;
     }
 

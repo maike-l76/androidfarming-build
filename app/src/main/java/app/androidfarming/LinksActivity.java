@@ -360,7 +360,7 @@ public class LinksActivity extends BaseActivity {
             @Override
             public void onClick(View view) {
                 // Only this link: Stop closes all its open windows together; Restart opens the waiting pages.
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                Haptics.heavy(view);
                 final boolean nowHeld = !Prefs.isLinkHeld(LinksActivity.this, savedLink.id);
                 final String linkId = savedLink.id;
                 final Context app = LinksActivity.this.getApplicationContext();
