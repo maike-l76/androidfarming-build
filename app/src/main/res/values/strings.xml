@@ -44,6 +44,7 @@
     <string name="links_title">Work Place</string>
     <string name="telegram_bot_title">Telegram bot</string>
     <string name="links_url_hint">Paste a link</string>
+    <string name="menu_more">More</string>
     <string name="menu_copy_link">Copy link</string>
     <string name="menu_desktop">Desktop site</string>
     <string name="menu_edit">Edit</string>

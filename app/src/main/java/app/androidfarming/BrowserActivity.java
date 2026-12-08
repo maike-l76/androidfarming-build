@@ -1085,16 +1085,18 @@ public abstract class BrowserActivity extends BaseActivity {
         Menu menu = popupMenu.getMenu();
         menu.add(0, 13, 0, R.string.menu_page_session);
         menu.add(0, 14, 0, R.string.menu_save_page);
-        menu.add(0, 3, 0, R.string.page_control_open_browser);
-        menu.add(0, 4, 0, R.string.menu_copy_link);
-        menu.add(0, 5, 0, R.string.menu_share_link);
-        menu.add(0, 9, 0, R.string.menu_save_link);
-        menu.add(0, 10, 0, R.string.menu_saved_links);
         menu.add(0, 1, 1, R.string.switch_account);
         menu.add(0, 15, 2, R.string.menu_authenticator);
         menu.add(0, 6, 2, R.string.menu_rename);
-        menu.add(0, 7, 3, R.string.menu_settings);
-        menu.add(0, 8, 4, R.string.menu_remove);
+        // Rarely used actions live in one submenu, so the main menu stays short.
+        android.view.SubMenu more = menu.addSubMenu(0, 100, 3, R.string.menu_more);
+        more.add(0, 3, 0, R.string.page_control_open_browser);
+        more.add(0, 4, 1, R.string.menu_copy_link);
+        more.add(0, 5, 2, R.string.menu_share_link);
+        more.add(0, 9, 3, R.string.menu_save_link);
+        more.add(0, 10, 4, R.string.menu_saved_links);
+        menu.add(0, 7, 4, R.string.menu_settings);
+        menu.add(0, 8, 5, R.string.menu_remove);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.BrowserActivity.11
             /* JADX WARN: Can't fix incorrect switch cases order, some code will duplicate */
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
