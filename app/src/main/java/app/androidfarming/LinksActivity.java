@@ -368,7 +368,7 @@ public class LinksActivity extends BaseActivity {
                     showRestartChoice(linkId);
                     return;
                 }
-                BgWork.run(() -> Popups.stopLink(app, linkId));
+                BgWork.runNow(() -> Popups.stopLink(app, linkId));
                 Ui.toast(LinksActivity.this, R.string.link_held_toast);
                 LinksActivity.this.refresh();
             }

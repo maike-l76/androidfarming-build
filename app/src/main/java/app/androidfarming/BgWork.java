@@ -14,7 +14,24 @@ final class BgWork {
         return t;
     });
 
+    /** Stop actions get their own thread, so they are never queued behind slow disk work on the main one. */
+    private static final ExecutorService URGENT = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "af-urgent");
+        t.setDaemon(true);
+        return t;
+    });
+
     private BgWork() {
+    }
+
+    static void runNow(final Runnable r) {
+        URGENT.execute(() -> {
+            try {
+                r.run();
+            } catch (Throwable t) {
+                CrashLog.record("urgent", t);
+            }
+        });
     }
 
     static void run(final Runnable r) {

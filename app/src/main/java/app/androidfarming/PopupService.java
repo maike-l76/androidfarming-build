@@ -284,7 +284,7 @@ public abstract class PopupService extends Service {
         stop.setOnClickListener(v -> {
             removeStopCard();
             // Stop closes every floating window and holds every link; the work runs off the UI thread.
-            BgWork.run(() -> Popups.stopAll(app));
+            BgWork.runNow(() -> Popups.stopAll(app));
         });
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         row.addView(cancel, cancelLp);
