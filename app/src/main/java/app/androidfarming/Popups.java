@@ -594,7 +594,45 @@ final class Popups {
      * Stops one link. Its link is held first, so nothing it owns can open again while the windows close.
      * Every window of the link (shown or preloaded) closes, and its pages go back to waiting.
      */
-    public static void stopLink(Context context, String linkId) {
+    public static void stopLink(final Context context, final String linkId) {
+        // Under the same lock as pump(): a pump that is just claiming a page cannot open a window after the sweep.
+        withSlotLock(context, () -> {
+            stopLinkLocked(context, linkId);
+            return null;
+        });
+    }
+
+    /**
+     * Stops everything floating: every link is held (nothing new opens) and every open or preloaded window closes.
+     * Pages already opened are remembered, so Restart on a link continues with the rest.
+     */
+    public static void stopAll(final Context context) {
+        withSlotLock(context, () -> {
+            Set<String> links = new HashSet<>();
+            for (RunStore.Run run : RunStore.all(context)) {
+                links.add(run.linkId);
+            }
+            for (int i = 1; i <= SLOTS; i++) {
+                String owner = ownerOf(context, i);
+                String[] hold = holdInfo(context, i);
+                String link = linkOf(context, owner != null ? owner : hold == null ? null : hold[0]);
+                if (link != null) {
+                    links.add(link);
+                }
+            }
+            for (String link : links) {
+                stopLinkLocked(context, link);
+            }
+            // Windows that belong to no run, and anything left over.
+            for (int i = 1; i <= SLOTS; i++) {
+                clearHold(context, i);
+            }
+            closeAll(context);
+            return null;
+        });
+    }
+
+    private static void stopLinkLocked(Context context, String linkId) {
         Prefs.setLinkHeld(context, linkId, true);
         Set<String> stopped = Prefs.stoppedIds(context, linkId);
         Set<String> linkIds = new HashSet<>();

@@ -269,9 +269,9 @@ public abstract class PopupService extends Service {
         card.setBackground(Ui.card(this.ui, 22.0f));
         int pad = Ui.dp(this.ui, 22.0f);
         card.setPadding(pad, pad, pad, pad);
-        card.addView(Ui.text(this.ui, "Stop this run?", 19.0f, R.color.text, true));
-        TextView message = Ui.text(this.ui, "All open windows of this link will close, and pages not opened yet are dropped. "
-                + "Pages already opened are remembered; you can restart the rest from History.", 14.0f, R.color.muted, false);
+        card.addView(Ui.text(this.ui, "Stop all floating?", 19.0f, R.color.text, true));
+        TextView message = Ui.text(this.ui, "Every open floating window will close and no new one will open. "
+                + "Pages already opened are remembered; you can restart a link later from History.", 14.0f, R.color.muted, false);
         LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(-1, -2);
         msgLp.topMargin = Ui.dp(this.ui, 10.0f);
         card.addView(message, msgLp);
@@ -283,8 +283,8 @@ public abstract class PopupService extends Service {
         cancel.setOnClickListener(v -> removeStopCard());
         stop.setOnClickListener(v -> {
             removeStopCard();
-            // Stop closes every window of the link; the work runs off the UI thread.
-            BgWork.run(() -> Popups.stopLink(app, linkId));
+            // Stop closes every floating window and holds every link; the work runs off the UI thread.
+            BgWork.run(() -> Popups.stopAll(app));
         });
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         row.addView(cancel, cancelLp);
@@ -372,15 +372,11 @@ public abstract class PopupService extends Service {
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // Stop closes every window of this link, after a confirmation.
+                // Stop closes every floating window and blocks new ones, after a confirmation.
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 final Context app = PopupService.this.getApplicationContext();
                 final String id = PopupService.this.accountId;
                 final String linkId = Popups.linkOf(app, id);
-                if (linkId == null) {
-                    PopupService.this.stopSelf();
-                    return;
-                }
                 PopupService.this.showStopConfirm(linkId);
             }
         });
