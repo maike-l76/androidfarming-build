@@ -301,7 +301,7 @@ final class BotEngine {
         // A step the customer has moved past is removed: the package list vanishes once a package is chosen.
         long stepMessage = cq.getJSONObject("message").optLong("message_id", 0L);
         if (stepMessage != 0L && (data.startsWith("p:") || data.startsWith("m:") || data.equals("buy")
-                || data.equals("pf") || data.startsWith("pfq:"))) {
+                || data.equals("pf") || data.equals("own") || data.startsWith("pfq:"))) {
             TelegramApi.delete(token, chatId, stepMessage);
         }
         if (data.equals("menu")) {
@@ -316,6 +316,8 @@ final class BotEngine {
                     cq.getJSONObject("message").optLong("message_id", 0L));
         } else if (data.equals("dep")) {
             depositStart(app, token, tg, chatId);
+        } else if (data.equals("own")) {
+            ownSection(app, token, chatId);
         } else if (data.equals("pf")) {
             pageFollowStart(app, token, tg, chatId);
         } else if (data.startsWith("pfq:")) {
@@ -540,14 +542,13 @@ final class BotEngine {
     /** The start screen: the balance, then the package list and the account buttons. */
     private static void home(Context app, String token, long chatId) throws Exception {
         List<String[]> rows = new ArrayList<>();
-        double followPrice = BotStore.pageFollowPrice(app);
-        if (followPrice > 0 && pageCount(app) > 0) {
-            rows.add(new String[]{"📄 Page Follow · পেইজ ফলো  ·  " + taka(Math.round(followPrice * 100.0)) + " / ফলো|pf"});
+        if (hasOwnServices(app)) {
+            rows.add(new String[]{"🖥 " + BotStore.ownLabel(app) + "|own"});
         }
         StringBuilder t = new StringBuilder(head("🟣", "প্যাকেজ বেছে নিন"));
         StringBuilder offers = new StringBuilder();
         for (JSONObject p : BotStore.packages(app)) {
-            if (!p.optBoolean("on", false) || rows.size() >= MAX_PACKAGES + 1) {
+            if (!p.optBoolean("on", false) || isOwn(p) || rows.size() >= MAX_PACKAGES + 1) {
                 continue;
             }
             rows.add(new String[]{p.optString("name") + "  ·  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
@@ -1077,6 +1078,52 @@ final class BotEngine {
     // ---- packages and money ----
 
     /** An enabled package by id, or null when it is missing or switched off. */
+    private static boolean isOwn(JSONObject p) {
+        return SmmStore.OWN.equals(p.optString("panel", ""));
+    }
+
+    /** The own-services section: Page Follow and the packages that the own server fulfils. */
+    private static void ownSection(Context app, String token, long chatId) throws Exception {
+        List<String[]> rows = new ArrayList<>();
+        StringBuilder t = new StringBuilder(head("🖥", BotStore.ownLabel(app)));
+        double followPrice = BotStore.pageFollowPrice(app);
+        if (followPrice > 0 && pageCount(app) > 0) {
+            rows.add(new String[]{BotStore.followLabel(app) + "  ·  " + taka(Math.round(followPrice * 100.0)) + " / ফলো|pf"});
+        }
+        StringBuilder offers = new StringBuilder();
+        for (JSONObject p : BotStore.packages(app)) {
+            if (!p.optBoolean("on", false) || !isOwn(p) || rows.size() >= MAX_PACKAGES) {
+                continue;
+            }
+            rows.add(new String[]{p.optString("name") + "  ·  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
+            String offer = p.optString("offer", "").trim();
+            if (!offer.isEmpty()) {
+                offers.append("\n▸ <b>").append(esc(p.optString("name"))).append(":</b> ").append(esc(offer));
+            }
+        }
+        if (offers.length() > 0) {
+            t.append("\n\n🎁 বিশেষ অফার").append(offers);
+        }
+        if (rows.isEmpty()) {
+            t.append("\n\nএখন কোনো সার্ভিস নেই।");
+        }
+        rows.add(new String[]{"🏠 Packages · প্যাকেজ|menu"});
+        TelegramApi.sendHtml(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
+    }
+
+    /** True when the own-services section has something to show. */
+    private static boolean hasOwnServices(Context app) throws Exception {
+        if (BotStore.pageFollowPrice(app) > 0 && pageCount(app) > 0) {
+            return true;
+        }
+        for (JSONObject p : BotStore.packages(app)) {
+            if (p.optBoolean("on", false) && isOwn(p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Pages on this server: every Page account in the app. The count follows the app, so new pages appear by themselves. */
     static int pageCount(Context app) {
         int n = 0;
@@ -1101,7 +1148,7 @@ final class BotEngine {
         }
         JSONObject p = new JSONObject();
         p.put("id", "pf");
-        p.put("name", "পেইজ ফলো × " + n);
+        p.put("name", BotStore.followLabel(app) + " × " + n);
         p.put("panel", SmmStore.OWN);
         p.put("sid", "");
         p.put("qty", n);
@@ -1134,7 +1181,7 @@ final class BotEngine {
                     : new String[]{buttons.get(i)});
         }
         rows.add(new String[]{"Close · বন্ধ করুন|menu"});
-        TelegramApi.sendHtml(token, chatId, head("📄", "পেইজ ফলো")
+        TelegramApi.sendHtml(token, chatId, head("📄", BotStore.followLabel(app))
                 + "\n\n" + row("আমাদের পেইজ", count(pages))
                 + "\n" + row("প্রতি ফলো", taka(Math.round(per * 100.0)))
                 + "\n\nকতগুলো ফলো চান? নিচ থেকে বাছুন, অথবা ১ থেকে " + count(pages) + " এর মধ্যে সংখ্যা লিখুন।",
@@ -1153,7 +1200,7 @@ final class BotEngine {
             return;
         }
         BotStore.setState(app, tg, "link", new JSONObject().put("pid", "pf").put("n", n).toString());
-        TelegramApi.sendHtml(token, chatId, head("📄", "পেইজ ফলো × " + n)
+        TelegramApi.sendHtml(token, chatId, head("📄", BotStore.followLabel(app) + " × " + n)
                 + "\n\n" + row("মূল্য", taka(Math.round(per * n * 100.0)))
                 + "\n" + row("পরিমাণ", count(n))
                 + "\n\nআপনার পেজ বা প্রোফাইলের লিংক পাঠান।", TelegramApi.markup(

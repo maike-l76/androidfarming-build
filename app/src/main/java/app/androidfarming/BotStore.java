@@ -126,6 +126,27 @@ final class BotStore {
         prefs(c).edit().putString("pf_price", String.valueOf(Math.max(0.0, bdt))).apply();
     }
 
+    /** The names customers see: the "own services" section and the Page Follow button. Editable in the app. */
+    static String ownLabel(Context c) {
+        String v = prefs(c).getString("own_label", "").trim();
+        return v.isEmpty() ? "Own Services · নিজস্ব সার্ভিস" : v;
+    }
+
+    static String followLabel(Context c) {
+        String v = prefs(c).getString("follow_label", "").trim();
+        return v.isEmpty() ? "Page Follow · পেইজ ফলো" : v;
+    }
+
+    /** An empty name brings the default back. "|" would break the button format, so it is replaced. */
+    static void setLabels(Context c, String own, String follow) {
+        prefs(c).edit().putString("own_label", clean(own)).putString("follow_label", clean(follow)).apply();
+    }
+
+    private static String clean(String s) {
+        String v = s == null ? "" : s.replace('|', '/').trim();
+        return v.length() > 40 ? v.substring(0, 40) : v;
+    }
+
     static boolean enabled(Context c) {
         return prefs(c).getBoolean("enabled", false);
     }

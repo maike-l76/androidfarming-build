@@ -45,14 +45,18 @@ public class BotPackagesActivity extends BaseActivity {
         body.addView(add, BotUi.matchWrap(this, 4));
 
         // Page Follow: customers pick how many of the server's pages follow them; you set the price of one follow.
-        body.addView(BotUi.muted(this, "Page Follow in the bot. Customers choose how many of your pages follow them, up to the number of Pages in this app (now "
+        body.addView(BotUi.muted(this, "Own services section in the bot: packages set to \"own server\" and Page Follow appear there, apart from the SMM panel packages. Customers choose how many of your pages follow them, up to the number of Pages in this app (now "
                 + BotEngine.pageCount(this) + "). Set the price of one follow in BDT. 0 hides it."), BotUi.matchWrap(this, 8));
         double currentFollow = BotStore.pageFollowPrice(this);
+        final EditText ownName = BotUi.field(this, "Section name for own services", BotStore.ownLabel(this), InputType.TYPE_CLASS_TEXT);
+        final EditText followName = BotUi.field(this, "Page Follow button name", BotStore.followLabel(this), InputType.TYPE_CLASS_TEXT);
         final EditText followPrice = BotUi.field(this, "Price per page follow (BDT)",
                 currentFollow <= 0 ? "" : (currentFollow == Math.floor(currentFollow) ? String.valueOf((long) currentFollow) : String.valueOf(currentFollow)),
                 BotUi.DECIMAL);
+        body.addView(ownName, BotUi.matchWrap(this, 6));
+        body.addView(followName, BotUi.matchWrap(this, 6));
         body.addView(followPrice, BotUi.matchWrap(this, 6));
-        TextView saveFollow = Ui.tonalButton(this, "Save Page Follow price");
+        TextView saveFollow = Ui.tonalButton(this, "Save own services");
         saveFollow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -67,7 +71,8 @@ public class BotPackagesActivity extends BaseActivity {
                     }
                 }
                 BotStore.setPageFollowPrice(BotPackagesActivity.this, value);
-                Toast.makeText(BotPackagesActivity.this, value <= 0 ? "Page Follow is hidden from customers." : "Price saved.", Toast.LENGTH_SHORT).show();
+                BotStore.setLabels(BotPackagesActivity.this, ownName.getText().toString(), followName.getText().toString());
+                Toast.makeText(BotPackagesActivity.this, "Saved.", Toast.LENGTH_SHORT).show();
             }
         });
         body.addView(saveFollow, BotUi.matchWrap(this, 12));
