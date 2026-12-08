@@ -317,7 +317,7 @@ final class BotEngine {
         } else if (data.equals("dep")) {
             depositStart(app, token, tg, chatId);
         } else if (data.equals("own")) {
-            ownSection(app, token, chatId);
+            ownSection(app, token, tg, chatId);
         } else if (data.equals("pf")) {
             pageFollowStart(app, token, tg, chatId);
         } else if (data.startsWith("pfq:")) {
@@ -1082,25 +1082,36 @@ final class BotEngine {
         return SmmStore.OWN.equals(p.optString("panel", ""));
     }
 
-    /** The own-services section: Page Follow and the packages that the own server fulfils. */
-    private static void ownSection(Context app, String token, long chatId) throws Exception {
+    /**
+     * The own-services section. The Page Follow amounts are shown straight away (no extra button), followed by the
+     * packages that the own server fulfils.
+     */
+    private static void ownSection(Context app, String token, long tg, long chatId) throws Exception {
         List<String[]> rows = new ArrayList<>();
         StringBuilder t = new StringBuilder(head("🖥", BotStore.ownLabel(app)));
-        double followPrice = BotStore.pageFollowPrice(app);
-        if (followPrice > 0 && pageCount(app) > 0) {
-            rows.add(new String[]{BotStore.followLabel(app) + "  ·  " + taka(Math.round(followPrice * 100.0)) + " / ফলো|pf"});
+        double per = BotStore.pageFollowPrice(app);
+        int pages = pageCount(app);
+        boolean followOn = per > 0 && pages > 0;
+        if (followOn) {
+            BotStore.setState(app, tg, "pfq", "");
+            t.append("\n\n").append(row("আমাদের পেইজ", count(pages)))
+                    .append("\n").append(row("প্রতি ফলো", taka(Math.round(per * 100.0))))
+                    .append("\n\nকতগুলো ফলো চান? নিচ থেকে বাছুন, অথবা ১ থেকে ").append(count(pages)).append(" এর মধ্যে সংখ্যা লিখুন।");
+            addFollowButtons(rows, per, pages);
         }
         StringBuilder offers = new StringBuilder();
+        List<String[]> own = new ArrayList<>();
         for (JSONObject p : BotStore.packages(app)) {
-            if (!p.optBoolean("on", false) || !isOwn(p) || rows.size() >= MAX_PACKAGES) {
+            if (!p.optBoolean("on", false) || !isOwn(p) || own.size() >= MAX_PACKAGES) {
                 continue;
             }
-            rows.add(new String[]{p.optString("name") + "  ·  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
+            own.add(new String[]{p.optString("name") + "  ·  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
             String offer = p.optString("offer", "").trim();
             if (!offer.isEmpty()) {
                 offers.append("\n▸ <b>").append(esc(p.optString("name"))).append(":</b> ").append(esc(offer));
             }
         }
+        rows.addAll(own);
         if (offers.length() > 0) {
             t.append("\n\n🎁 বিশেষ অফার").append(offers);
         }
@@ -1109,6 +1120,23 @@ final class BotEngine {
         }
         rows.add(new String[]{"🏠 Packages · প্যাকেজ|menu"});
         TelegramApi.sendHtml(token, chatId, t.toString(), TelegramApi.markup(rows.toArray(new String[0][])));
+    }
+
+    /** The quantity buttons of Page Follow, two to a row: 1, 5, 10, 25, 50, 100 (below the page count) and the maximum. */
+    private static void addFollowButtons(List<String[]> rows, double per, int pages) {
+        int[] presets = {1, 5, 10, 25, 50, 100};
+        List<String> buttons = new ArrayList<>();
+        for (int n : presets) {
+            if (n < pages) {
+                buttons.add(count(n) + " · " + taka(Math.round(per * n * 100.0)) + "|pfq:" + n);
+            }
+        }
+        buttons.add("সর্বোচ্চ " + count(pages) + " · " + taka(Math.round(per * pages * 100.0)) + "|pfq:" + pages);
+        for (int i = 0; i < buttons.size(); i += 2) {
+            rows.add(i + 1 < buttons.size()
+                    ? new String[]{buttons.get(i), buttons.get(i + 1)}
+                    : new String[]{buttons.get(i)});
+        }
     }
 
     /** True when the own-services section has something to show. */
@@ -1167,19 +1195,7 @@ final class BotEngine {
         }
         BotStore.setState(app, tg, "pfq", "");
         List<String[]> rows = new ArrayList<>();
-        int[] presets = {1, 5, 10, 25, 50, 100};
-        List<String> buttons = new ArrayList<>();
-        for (int n : presets) {
-            if (n < pages) {
-                buttons.add(count(n) + " · " + taka(Math.round(per * n * 100.0)) + "|pfq:" + n);
-            }
-        }
-        buttons.add("সর্বোচ্চ " + count(pages) + " · " + taka(Math.round(per * pages * 100.0)) + "|pfq:" + pages);
-        for (int i = 0; i < buttons.size(); i += 2) {
-            rows.add(i + 1 < buttons.size()
-                    ? new String[]{buttons.get(i), buttons.get(i + 1)}
-                    : new String[]{buttons.get(i)});
-        }
+        addFollowButtons(rows, per, pages);
         rows.add(new String[]{"Close · বন্ধ করুন|menu"});
         TelegramApi.sendHtml(token, chatId, head("📄", BotStore.followLabel(app))
                 + "\n\n" + row("আমাদের পেইজ", count(pages))
