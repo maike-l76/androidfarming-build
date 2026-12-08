@@ -15,6 +15,7 @@ final class SecureStore {
     private static final String ALIAS = "switchly_aes_v1";
     private static final String ENC = "e1:";
     private static final int IV_LEN = 12;
+    private static SecretKey cachedKey;
 
     private SecureStore() {
     }
@@ -58,6 +59,7 @@ final class SecureStore {
             cipher.init(2, key, new GCMParameterSpec(128, decode, 0, IV_LEN));
             return new String(cipher.doFinal(decode, IV_LEN, decode.length - IV_LEN), StandardCharsets.UTF_8);
         } catch (Exception e) {
+            forgetKey(); // a stale handle must not stay cached
             return null;
         }
     }
@@ -69,6 +71,15 @@ final class SecureStore {
 
     /** Synchronized so two threads cannot each create a key and overwrite the other (data sealed with the lost key is gone). */
     private static synchronized SecretKey key(boolean create) throws Exception {
+        // Opening the Android Keystore takes tens of milliseconds; the key handle is reused for the whole process.
+        if (cachedKey != null) {
+            return cachedKey;
+        }
+        cachedKey = loadKey(create);
+        return cachedKey;
+    }
+
+    private static SecretKey loadKey(boolean create) throws Exception {
         KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         keyStore.load(null);
         Key key = keyStore.getKey(ALIAS, null);
@@ -86,5 +97,9 @@ final class SecureStore {
                 .setRandomizedEncryptionRequired(true)
                 .build());
         return keyGenerator.generateKey();
+    }
+
+    private static synchronized void forgetKey() {
+        cachedKey = null;
     }
 }

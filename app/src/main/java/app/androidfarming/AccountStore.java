@@ -188,14 +188,56 @@ public final class AccountStore {
         }
     }
 
+    // Decrypted text of the account file, reused while the file is unchanged. The browser windows run in other
+    // processes, so the file itself is checked on every read (inode + size + time change on every save).
+    private static String plainCache;
+    private static String plainKey;
+
+    private static String stampOf(File file) {
+        try {
+            android.system.StructStat st = android.system.Os.stat(file.getPath());
+            return st.st_ino + ":" + st.st_size + ":" + file.lastModified();
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+
+    private static void dropPlainCache() {
+        synchronized (AccountStore.class) {
+            plainCache = null;
+            plainKey = null;
+        }
+    }
+
+    private String mainPlain() {
+        String key = stampOf(this.dataFile);
+        synchronized (AccountStore.class) {
+            if (key != null && key.equals(plainKey) && plainCache != null) {
+                return plainCache;
+            }
+        }
+        String plain = SecureStore.unprotect(readText(this.dataFile));
+        synchronized (AccountStore.class) {
+            if (plain != null && key != null && key.equals(stampOf(this.dataFile))) {
+                plainKey = key;
+                plainCache = plain;
+            } else {
+                plainKey = null;
+                plainCache = null;
+            }
+        }
+        return plain;
+    }
+
     private List<Account> readFromDisk() {
         ArrayList arrayList = new ArrayList();
         if (!this.dataFile.exists()) {
             return arrayList;
         }
         // main file first; if it cannot be decrypted OR cannot be parsed, fall back to the last good copy
-        List<Account> parsed = parseAccounts(SecureStore.unprotect(readText(this.dataFile)));
+        List<Account> parsed = parseAccounts(mainPlain());
         if (parsed == null) {
+            dropPlainCache();
             File bak = backupFile();
             if (bak.exists()) {
                 parsed = parseAccounts(SecureStore.unprotect(readText(bak)));
@@ -250,7 +292,7 @@ public final class AccountStore {
             }
             // Keep the previous copy as backup, but only when it is itself readable. Otherwise a
             // damaged main file would replace the last good backup and lose the pages for good.
-            if (this.dataFile.exists() && parseAccounts(SecureStore.unprotect(readText(this.dataFile))) != null) {
+            if (this.dataFile.exists() && parseAccounts(mainPlain()) != null) {
                 copyFile(this.dataFile, backupFile());
             }
             if (!this.tmpFile.renameTo(this.dataFile)) {
