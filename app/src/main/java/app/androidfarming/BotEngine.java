@@ -102,6 +102,7 @@ final class BotEngine {
 
     private static void loop(Context app) {
         long lastSms = 0L;
+        long lastFunds = 0L;
         boolean commandsSet = false;
         while (running) {
             String token = BotStore.token(app);
@@ -131,8 +132,18 @@ final class BotEngine {
                 lastSms = System.currentTimeMillis();
                 BotSms.scan(app, token);
             }
+            if (running && System.currentTimeMillis() - lastFunds > FUNDS_RETRY_MS) {
+                lastFunds = System.currentTimeMillis();
+                try {
+                    BotFunds.retry(app, token);
+                } catch (Throwable th) {
+                    CrashLog.record("bot-funds", th);
+                }
+            }
         }
     }
+
+    private static final long FUNDS_RETRY_MS = 60000L;
 
     private static void sleepQuietly(long ms) {
         try {
@@ -197,6 +208,8 @@ final class BotEngine {
             depositAmount(app, token, tg, chatId, text);
         } else if ("trx".equals(step)) {
             depositTrx(app, token, tg, chatId, name, text);
+        } else if ("pfq".equals(step)) {
+            pageFollowQty(app, token, tg, chatId, pageNumber(text));
         } else if ("link".equals(step)) {
             orderLink(app, token, tg, chatId, text);
         } else {
@@ -246,6 +259,19 @@ final class BotEngine {
             listPending(app, token, chatId);
         } else if (admin && (cmd.equals("/approve") || cmd.equals("/reject")) && parts.length > 1) {
             decide(app, token, parts[1], cmd.equals("/approve"), chatId);
+        } else if (admin && cmd.equals("/pageprice")) {
+            if (parts.length > 1) {
+                try {
+                    BotStore.setPageFollowPrice(app, Double.parseDouble(parts[1]));
+                } catch (NumberFormatException e) {
+                    TelegramApi.sendHtml(token, chatId, "🟡 সঠিক সংখ্যা দিন। যেমন: /pageprice 2.5", null);
+                    return;
+                }
+            }
+            double per = BotStore.pageFollowPrice(app);
+            TelegramApi.sendHtml(token, chatId, "📄 পেইজ ফলো: প্রতি ফলো " + (per <= 0 ? "বন্ধ (দাম নেই)" : taka(Math.round(per * 100.0)))
+                    + "\nসার্ভারে পেইজ: " + pageCount(app)
+                    + "\nদাম বদলাতে: /pageprice 2.5 (০ দিলে মেনু বন্ধ)", null);
         } else if (admin && cmd.equals("/credit") && parts.length > 2) {
             adminCredit(app, token, chatId, parts[1], parts[2]);
         } else {
@@ -274,7 +300,8 @@ final class BotEngine {
         }
         // A step the customer has moved past is removed: the package list vanishes once a package is chosen.
         long stepMessage = cq.getJSONObject("message").optLong("message_id", 0L);
-        if (stepMessage != 0L && (data.startsWith("p:") || data.startsWith("m:") || data.equals("buy"))) {
+        if (stepMessage != 0L && (data.startsWith("p:") || data.startsWith("m:") || data.equals("buy")
+                || data.equals("pf") || data.startsWith("pfq:"))) {
             TelegramApi.delete(token, chatId, stepMessage);
         }
         if (data.equals("menu")) {
@@ -289,12 +316,23 @@ final class BotEngine {
                     cq.getJSONObject("message").optLong("message_id", 0L));
         } else if (data.equals("dep")) {
             depositStart(app, token, tg, chatId);
+        } else if (data.equals("pf")) {
+            pageFollowStart(app, token, tg, chatId);
+        } else if (data.startsWith("pfq:")) {
+            pageFollowQty(app, token, tg, chatId, pageNumber(data.substring(4)));
         } else if (data.startsWith("p:")) {
             packageDetail(app, token, tg, chatId, data.substring(2));
         } else if (data.startsWith("m:")) {
             methodChosen(app, token, tg, chatId, data.substring(2));
         } else if (data.equals("buy")) {
             placeOrder(app, token, tg, chatId);
+        } else if (admin && data.equals("fretry")) {
+            int sent = BotFunds.retry(app, token);
+            int left = BotFunds.waiting(app).size();
+            if (sent == 0) {
+                TelegramApi.sendHtml(token, chatId, left == 0 ? "ℹ️ জমা থাকা কোনো অর্ডার নেই।"
+                        : "🚨 এখনও API-তে ব্যালেন্স নেই। জমা আছে: " + left + " টি। ব্যালেন্স যোগ করে আবার চাপুন।", null);
+            }
         } else if (admin && data.equals("adm")) {
             adminMenu(token, chatId);
         } else if (admin && data.equals("asum")) {
@@ -502,10 +540,14 @@ final class BotEngine {
     /** The start screen: the balance, then the package list and the account buttons. */
     private static void home(Context app, String token, long chatId) throws Exception {
         List<String[]> rows = new ArrayList<>();
+        double followPrice = BotStore.pageFollowPrice(app);
+        if (followPrice > 0 && pageCount(app) > 0) {
+            rows.add(new String[]{"📄 Page Follow · পেইজ ফলো  ·  " + taka(Math.round(followPrice * 100.0)) + " / ফলো|pf"});
+        }
         StringBuilder t = new StringBuilder(head("🟣", "প্যাকেজ বেছে নিন"));
         StringBuilder offers = new StringBuilder();
         for (JSONObject p : BotStore.packages(app)) {
-            if (!p.optBoolean("on", false) || rows.size() >= MAX_PACKAGES) {
+            if (!p.optBoolean("on", false) || rows.size() >= MAX_PACKAGES + 1) {
                 continue;
             }
             rows.add(new String[]{p.optString("name") + "  ·  " + taka(paisaOf(p)) + "|p:" + p.optString("id")});
@@ -554,7 +596,7 @@ final class BotEngine {
             return;
         }
         JSONObject draft = draftOf(app, tg);
-        JSONObject p = activePackage(app, draft.optString("pid"));
+        JSONObject p = draftPackage(app, draft);
         if (p == null) {
             BotStore.setState(app, tg, "", "");
             TelegramApi.sendHtml(token, chatId, "🔵 এই প্যাকেজটি এখন পাওয়া যাচ্ছে না।", TelegramApi.markup(new String[]{"🏠 Packages · প্যাকেজ|menu"}));
@@ -586,7 +628,7 @@ final class BotEngine {
 
     private static void placeOrder(Context app, String token, long tg, long chatId) throws Exception {
         JSONObject draft = draftOf(app, tg);
-        JSONObject p = activePackage(app, draft.optString("pid"));
+        JSONObject p = draftPackage(app, draft);
         String link = draft.optString("link");
         if (p == null || link.isEmpty()) {
             BotStore.setState(app, tg, "", "");
@@ -657,6 +699,16 @@ final class BotEngine {
                 SmmStore.setResult(app, order.id, SmmStore.UNKNOWN, null);
                 finish(token, chatId, msg, head("🟡", "অর্ডার যাচাই চলছে")
                         + "\n\nকিছুক্ষণ পর 🧾 আমার অর্ডার থেকে অবস্থা দেখুন।", null);
+            } else if (SmmApi.isNoFunds(e)) {
+                // The panel account is out of balance: the order is accepted and kept; the admin is alarmed.
+                BotFunds.queue(app, token, order, panel.name, s.name, link, qty);
+                finish(token, chatId, msg, head("🟢", "অর্ডার গৃহীত হয়েছে")
+                        + "\n\n" + row("প্যাকেজ", s.name)
+                        + "\n" + row("চার্জ", taka(cost))
+                        + "\n" + row("বাকি ব্যালেন্স", taka(BotStore.balance(app, tg)))
+                        + "\n\n⏱ অর্ডারটি সারিতে আছে এবং শীঘ্রই শুরু হবে। Your order is queued and will start soon."
+                        + "\nঅগ্রগতি জানতে 🧾 আমার অর্ডার বাটনে চাপুন।",
+                        TelegramApi.markup(new String[]{"🧾 My Orders · আমার অর্ডার|ord"}));
             } else {
                 SmmStore.setResult(app, order.id, SmmStore.FAILED, null);
                 BotStore.addBalance(app, tg, cost);
@@ -781,6 +833,9 @@ final class BotEngine {
     private static String statusBn(SmmStore.Order o) {
         if (SmmStore.FAILED.equals(o.status)) {
             return "🔴 Failed, balance refunded · ব্যর্থ, ব্যালেন্স ফেরত দেওয়া হয়েছে";
+        }
+        if (SmmStore.WAIT_FUNDS.equals(o.status)) {
+            return "🟡 Queued, starts soon · সারিতে আছে, শীঘ্রই শুরু হবে";
         }
         if (!SmmStore.ORDERED.equals(o.status)) {
             return "🟡 Verifying · যাচাই চলছে";
@@ -1022,6 +1077,89 @@ final class BotEngine {
     // ---- packages and money ----
 
     /** An enabled package by id, or null when it is missing or switched off. */
+    /** Pages on this server: every Page account in the app. The count follows the app, so new pages appear by themselves. */
+    static int pageCount(Context app) {
+        int n = 0;
+        for (Account a : AccountStore.get(app).all()) {
+            if (a.isPage()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** The package of an order in progress: a normal package, or a Page Follow made for the chosen number. */
+    private static JSONObject draftPackage(Context app, JSONObject draft) throws JSONException {
+        String pid = draft.optString("pid");
+        if (!"pf".equals(pid)) {
+            return activePackage(app, pid);
+        }
+        double per = BotStore.pageFollowPrice(app);
+        int n = draft.optInt("n");
+        if (per <= 0 || n < 1 || n > pageCount(app)) {
+            return null;
+        }
+        JSONObject p = new JSONObject();
+        p.put("id", "pf");
+        p.put("name", "পেইজ ফলো × " + n);
+        p.put("panel", SmmStore.OWN);
+        p.put("sid", "");
+        p.put("qty", n);
+        p.put("price", Math.round(per * n * 100.0) / 100.0);
+        p.put("on", true);
+        return p;
+    }
+
+    private static void pageFollowStart(Context app, String token, long tg, long chatId) throws Exception {
+        double per = BotStore.pageFollowPrice(app);
+        int pages = pageCount(app);
+        if (per <= 0 || pages < 1) {
+            BotStore.setState(app, tg, "", "");
+            TelegramApi.sendHtml(token, chatId, "🔵 পেইজ ফলো এখন পাওয়া যাচ্ছে না।", TelegramApi.markup(new String[]{"🏠 Packages · প্যাকেজ|menu"}));
+            return;
+        }
+        BotStore.setState(app, tg, "pfq", "");
+        List<String[]> rows = new ArrayList<>();
+        int[] presets = {1, 5, 10, 25, 50, 100};
+        List<String> buttons = new ArrayList<>();
+        for (int n : presets) {
+            if (n < pages) {
+                buttons.add(count(n) + " · " + taka(Math.round(per * n * 100.0)) + "|pfq:" + n);
+            }
+        }
+        buttons.add("সর্বোচ্চ " + count(pages) + " · " + taka(Math.round(per * pages * 100.0)) + "|pfq:" + pages);
+        for (int i = 0; i < buttons.size(); i += 2) {
+            rows.add(i + 1 < buttons.size()
+                    ? new String[]{buttons.get(i), buttons.get(i + 1)}
+                    : new String[]{buttons.get(i)});
+        }
+        rows.add(new String[]{"Close · বন্ধ করুন|menu"});
+        TelegramApi.sendHtml(token, chatId, head("📄", "পেইজ ফলো")
+                + "\n\n" + row("আমাদের পেইজ", count(pages))
+                + "\n" + row("প্রতি ফলো", taka(Math.round(per * 100.0)))
+                + "\n\nকতগুলো ফলো চান? নিচ থেকে বাছুন, অথবা ১ থেকে " + count(pages) + " এর মধ্যে সংখ্যা লিখুন।",
+                TelegramApi.markup(rows.toArray(new String[0][])));
+    }
+
+    private static void pageFollowQty(Context app, String token, long tg, long chatId, int n) throws Exception {
+        double per = BotStore.pageFollowPrice(app);
+        int pages = pageCount(app);
+        if (per <= 0 || pages < 1) {
+            pageFollowStart(app, token, tg, chatId);
+            return;
+        }
+        if (n < 1 || n > pages) {
+            TelegramApi.sendHtml(token, chatId, "🟡 ১ থেকে " + count(pages) + " এর মধ্যে একটি সংখ্যা দিন।", null);
+            return;
+        }
+        BotStore.setState(app, tg, "link", new JSONObject().put("pid", "pf").put("n", n).toString());
+        TelegramApi.sendHtml(token, chatId, head("📄", "পেইজ ফলো × " + n)
+                + "\n\n" + row("মূল্য", taka(Math.round(per * n * 100.0)))
+                + "\n" + row("পরিমাণ", count(n))
+                + "\n\nআপনার পেজ বা প্রোফাইলের লিংক পাঠান।", TelegramApi.markup(
+                new String[]{"Close · বন্ধ করুন|menu"}));
+    }
+
     private static JSONObject activePackage(Context app, String id) throws JSONException {
         if (id == null || id.isEmpty()) {
             return null;

@@ -2033,6 +2033,10 @@ final class SmmPanelView extends ScrollView {
             text = s(R.string.smm_status_failed);
             bg = R.color.danger_soft;
             fg = R.color.danger;
+        } else if (SmmStore.WAIT_FUNDS.equals(o.status)) {
+            text = s(R.string.smm_status_wait_funds);
+            bg = R.color.danger_soft;
+            fg = R.color.danger;
         } else if (SmmStore.PENDING.equals(o.status) || SmmStore.UNKNOWN.equals(o.status)) {
             text = s(R.string.smm_status_unknown);
             bg = R.color.warn_soft;

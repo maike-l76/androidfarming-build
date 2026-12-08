@@ -311,6 +311,7 @@ Total opens: %4$d</string>
     <string name="smm_refreshed">%d orders updated</string>
     <string name="smm_status_ordered">Sent</string>
     <string name="smm_status_failed">Failed</string>
+    <string name="smm_status_wait_funds">Waiting for balance</string>
     <string name="smm_status_unknown">Check panel</string>
     <string name="smm_error_network">Could not reach the panel. Check the link and internet.</string>
     <string name="smm_panel_said">Panel said: %s</string>

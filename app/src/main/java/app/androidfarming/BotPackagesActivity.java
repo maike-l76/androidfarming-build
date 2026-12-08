@@ -44,6 +44,34 @@ public class BotPackagesActivity extends BaseActivity {
         });
         body.addView(add, BotUi.matchWrap(this, 4));
 
+        // Page Follow: customers pick how many of the server's pages follow them; you set the price of one follow.
+        body.addView(BotUi.muted(this, "Page Follow in the bot. Customers choose how many of your pages follow them, up to the number of Pages in this app (now "
+                + BotEngine.pageCount(this) + "). Set the price of one follow in BDT. 0 hides it."), BotUi.matchWrap(this, 8));
+        double currentFollow = BotStore.pageFollowPrice(this);
+        final EditText followPrice = BotUi.field(this, "Price per page follow (BDT)",
+                currentFollow <= 0 ? "" : (currentFollow == Math.floor(currentFollow) ? String.valueOf((long) currentFollow) : String.valueOf(currentFollow)),
+                BotUi.DECIMAL);
+        body.addView(followPrice, BotUi.matchWrap(this, 6));
+        TextView saveFollow = Ui.tonalButton(this, "Save Page Follow price");
+        saveFollow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String text = followPrice.getText().toString().trim();
+                double value = 0.0;
+                if (!text.isEmpty()) {
+                    try {
+                        value = Double.parseDouble(text);
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(BotPackagesActivity.this, "Enter a number.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                }
+                BotStore.setPageFollowPrice(BotPackagesActivity.this, value);
+                Toast.makeText(BotPackagesActivity.this, value <= 0 ? "Page Follow is hidden from customers." : "Price saved.", Toast.LENGTH_SHORT).show();
+            }
+        });
+        body.addView(saveFollow, BotUi.matchWrap(this, 12));
+
         // Shown only while packages are ticked: every bulk action lives here.
         bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);

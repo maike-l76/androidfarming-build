@@ -113,6 +113,19 @@ final class BotStore {
         DriveSync.onChanged(c);
     }
 
+    /** Customer price of one page follow, in BDT. 0 keeps the Page Follow menu hidden. */
+    static double pageFollowPrice(Context c) {
+        try {
+            return Math.max(0.0, Double.parseDouble(prefs(c).getString("pf_price", "0")));
+        } catch (NumberFormatException e) {
+            return 0.0;
+        }
+    }
+
+    static void setPageFollowPrice(Context c, double bdt) {
+        prefs(c).edit().putString("pf_price", String.valueOf(Math.max(0.0, bdt))).apply();
+    }
+
     static boolean enabled(Context c) {
         return prefs(c).getBoolean("enabled", false);
     }
