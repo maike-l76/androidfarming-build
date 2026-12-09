@@ -18,7 +18,6 @@ final class Notifier {
     static final String CH_WINDOWS = "windows";
     static final String CH_ALERTS = "alerts";
     static final String CH_ORDERS = "orders";
-    static final String CH_EMERGENCY = "emergency";
 
     static final int ID_BACKUP = 4101;
     static final int ID_RESTORE = 4102;
@@ -89,13 +88,6 @@ final class Notifier {
                 service + "  \u00B7  " + qty + " টি  \u00B7  " + (link == null ? "" : link), true);
     }
 
-    /** An SMM panel has no balance and a customer order is waiting: the loudest alert the app has. */
-    static void fundsEmergency(Context context, String panel, int waiting) {
-        show(context, CH_EMERGENCY, 4500, android.R.drawable.stat_notify_error,
-                "🚨 জরুরি: API ব্যালেন্স শেষ",
-                (panel == null ? "" : panel + "  \u00B7  ") + waiting + " টি অর্ডার জমা আছে। ব্যালেন্স যোগ করলে নিজে থেকে পাঠানো হবে।", true);
-    }
-
     /** Clears the notification for one kind of event. */
     static void clear(Context context, int id) {
         NotificationManager manager = manager(context);
@@ -147,10 +139,6 @@ final class Notifier {
         manager.createNotificationChannel(new NotificationChannel(CH_SYNC, "Google Drive", NotificationManager.IMPORTANCE_LOW));
         manager.createNotificationChannel(new NotificationChannel(CH_WINDOWS, "Floating windows", NotificationManager.IMPORTANCE_LOW));
         manager.createNotificationChannel(new NotificationChannel(CH_ORDERS, context.getString(R.string.notif_orders), NotificationManager.IMPORTANCE_HIGH));
-        NotificationChannel emergency = new NotificationChannel(CH_EMERGENCY, "Emergency (no API balance)", NotificationManager.IMPORTANCE_HIGH);
-        emergency.enableVibration(true);
-        emergency.setVibrationPattern(new long[]{0L, 700L, 250L, 700L, 250L, 1200L});
-        manager.createNotificationChannel(emergency);
         manager.createNotificationChannel(new NotificationChannel(CH_ALERTS, context.getString(R.string.notif_problems), NotificationManager.IMPORTANCE_HIGH));
         manager.createNotificationChannel(new NotificationChannel(AccountCheck.CHANNEL, context.getString(R.string.notif_account_check), NotificationManager.IMPORTANCE_DEFAULT));
     }

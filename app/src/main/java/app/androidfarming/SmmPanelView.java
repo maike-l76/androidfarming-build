@@ -1479,7 +1479,7 @@ final class SmmPanelView extends ScrollView {
             done.setOnClickListener(v -> {
                 modal.dismiss();
                 final android.content.Context app = host.getApplicationContext();
-                BgWork.run(() -> BotEngine.ownOrderCompleted(app, o));
+                BgWork.run(() -> SmmStore.setStatusInfo(app, o.id, SmmStore.OWN_DONE, ""));
                 Toast.makeText(host, "Marked completed.", Toast.LENGTH_SHORT).show();
                 ui.postDelayed(() -> {
                     refresh();
@@ -2031,10 +2031,6 @@ final class SmmPanelView extends ScrollView {
         int fg;
         if (SmmStore.FAILED.equals(o.status)) {
             text = s(R.string.smm_status_failed);
-            bg = R.color.danger_soft;
-            fg = R.color.danger;
-        } else if (SmmStore.WAIT_FUNDS.equals(o.status)) {
-            text = s(R.string.smm_status_wait_funds);
             bg = R.color.danger_soft;
             fg = R.color.danger;
         } else if (SmmStore.PENDING.equals(o.status) || SmmStore.UNKNOWN.equals(o.status)) {

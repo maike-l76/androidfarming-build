@@ -311,7 +311,6 @@
     <string name="smm_refreshed">%d টি অর্ডার আপডেট হয়েছে</string>
     <string name="smm_status_ordered">পাঠানো হয়েছে</string>
     <string name="smm_status_failed">ব্যর্থ</string>
-    <string name="smm_status_wait_funds">ব্যালেন্সের অপেক্ষায়</string>
     <string name="smm_status_unknown">প্যানেলে দেখুন</string>
     <string name="smm_error_network">প্যানেলের সাথে যোগাযোগ হয়নি। লিংক ও ইন্টারনেট দেখুন।</string>
     <string name="smm_panel_said">প্যানেল জানিয়েছে: %s</string>

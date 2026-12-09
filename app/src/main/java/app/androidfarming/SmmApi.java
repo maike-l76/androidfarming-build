@@ -35,16 +35,6 @@ final class SmmApi {
     private SmmApi() {
     }
 
-    /** True when the panel refused an order because its account has too little balance. */
-    static boolean isNoFunds(ApiException e) {
-        if (e == null || e.kind != PANEL || e.uncertain || e.getMessage() == null) {
-            return false;
-        }
-        String m = e.getMessage().toLowerCase(java.util.Locale.US);
-        return m.contains("not enough") || m.contains("insufficient") || m.contains("low balance")
-                || m.contains("no funds") || m.contains("fund") || m.contains("balance");
-    }
-
     static String balance(String apiUrl, String key) throws ApiException {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("action", "balance");

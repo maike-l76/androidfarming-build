@@ -81,7 +81,6 @@ final class SmmWatch {
                 SmmStore.setStatusInfo(c, o.id, raw, st.optString("charge"));
                 if (!wasDone && completed(raw)) {
                     Notifier.orderDone(c, o.serviceName, o.panelOrderId);
-                    BotEngine.orderCompleted(c, o);
                 }
             } catch (Exception ignored) {
                 // keep the last known status; the next check tries again

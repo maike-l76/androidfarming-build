@@ -20,8 +20,6 @@ final class SmmStore {
     static final String ORDERED = "ordered";
     static final String FAILED = "failed";
     static final String UNKNOWN = "unknown";
-    /** Accepted from a customer but not sent: the panel account has no balance. It is sent again later. */
-    static final String WAIT_FUNDS = "waitfunds";
 
     private static final String PREFS = "smm_store";
     private static final String K_PANELS = "panels";

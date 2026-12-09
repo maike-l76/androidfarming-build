@@ -2,6 +2,9 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## Unreleased
+- Removed the Telegram bot and everything built for it: bot engine, SMS payment verification (READ_SMS permission), deposits, balances, customers, broadcasts, bot packages, Page Follow, the "no API balance" queue and its alert, the Admin tab, and the Settings entry. The app now has only the own server (accounts, pages, floating windows) and the API servers (SMM panels). "Mark completed" on an own-server order now only updates the order. Old backups still restore; their bot section is ignored.
+
 ## 1.10.114 (versionCode 151)
 - Telegram bot: My Orders shows the last three orders in the detail format, with Next and Previous buttons for the rest.
 - Telegram bot: English comes first everywhere, with the Bangla in brackets: headings, labels, buttons, statuses, and the menu keyboard. Old keyboards keep working.
