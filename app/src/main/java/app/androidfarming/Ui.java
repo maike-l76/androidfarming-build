@@ -176,12 +176,19 @@ final class Ui {
                 }
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        v.setCameraDistance(10000f * v.getResources().getDisplayMetrics().density);
                         v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90L)
                                 .setInterpolator(new DecelerateInterpolator()).start();
                         break;
+                    case MotionEvent.ACTION_MOVE:
+                        float tx = v.getWidth() > 0 ? (event.getX() / v.getWidth() - 0.5f) * 2f : 0f;
+                        float ty = v.getHeight() > 0 ? (event.getY() / v.getHeight() - 0.5f) * 2f : 0f;
+                        v.setRotationY(Math.max(-6f, Math.min(6f, tx * 6f)));
+                        v.setRotationX(Math.max(-6f, Math.min(6f, -ty * 6f)));
+                        break;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(220L)
+                        v.animate().scaleX(1.0f).scaleY(1.0f).rotationX(0f).rotationY(0f).setDuration(220L)
                                 .setInterpolator(new OvershootInterpolator(1.2f)).start();
                         break;
                     default:

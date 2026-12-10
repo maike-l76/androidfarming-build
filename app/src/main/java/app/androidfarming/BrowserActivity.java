@@ -271,6 +271,11 @@ public abstract class BrowserActivity extends BaseActivity {
         return true;
     }
 
+    @Override
+    protected boolean animateEntrance() {
+        return false;
+    }
+
     /* JADX INFO: Access modifiers changed from: private */
     public void releaseLoader() {
         if (!this.loaderDone) {

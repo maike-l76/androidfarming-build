@@ -20,10 +20,18 @@ abstract class BaseActivity extends Activity {
         return true;
     }
 
+    /** Screens that show a web page turn this off, so the page itself is never tilted. */
+    protected boolean animateEntrance() {
+        return true;
+    }
+
     @Override // android.app.Activity
     public void setContentView(View view) {
         if (!useLoader()) {
             super.setContentView(view);
+            if (animateEntrance()) {
+                Motion.stagger(view);
+            }
             return;
         }
         FrameLayout frameLayout = new FrameLayout(this);
@@ -32,6 +40,9 @@ abstract class BaseActivity extends Activity {
         this.loading = loadingView;
         frameLayout.addView(loadingView, new FrameLayout.LayoutParams(-1, -1));
         super.setContentView(frameLayout);
+        if (animateEntrance()) {
+            Motion.stagger(view);
+        }
         loadingView.show(holdLoading() ? 12000L : 600L);
         if (!holdLoading()) {
             frameLayout.postDelayed(new Runnable() { // from class: app.androidfarming.BaseActivity.1

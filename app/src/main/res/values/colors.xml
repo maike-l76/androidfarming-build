@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Light palette. Night values live in values-night/colors.xml with the same names. -->
+<!-- Premium dark blue-grey palette: the app look on every phone. Same names as values-night/colors.xml. -->
 <resources>
     <!-- Surfaces -->
-    <color name="bg">#ffffffff</color>
-    <color name="surface">#ffffffff</color>
-    <color name="chip">#fff3f4f6</color>
-    <color name="outline">#ffe5e7eb</color>
-    <color name="outline_strong">#ffd1d5db</color>
-    <color name="scrim">#66000000</color>
+    <color name="bg">#ff0b0f1a</color>
+    <color name="surface">#ff151c2c</color>
+    <color name="chip">#ff1d2638</color>
+    <color name="outline">#ff27324a</color>
+    <color name="outline_strong">#ff4a5568</color>
+    <color name="scrim">#99000000</color>
     <!-- Text -->
-    <color name="text">#ff111827</color>
-    <color name="muted">#ff6b7280</color>
+    <color name="text">#ffEFF6FF</color>
+    <color name="muted">#ff94a3b8</color>
     <!-- Brand -->
-    <color name="primary">#ff1D4ED8</color>
-    <color name="primary_text">#ff1E40AF</color>
-    <color name="primary_light">#ffDBEAFE</color>
-    <color name="primary_soft">#ffEFF6FF</color>
-    <color name="on_primary">#ffffffff</color>
-    <color name="ripple">#1f1D4ED8</color>
+    <color name="primary">#ff60A5FA</color>
+    <color name="primary_text">#ffBFDBFE</color>
+    <color name="primary_light">#ff1E3A8A</color>
+    <color name="primary_soft">#ff172554</color>
+    <color name="on_primary">#ff0b0f1a</color>
+    <color name="ripple">#33818cf8</color>
     <!-- Status -->
-    <color name="success">#ff15803d</color>
-    <color name="success_soft">#ffdcfce7</color>
-    <color name="warn">#ffb45309</color>
-    <color name="warn_soft">#fffef3c7</color>
-    <color name="login_hint">#ffa16207</color>
-    <color name="danger">#ffdc2626</color>
-    <color name="danger_soft">#fffee2e2</color>
+    <color name="success">#ff4ade80</color>
+    <color name="success_soft">#ff13331f</color>
+    <color name="warn">#fffbbf24</color>
+    <color name="warn_soft">#ff3a2a10</color>
+    <color name="login_hint">#fffacc15</color>
+    <color name="danger">#fff87171</color>
+    <color name="danger_soft">#ff3a1818</color>
 </resources>
