@@ -95,25 +95,48 @@ public final class SessionManager {
         final CookieManager cookieManager = CookieManager.getInstance();
         final int i = generation + 1;
         generation = i;
+        final boolean[] applied = new boolean[1];
+        final Runnable apply = new Runnable() {
+            @Override
+            public void run() {
+                if (applied[0]) {
+                    return;
+                }
+                applied[0] = true;
+                if (str != null) {
+                    SessionManager.writeCookies(cookieManager, platform, str);
+                    // Check the login really landed in the browser; if not, write it once more before the page opens.
+                    if (platform.loggedIn(str) && !platform.loggedIn(capture(platform))) {
+                        SessionManager.writeCookies(cookieManager, platform, str);
+                    }
+                }
+                cookieManager.flush();
+                try {
+                    WebStorage.getInstance().deleteAllData();
+                } catch (Throwable ignored) {
+                }
+                if (runnable != null) {
+                    runnable.run();
+                }
+            }
+        };
         cookieManager.removeAllCookies(new ValueCallback<Boolean>() { // from class: app.androidfarming.SessionManager.1
             @Override // android.webkit.ValueCallback
             public void onReceiveValue(Boolean bool) {
                 if (i == SessionManager.generation) {
-                    if (str != null) {
-                        SessionManager.writeCookies(cookieManager, platform, str);
-                        // Check the login really landed in the browser; if not, write it once more before the page opens.
-                        if (platform.loggedIn(str) && !platform.loggedIn(capture(platform))) {
-                            SessionManager.writeCookies(cookieManager, platform, str);
-                        }
-                    }
-                    cookieManager.flush();
-                    WebStorage.getInstance().deleteAllData();
-                    if (runnable != null) {
-                        runnable.run();
-                    }
+                    apply.run();
                 }
             }
         });
+        // Watchdog: if the cookie callback never arrives, the saved login is still written and the page still opens.
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (i == SessionManager.generation) {
+                    apply.run();
+                }
+            }
+        }, 2500L);
     }
 
     /** Writes every allowed cookie of a saved session into the browser's cookie store. */

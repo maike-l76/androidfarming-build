@@ -760,9 +760,11 @@ public abstract class BrowserActivity extends BaseActivity {
                 this.sessionReady = true;
                 this.clearHistoryPending = true;
                 this.web.loadUrl(openTarget());
+                armLoadWatchdog();
             } else {
                 SessionManager.clearOwner(this, str2);
                 this.web.loadUrl("about:blank");
+                armLoadWatchdog();
                 SessionManager.restore(this.plat, str, new Runnable() { // from class: app.androidfarming.BrowserActivity.9
                     @Override // java.lang.Runnable
                     public void run() {
@@ -784,6 +786,18 @@ public abstract class BrowserActivity extends BaseActivity {
     }
 
     private boolean healTried;
+
+    /** After 25 seconds without a page, stop the spinner and show the retry view instead of waiting forever. */
+    private void armLoadWatchdog() {
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!BrowserActivity.this.loaderDone && BrowserActivity.this.web != null) {
+                    BrowserActivity.this.showError();
+                }
+            }
+        }, 25000L);
+    }
 
     private void saveSession() {
         saveSession(false);
