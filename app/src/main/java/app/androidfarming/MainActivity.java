@@ -138,6 +138,8 @@ public class MainActivity extends BaseActivity {
         this.store.discardDrafts();
         // Sessions lost since the last run come back from their last working login, automatically.
         this.store.recoverAll();
+        // Keeps the automatic session monitor armed (on by default, every 6 hours).
+        AccountCheck.schedule(this);
         // Ask for notification permission once, on the first start (Android 13+).
         android.content.SharedPreferences uiPrefs = getSharedPreferences("ui", 0);
         if (!uiPrefs.getBoolean("notif_asked", false) && !Perms.notifications(this)) {

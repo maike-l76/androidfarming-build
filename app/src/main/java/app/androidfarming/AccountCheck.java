@@ -35,7 +35,7 @@ final class AccountCheck {
 
     /** The automatic check interval in millis (0 = off). */
     static long interval(Context context) {
-        return sp(context).getLong("interval_ms", 0L);
+        return sp(context).getLong("interval_ms", 6L * 3600000L);
     }
 
     static void setInterval(Context context, long millis) {

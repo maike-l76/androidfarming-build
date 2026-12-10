@@ -516,7 +516,23 @@ public abstract class BrowserActivity extends BaseActivity {
             @Override // android.webkit.WebViewClient
             public void onReceivedError(WebView webView, WebResourceRequest webResourceRequest, WebResourceError webResourceError) {
                 if (webResourceRequest.isForMainFrame() && BrowserActivity.isNetworkError(webResourceError.getErrorCode())) {
-                    BrowserActivity.this.showError();
+                    // Retry on its own a few times with growing pauses before showing the retry screen.
+                    final BrowserActivity self = BrowserActivity.this;
+                    if (self.netRetries < 3 && webResourceRequest.getUrl() != null) {
+                        self.netRetries++;
+                        final String again = webResourceRequest.getUrl().toString();
+                        self.ui.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (self.web != null) {
+                                    self.web.loadUrl(again);
+                                }
+                            }
+                        }, 2000L * self.netRetries);
+                        return;
+                    }
+                    self.netRetries = 0;
+                    self.showError();
                 }
             }
 
@@ -756,6 +772,10 @@ public abstract class BrowserActivity extends BaseActivity {
             hideError();
             this.web.stopLoading();
             final String str2 = "acc" + slot();
+            int other = SessionManager.openInOtherWindow(this, str2, this.accountId);
+            if (other > 0) {
+                android.widget.Toast.makeText(this, getString(R.string.dup_open_warning, other), android.widget.Toast.LENGTH_LONG).show();
+            }
             if (SessionManager.canResume(this, str2, this.accountId, str, this.plat)) {
                 this.sessionReady = true;
                 this.clearHistoryPending = true;
@@ -786,6 +806,9 @@ public abstract class BrowserActivity extends BaseActivity {
     }
 
     private boolean healTried;
+    /** Automatic retries of a page that failed on the network; reset once a page loads. */
+    private int netRetries;
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
 
     /** After 25 seconds without a page, stop the spinner and show the retry view instead of waiting forever. */
     private void armLoadWatchdog() {
@@ -865,6 +888,7 @@ public abstract class BrowserActivity extends BaseActivity {
 
     public void onLoaded(String str) {
         Account find;
+        netRetries = 0;
         releaseLoader();
         this.progress.setProgress(0);
         if (this.web != null && str != null && !str.startsWith("about:")) {

@@ -191,6 +191,20 @@ public final class SessionManager {
         ownerFile(context, str).delete();
     }
 
+    /** The browser window (1-16) that already has this account open, or 0 when none. */
+    public static int openInOtherWindow(Context context, String mySlotKey, String accountId) {
+        if (accountId == null) {
+            return 0;
+        }
+        for (int n = 1; n <= 16; n++) {
+            String key = "acc" + n;
+            if (!key.equals(mySlotKey) && accountId.equals(owner(context, key))) {
+                return n;
+            }
+        }
+        return 0;
+    }
+
     /** True when the browser slot was last opened for another account, so its cookies must not be saved to this one. */
     public static boolean ownedByOther(Context context, String slotKey, String accountId) {
         String o = owner(context, slotKey);
