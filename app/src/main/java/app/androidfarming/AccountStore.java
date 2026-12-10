@@ -694,6 +694,32 @@ public final class AccountStore {
     }
 
     /**
+     * Restores the last working login of every account whose live login has been lost.
+     * Runs at start-up and before account checks, so sessions heal without the user doing anything.
+     * Returns how many accounts were restored.
+     */
+    public int recoverAll() {
+        final int[] count = new int[1];
+        edit(new Edit() { // from class: app.androidfarming.AccountStore.recoverAll
+            @Override // app.androidfarming.AccountStore.Edit
+            public boolean apply(List<Account> list) {
+                for (Account a : list) {
+                    if (a.draft || a.goodCookies == null) {
+                        continue;
+                    }
+                    Platform platform = Platform.get(a.platform);
+                    if (platform.loggedIn(a.goodCookies) && !platform.loggedIn(a.cookies)) {
+                        a.cookies = a.goodCookies;
+                        count[0]++;
+                    }
+                }
+                return count[0] > 0;
+            }
+        });
+        return count[0];
+    }
+
+    /**
      * Brings back the last working login when the live one is gone. Returns false when there is
      * nothing better to restore (no saved good login, or the live login is still fine).
      */

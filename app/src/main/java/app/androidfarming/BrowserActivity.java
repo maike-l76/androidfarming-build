@@ -791,6 +791,9 @@ public abstract class BrowserActivity extends BaseActivity {
 
     private void saveSession(boolean fromLoad) {
         if (this.web != null && this.sessionReady) {
+            if (SessionManager.ownedByOther(this, "acc" + slot(), this.accountId)) {
+                return;
+            }
             String capture = SessionManager.capture(this.plat);
             boolean hadLogin = this.savedCookies != null && this.plat.loggedIn(this.savedCookies);
             boolean hasLogin = this.plat.loggedIn(capture);

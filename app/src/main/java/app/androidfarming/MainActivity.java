@@ -136,6 +136,8 @@ public class MainActivity extends BaseActivity {
         this.store = AccountStore.get(this);
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
         this.store.discardDrafts();
+        // Sessions lost since the last run come back from their last working login, automatically.
+        this.store.recoverAll();
         // Ask for notification permission once, on the first start (Android 13+).
         android.content.SharedPreferences uiPrefs = getSharedPreferences("ui", 0);
         if (!uiPrefs.getBoolean("notif_asked", false) && !Perms.notifications(this)) {

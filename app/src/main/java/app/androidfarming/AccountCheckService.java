@@ -37,6 +37,8 @@ public class AccountCheckService extends Service {
     private int activeCount;
     private int problemCount;
     private boolean started;
+    /** Accounts already retried once with their last good login in this run. */
+    private final java.util.Set<String> retried = new java.util.HashSet<>();
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -49,6 +51,7 @@ public class AccountCheckService extends Service {
         }
         started = true;
         AccountCheck.begin(this);
+        AccountStore.get(this).recoverAll();
         for (Account account : AccountStore.get(this).all()) {
             if (!account.isPage()) {
                 queue.add(account.copy());
@@ -159,6 +162,21 @@ public class AccountCheckService extends Service {
         }
         token++;
         ui.removeCallbacksAndMessages(null);
+        // A login reported as gone may only have lost its cookies: retry once with the last good login.
+        if (AccountCheck.LOGGED_OUT.equals(status) && current.goodCookies != null
+                && !retried.contains(current.id)
+                && current.plat().loggedIn(current.goodCookies)
+                && !current.goodCookies.equals(current.cookies)) {
+            retried.add(current.id);
+            current.cookies = current.goodCookies;
+            queue.add(0, current);
+            next();
+            return;
+        }
+        if (AccountCheck.ACTIVE.equals(status) && retried.contains(current.id)) {
+            // The good login works: make it the saved login so it survives the next run.
+            AccountStore.get(this).updateSession(current.id, current.cookies, null);
+        }
         AccountCheck.save(this, current.id, status);
         if (AccountCheck.ACTIVE.equals(status)) {
             activeCount++;

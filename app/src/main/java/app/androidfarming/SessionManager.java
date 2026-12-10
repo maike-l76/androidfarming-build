@@ -168,6 +168,12 @@ public final class SessionManager {
         ownerFile(context, str).delete();
     }
 
+    /** True when the browser slot was last opened for another account, so its cookies must not be saved to this one. */
+    public static boolean ownedByOther(Context context, String slotKey, String accountId) {
+        String o = owner(context, slotKey);
+        return o != null && accountId != null && !o.equals(accountId);
+    }
+
     private static String owner(Context context, String str) {
         File ownerFile = ownerFile(context, str);
         if (!ownerFile.exists()) {
