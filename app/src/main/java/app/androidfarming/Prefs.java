@@ -133,6 +133,10 @@ final class Prefs {
         sp(context).edit().putString("gate_owner", owner).putLong("gate_until", until).commit();
     }
 
+    public static String gateOwner(Context context) {
+        return sp(context).getString("gate_owner", null);
+    }
+
     public static boolean gateActive(Context context) {
         return sp(context).getLong("gate_until", 0L) > System.currentTimeMillis();
     }

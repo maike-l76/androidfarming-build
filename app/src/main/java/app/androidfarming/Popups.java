@@ -445,9 +445,6 @@ final class Popups {
         return openInternal(context, list, str, 0);
     }
 
-    /** Longest a window may hold the line before the next one starts anyway. */
-    static final long GATE_MS = 45000L;
-
     /** Opens the next waiting account, once no window is holding the line. */
     static void advance(Context context) {
         if (Prefs.gateActive(context)) {
@@ -503,6 +500,19 @@ final class Popups {
         int failed = 0;
         int stagger = i;
         boolean[] running = running(context);
+        // A line left held by a window that is no longer running is released, so opening never stays stuck.
+        String holder = Prefs.gateOwner(context);
+        if (holder != null && Prefs.gateActive(context)) {
+            boolean alive = false;
+            for (int s = 1; s <= SLOTS; s++) {
+                if (running[s] && holder.equals(ownerOf(context, s))) {
+                    alive = true;
+                }
+            }
+            if (!alive) {
+                Prefs.clearGate(context, holder);
+            }
+        }
         boolean[] zArr = new boolean[17];
         java.util.List<String> waiting = new ArrayList<>();
         boolean launchedNow = false;
@@ -584,8 +594,8 @@ final class Popups {
                 LinkHistory.record(context, str2, next.id, next.name, System.currentTimeMillis());
             }
             launchedNow = true;
-            Prefs.setGate(context, next.id, System.currentTimeMillis() + GATE_MS);
-            HANDLER.postDelayed(() -> BgWork.run(() -> advance(applicationContext)), GATE_MS + 300L);
+            // The line stays held until this window finishes (Follow done) or is closed.
+            Prefs.setGate(context, next.id, Long.MAX_VALUE);
             stagger++;
             opened++;
         }
