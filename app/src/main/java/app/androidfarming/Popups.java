@@ -772,6 +772,7 @@ final class Popups {
                 failed++;
                 continue;
             }
+            CrashLog.trace(context, "opened: slot " + slot + " (" + (delay == 0 ? "now" : "staggered") + ")");
             AccountStore.get(context).touch(next.id);
             if (str2 != null && safe != null) {
                 LinkHistory.record(context, str2, next.id, next.name, System.currentTimeMillis());

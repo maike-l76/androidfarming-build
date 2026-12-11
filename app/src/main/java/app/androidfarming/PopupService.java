@@ -115,6 +115,8 @@ public abstract class PopupService extends Service {
     private boolean expanded;
     /** True once the user has dragged this window to its own size; the grid then keeps that size. */
     private boolean customSize;
+    /** True when the page kept redirecting to itself; it is set aside so the queue moves on. */
+    private boolean setAside;
     /** Place in the grid of windows that run side by side. */
     private int gridCols = 1;
     private int gridRows = 1;
@@ -225,9 +227,11 @@ public abstract class PopupService extends Service {
         CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " account " + this.accountId
                 + (this.followDone ? " follow-done" : this.closedByUser ? " closed-by-user" : " other"));
         removeStopCard();
+        CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " followed=" + this.followDone + " setAside=" + this.setAside);
         // Only a page whose Follow was done counts as finished (and as started); a window that goes away
         // before that goes back to the queue, so the counts always match the real Follow clicks.
-        if (this.followDone || this.closedByUser) {
+        // A page set aside (stuck in a redirect loop) is finished too, so the queue moves on.
+        if (this.followDone || this.closedByUser || this.setAside) {
             markFinished(getApplicationContext(), this.runId, this.accountId);
         } else if (this.runId != null && this.accountId != null) {
             final Context app = getApplicationContext();
@@ -576,6 +580,35 @@ public abstract class PopupService extends Service {
         } catch (Throwable ignored) {
             // the window may be minimised to the bubble right now
         }
+    }
+
+    /** Facebook can send a page to itself again and again (the _rdc counter keeps rising). After a few rounds the page is set aside. */
+    private boolean redirectLoop(String url) {
+        if (url == null) {
+            return false;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("_rdc=(\\d+)").matcher(url);
+        if (!m.find()) {
+            return false;
+        }
+        int round;
+        try {
+            round = Integer.parseInt(m.group(1));
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        if (round < 3) {
+            return false;
+        }
+        CrashLog.trace(getApplicationContext(), "redirect loop: page set aside after " + round + " redirects");
+        this.setAside = true;
+        if (this.web != null) {
+            this.web.stopLoading();
+        }
+        Prefs.clearGate(this, this.accountId);
+        BgWork.run(() -> Popups.advance(getApplicationContext()));
+        stopSelf();
+        return true;
     }
 
     /** Places the window in its grid cell: side by side with the other windows, full screen when alone. */
@@ -1283,6 +1316,9 @@ public abstract class PopupService extends Service {
             @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
                 CrashLog.trace(PopupService.this.getApplicationContext(), "page finished: slot " + PopupService.this.slot() + " url " + str);
+                if (PopupService.this.redirectLoop(str)) {
+                    return;
+                }
                 PopupService.this.netRetries = 0;
                 webView.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
                 webView.evaluateJavascript(PopupService.ACTION_SCRIPT, null);
