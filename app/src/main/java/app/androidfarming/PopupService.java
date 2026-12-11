@@ -814,7 +814,7 @@ public abstract class PopupService extends Service {
             + "document.addEventListener('focusout',function(){if(t)clearTimeout(t);"
             + "t=setTimeout(function(){t=null;if(!isField(document.activeElement)&&window.AFField)AFField.field(false);},250);},true);})();";
 
-    /** Follow window: opens the page, marks and presses Follow by itself once, closes when it is (or turns) Following. */
+    /** Follow window: opens the page, marks and presses Follow by itself, retries until the button reads Following, then closes. */
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
             "var done=false,armedAt=Date.now()+1200,basePath=location.pathname,autoDone=false;\n" +
@@ -832,19 +832,27 @@ public abstract class PopupService extends Service {
             "function mark(target){\n" +
             "var r=target.getBoundingClientRect();\n" +
             "var box=document.createElement('div');\n" +
-            "box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #60a5fa;border-radius:12px;box-shadow:0 0 0 4px rgba(96,165,250,0.25);transition:opacity 0.6s;left:'+(r.left-5)+'px;top:'+(r.top-5)+'px;width:'+(r.width+10)+'px;height:'+(r.height+10)+'px;';\n" +
+            "box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:1px solid rgba(96,165,250,0.55);border-radius:10px;transition:opacity 0.4s;left:'+(r.left-3)+'px;top:'+(r.top-3)+'px;width:'+(r.width+6)+'px;height:'+(r.height+6)+'px;';\n" +
             "document.documentElement.appendChild(box);\n" +
-            "setTimeout(function(){box.style.opacity='0';},2200);\n" +
-            "setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},2900);}\n" +
-            "function tap(target){\n" +
+            "setTimeout(function(){box.style.opacity='0';},600);\n" +
+            "setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},1000);}\n" +
+            "function tapAt(target){\n" +
             "var r=target.getBoundingClientRect();\n" +
-            "if(r.width<=0||r.height<=0)return;\n" +
-            "try{if(window.AFField)AFField.tap(r.left+r.width/2,r.top+r.height/2);}catch(e){}}\n" +
-            "function autoFollow(target){\n" +
-            "autoDone=true;\n" +
+            "if(r.width<=0||r.height<=0)return false;\n" +
+            "try{if(window.AFField){AFField.tap(r.left+r.width/2,r.top+r.height/2);return true;}}catch(e){}\n" +
+            "return false;}\n" +
+            "function attempt(target,n){\n" +
+            "if(done)return;\n" +
             "try{target.scrollIntoView({block:'center'});}catch(e){}\n" +
-            "mark(target);\n" +
-            "setTimeout(function(){tap(target);},700);}\n" +
+            "if(n===1)mark(target);\n" +
+            "if(n>=4){try{target.click();}catch(e){}}\n" +
+            "else{tapAt(target);}\n" +
+            "setTimeout(function(){\n" +
+            "if(done)return;\n" +
+            "if(find(FOLLOWING,true)){fire();return;}\n" +
+            "var again=find(FOLLOW,false);\n" +
+            "if(again&&n<5)attempt(again,n+1);},2000);}\n" +
+            "function autoFollow(target){autoDone=true;setTimeout(function(){attempt(target,1);},400);}\n" +
             "function check(){if(done)return;\n" +
             "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+2000;return;}\n" +
             "if(Date.now()<armedAt)return;\n" +
