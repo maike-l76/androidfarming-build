@@ -287,6 +287,8 @@ public final class RunStore {
         final Set<String> held = Prefs.heldLinks(context);
         final String focusLink = Prefs.focusLink(context);
         final Set<String> focusIds = focusLink == null ? null : Prefs.focusIds(context);
+        // Accounts already open in a window (and those picked in this round) are not given to a second window.
+        final Set<String> busy = Popups.busyAccounts(context);
         edit(context, new Edit() {
             @Override
             public boolean apply(List<Run> list) {
@@ -316,8 +318,9 @@ public final class RunStore {
                     for (int r = 0; r < eligible.size() && arrayList.size() < i; r++) {
                         Run run = eligible.get(r);
                         boolean limited = focusLink != null && focusLink.equals(run.linkId);
-                        String str = nextFor(run, limited, focusIds, finished.get(r), set);
+                        String str = nextFor(run, limited, focusIds, finished.get(r), set, busy);
                         if (str != null) {
+                            busy.add(str);
                             run.opened.add(str);
                             arrayList.add(new String[]{run.linkId, run.url, str});
                             progressed = true;
@@ -331,7 +334,7 @@ public final class RunStore {
     }
 
     /** The next page of a run that may be claimed now. Finished pages, and pages outside the account set, leave the queue. */
-    private static String nextFor(Run run, boolean limited, Set<String> focusIds, Set<String> done, Set<String> set) {
+    private static String nextFor(Run run, boolean limited, Set<String> focusIds, Set<String> done, Set<String> set, Set<String> busy) {
         int k = 0;
         while (k < run.ids.size()) {
             String str = run.ids.get(k);
@@ -341,6 +344,10 @@ public final class RunStore {
             }
             if (run.opened.contains(str)) {
                 k++;
+                continue;
+            }
+            if (busy.contains(str)) {
+                k++; // open in another window right now: stays in the queue for the next round
                 continue;
             }
             if (done.contains(str) || !set.contains(str)) {

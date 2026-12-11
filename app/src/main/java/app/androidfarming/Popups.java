@@ -461,6 +461,19 @@ final class Popups {
         return new File(context.getCacheDir(), "popup_slot" + i);
     }
 
+    /** Accounts that are signed in a window that is open right now. One account is never opened twice at once. */
+    static Set<String> busyAccounts(Context context) {
+        Set<String> out = new HashSet<>();
+        boolean[] running = running(context);
+        for (int s = 1; s <= SLOTS; s++) {
+            String owner = running[s] ? ownerOf(context, s) : null;
+            if (owner != null) {
+                out.add(owner);
+            }
+        }
+        return out;
+    }
+
     private static boolean[] running(Context context) {
         boolean[] zArr = new boolean[17];
         try {
