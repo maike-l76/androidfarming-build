@@ -504,8 +504,30 @@ final class Popups {
             if (owner != null) {
                 out.add(owner);
             }
+            // A window just queued to start is not running yet, but its account is already taken.
+            String pending = recentPendingOwner(context, s);
+            if (pending != null) {
+                out.add(pending);
+            }
         }
         return out;
+    }
+
+    private static String recentPendingOwner(Context context, int i) {
+        try {
+            File f = pendingFile(context, i);
+            if (!f.exists()) {
+                return null;
+            }
+            String[] parts = new String(Files.readAllBytes(f.toPath()), "UTF-8").split("\n");
+            if (parts.length < 2) {
+                return null;
+            }
+            long at = Long.parseLong(parts[1].trim());
+            return System.currentTimeMillis() - at < 30000L ? parts[0] : null;
+        } catch (Throwable th) {
+            return null;
+        }
     }
 
     private static boolean[] running(Context context) {

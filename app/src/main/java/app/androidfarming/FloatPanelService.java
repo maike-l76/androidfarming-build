@@ -37,6 +37,7 @@ public class FloatPanelService extends Service {
     private LinearLayout list;
     private boolean attached;
     private boolean expanded;
+    private int lastCount = -1;
     private int emptyPolls;
     private List<String[]> shown = new ArrayList<>();
 
@@ -151,6 +152,15 @@ public class FloatPanelService extends Service {
             this.emptyPolls = 0;
         }
         this.shown = now;
+        if (now.size() != this.lastCount && this.attached) {
+            // New windows were added after the panel, so the panel is put back on top of them.
+            try {
+                this.wm.removeView(this.panel);
+            } catch (Throwable ignored) {
+            }
+            this.attached = false;
+        }
+        this.lastCount = now.size();
         Set<String> ids = new HashSet<>();
         for (String[] w : now) {
             ids.add(w[0]);
