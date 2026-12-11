@@ -460,7 +460,7 @@ public abstract class PopupService extends Service {
         column.addView(this.content, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         this.window.addView(column, new FrameLayout.LayoutParams(-1, -1));
         this.pointer = pointerView();
-        this.window.addView(this.pointer, new FrameLayout.LayoutParams(Ui.dp(this.ui, 26.0f), Ui.dp(this.ui, 26.0f)));
+        this.window.addView(this.pointer, new FrameLayout.LayoutParams(Ui.dp(this.ui, 30.0f), Ui.dp(this.ui, 30.0f)));
         int slot = slot() - 1;
         // Always full screen: the window covers the whole usable screen, like a phone screen.
         DisplayMetrics fullScreen = screen();
@@ -887,7 +887,7 @@ public abstract class PopupService extends Service {
 "if(done)return;\n" +
 "if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
 "try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
-"},n===1?480:150);\n" +
+"},n===1?260:120);\n" +
 "setTimeout(function(){\n" +
 "if(done)return;\n" +
 "if(find(FOLLOWING)){fire();return;}\n" +
@@ -906,6 +906,7 @@ public abstract class PopupService extends Service {
     private ImageView pointerView() {
         ImageView view = new ImageView(this.ui);
         view.setImageResource(R.drawable.ic_pointer);
+        view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         view.setPivotX(0f);
         view.setPivotY(0f);
         view.setVisibility(View.GONE);
@@ -929,12 +930,12 @@ public abstract class PopupService extends Service {
             cursor.setVisibility(View.VISIBLE);
         }
         cursor.animate().cancel();
-        cursor.animate().translationX(x).translationY(y).setDuration(420L)
+        cursor.animate().translationX(x).translationY(y).setDuration(220L)
                 .setInterpolator(new DecelerateInterpolator())
                 .withEndAction(() -> {
                     pulse();
                     if (then != null) {
-                        this.handler.postDelayed(then, 260L);
+                        this.handler.postDelayed(then, 90L);
                     }
                 }).start();
     }
@@ -946,8 +947,8 @@ public abstract class PopupService extends Service {
             return;
         }
         cursor.animate().cancel();
-        cursor.animate().scaleX(0.78f).scaleY(0.78f).setDuration(90L).withEndAction(() ->
-                cursor.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()).start();
+        cursor.animate().scaleX(0.8f).scaleY(0.8f).setDuration(60L).withEndAction(() ->
+                cursor.animate().scaleX(1f).scaleY(1f).setDuration(100L).start()).start();
     }
 
     /** Moves the pointer onto the close button, clicks it, then closes the window with the completion card. */
@@ -997,7 +998,7 @@ public abstract class PopupService extends Service {
                     }
                 }).start();
             }
-        }, 1800L);
+        }, 1200L);
     }
 
     private void createWeb() {
