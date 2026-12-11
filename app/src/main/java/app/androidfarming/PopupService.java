@@ -517,6 +517,7 @@ public abstract class PopupService extends Service {
                     case 0:
                         this.downX = motionEvent.getRawX();
                         this.downY = motionEvent.getRawY();
+                        PopupService.this.bringToFront();
                         this.startX = PopupService.this.winParams.x;
                         this.startY = PopupService.this.winParams.y;
                         return true;
@@ -657,6 +658,36 @@ public abstract class PopupService extends Service {
     }
 
     /** Places the window in its grid cell: side by side with the other windows, full screen when alone. */
+    /**
+     * Touching a window brings it above the others and moves it to the middle of the screen,
+     * so the user can then drag it anywhere. A window already on top stays where it is.
+     */
+    private void bringToFront() {
+        if (this.window == null || this.wm == null || this.winParams == null) {
+            return;
+        }
+        Context app = getApplicationContext();
+        if (Prefs.frontSlot(app) == slot()) {
+            return;
+        }
+        Prefs.setFrontSlot(app, slot());
+        try {
+            this.wm.removeView(this.window);
+            this.wm.addView(this.window, this.winParams);
+        } catch (Throwable ignored) {
+            // the window may be minimised right now
+        }
+        DisplayMetrics s = screen();
+        int top = systemBar("status_bar_height");
+        int bottom = systemBar("navigation_bar_height");
+        int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
+        this.winParams.x = Math.max(0, (s.widthPixels - this.winParams.width) / 2);
+        this.winParams.y = top + Math.max(0, (fullH - this.winParams.height) / 2);
+        this.customPos = true;
+        applyWindowBounds();
+        Popups.ensurePanel(app);
+    }
+
     private void centerWindow() {
         if (this.winParams == null) {
             return;
@@ -680,10 +711,15 @@ public abstract class PopupService extends Service {
             this.winParams.x = 0;
             this.winParams.y = top;
         } else {
-            cellW = fullW / cols;
-            cellH = rows == 1 ? fullH : fullH / rows;
-            this.winParams.x = (cell % cols) * cellW;
-            this.winParams.y = top + (cell / cols) * cellH;
+            // Windows open one below another, big: each starts a little lower than the one before,
+            // in the middle of the screen. Touching one brings it to the front.
+            int margin = Ui.dp(this.ui, 8.0f);
+            cellW = fullW - 2 * margin;
+            cellH = Math.max(Ui.dp(this.ui, 200.0f), (int) (fullH * 0.78f));
+            int step = Ui.dp(this.ui, 36.0f);
+            this.winParams.x = margin;
+            int y = top + Math.max(0, (fullH - cellH) / 2) + cell * step;
+            this.winParams.y = Math.min(y, top + Math.max(0, fullH - cellH));
         }
         if (!this.customSize) {
             this.winParams.width = cellW;
@@ -1308,6 +1344,13 @@ public abstract class PopupService extends Service {
         this.web.setBackgroundColor(Ui.color(this.ui, R.color.bg));
         configureWeb();
         this.web.addJavascriptInterface(new FieldBridge(), "AFField");
+        // A touch on the page brings this window to the front (the page still gets the touch).
+        this.web.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                bringToFront();
+            }
+            return false;
+        });
         this.content.addView(this.web, 0, new FrameLayout.LayoutParams(-1, -1));
     }
 

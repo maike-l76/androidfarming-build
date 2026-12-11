@@ -12,6 +12,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.CheckBox;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -31,6 +32,10 @@ public class FloatPanelService extends Service {
     private Context ui;
     private WindowManager wm;
     private LinearLayout panel;
+    /** The control panel's content, shown only when opened. */
+    private LinearLayout body;
+    /** The round app-icon button shown while the panel is closed. */
+    private ImageView fab;
     private TextView title;
     private TextView toggle;
     private ScrollView scroll;
@@ -48,6 +53,15 @@ public class FloatPanelService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // A window was brought to the front: put the control panel back on top of it.
+        if (this.attached && this.wm != null && this.panel != null) {
+            try {
+                this.wm.removeView(this.panel);
+            } catch (Throwable ignored) {
+            }
+            this.attached = false;
+            refresh();
+        }
         if (this.panel == null) {
             build();
         }
@@ -74,10 +88,24 @@ public class FloatPanelService extends Service {
         this.wm = (WindowManager) getSystemService("window");
         this.panel = new LinearLayout(this.ui);
         this.panel.setOrientation(LinearLayout.VERTICAL);
-        this.panel.setBackground(Ui.card(this.ui, 18.0f));
-        this.panel.setElevation(Ui.dp(this.ui, 8.0f));
+        // Collapsed: only the round app-icon button shows. Tapped: the control panel opens above it.
+        this.body = new LinearLayout(this.ui);
+        this.body.setOrientation(LinearLayout.VERTICAL);
+        this.body.setBackground(Ui.card(this.ui, 18.0f));
+        this.body.setElevation(Ui.dp(this.ui, 8.0f));
         int pad = Ui.dp(this.ui, 12.0f);
-        this.panel.setPadding(pad, pad, pad, pad);
+        this.body.setPadding(pad, pad, pad, pad);
+        this.fab = new ImageView(this.ui);
+        this.fab.setImageResource(R.mipmap.ic_launcher);
+        this.fab.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        this.fab.setClipToOutline(true);
+        this.fab.setElevation(Ui.dp(this.ui, 8.0f));
+        this.fab.setOnClickListener(v -> {
+            this.expanded = true;
+            refresh();
+        });
+        this.panel.addView(this.fab, new LinearLayout.LayoutParams(Ui.dp(this.ui, 56.0f), Ui.dp(this.ui, 56.0f)));
+        this.panel.addView(this.body, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout head = new LinearLayout(this.ui);
         head.setOrientation(LinearLayout.HORIZONTAL);
@@ -90,7 +118,7 @@ public class FloatPanelService extends Service {
             refresh();
         });
         head.addView(this.toggle, new LinearLayout.LayoutParams(-2, -2));
-        this.panel.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        this.body.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout actions = new LinearLayout(this.ui);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -128,13 +156,13 @@ public class FloatPanelService extends Service {
         actions.addView(selectAll, new LinearLayout.LayoutParams(0, -2, 1.0f));
         actions.addView(closeSelected, gap);
         actions.addView(stopAll, gap);
-        this.panel.addView(actions, new LinearLayout.LayoutParams(-1, -2));
+        this.body.addView(actions, new LinearLayout.LayoutParams(-1, -2));
 
         this.list = new LinearLayout(this.ui);
         this.list.setOrientation(LinearLayout.VERTICAL);
         this.scroll = new ScrollView(this.ui);
         this.scroll.addView(this.list);
-        this.panel.addView(this.scroll, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 220.0f)));
+        this.body.addView(this.scroll, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 220.0f)));
     }
 
     private void refresh() {
@@ -169,6 +197,8 @@ public class FloatPanelService extends Service {
         this.title.setText("Floating windows: " + now.size() + "  \u00b7  selected " + this.selected.size());
         this.toggle.setText(this.expanded ? "\u25bc" : "\u25b2");
         this.scroll.setVisibility(this.expanded ? View.VISIBLE : View.GONE);
+        this.body.setVisibility(this.expanded ? View.VISIBLE : View.GONE);
+        this.fab.setVisibility(this.expanded ? View.GONE : View.VISIBLE);
         if (this.expanded) {
             rebuildList();
         }
@@ -209,7 +239,7 @@ public class FloatPanelService extends Service {
     }
 
     private WindowManager.LayoutParams panelParams() {
-        int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+        int width = this.expanded ? (int) (getResources().getDisplayMetrics().widthPixels * 0.92f) : WindowManager.LayoutParams.WRAP_CONTENT;
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(width, WindowManager.LayoutParams.WRAP_CONTENT,
                 Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;

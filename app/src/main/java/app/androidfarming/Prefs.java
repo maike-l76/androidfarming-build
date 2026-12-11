@@ -59,6 +59,15 @@ final class Prefs {
         return new HashSet(sp(context).getStringSet(HELD_LINKS, new HashSet()));
     }
 
+    /** The window that is on top of the others (its slot number), 0 when none. */
+    public static void setFrontSlot(Context context, int slot) {
+        sp(context).edit().putInt("front_slot", slot).commit();
+    }
+
+    public static int frontSlot(Context context) {
+        return sp(context).getInt("front_slot", 0);
+    }
+
     public static boolean isLinkHeld(Context context, String id) {
         return id != null && sp(context).getStringSet(HELD_LINKS, new HashSet()).contains(id);
     }
