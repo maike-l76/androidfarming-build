@@ -513,6 +513,10 @@ final class Popups {
                 Prefs.clearGate(context, holder);
             }
         }
+        // A page whose window has already been closed for this link is finished: it is not opened again.
+        RunStore.Run runRecord = str2 == null ? null : RunStore.find(context, str2);
+        Set<String> finished = runRecord == null || runRecord.linkId == null
+                ? new HashSet<String>() : OpenedStore.opened(context, runRecord.linkId);
         boolean[] zArr = new boolean[17];
         java.util.List<String> waiting = new ArrayList<>();
         boolean launchedNow = false;
@@ -522,6 +526,9 @@ final class Popups {
             }
             if (!next.signedIn()) {
                 notSignedIn++;
+                continue;
+            }
+            if (finished.contains(next.id)) {
                 continue;
             }
             if (launchedNow || Prefs.gateActive(context)) {

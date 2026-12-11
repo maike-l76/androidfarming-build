@@ -65,6 +65,19 @@ public abstract class PopupService extends Service {
     private WindowManager.LayoutParams bubbleParams;
     private boolean bubbleShown;
     private FrameLayout content;
+    /** A page whose window was closed is finished for its link: the run does not open it again. */
+    private static void markFinished(final Context app, final String runId, final String accountId) {
+        if (runId == null || accountId == null) {
+            return;
+        }
+        BgWork.run(() -> {
+            RunStore.Run run = RunStore.find(app, runId);
+            if (run != null && run.linkId != null) {
+                OpenedStore.add(app, run.linkId, java.util.Collections.singletonList(accountId));
+            }
+        });
+    }
+
     /** Automatic retries of a page that failed on the network; reset once a page loads. */
     private int netRetries;
     /** True while the page has a text field focused: the window then stays focusable. */
@@ -176,6 +189,7 @@ public abstract class PopupService extends Service {
     @Override // android.app.Service
     public void onDestroy() {
         removeStopCard();
+        markFinished(getApplicationContext(), this.runId, this.accountId);
         // Keep the login before the popup's cookies are wiped below.
         final String savedId = this.accountId;
         String captured = null;
