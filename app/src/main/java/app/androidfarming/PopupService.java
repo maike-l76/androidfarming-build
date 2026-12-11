@@ -762,18 +762,25 @@ public abstract class PopupService extends Service {
             + "document.addEventListener('focusout',function(){if(t)clearTimeout(t);"
             + "t=setTimeout(function(){t=null;if(!isField(document.activeElement)&&window.AFField)AFField.field(false);},250);},true);})();";
 
-    /** Follow window: when the user presses Follow and the button turns to Following, the window closes itself. */
+    /** Follow window: opens the page, presses Follow by itself once, and closes when the button turns to Following. */
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
-            "var done=false,base=null,armedAt=Date.now()+1500,basePath=location.pathname,clickAt=0;\n" +
+            "var done=false,base=null,armedAt=Date.now()+1500,basePath=location.pathname,clickAt=0,autoDone=false;\n" +
             "var FOLLOW=['follow','ফলো'],FOLLOWING=['following','ফলোয়িং'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
-            "function has(list){var els=document.querySelectorAll('button,[role=button]');\n" +
+            "function buttons(){return document.querySelectorAll('button,[role=button]');}\n" +
+            "function has(list){var els=buttons();\n" +
             "for(var i=0;i<els.length&&i<400;i++){var t=norm(els[i].textContent);if(t&&t.length<=30&&list.indexOf(t)>=0)return true;}return false;}\n" +
             "function fire(){if(done)return;done=true;try{if(window.AFField)AFField.done('follow');}catch(e){}}\n" +
+            "function autoFollow(){\n" +
+            "var els=buttons();\n" +
+            "for(var i=0;i<els.length&&i<400;i++){var el=els[i];var t=norm(el.textContent);\n" +
+            "if(t.length<=30&&FOLLOW.indexOf(t)>=0&&(el.getClientRects().length>0)){\n" +
+            "autoDone=true;clickAt=Date.now();try{el.click();}catch(e){}return;}}}\n" +
             "function check(){if(done)return;\n" +
-            "if(location.pathname!==basePath){basePath=location.pathname;base=null;clickAt=0;armedAt=Date.now()+2500;return;}\n" +
+            "if(location.pathname!==basePath){basePath=location.pathname;base=null;clickAt=0;autoDone=false;armedAt=Date.now()+2500;return;}\n" +
             "if(Date.now()<armedAt)return;\n" +
+            "if(!autoDone&&!has(FOLLOWING))autoFollow();\n" +
             "var following=has(FOLLOWING);\n" +
             "if(clickAt&&Date.now()-clickAt<10000&&following){fire();return;}\n" +
             "if(base===null){base=has(FOLLOW);return;}\n" +
