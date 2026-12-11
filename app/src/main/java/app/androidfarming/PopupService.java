@@ -99,6 +99,8 @@ public abstract class PopupService extends Service {
     private WebView web;
     private WindowManager.LayoutParams winParams;
     private FrameLayout window;
+    /** The full-screen layout of the window; the window scales it down into its grid cell. */
+    private View stage;
     /** The mouse pointer that shows the automatic clicks. */
     private ImageView pointer;
     private ImageButton closeButton;
@@ -375,9 +377,12 @@ public abstract class PopupService extends Service {
     private void buildWindow() {
         this.window = new FrameLayout(this.ui);
         this.window.setBackground(Ui.card(this.ui, 0.0f));
-        this.window.setClipToOutline(true);
-        this.window.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        // The page is laid out at full screen size and scaled down into the grid cell,
+        // so the window must not clip its content to the (smaller) cell before scaling.
+        this.window.setClipChildren(false);
+        this.window.setClipToPadding(false);
         LinearLayout column = new LinearLayout(this.ui);
+        this.stage = column;
         column.setOrientation(1);
         LinearLayout linearLayout = new LinearLayout(this.ui);
         linearLayout.setOrientation(0);
@@ -532,12 +537,26 @@ public abstract class PopupService extends Service {
         int cols = Math.max(1, this.gridCols);
         int rows = Math.max(1, this.gridRows);
         int cell = Math.max(0, Math.min(this.gridCell, cols * rows - 1));
-        int cellW = s.widthPixels / cols;
+        int fullW = s.widthPixels;
+        int cellW = fullW / cols;
         int cellH = rows == 1 ? fullH : fullH / rows;
         this.winParams.width = cellW;
         this.winParams.height = cellH;
         this.winParams.x = (cell % cols) * cellW;
         this.winParams.y = top + (cell / cols) * cellH;
+        // The page keeps its full-screen layout; the whole window is shrunk to fit the cell, centred.
+        if (this.stage != null) {
+            this.stage.setLayoutParams(new FrameLayout.LayoutParams(fullW, fullH));
+        }
+        if (this.window != null) {
+            float scale = Math.min(cellW / (float) fullW, cellH / (float) fullH);
+            this.window.setPivotX(0.0f);
+            this.window.setPivotY(0.0f);
+            this.window.setScaleX(scale);
+            this.window.setScaleY(scale);
+            this.window.setTranslationX((cellW - fullW * scale) / 2.0f);
+            this.window.setTranslationY((cellH - fullH * scale) / 2.0f);
+        }
     }
 
     private int systemBar(String name) {
