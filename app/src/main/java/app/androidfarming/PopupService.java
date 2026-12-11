@@ -632,7 +632,7 @@ public abstract class PopupService extends Service {
         if (pct != this.scalePct) {
             this.scalePct = pct;
             if (this.web != null) {
-                this.web.getSettings().setInitialScale(pct);
+                this.web.setInitialScale(pct);
                 this.web.reload();
             }
         }
@@ -1368,7 +1368,7 @@ public abstract class PopupService extends Service {
         settings.setUserAgentString(this.desktop ? this.desktopUa : this.mobileUa);
         settings.setUseWideViewPort(this.desktop);
         settings.setLoadWithOverviewMode(this.desktop);
-        settings.setInitialScale(this.scalePct);
+        this.web.setInitialScale(this.scalePct);
     }
 
     /** Saves a captured login for this account, only when it belongs to the same user. Runs off the UI thread. */
