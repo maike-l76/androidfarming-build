@@ -1264,6 +1264,14 @@ public abstract class PopupService extends Service {
                         String own = PopupService.this.ownPageUrl();
                         homeUrl = own != null ? own : PopupService.this.homeUrl();
                     }
+                    try {
+                        // Diagnostic: is the saved login there, and did the browser accept it before the page loads?
+                        boolean saved = PopupService.this.cookies != null && Platform.FACEBOOK.loggedIn(PopupService.this.cookies);
+                        boolean live = Platform.FACEBOOK.loggedIn(SessionManager.capture(Platform.FACEBOOK));
+                        CrashLog.trace(PopupService.this.getApplicationContext(), "session: saved login " + (saved ? "ok" : "missing")
+                                + ", browser " + (live ? "logged in" : "not logged in"));
+                    } catch (Throwable ignored) {
+                    }
                     webView2.loadUrl(homeUrl);
                 }
             }
