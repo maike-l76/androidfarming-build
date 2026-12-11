@@ -161,11 +161,10 @@ public abstract class PopupService extends Service {
             readGrid(intent);
             this.windowNum = intent.getIntExtra("num", this.windowNum);
             updateStats();
+            // A relayout only moves a window that is on screen; it never stops one that is still starting.
             if (this.window != null) {
                 centerWindow();
                 applyWindowBounds();
-            } else {
-                stopSelf();
             }
             return 2;
         }
@@ -207,6 +206,7 @@ public abstract class PopupService extends Service {
                 this.hold = booleanExtra;
                 writeSlotFile();
                 if (!build()) {
+                    CrashLog.trace(getApplicationContext(), "window could not be built; closed");
                     stopSelf();
                 } else {
                     this.handler.removeCallbacks(this.statsTick);
