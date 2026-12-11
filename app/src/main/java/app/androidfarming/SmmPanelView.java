@@ -661,16 +661,25 @@ final class SmmPanelView extends ScrollView {
         linksLabel = fieldLabel(s(R.string.smm_field_link));
         formRest.addView(linksLabel, lp(-1, -2, 0, 14, 0, 6));
         linksField = field("https://");
+        linksField.setSingleLine(false);
+        linksField.setMaxLines(6);
         linksField.addTextChangedListener(watcher(this::refresh));
         LinearLayout linkRow = new LinearLayout(host);
         linkRow.setOrientation(LinearLayout.HORIZONTAL);
         linkRow.setGravity(Gravity.CENTER_VERTICAL);
         linkRow.addView(linksField, new LinearLayout.LayoutParams(0, -2, 1.0f));
         TextView pasteBtn = Ui.textButton(host, "Paste", R.color.primary);
-        pasteBtn.setOnClickListener(v -> pasteLink());
+        pasteBtn.setOnClickListener(v -> pasteLink(false));
         LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, -2);
         pasteLp.leftMargin = Ui.dp(host, 8.0f);
         linkRow.addView(pasteBtn, pasteLp);
+        // "+" adds the copied link as another line, so several links can run together.
+        TextView plusBtn = Ui.textButton(host, "+", R.color.primary);
+        plusBtn.setTextSize(20f);
+        plusBtn.setOnClickListener(v -> pasteLink(true));
+        LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(-2, -2);
+        plusLp.leftMargin = Ui.dp(host, 4.0f);
+        linkRow.addView(plusBtn, plusLp);
         formRest.addView(linkRow, lp(-1, -2, 0, 0, 0, 0));
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
@@ -1169,13 +1178,15 @@ final class SmmPanelView extends ScrollView {
             linkCount.setText(s(R.string.smm_links_detected, count));
         } else if (!ownMode && !mass() && count > 1) {
             linkCount.setText(s(R.string.smm_use_mass));
+        } else if (ownMode && count > 1) {
+            linkCount.setText(count + " links will open together, side by side");
         } else {
             linkCount.setText("");
         }
 
         long q = parseLong(qtyField.getText().toString().trim(), -1);
         boolean qtyOk = service != null && qtyValid(service, q);
-        boolean linksOk = ownMode ? count == 1 : (mass() ? count > 0 : count == 1);
+        boolean linksOk = ownMode ? count >= 1 : (mass() ? count > 0 : count == 1);
         if (service != null) {
             rangeText.setText(s(R.string.smm_min_max, String.valueOf(minOf(service)), service.max > 0 ? String.valueOf(service.max) : "-"));
         }
@@ -1183,7 +1194,7 @@ final class SmmPanelView extends ScrollView {
         placeBtn.setEnabled(valid);
         placeBtn.setAlpha(valid || placing ? 1.0f : 0.5f);
         if (ownMode) {
-            placeBtn.setText(placing ? s(R.string.smm_placing) : "Start");
+            placeBtn.setText(placing ? s(R.string.smm_placing) : (count > 1 ? "Start (" + count + " links)" : "Start"));
         } else {
             placeBtn.setText(placing ? s(R.string.smm_placing)
                     : (mass() && count > 1 ? s(R.string.smm_place_order_n, count) : s(R.string.smm_submit)));
@@ -1249,7 +1260,7 @@ final class SmmPanelView extends ScrollView {
     /** Own service Start: checks the link, then asks how many pages to open and how many at once. */
     private void startOwnWork() {
         List<String> links = parseLinks(linksField.getText().toString());
-        if (links.size() != 1) {
+        if (links.isEmpty()) {
             return;
         }
         if (!Popups.supported()) {
@@ -1261,14 +1272,18 @@ final class SmmPanelView extends ScrollView {
             Popups.askPermission(host);
             return;
         }
+        if (ownAccounts().isEmpty()) {
+            Ui.toast(host, R.string.popup_signin_first);
+            return;
+        }
+        if (links.size() > 1) {
+            startOwnMany(links);
+            return;
+        }
         final String url = links.get(0);
         final String safe = Links.safe(url);
         if (safe == null) {
             Ui.toast(host, R.string.link_unsafe);
-            return;
-        }
-        if (ownAccounts().isEmpty()) {
-            Ui.toast(host, R.string.popup_signin_first);
             return;
         }
         // A link that already opened some pages never opens them again: only the rest are offered.
@@ -1279,6 +1294,27 @@ final class SmmPanelView extends ScrollView {
             return;
         }
         showRunDialog("Start run", safe, pool, pageStats(existing), (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce));
+    }
+
+    /** Several links at once: each link runs with its own unopened pages, all windows side by side. */
+    private void startOwnMany(List<String> links) {
+        int started = 0;
+        for (String url : links) {
+            String safe = Links.safe(url);
+            if (safe == null) {
+                continue;
+            }
+            String existing = existingLinkId(url);
+            List<Account> pool = existing == null ? ownAccounts() : OpenedStore.pending(host, existing);
+            if (pool.isEmpty()) {
+                continue;
+            }
+            runOwn(url, safe, pool, ownAtOnce);
+            started++;
+        }
+        if (started == 0) {
+            Toast.makeText(host, "Every page is already opened for these links.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private String existingLinkId(String url) {
@@ -1632,7 +1668,7 @@ final class SmmPanelView extends ScrollView {
     /** Saves the link to the first Work Place, then starts the run with the chosen number of pages at a time. */
 
     /** Pastes the copied link into the link field. In Mass Order it is added as a new line. */
-    private void pasteLink() {
+    private void pasteLink(boolean newLine) {
         try {
             ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip().getItemCount() == 0) {
@@ -1644,7 +1680,7 @@ final class SmmPanelView extends ScrollView {
                 return;
             }
             String current = linksField.getText().toString().trim();
-            if (mass() && !current.isEmpty()) {
+            if ((mass() || newLine) && !current.isEmpty()) {
                 linksField.setText(current + "\n" + text);
             } else {
                 linksField.setText(text);

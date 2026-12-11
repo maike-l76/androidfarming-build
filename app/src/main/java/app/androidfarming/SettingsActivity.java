@@ -392,6 +392,19 @@ public class SettingsActivity extends BaseActivity {
 
 
     /** Shows the last recorded error so it can be copied or shared with support. Nothing is sent automatically. */
+    /** Copies the text to the clipboard and tells the user. */
+    private void copyToClipboard(String body) {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Last error", body));
+                Ui.toast(this, R.string.last_error_copied);
+            }
+        } catch (Throwable ignored) {
+            // the clipboard can refuse access; the text stays on screen
+        }
+    }
+
     private void showLastError() {
         String text = CrashLog.last(this);
         String trace = CrashLog.traceText(this);
@@ -399,6 +412,8 @@ public class SettingsActivity extends BaseActivity {
             text = (text == null ? "" : text + "\n") + "--- floating trace ---\n" + trace;
         }
         final String body = text == null ? getString(R.string.last_error_none) : text;
+        // Opening the error copies it straight away, so it can be pasted without any extra step.
+        copyToClipboard(body);
         Prompt.actions(this, getString(R.string.last_error_title), body,
                 new String[]{getString(R.string.last_error_share), getString(R.string.close)},
                 new Runnable[]{() -> {

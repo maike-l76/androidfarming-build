@@ -227,6 +227,7 @@
     <string name="last_error_desc">সবচেয়ে সাম্প্রতিক ক্র্যাশ বা ব্যাকগ্রাউন্ড ত্রুটি, সাপোর্টে পাঠানোর জন্য</string>
     <string name="last_error_none">কোনো ত্রুটি রেকর্ড হয়নি।</string>
     <string name="last_error_share">শেয়ার</string>
+    <string name="last_error_copied">ক্লিপবোর্ডে কপি হয়েছে</string>
     <string name="ui_work_place">ওয়ার্ক প্লেস</string>
     <string name="ui_your_work_places">আপনার ওয়ার্ক প্লেসসমূহ</string>
     <string name="ui_target_link">টার্গেট লিংক</string>
