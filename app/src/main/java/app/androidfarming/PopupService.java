@@ -818,21 +818,18 @@ public abstract class PopupService extends Service {
             + "document.addEventListener('focusout',function(){if(t)clearTimeout(t);"
             + "t=setTimeout(function(){t=null;if(!isField(document.activeElement)&&window.AFField)AFField.field(false);},250);},true);})();";
 
-    /** Follow window: opens the page, marks and presses Follow by itself, retries until the button reads Following, then closes. */
+    /** Follow window: opens the page, marks and presses Follow by itself, retries until the button reads Following, then closes. Stops itself after 3 minutes. */
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
-            "var done=false,armedAt=Date.now()+1200,basePath=location.pathname,autoDone=false;\n" +
+            "var done=false,armedAt=Date.now()+1200,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now();\n" +
             "var FOLLOW=['follow','ফলো'],FOLLOWING=['following','ফলোয়িং'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
-            "function find(list,needButton){var els=document.querySelectorAll('button,[role=button],a,span,div');\n" +
-            "for(var i=0;i<els.length&&i<1500;i++){var el=els[i];var t=norm(el.textContent);\n" +
-            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0){\n" +
-            "var target=el.closest('button,[role=button],a');\n" +
-            "if(needButton&&!target)continue;\n" +
-            "target=target||el;\n" +
-            "if(target.getClientRects().length>0)return target;}}\n" +
+            "function find(list){var els=document.querySelectorAll('[role=button],button,a');\n" +
+            "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent);\n" +
+            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0)return el;}\n" +
             "return null;}\n" +
-            "function fire(){if(done)return;done=true;try{if(window.AFField)AFField.done('follow');}catch(e){}}\n" +
+            "function stop(){done=true;if(timer)clearInterval(timer);}\n" +
+            "function fire(){if(done&&!timer)return;stop();try{if(window.AFField)AFField.done('follow');}catch(e){}}\n" +
             "function mark(target){\n" +
             "var r=target.getBoundingClientRect();\n" +
             "var box=document.createElement('div');\n" +
@@ -853,19 +850,17 @@ public abstract class PopupService extends Service {
             "else{tapAt(target);}\n" +
             "setTimeout(function(){\n" +
             "if(done)return;\n" +
-            "if(find(FOLLOWING,true)){fire();return;}\n" +
-            "var again=find(FOLLOW,false);\n" +
+            "if(find(FOLLOWING)){fire();return;}\n" +
+            "var again=find(FOLLOW);\n" +
             "if(again&&n<5)attempt(again,n+1);},2000);}\n" +
-            "function autoFollow(target){autoDone=true;setTimeout(function(){attempt(target,1);},400);}\n" +
-            "function check(){if(done)return;\n" +
+            "function check(){\n" +
+            "if(done)return;\n" +
+            "if(Date.now()-startedAt>180000){stop();return;}\n" +
             "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+2000;return;}\n" +
             "if(Date.now()<armedAt)return;\n" +
-            "if(find(FOLLOWING,true)){fire();return;}\n" +
-            "if(!autoDone){var f=find(FOLLOW,false);if(f)autoFollow(f);}}\n" +
-            "setInterval(check,800);\n" +
-            "var pending=null;\n" +
-            "new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;check();},300);})\n" +
-            ".observe(document.documentElement,{childList:true,subtree:true,characterData:true});\n" +
+            "if(find(FOLLOWING)){fire();return;}\n" +
+            "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},400);}}}\n" +
+            "timer=setInterval(check,1000);\n" +
             "})();\n";
 
     /** Shows a short completion card at the bottom of the window, then closes the window. */
