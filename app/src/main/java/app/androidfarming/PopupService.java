@@ -110,6 +110,8 @@ public abstract class PopupService extends Service {
     private boolean closedByUser;
     /** True when the user has enlarged this window to the top half of the screen. */
     private boolean expanded;
+    /** True once the user has dragged this window to its own size; the grid then keeps that size. */
+    private boolean customSize;
     /** Place in the grid of windows that run side by side. */
     private int gridCols = 1;
     private int gridRows = 1;
@@ -506,6 +508,43 @@ public abstract class PopupService extends Service {
         this.window.addView(column, new FrameLayout.LayoutParams(-1, -1));
         this.pointer = pointerView();
         this.window.addView(this.pointer, new FrameLayout.LayoutParams(Ui.dp(this.ui, 30.0f), Ui.dp(this.ui, 30.0f)));
+        // Drag this corner to make the window bigger or smaller.
+        ImageView grip = new ImageView(this.ui);
+        grip.setImageResource(R.drawable.ic_resize);
+        grip.setColorFilter(Ui.color(this.ui, R.color.text));
+        grip.setBackground(Ui.shape(Ui.color(this.ui, R.color.chip), Ui.dp(this.ui, 10.0f)));
+        int gripPad = Ui.dp(this.ui, 5.0f);
+        grip.setPadding(gripPad, gripPad, gripPad, gripPad);
+        grip.setOnTouchListener(new View.OnTouchListener() {
+            private float downX;
+            private float downY;
+            private int startW;
+            private int startH;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                if (PopupService.this.winParams == null) {
+                    return true;
+                }
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        this.downX = e.getRawX();
+                        this.downY = e.getRawY();
+                        this.startW = PopupService.this.winParams.width;
+                        this.startH = PopupService.this.winParams.height;
+                        break;
+                    case MotionEvent.ACTION_MOVE:
+                        PopupService.this.resizeTo(
+                                this.startW + (int) (e.getRawX() - this.downX),
+                                this.startH + (int) (e.getRawY() - this.downY));
+                        break;
+                    default:
+                        break;
+                }
+                return true;
+            }
+        });
+        this.window.addView(grip, new FrameLayout.LayoutParams(Ui.dp(this.ui, 30.0f), Ui.dp(this.ui, 30.0f), Gravity.BOTTOM | Gravity.END));
         int slot = slot() - 1;
         // Always full screen: the window covers the whole usable screen, like a phone screen.
         DisplayMetrics fullScreen = screen();
@@ -566,26 +605,59 @@ public abstract class PopupService extends Service {
             this.winParams.x = (cell % cols) * cellW;
             this.winParams.y = top + (cell / cols) * cellH;
         }
-        this.winParams.width = cellW;
-        this.winParams.height = cellH;
-        // The page keeps its full-screen layout; the whole window is shrunk to fit the cell, centred.
+        if (!this.customSize) {
+            this.winParams.width = cellW;
+            this.winParams.height = cellH;
+        }
+        applyScale();
+    }
+
+    /** The page keeps its full-screen layout; the whole window is shrunk to fit its current size, centred. */
+    private void applyScale() {
+        if (this.winParams == null) {
+            return;
+        }
+        DisplayMetrics s = screen();
+        int fullW = s.widthPixels;
+        int fullH = Math.max(minHeight(), s.heightPixels - systemBar("status_bar_height") - systemBar("navigation_bar_height"));
         if (this.stage != null) {
             this.stage.setLayoutParams(new FrameLayout.LayoutParams(fullW, fullH));
         }
         if (this.window != null) {
-            float scale = Math.min(cellW / (float) fullW, cellH / (float) fullH);
+            int w = this.winParams.width;
+            int h = this.winParams.height;
+            float scale = Math.min(w / (float) fullW, h / (float) fullH);
             this.window.setPivotX(0.0f);
             this.window.setPivotY(0.0f);
             this.window.setScaleX(scale);
             this.window.setScaleY(scale);
-            this.window.setTranslationX((cellW - fullW * scale) / 2.0f);
-            this.window.setTranslationY((cellH - fullH * scale) / 2.0f);
+            this.window.setTranslationX((w - fullW * scale) / 2.0f);
+            this.window.setTranslationY((h - fullH * scale) / 2.0f);
         }
+    }
+
+    /** Sets the window's size from the grip, within the screen and a readable minimum. */
+    private void resizeTo(int width, int height) {
+        if (this.winParams == null) {
+            return;
+        }
+        DisplayMetrics s = screen();
+        int top = systemBar("status_bar_height");
+        int bottom = systemBar("navigation_bar_height");
+        int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
+        int minW = Ui.dp(this.ui, 150.0f);
+        int minH = Ui.dp(this.ui, 180.0f);
+        this.winParams.width = Math.max(minW, Math.min(width, s.widthPixels - this.winParams.x));
+        this.winParams.height = Math.max(minH, Math.min(height, fullH + top - this.winParams.y));
+        this.customSize = true;
+        applyScale();
+        applyWindowBounds();
     }
 
     /** Enlarges this window to the top half of the screen, or puts it back in its grid cell. */
     private void toggleExpand() {
         this.expanded = !this.expanded;
+        this.customSize = false;
         centerWindow();
         applyWindowBounds();
         if (this.expanded && this.wm != null && this.window != null) {

@@ -601,6 +601,7 @@ final class Popups {
         boolean[] zArr = new boolean[17];
         java.util.List<String> waiting = new ArrayList<>();
         boolean launchedNow = false;
+        boolean gapWait = false;
         for (Account next : list) {
             if (next.plat() != Platform.FACEBOOK) {
                 continue;
@@ -616,8 +617,9 @@ final class Popups {
             }
             if (launchedNow || Prefs.gateActive(context)) {
                 CrashLog.trace(context, "wait: previous window still in progress");
-                // Waits its turn: opened as soon as the window in progress has finished.
+                // Waits its turn: opened as soon as the start gap ends.
                 waiting.add(next.id);
+                gapWait = true;
                 continue;
             }
             int slot = 0;
@@ -705,6 +707,11 @@ final class Popups {
             Prefs.setGate(context, next.id, System.currentTimeMillis() + STAGGER_MS * 2);
             stagger++;
             opened++;
+        }
+        if (gapWait) {
+            // Nothing else would wake the queue when the start gap ends, so it is checked again then.
+            final Context wake = applicationContext;
+            HANDLER.postDelayed(() -> BgWork.run(() -> pump(wake, 0)), STAGGER_MS * 2 + 100);
         }
         if (!waiting.isEmpty()) {
             java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
