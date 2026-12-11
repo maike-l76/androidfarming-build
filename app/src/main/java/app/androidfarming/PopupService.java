@@ -100,6 +100,8 @@ public abstract class PopupService extends Service {
     private FrameLayout window;
     /** The full-screen layout of the window; the window scales it down into its grid cell. */
     private View stage;
+    /** Zoom of the page in percent: the page width in this window relative to the full screen. */
+    private int scalePct = 100;
     /** The mouse pointer that shows the automatic clicks. */
     private ImageView pointer;
     private ImageButton closeButton;
@@ -605,27 +607,34 @@ public abstract class PopupService extends Service {
         applyScale();
     }
 
-    /** The page keeps its full-screen layout; the whole window is shrunk to fit its current size, centred. */
+    /**
+     * The page is laid out at full screen width and shown at the window's size by the WebView's own zoom,
+     * not by scaling a parent view, so taps land exactly where the page shows them.
+     */
     private void applyScale() {
         if (this.winParams == null) {
             return;
         }
         DisplayMetrics s = screen();
         int fullW = s.widthPixels;
-        int fullH = Math.max(minHeight(), s.heightPixels - systemBar("status_bar_height") - systemBar("navigation_bar_height"));
+        int w = this.winParams.width;
+        int h = this.winParams.height;
         if (this.stage != null) {
-            this.stage.setLayoutParams(new FrameLayout.LayoutParams(fullW, fullH));
+            this.stage.setLayoutParams(new FrameLayout.LayoutParams(w, h));
         }
         if (this.window != null) {
-            int w = this.winParams.width;
-            int h = this.winParams.height;
-            float scale = Math.min(w / (float) fullW, h / (float) fullH);
-            this.window.setPivotX(0.0f);
-            this.window.setPivotY(0.0f);
-            this.window.setScaleX(scale);
-            this.window.setScaleY(scale);
-            this.window.setTranslationX((w - fullW * scale) / 2.0f);
-            this.window.setTranslationY((h - fullH * scale) / 2.0f);
+            this.window.setScaleX(1.0f);
+            this.window.setScaleY(1.0f);
+            this.window.setTranslationX(0.0f);
+            this.window.setTranslationY(0.0f);
+        }
+        int pct = Math.max(20, Math.min(100, Math.round(w * 100.0f / fullW)));
+        if (pct != this.scalePct) {
+            this.scalePct = pct;
+            if (this.web != null) {
+                this.web.getSettings().setInitialScale(pct);
+                this.web.reload();
+            }
         }
     }
 
@@ -1359,6 +1368,7 @@ public abstract class PopupService extends Service {
         settings.setUserAgentString(this.desktop ? this.desktopUa : this.mobileUa);
         settings.setUseWideViewPort(this.desktop);
         settings.setLoadWithOverviewMode(this.desktop);
+        settings.setInitialScale(this.scalePct);
     }
 
     /** Saves a captured login for this account, only when it belongs to the same user. Runs off the UI thread. */

@@ -711,6 +711,11 @@ final class Popups {
             }
             // A window already running for this account is reused rather than started again.
             boolean reused = slot != 0;
+            if (reused) {
+                // The account already has a window: it is not given another page inside that window.
+                CrashLog.trace(context, "skip: account already in a window");
+                continue;
+            }
             for (int s = 1; s <= SLOTS && slot == 0; s++) {
                 if (!running[s] && !zArr[s]) {
                     slot = s;
