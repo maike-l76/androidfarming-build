@@ -33,10 +33,12 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.graphics.Typeface;
 import android.widget.TextView;
 import app.androidfarming.RunStore;
 import java.io.File;
@@ -735,8 +737,7 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    Ui.toast(PopupService.this.ui, R.string.action_auto_closed);
-                    PopupService.this.stopSelf();
+                    PopupService.this.finishWithCard();
                 }
             });
         }
@@ -780,14 +781,10 @@ public abstract class PopupService extends Service {
             "function mark(target){\n" +
             "var r=target.getBoundingClientRect();\n" +
             "var box=document.createElement('div');\n" +
-            "box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:3px solid #f59e0b;border-radius:12px;box-shadow:0 0 0 4px rgba(245,158,11,0.35);transition:opacity 0.6s;left:'+(r.left-6)+'px;top:'+(r.top-6)+'px;width:'+(r.width+12)+'px;height:'+(r.height+12)+'px;';\n" +
-            "var tag=document.createElement('div');\n" +
-            "tag.textContent='Auto click';\n" +
-            "var ty=r.top>44?r.top-30:r.bottom+8;\n" +
-            "tag.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;background:#f59e0b;color:#111;font:bold 12px sans-serif;padding:3px 8px;border-radius:6px;left:'+r.left+'px;top:'+ty+'px;transition:opacity 0.6s;';\n" +
-            "document.documentElement.appendChild(box);document.documentElement.appendChild(tag);\n" +
-            "setTimeout(function(){box.style.opacity='0';tag.style.opacity='0';},2200);\n" +
-            "setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);if(tag.parentNode)tag.parentNode.removeChild(tag);},2900);}\n" +
+            "box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #60a5fa;border-radius:12px;box-shadow:0 0 0 4px rgba(96,165,250,0.25);transition:opacity 0.6s;left:'+(r.left-5)+'px;top:'+(r.top-5)+'px;width:'+(r.width+10)+'px;height:'+(r.height+10)+'px;';\n" +
+            "document.documentElement.appendChild(box);\n" +
+            "setTimeout(function(){box.style.opacity='0';},2200);\n" +
+            "setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},2900);}\n" +
             "function press(target){\n" +
             "var o={bubbles:true,cancelable:true,view:window};\n" +
             "try{\n" +
@@ -812,6 +809,44 @@ public abstract class PopupService extends Service {
             "new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;check();},300);})\n" +
             ".observe(document.documentElement,{childList:true,subtree:true,characterData:true});\n" +
             "})();\n";
+
+    /** Shows a short completion card at the bottom of the window, then closes the window. */
+    private void finishWithCard() {
+        if (this.content == null) {
+            stopSelf();
+            return;
+        }
+        final TextView card = new TextView(this.ui);
+        card.setText(R.string.action_auto_closed);
+        card.setTextSize(14f);
+        card.setTypeface(Typeface.create("sans-serif-medium", 0));
+        card.setTextColor(Ui.color(this.ui, R.color.text));
+        card.setGravity(Gravity.CENTER);
+        int padH = Ui.dp(this.ui, 20f);
+        int padV = Ui.dp(this.ui, 11f);
+        card.setPadding(padH, padV, padH, padV);
+        GradientDrawable shape = Ui.shape(Ui.color(this.ui, R.color.surface), Ui.dp(this.ui, 14f));
+        shape.setStroke(Ui.dp(this.ui, 1f), Ui.color(this.ui, R.color.success));
+        card.setBackground(shape);
+        card.setElevation(Ui.dp(this.ui, 6f));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        lp.bottomMargin = Ui.dp(this.ui, 28f);
+        this.content.addView(card, lp);
+        card.setAlpha(0f);
+        card.setTranslationY(Ui.dp(this.ui, 12f));
+        card.animate().alpha(1f).translationY(0f).setDuration(240L).start();
+        this.handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                card.animate().alpha(0f).setDuration(220L).withEndAction(new Runnable() {
+                    @Override
+                    public void run() {
+                        PopupService.this.stopSelf();
+                    }
+                }).start();
+            }
+        }, 1800L);
+    }
 
     private void createWeb() {
         this.web = new WebView(this.ui);

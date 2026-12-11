@@ -546,5 +546,5 @@
     <string name="smm_last_check">Last order check %1$s</string>
     <string name="smm_never_checked">No order checked yet</string>
     <string name="dup_open_warning">এই অ্যাকাউন্ট উইন্ডো %1$d-এ আগে থেকেই খোলা আছে। দুই উইন্ডোতে একসাথে খুললে সেশন শেষ হয়ে যেতে পারে।</string>
-    <string name="action_auto_closed">কাজ সম্পন্ন হয়েছে। উইন্ডো নিজে থেকে বন্ধ হয়েছে।</string>
+    <string name="action_auto_closed">Completed successfully</string>
 </resources>
