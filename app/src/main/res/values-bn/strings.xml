@@ -552,4 +552,5 @@
     <string name="start_mode_background">ব্যাকগ্রাউন্ড</string>
     <string name="start_mode_background_soon">ব্যাকগ্রাউন্ড মোড পরের ধাপে যুক্ত হবে, শীঘ্রই পাবেন।</string>
     <string name="all_pages_finished">এই লিংকের নির্বাচিত সব পেজ আগেই সম্পন্ন হয়েছে।</string>
+    <string name="window_start_failed">ফ্লোটিং উইন্ডো শুরু হয়নি। সেটিংসে গিয়ে Last error দেখুন।</string>
 </resources>

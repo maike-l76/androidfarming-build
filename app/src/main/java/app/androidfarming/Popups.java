@@ -620,6 +620,8 @@ final class Popups {
 
     /** Clears what was set up for a window that did not start, and puts its item back in the queue. */
     private static void startFailed(Context context, int slot, String runId, String accountId) {
+        final Context app = context.getApplicationContext();
+        HANDLER.post(() -> Ui.toast(app, R.string.window_start_failed));
         clearPending(context, slot);
         clearHold(context, slot);
         if (runId != null) {
@@ -633,6 +635,7 @@ final class Popups {
             return context.startService(intent) != null;
         } catch (Exception e) {
             Log.e("Popups", "start refused", e);
+            CrashLog.record("floating window start", e);
             return false;
         }
     }
