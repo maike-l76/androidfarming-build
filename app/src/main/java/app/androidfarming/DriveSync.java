@@ -529,7 +529,7 @@ final class DriveSync {
                 .put("links", Backup.linksJson(c))
                 .put("authenticator", AuthStore.toBackupJson(c))
                 .put("history", LinkHistory.toJsonArray(c))
-                .put("smm", SmmStore.toBackupJson(c))
+                .put("smm", SmmStore.toBackupJson(c));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */
