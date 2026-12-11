@@ -547,4 +547,5 @@ Total opens: %4$d</string>
     <string name="smm_last_check">Last order check %1$s</string>
     <string name="smm_never_checked">No order checked yet</string>
     <string name="dup_open_warning">This account is already open in window %1$d. Using it in two windows can end its session.</string>
+    <string name="action_auto_closed">Done. Window closed automatically.</string>
 </resources>

@@ -729,6 +729,18 @@ public abstract class PopupService extends Service {
 
     /** Receives "a text field got focus / lost focus" from the page's script. */
     private final class FieldBridge {
+        /** A finished action was seen on the page: the window closes by itself. */
+        @JavascriptInterface
+        public void done(final String what) {
+            PopupService.this.handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    Ui.toast(PopupService.this.ui, R.string.action_auto_closed);
+                    PopupService.this.stopSelf();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void field(final boolean editing) {
             PopupService.this.handler.post(new Runnable() {
@@ -749,6 +761,43 @@ public abstract class PopupService extends Service {
             + "if(isField(e.target)&&window.AFField)AFField.field(true);},true);"
             + "document.addEventListener('focusout',function(){if(t)clearTimeout(t);"
             + "t=setTimeout(function(){t=null;if(!isField(document.activeElement)&&window.AFField)AFField.field(false);},250);},true);})();";
+
+    /** Watches the page for a finished action (send, follow, unfollow, unfriend, friend request) and reports it once. */
+    private static final String ACTION_SCRIPT = "(function(){\n" +
+            "if(window.__afAction)return;window.__afAction=true;\n" +
+            "var done=false,basePath=location.pathname,base=null,armedAt=Date.now()+1500,lastField=null;\n" +
+            "var WORDS={follow:['follow','ফলো'],following:['following','unfollow','ফলোয়িং','আনফলো'],\n" +
+            "friends:['friends','বন্ধু'],addFriend:['add friend','বন্ধু যোগ করুন'],\n" +
+            "requested:['cancel request','friend request sent','requested','অনুরোধ বাতিল করুন']};\n" +
+            "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
+            "function labels(){var cur={},els=document.querySelectorAll('button,[role=button]');\n" +
+            "for(var i=0;i<els.length&&i<400;i++){var t=norm(els[i].textContent);if(!t||t.length>30)continue;\n" +
+            "for(var k in WORDS){if(WORDS[k].indexOf(t)>=0)cur[k]=true;}}return cur;}\n" +
+            "function fire(what){if(done)return;done=true;try{if(window.AFField)AFField.done(what);}catch(e){}}\n" +
+            "function check(){if(done)return;\n" +
+            "if(location.pathname!==basePath){basePath=location.pathname;base=null;armedAt=Date.now()+2500;return;}\n" +
+            "if(Date.now()<armedAt)return;var cur=labels();\n" +
+            "if(base===null){base=cur;return;}\n" +
+            "if(base.follow&&!base.following&&cur.following&&!cur.follow)fire('follow');\n" +
+            "else if(base.following&&!base.follow&&cur.follow&&!cur.following)fire('unfollow');\n" +
+            "else if(base.friends&&!base.addFriend&&cur.addFriend)fire('unfriend');\n" +
+            "else if(base.addFriend&&!base.requested&&cur.requested)fire('friend_request');}\n" +
+            "setInterval(check,1500);\n" +
+            "var pending=null;\n" +
+            "new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;check();},600);})\n" +
+            ".observe(document.documentElement,{childList:true,subtree:true,characterData:true});\n" +
+            "function isField(el){if(!el)return false;var n=(el.tagName||'').toLowerCase();\n" +
+            "return n==='textarea'||!!el.isContentEditable||(n==='input'&&(el.type||'text')==='text');}\n" +
+            "document.addEventListener('focusin',function(e){if(isField(e.target))lastField=e.target;},true);\n" +
+            "function text(f){if(!f)return '';var n=(f.tagName||'').toUpperCase();\n" +
+            "return (n==='TEXTAREA'||n==='INPUT')?(f.value||''):(f.textContent||'');}\n" +
+            "document.addEventListener('click',function(e){\n" +
+            "var el=e.target&&e.target.closest?e.target.closest('button,[role=button],[aria-label]'):null;if(!el)return;\n" +
+            "var lab=norm(el.getAttribute('aria-label')||el.textContent);if(lab.length>20)return;\n" +
+            "if(lab.indexOf('send')<0&&lab.indexOf('সেন্ড')<0&&lab.indexOf('পাঠান')<0)return;\n" +
+            "var f=lastField;if(!text(f).trim())return;\n" +
+            "setTimeout(function(){if(!done&&!text(f).trim())fire('message');},1500);},true);\n" +
+            "})();\n";
 
     private void createWeb() {
         this.web = new WebView(this.ui);
@@ -832,6 +881,7 @@ public abstract class PopupService extends Service {
             @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
                 webView.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
+                webView.evaluateJavascript(PopupService.ACTION_SCRIPT, null);
                 PopupService.this.showUrl(str);
                 PopupService.this.progress.setProgress(0);
                 PopupService.this.loader.hide();
