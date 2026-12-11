@@ -652,7 +652,7 @@ public abstract class PopupService extends Service {
         int top = systemBar("status_bar_height");
         int bottom = systemBar("navigation_bar_height");
         int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
-        int minW = Ui.dp(this.ui, 150.0f);
+        int minW = Ui.dp(this.ui, 240.0f);
         int minH = Ui.dp(this.ui, 180.0f);
         this.winParams.width = Math.max(minW, Math.min(width, s.widthPixels - this.winParams.x));
         this.winParams.height = Math.max(minH, Math.min(height, fullH + top - this.winParams.y));
@@ -762,9 +762,10 @@ public abstract class PopupService extends Service {
 
     private ImageButton barButton(int i, int i2, int i3) {
         ImageButton iconButton = Ui.iconButton(this.ui, i, i2, i3);
-        int dp = Ui.dp(this.ui, 8.0f);
+        int dp = Ui.dp(this.ui, 6.0f);
         iconButton.setPadding(dp, dp, dp, dp);
-        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 38.0f), Ui.dp(this.ui, 38.0f)));
+        // Buttons are a little smaller and always fit inside the header, so none of them is pushed out of view.
+        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 34.0f), Ui.dp(this.ui, 34.0f)));
         return iconButton;
     }
 
