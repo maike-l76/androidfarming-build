@@ -115,7 +115,7 @@ public abstract class PopupService extends Service {
     private boolean expanded;
     /** True once the user has dragged this window to its own size; the grid then keeps that size. */
     private boolean customSize;
-    /** True when the page kept redirecting to itself; it is set aside so the queue moves on. */
+    /** True when the page kept redirecting to itself: the page goes back to the queue, and the link is paused. */
     private boolean setAside;
     /** Place in the grid of windows that run side by side. */
     private int gridCols = 1;
@@ -230,14 +230,25 @@ public abstract class PopupService extends Service {
         CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " followed=" + this.followDone + " setAside=" + this.setAside);
         // Only a page whose Follow was done counts as finished (and as started); a window that goes away
         // before that goes back to the queue, so the counts always match the real Follow clicks.
-        // A page set aside (stuck in a redirect loop) is finished too, so the queue moves on.
-        if (this.followDone || this.closedByUser || this.setAside) {
+        if (this.followDone || this.closedByUser) {
             markFinished(getApplicationContext(), this.runId, this.accountId);
         } else if (this.runId != null && this.accountId != null) {
             final Context app = getApplicationContext();
             final String run = this.runId;
             final String account = this.accountId;
-            BgWork.run(() -> RunStore.unclaim(app, run, account));
+            final boolean pause = this.setAside;
+            BgWork.run(() -> {
+                RunStore.unclaim(app, run, account);
+                if (pause) {
+                    // Facebook keeps redirecting this page: the link is paused, so no more windows open for it
+                    // until the user resumes it. Its pages stay in the queue.
+                    RunStore.Run found = RunStore.find(app, run);
+                    if (found != null) {
+                        Prefs.setLinkHeld(app, found.linkId, true);
+                    }
+                    CrashLog.trace(app, "link paused: Facebook redirect loop; resume it to continue");
+                }
+            });
         }
         // Keep the login before the popup's cookies are wiped below.
         final String savedId = this.accountId;
@@ -600,7 +611,7 @@ public abstract class PopupService extends Service {
         if (round < 3) {
             return false;
         }
-        CrashLog.trace(getApplicationContext(), "redirect loop: page set aside after " + round + " redirects");
+        CrashLog.trace(getApplicationContext(), "redirect loop after " + round + " redirects: page returns to the queue");
         this.setAside = true;
         if (this.web != null) {
             this.web.stopLoading();
