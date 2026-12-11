@@ -1665,8 +1665,6 @@ final class SmmPanelView extends ScrollView {
         }
     }
 
-    /** Saves the link to the first Work Place, then starts the run with the chosen number of pages at a time. */
-
     /** A separate box where links are pasted by hand; "Add" puts each of them into the link field. */
     private void showAddLinksBox() {
         LinearLayout box = new LinearLayout(host);
