@@ -42,6 +42,8 @@ public class FloatPanelService extends Service {
     private TextView emptyText;
     private ScrollView scroll;
     private LinearLayout list;
+    /** Each link's progress: how many of its pages are finished, as a bar. */
+    private LinearLayout progressBox;
     private boolean attached;
     private boolean expanded;
     private int lastCount = -1;
@@ -195,6 +197,12 @@ public class FloatPanelService extends Service {
         });
         this.body.addView(stopAll, new LinearLayout.LayoutParams(-1, -2));
 
+        // Progress of every link, in percent of its pages finished.
+        this.body.addView(section("PROGRESS"));
+        this.progressBox = new LinearLayout(this.ui);
+        this.progressBox.setOrientation(LinearLayout.VERTICAL);
+        this.body.addView(this.progressBox, new LinearLayout.LayoutParams(-1, -2));
+
         // The open windows, numbered as on the screen.
         this.body.addView(section("OPEN WINDOWS"));
         this.list = new LinearLayout(this.ui);
@@ -247,6 +255,7 @@ public class FloatPanelService extends Service {
         this.fab.setVisibility(this.expanded ? View.GONE : View.VISIBLE);
         if (this.expanded) {
             rebuildList();
+            rebuildProgress();
         }
         try {
             if (!this.attached) {
@@ -263,6 +272,51 @@ public class FloatPanelService extends Service {
 
     private void updateCounts() {
         this.subtitle.setText(this.shown.size() + " open  ·  " + this.selected.size() + " selected");
+    }
+
+    private void rebuildProgress() {
+        this.progressBox.removeAllViews();
+        List<RunStore.Run> runs = RunStore.all(this);
+        if (runs.isEmpty()) {
+            this.progressBox.addView(Ui.text(this.ui, "No link is running", 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(-1, -2));
+            return;
+        }
+        for (RunStore.Run run : runs) {
+            Set<String> finished = OpenedStore.finishedFor(this, run.linkId);
+            int total = run.ids.size();
+            int done = 0;
+            for (String id : run.ids) {
+                if (finished.contains(id)) {
+                    done++;
+                }
+            }
+            int pct = total == 0 ? 100 : done * 100 / total;
+            String name = run.title != null && !run.title.isEmpty() ? run.title : (run.url != null ? run.url : run.linkId);
+            LinearLayout row = new LinearLayout(this.ui);
+            row.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+            rowLp.topMargin = Ui.dp(this.ui, 8.0f);
+            LinearLayout top = new LinearLayout(this.ui);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            TextView label = Ui.text(this.ui, name, 13.0f, R.color.text, true);
+            label.setSingleLine(true);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            top.addView(label, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            TextView figure = Ui.text(this.ui, done + "/" + total + "  \u00b7  " + pct + "%", 12.0f, R.color.muted, false);
+            top.addView(figure, new LinearLayout.LayoutParams(-2, -2));
+            row.addView(top, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout track = new LinearLayout(this.ui);
+            track.setOrientation(LinearLayout.HORIZONTAL);
+            track.setBackground(Ui.shape(Ui.color(this.ui, R.color.chip), Ui.dp(this.ui, 4.0f)));
+            View fill = new View(this.ui);
+            fill.setBackground(Ui.shape(Ui.color(this.ui, R.color.primary), Ui.dp(this.ui, 4.0f)));
+            track.addView(fill, new LinearLayout.LayoutParams(0, -1, pct));
+            track.addView(new View(this.ui), new LinearLayout.LayoutParams(0, -1, 100 - pct));
+            LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 8.0f));
+            trackLp.topMargin = Ui.dp(this.ui, 4.0f);
+            row.addView(track, trackLp);
+            this.progressBox.addView(row, rowLp);
+        }
     }
 
     private void rebuildList() {

@@ -68,6 +68,15 @@ final class Prefs {
         return sp(context).getInt("front_slot", 0);
     }
 
+    /** The link whose window is open for this account. Kept per account, so two links never mix up their windows. */
+    public static void setAccountLink(Context context, String accountId, String linkId) {
+        sp(context).edit().putString("acc_link_" + accountId, linkId).commit();
+    }
+
+    public static String accountLink(Context context, String accountId) {
+        return sp(context).getString("acc_link_" + accountId, null);
+    }
+
     /** True after the user closed the control panel; it comes back when the next window opens. */
     public static void setPanelClosed(Context context, boolean closed) {
         sp(context).edit().putBoolean("panel_closed", closed).commit();

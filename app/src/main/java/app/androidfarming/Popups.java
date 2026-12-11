@@ -755,6 +755,9 @@ final class Popups {
             zArr[slot] = true;
             final long delay = stagger * STAGGER_MS;
             setPending(context, slot, next.id, System.currentTimeMillis() + delay);
+            if (str2 != null) {
+                Prefs.setAccountLink(context, next.id, str2);
+            }
             final Intent intent = new Intent(context, cls(slot));
             if (!reused) {
                 // Place the new window in the grid: after the windows already running.
@@ -874,6 +877,14 @@ final class Popups {
     public static String linkOf(Context context, String accountId) {
         if (accountId == null) {
             return null;
+        }
+        // The account's window was opened for this link: that link owns the window, even when another link has the same account.
+        String recorded = Prefs.accountLink(context, accountId);
+        if (recorded != null) {
+            RunStore.Run run = RunStore.find(context, recorded);
+            if (run != null && run.ids.contains(accountId)) {
+                return recorded;
+            }
         }
         for (RunStore.Run run : RunStore.all(context)) {
             if (run.ids.contains(accountId)) {

@@ -249,6 +249,8 @@ final class SmmPanelView extends ScrollView {
     private LinearLayout formRest;
     private TextView linksLabel;
     private EditText linksField;
+    /** How many pages to open for the link(s) typed here. Empty means all the pages the server has. */
+    private EditText openQty;
     private TextView linkCount;
     private EditText qtyField;
     private TextView rangeText;
@@ -684,6 +686,17 @@ final class SmmPanelView extends ScrollView {
         LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(-2, -2);
         plusLp.leftMargin = Ui.dp(host, 4.0f);
         linkRow.addView(plusBtn, plusLp);
+        openQty = new EditText(host);
+        openQty.setHint("Qty");
+        openQty.setSingleLine(true);
+        openQty.setInputType(InputType.TYPE_CLASS_NUMBER);
+        openQty.setGravity(Gravity.CENTER);
+        openQty.setTextSize(15.0f);
+        openQty.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
+        openQty.setPadding(Ui.dp(host, 8.0f), Ui.dp(host, 8.0f), Ui.dp(host, 8.0f), Ui.dp(host, 8.0f));
+        LinearLayout.LayoutParams qtyLp = new LinearLayout.LayoutParams(Ui.dp(host, 84.0f), -2);
+        qtyLp.leftMargin = Ui.dp(host, 8.0f);
+        linkRow.addView(openQty, qtyLp);
         formRest.addView(linkRow, lp(-1, -2, 0, 0, 0, 0));
         linkBoxes = new LinearLayout(host);
         linkBoxes.setOrientation(LinearLayout.VERTICAL);
@@ -1265,6 +1278,23 @@ final class SmmPanelView extends ScrollView {
         });
     }
 
+    /** The quantity typed beside the links: the first N pages of the pool. Never more than the pool holds. */
+    private List<Account> capPool(List<Account> pool) {
+        String typed = openQty == null ? "" : openQty.getText().toString().trim();
+        if (typed.isEmpty()) {
+            return pool;
+        }
+        try {
+            int wanted = Integer.parseInt(typed);
+            if (wanted >= 1 && wanted < pool.size()) {
+                return new ArrayList<>(pool.subList(0, wanted));
+            }
+        } catch (NumberFormatException ignored) {
+            // not a number: the whole pool is used
+        }
+        return pool;
+    }
+
     /** Own service Start: checks the link, then asks how many pages to open and how many at once. */
     private void startOwnWork() {
         List<String> links = parseLinks(linksField.getText().toString());
@@ -1296,7 +1326,7 @@ final class SmmPanelView extends ScrollView {
         }
         // A link that already opened some pages never opens them again: only the rest are offered.
         String existing = existingLinkId(url);
-        List<Account> pool = existing == null ? ownAccounts() : OpenedStore.pending(host, existing);
+        List<Account> pool = capPool(existing == null ? ownAccounts() : OpenedStore.pending(host, existing));
         if (pool.isEmpty()) {
             Toast.makeText(host, "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
             return;
@@ -1313,7 +1343,7 @@ final class SmmPanelView extends ScrollView {
                 continue;
             }
             String existing = existingLinkId(url);
-            List<Account> pool = existing == null ? ownAccounts() : OpenedStore.pending(host, existing);
+            List<Account> pool = capPool(existing == null ? ownAccounts() : OpenedStore.pending(host, existing));
             if (pool.isEmpty()) {
                 continue;
             }
