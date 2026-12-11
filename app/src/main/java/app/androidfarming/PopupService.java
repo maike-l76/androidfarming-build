@@ -1276,7 +1276,13 @@ public abstract class PopupService extends Service {
             }
 
             @Override // android.webkit.WebViewClient
+            public void onPageStarted(WebView webView, String str, android.graphics.Bitmap bitmap) {
+                CrashLog.trace(PopupService.this.getApplicationContext(), "page started: slot " + PopupService.this.slot() + " url " + str);
+            }
+
+            @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
+                CrashLog.trace(PopupService.this.getApplicationContext(), "page finished: slot " + PopupService.this.slot() + " url " + str);
                 PopupService.this.netRetries = 0;
                 webView.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
                 webView.evaluateJavascript(PopupService.ACTION_SCRIPT, null);
@@ -1303,6 +1309,7 @@ public abstract class PopupService extends Service {
             @Override // android.webkit.WebViewClient
             public void onReceivedError(WebView webView, WebResourceRequest webResourceRequest, WebResourceError webResourceError) {
                 if (webResourceRequest.isForMainFrame()) {
+                    CrashLog.trace(PopupService.this.getApplicationContext(), "page error: slot " + PopupService.this.slot() + " code " + webResourceError.getErrorCode() + " " + webResourceError.getDescription() + " url " + webResourceRequest.getUrl());
                     // A network problem (mobile data too) is retried on its own, a few times, before giving up.
                     if (BrowserActivity.isNetworkError(webResourceError.getErrorCode()) && PopupService.this.netRetries < 3
                             && webResourceRequest.getUrl() != null) {
@@ -1324,7 +1331,15 @@ public abstract class PopupService extends Service {
             }
 
             @Override // android.webkit.WebViewClient
+            public void onReceivedHttpError(WebView webView, WebResourceRequest webResourceRequest, android.webkit.WebResourceResponse webResourceResponse) {
+                if (webResourceRequest.isForMainFrame()) {
+                    CrashLog.trace(PopupService.this.getApplicationContext(), "page http error: slot " + PopupService.this.slot() + " status " + webResourceResponse.getStatusCode() + " url " + webResourceRequest.getUrl());
+                }
+            }
+
+            @Override // android.webkit.WebViewClient
             public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail renderProcessGoneDetail) {
+                CrashLog.trace(PopupService.this.getApplicationContext(), "render process gone: slot " + PopupService.this.slot());
                 if (PopupService.this.web == webView) {
                     PopupService.this.handler.post(new Runnable() { // from class: app.androidfarming.PopupService.11.1
                         @Override // java.lang.Runnable
