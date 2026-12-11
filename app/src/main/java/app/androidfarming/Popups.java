@@ -52,11 +52,33 @@ final class Popups {
     }
 
     /**
-     * Columns and rows for n windows: one column, the windows stacked one below another.
+     * Columns and rows for n windows. The grid is responsive: as many phone-sized windows fit side by side
+     * as the screen width allows, and the rows scroll.
      */
     static int[] grid(Context context, int n) {
-        // One column: the windows stack one below another, each taking an equal share of the screen height.
-        return new int[]{1, Math.max(1, n)};
+        int count = Math.max(1, n);
+        android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
+        int gap = Math.round(6.0f * dm.density);
+        int target = Math.round(170.0f * dm.density);
+        int cols = Math.max(1, (dm.widthPixels - gap) / (target + gap));
+        cols = Math.min(cols, count);
+        int rows = (count + cols - 1) / cols;
+        return new int[]{cols, rows};
+    }
+
+    /** Scrolls the grid of windows up (negative) or down (positive) by one row, then places the windows again. */
+    public static void scrollGrid(Context context, int rowsDelta) {
+        int[] g = grid(context, maxFloats(context));
+        int max = Math.max(0, g[1] - 1);
+        int row = Math.max(0, Math.min(max, Prefs.scrollRow(context) + rowsDelta));
+        Prefs.setScrollRow(context, row);
+        BgWork.run(() -> relayout(context, 0));
+    }
+
+    /** Puts the windows back at the top of the grid. */
+    public static void arrange(Context context) {
+        Prefs.setScrollRow(context, 0);
+        BgWork.run(() -> relayout(context, 0));
     }
 
     /**

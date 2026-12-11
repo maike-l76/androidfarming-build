@@ -158,6 +158,32 @@ public class FloatPanelService extends Service {
         actions.addView(stopAll, gap);
         this.body.addView(actions, new LinearLayout.LayoutParams(-1, -2));
 
+        // Layout: scroll the grid of windows and arrange them again.
+        LinearLayout layout = new LinearLayout(this.ui);
+        layout.setOrientation(0);
+        layout.setGravity(16);
+        TextView up = Ui.tonalButton(this.ui, "Up");
+        up.setOnClickListener(v -> {
+            final Context app = getApplicationContext();
+            Popups.scrollGrid(app, -1);
+        });
+        TextView down = Ui.tonalButton(this.ui, "Down");
+        down.setOnClickListener(v -> {
+            final Context app = getApplicationContext();
+            Popups.scrollGrid(app, 1);
+        });
+        TextView arrange = Ui.tonalButton(this.ui, "Arrange");
+        arrange.setOnClickListener(v -> {
+            final Context app = getApplicationContext();
+            Popups.arrange(app);
+        });
+        layout.addView(up, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        layout.addView(down, gap);
+        layout.addView(arrange, gap);
+        LinearLayout.LayoutParams rowTop = new LinearLayout.LayoutParams(-1, -2);
+        rowTop.topMargin = Ui.dp(this.ui, 6.0f);
+        this.body.addView(layout, rowTop);
+
         this.list = new LinearLayout(this.ui);
         this.list.setOrientation(LinearLayout.VERTICAL);
         this.scroll = new ScrollView(this.ui);

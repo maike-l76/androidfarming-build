@@ -101,7 +101,7 @@ public abstract class PopupService extends Service {
     /** The full-screen layout of the window; the window scales it down into its grid cell. */
     private View stage;
     /** Zoom of the page in percent: the page width in this window relative to the full screen. */
-    private int scalePct = 100;
+    private View dim;
     /** This window's number on screen: 1, 2, 3 ... in the order the links run. */
     private int windowNum;
     /** The mouse pointer that shows the automatic clicks. */
@@ -549,8 +549,14 @@ public abstract class PopupService extends Service {
         this.badge.setTextSize(12.0f);
         this.badge.setTypeface(null, android.graphics.Typeface.BOLD);
         this.badge.setGravity(android.view.Gravity.CENTER);
-        this.badge.setClickable(false);
-        this.badge.setFocusable(false);
+        this.badge.setClickable(true);
+        this.badge.setFocusable(true);
+        this.badge.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                PopupService.this.toggleExpand();
+            }
+        });
         this.badge.setBackground(Ui.shape(Ui.color(this.ui, R.color.primary), Ui.dp(this.ui, 13.0f)));
         FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(Ui.dp(this.ui, 26.0f), Ui.dp(this.ui, 26.0f));
         badgeLp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
@@ -657,10 +663,8 @@ public abstract class PopupService extends Service {
         return true;
     }
 
-    /** Places the window in its grid cell: side by side with the other windows, full screen when alone. */
     /**
-     * Touching a window brings it above the others and moves it to the middle of the screen,
-     * so the user can then drag it anywhere. A window already on top stays where it is.
+     * Touching a window brings it above the others. It stays in its place in the grid.
      */
     private void bringToFront() {
         if (this.window == null || this.wm == null || this.winParams == null) {
@@ -671,23 +675,24 @@ public abstract class PopupService extends Service {
             return;
         }
         Prefs.setFrontSlot(app, slot());
+        raiseWindow();
+        Popups.ensurePanel(app);
+    }
+
+    /** Re-adds the window so it is drawn above every other window (and above the dim layer while enlarged). */
+    private void raiseWindow() {
         try {
             this.wm.removeView(this.window);
             this.wm.addView(this.window, this.winParams);
         } catch (Throwable ignored) {
             // the window may be minimised right now
         }
-        DisplayMetrics s = screen();
-        int top = systemBar("status_bar_height");
-        int bottom = systemBar("navigation_bar_height");
-        int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
-        this.winParams.x = Math.max(0, (s.widthPixels - this.winParams.width) / 2);
-        this.winParams.y = top + Math.max(0, (fullH - this.winParams.height) / 2);
-        this.customPos = true;
-        applyWindowBounds();
-        Popups.ensurePanel(app);
     }
 
+    /**
+     * Places the window. In the grid, windows are phone-sized cards, several side by side, in rows that
+     * scroll. Enlarged, the window fills most of the screen above a dim layer.
+     */
     private void centerWindow() {
         if (this.winParams == null) {
             return;
@@ -697,57 +702,40 @@ public abstract class PopupService extends Service {
         DisplayMetrics s = screen();
         int top = systemBar("status_bar_height");
         int bottom = systemBar("navigation_bar_height");
-        int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
-        int cols = Math.max(1, this.gridCols);
-        int rows = Math.max(1, this.gridRows);
-        int cell = Math.max(0, Math.min(this.gridCell, cols * rows - 1));
         int fullW = s.widthPixels;
-        int cellW;
-        int cellH;
+        int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
+        int gap = Ui.dp(this.ui, 6.0f);
+        int cols = Math.max(1, this.gridCols);
+        int cell = Math.max(0, this.gridCell);
+        int cellW = (fullW - gap * (cols + 1)) / cols;
+        float scale;
         if (this.expanded) {
-            // Enlarged by the user: the top half of the screen, so the page can be read and fixed by hand.
-            cellW = fullW;
-            cellH = fullH / 2;
-            this.winParams.x = 0;
-            this.winParams.y = top;
+            scale = 0.96f;
+        } else if (this.customSize) {
+            scale = this.winParams.width / (float) fullW;
         } else {
-            // Windows open one below another, big: each starts a little lower than the one before,
-            // in the middle of the screen. Touching one brings it to the front.
-            int margin = Ui.dp(this.ui, 8.0f);
-            cellW = fullW - 2 * margin;
-            cellH = Math.max(Ui.dp(this.ui, 200.0f), (int) (fullH * 0.78f));
-            int step = Ui.dp(this.ui, 36.0f);
-            this.winParams.x = margin;
-            int y = top + Math.max(0, (fullH - cellH) / 2) + cell * step;
-            this.winParams.y = Math.min(y, top + Math.max(0, fullH - cellH));
+            scale = cellW / (float) fullW;
         }
-        if (!this.customSize) {
-            this.winParams.width = cellW;
-            this.winParams.height = cellH;
-        }
-        if (this.customPos) {
+        int w = Math.round(fullW * scale);
+        int h = Math.round(fullH * scale);
+        this.winParams.width = w;
+        this.winParams.height = h;
+        if (this.expanded) {
+            this.winParams.x = (fullW - w) / 2;
+            this.winParams.y = top + (fullH - h) / 2;
+        } else if (this.customPos) {
             // Dragged by the user: keep the place, but keep the whole window on screen.
-            this.winParams.x = Math.max(0, Math.min(keptX, s.widthPixels - this.winParams.width));
-            this.winParams.y = Math.max(top, Math.min(keptY, top + fullH - this.winParams.height));
+            this.winParams.x = Math.max(0, Math.min(keptX, fullW - w));
+            this.winParams.y = Math.max(top, Math.min(keptY, top + fullH - h));
+        } else {
+            int row = cell / cols;
+            int col = cell % cols;
+            int scrolled = Prefs.scrollRow(getApplicationContext());
+            this.winParams.x = gap + col * (cellW + gap);
+            this.winParams.y = top + gap + (row - scrolled) * (h + gap);
         }
         updateBadge();
-        fitHeader(this.winParams.width);
         applyScale();
-    }
-
-    /** Header buttons shrink with the window, so the stop, close and other icons stay in view and tidy. */
-    private void fitHeader(int width) {
-        int count = this.headerButtons.size();
-        if (count == 0) {
-            return;
-        }
-        int reserved = Ui.dp(this.ui, 40.0f); // room for the window number
-        int size = Math.max(Ui.dp(this.ui, 22.0f), Math.min(Ui.dp(this.ui, 34.0f), (width - reserved) / count));
-        int pad = Math.max(Ui.dp(this.ui, 3.0f), size / 6);
-        for (ImageButton b : this.headerButtons) {
-            b.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-            b.setPadding(pad, pad, pad, pad);
-        }
     }
 
     private void updateBadge() {
@@ -757,34 +745,24 @@ public abstract class PopupService extends Service {
     }
 
     /**
-     * The page is laid out at full screen width and shown at the window's size by the WebView's own zoom,
-     * not by scaling a parent view, so taps land exactly where the page shows them.
+     * The whole window is laid out at the phone screen's size and then scaled down (or up) to the window's size.
+     * The page itself is never reloaded when the size changes, and taps land exactly where the page shows them.
      */
     private void applyScale() {
-        if (this.winParams == null) {
+        if (this.winParams == null || this.stage == null) {
             return;
         }
         DisplayMetrics s = screen();
+        int top = systemBar("status_bar_height");
+        int bottom = systemBar("navigation_bar_height");
         int fullW = s.widthPixels;
-        int w = this.winParams.width;
-        int h = this.winParams.height;
-        if (this.stage != null) {
-            this.stage.setLayoutParams(new FrameLayout.LayoutParams(w, h));
-        }
-        if (this.window != null) {
-            this.window.setScaleX(1.0f);
-            this.window.setScaleY(1.0f);
-            this.window.setTranslationX(0.0f);
-            this.window.setTranslationY(0.0f);
-        }
-        int pct = Math.max(20, Math.min(100, Math.round(w * 100.0f / fullW)));
-        if (pct != this.scalePct) {
-            this.scalePct = pct;
-            if (this.web != null) {
-                this.web.setInitialScale(pct);
-                this.web.reload();
-            }
-        }
+        int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
+        float k = this.winParams.width / (float) fullW;
+        this.stage.setLayoutParams(new FrameLayout.LayoutParams(fullW, fullH));
+        this.stage.setPivotX(0.0f);
+        this.stage.setPivotY(0.0f);
+        this.stage.setScaleX(k);
+        this.stage.setScaleY(k);
     }
 
     /** Sets the window's size from the grip, within the screen and a readable minimum. */
@@ -793,33 +771,62 @@ public abstract class PopupService extends Service {
             return;
         }
         DisplayMetrics s = screen();
-        int top = systemBar("status_bar_height");
-        int bottom = systemBar("navigation_bar_height");
-        int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
-        int minW = Ui.dp(this.ui, 240.0f);
-        int minH = Ui.dp(this.ui, 180.0f);
-        this.winParams.width = Math.max(minW, Math.min(width, s.widthPixels - this.winParams.x));
-        this.winParams.height = Math.max(minH, Math.min(height, fullH + top - this.winParams.y));
+        int minW = Ui.dp(this.ui, 120.0f);
+        int w = Math.max(minW, Math.min(width, s.widthPixels - this.winParams.x));
+        this.winParams.width = w;
+        this.winParams.height = Math.round(Math.max(minHeight(), s.heightPixels) * (w / (float) s.widthPixels));
         this.customSize = true;
         applyScale();
         applyWindowBounds();
     }
 
-    /** Enlarges this window to the top half of the screen, or puts it back in its grid cell. */
+    /** Tapping the window's number enlarges it; tapping anywhere outside it (the dim layer) puts it back in its place. */
     private void toggleExpand() {
         this.expanded = !this.expanded;
-        this.customSize = false;
-        centerWindow();
-        applyWindowBounds();
-        if (this.expanded && this.wm != null && this.window != null) {
-            // Bring the enlarged window in front of the other windows.
-            try {
-                this.wm.removeView(this.window);
-                this.wm.addView(this.window, this.winParams);
-            } catch (Throwable ignored) {
-                // the window may be minimised right now
-            }
+        if (!this.expanded) {
+            this.customSize = false;
+            this.customPos = false;
         }
+        centerWindow();
+        if (this.wm == null || this.window == null) {
+            return;
+        }
+        if (this.expanded) {
+            showDimLayer();
+        } else {
+            hideDimLayer();
+        }
+        raiseWindow();
+        Popups.ensurePanel(getApplicationContext());
+    }
+
+    private void showDimLayer() {
+        if (this.dim != null) {
+            return;
+        }
+        View v = new View(this.ui);
+        v.setBackgroundColor(0x99000000);
+        v.setOnClickListener(view -> toggleExpand());
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-1, -1, overlayType(), 776, -3);
+        lp.gravity = 8388659;
+        try {
+            this.wm.addView(v, lp);
+            this.dim = v;
+        } catch (Throwable ignored) {
+            // the dim layer is optional; the window still enlarges
+        }
+    }
+
+    private void hideDimLayer() {
+        if (this.dim == null) {
+            return;
+        }
+        try {
+            this.wm.removeView(this.dim);
+        } catch (Throwable ignored) {
+            // already gone
+        }
+        this.dim = null;
     }
 
     private int systemBar(String name) {
@@ -1552,7 +1559,7 @@ public abstract class PopupService extends Service {
         settings.setUserAgentString(this.desktop ? this.desktopUa : this.mobileUa);
         settings.setUseWideViewPort(this.desktop);
         settings.setLoadWithOverviewMode(this.desktop);
-        this.web.setInitialScale(this.scalePct);
+        this.web.setInitialScale(100);
     }
 
     /** Saves a captured login for this account, only when it belongs to the same user. Runs off the UI thread. */

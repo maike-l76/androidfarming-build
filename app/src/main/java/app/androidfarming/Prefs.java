@@ -68,6 +68,15 @@ final class Prefs {
         return sp(context).getInt("front_slot", 0);
     }
 
+    /** How many grid rows the windows have scrolled up past (0 = the first row is at the top). */
+    public static void setScrollRow(Context context, int row) {
+        sp(context).edit().putInt("scroll_row", Math.max(0, row)).commit();
+    }
+
+    public static int scrollRow(Context context) {
+        return sp(context).getInt("scroll_row", 0);
+    }
+
     public static boolean isLinkHeld(Context context, String id) {
         return id != null && sp(context).getStringSet(HELD_LINKS, new HashSet()).contains(id);
     }
