@@ -104,6 +104,10 @@ public abstract class PopupService extends Service {
     private ImageButton closeButton;
     /** True once the Follow button was pressed and seen as Following in this window. */
     private boolean followDone;
+    /** Place in the grid of windows that run side by side. */
+    private int gridCols = 1;
+    private int gridRows = 1;
+    private int gridCell = 0;
     private boolean windowShown;
     private WindowManager wm;
     private final Runnable statsTick = new Runnable() { // from class: app.androidfarming.PopupService.1
@@ -140,6 +144,17 @@ public abstract class PopupService extends Service {
 
     @Override // android.app.Service
     public int onStartCommand(Intent intent, int i, int i2) {
+        if (intent != null && intent.getBooleanExtra("relayout", false)) {
+            readGrid(intent);
+            if (this.window != null) {
+                centerWindow();
+                applyWindowBounds();
+            } else {
+                stopSelf();
+            }
+            return 2;
+        }
+        readGrid(intent);
         String stringExtra = intent == null ? null : intent.getStringExtra(EXTRA_ID);
         if (stringExtra == null) {
             stopSelf();
@@ -484,7 +499,28 @@ public abstract class PopupService extends Service {
         centerWindow();
     }
 
-    /** Keeps the window full screen: whole width, from under the status bar down to the navigation bar. */
+    /** Where this window sits in the grid of windows (one full screen when it is the only one). */
+    private void readGrid(Intent intent) {
+        if (intent == null || !intent.hasExtra("cols")) {
+            return;
+        }
+        this.gridCols = Math.max(1, intent.getIntExtra("cols", 1));
+        this.gridRows = Math.max(1, intent.getIntExtra("rows", 1));
+        this.gridCell = Math.max(0, intent.getIntExtra("cell", 0));
+    }
+
+    /** Pushes the grid position to the window that is already on screen. */
+    private void applyWindowBounds() {
+        try {
+            if (this.wm != null && this.window != null && this.winParams != null) {
+                this.wm.updateViewLayout(this.window, this.winParams);
+            }
+        } catch (Throwable ignored) {
+            // the window may be minimised to the bubble right now
+        }
+    }
+
+    /** Places the window in its grid cell: side by side with the other windows, full screen when alone. */
     private void centerWindow() {
         if (this.winParams == null) {
             return;
@@ -492,10 +528,16 @@ public abstract class PopupService extends Service {
         DisplayMetrics s = screen();
         int top = systemBar("status_bar_height");
         int bottom = systemBar("navigation_bar_height");
-        this.winParams.width = s.widthPixels;
-        this.winParams.height = Math.max(minHeight(), s.heightPixels - top - bottom);
-        this.winParams.x = 0;
-        this.winParams.y = top;
+        int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
+        int cols = Math.max(1, this.gridCols);
+        int rows = Math.max(1, this.gridRows);
+        int cell = Math.max(0, Math.min(this.gridCell, cols * rows - 1));
+        int cellW = s.widthPixels / cols;
+        int cellH = rows == 1 ? fullH : fullH / rows;
+        this.winParams.width = cellW;
+        this.winParams.height = cellH;
+        this.winParams.x = (cell % cols) * cellW;
+        this.winParams.y = top + (cell / cols) * cellH;
     }
 
     private int systemBar(String name) {

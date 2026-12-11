@@ -594,6 +594,21 @@ public class LinksActivity extends BaseActivity {
         }
     }
 
+    /** Adds every valid link in a pasted block (one per line or separated by spaces). Returns how many were added. */
+    private int addPastedLinks(String text) {
+        int added = 0;
+        for (String part : text.trim().split("\\s+")) {
+            String url = Links.normalize(part);
+            if (url == null || Links.isBlocked(url)) {
+                continue;
+            }
+            if (this.links.add(getApplicationContext(), "", url, this.place, null) == LinkStore.ADDED) {
+                added++;
+            }
+        }
+        return added;
+    }
+
     public void showEditor(final SavedLink savedLink) {
         LinearLayout dialogBox = dialogBox();
         dialogBox.addView(Ui.text(this, getString(savedLink == null ? R.string.links_new_title : R.string.links_edit_title), 19.0f, R.color.text, true));
@@ -640,6 +655,17 @@ public class LinksActivity extends BaseActivity {
         primaryButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.11
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
+                if (savedLink == null && field.getText().toString().trim().split("\\s+").length > 1) {
+                    // Several links pasted together: each one is added as its own link.
+                    int added = LinksActivity.this.addPastedLinks(field.getText().toString());
+                    if (added == 0) {
+                        Ui.toast(LinksActivity.this, R.string.link_invalid);
+                        return;
+                    }
+                    modal.dismiss();
+                    LinksActivity.this.refresh();
+                    return;
+                }
                 String normalize = Links.normalize(field.getText().toString());
                 if (normalize == null) {
                     Ui.toast(LinksActivity.this, R.string.link_invalid);

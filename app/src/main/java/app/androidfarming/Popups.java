@@ -39,8 +39,26 @@ final class Popups {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
+    /** Windows that run at once: one per link that has pages left, never more than the screen can hold. */
     public static int maxFloats(Context context) {
-        return Prefs.floatMax(context);
+        int wanted = Math.max(Prefs.floatMax(context), RunStore.activeRuns(context));
+        return Math.max(1, Math.min(capacity(context), wanted));
+    }
+
+    private static final int GRID_COLS = 2;
+
+    /** How many windows the screen can show side by side: two columns, two rows on a phone, three on a tablet. */
+    static int capacity(Context context) {
+        int rows = context.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? 3 : 2;
+        return GRID_COLS * rows;
+    }
+
+    /** Columns and rows for n windows: one full screen for a single window, otherwise two columns. */
+    static int[] grid(int n) {
+        if (n <= 1) {
+            return new int[]{1, 1};
+        }
+        return new int[]{GRID_COLS, (n + GRID_COLS - 1) / GRID_COLS};
     }
 
     /**
@@ -258,12 +276,58 @@ final class Popups {
                     }
                 }
             }
+            relayout(context, i);
         } catch (Throwable th) {
             Log.e("Popups", "pump failed", th);
         } finally {
             forceFree = 0;
         }
         notifyFinished(context, i);
+    }
+
+    /** Sends each live window its place in the grid, so the windows share the screen side by side. */
+    private static void relayout(Context context, int closingSlot) {
+        try {
+            boolean[] busy = running(context);
+            if (closingSlot > 0) {
+                busy[closingSlot] = false;
+            }
+            int[] g = grid(maxFloats(context));
+            Set<Integer> live = liveSlots(context);
+            int rank = 0;
+            for (int s = 1; s <= SLOTS; s++) {
+                if (!busy[s]) {
+                    continue;
+                }
+                if (live.contains(s)) {
+                    Intent it = new Intent(context, cls(s));
+                    it.putExtra("relayout", true);
+                    it.putExtra("cols", g[0]);
+                    it.putExtra("rows", g[1]);
+                    it.putExtra("cell", rank);
+                    start(context, it);
+                }
+                rank++;
+            }
+        } catch (Throwable th) {
+            Log.e("Popups", "relayout failed", th);
+        }
+    }
+
+    /** Slots whose service is actually running (not only queued to start). */
+    private static Set<Integer> liveSlots(Context context) {
+        Set<Integer> out = new HashSet<>();
+        try {
+            for (ActivityManager.RunningServiceInfo info : ((ActivityManager) context.getSystemService("activity")).getRunningServices(100)) {
+                for (int s = 1; s <= SLOTS; s++) {
+                    if (info.service.getClassName().equals(cls(s).getName())) {
+                        out.add(s);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
     }
 
     /** Sends the "run complete" notice for each run that has nothing left and no open window. */
@@ -566,6 +630,19 @@ final class Popups {
             final long delay = stagger * STAGGER_MS;
             setPending(context, slot, next.id, System.currentTimeMillis() + delay);
             final Intent intent = new Intent(context, cls(slot));
+            if (!reused) {
+                // Place the new window in the grid: after the windows already running.
+                int[] g = grid(maxFloats(context));
+                int busy = 0;
+                for (int s = 1; s <= SLOTS; s++) {
+                    if (running[s]) {
+                        busy++;
+                    }
+                }
+                intent.putExtra("cols", g[0]);
+                intent.putExtra("rows", g[1]);
+                intent.putExtra("cell", Math.min(busy, g[0] * g[1] - 1));
+            }
             intent.putExtra("id", next.id);
             intent.putExtra("name", next.name);
             intent.putExtra("cookies", next.cookies);

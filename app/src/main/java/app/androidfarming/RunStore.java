@@ -287,16 +287,16 @@ public final class RunStore {
         final Set<String> held = Prefs.heldLinks(context);
         final String focusLink = Prefs.focusLink(context);
         final Set<String> focusIds = focusLink == null ? null : Prefs.focusIds(context);
-        edit(context, new Edit() { // from class: app.androidfarming.RunStore.3
-            @Override // app.androidfarming.RunStore.Edit
+        edit(context, new Edit() {
+            @Override
             public boolean apply(List<Run> list) {
-                boolean z = false;
+                List<Run> eligible = new ArrayList<>();
+                List<Set<String>> finished = new ArrayList<>();
                 for (Run run : list) {
                     if (held.contains(run.linkId)) {
                         continue; // held back by the user: waits until resumed
                     }
-                    boolean limited = focusLink != null && focusLink.equals(run.linkId);
-                    if (limited) {
+                    if (focusLink != null && focusLink.equals(run.linkId)) {
                         boolean pending = false;
                         for (String id : run.ids) {
                             pending |= focusIds.contains(id) && !run.opened.contains(id);
@@ -305,40 +305,71 @@ public final class RunStore {
                             Prefs.clearFocus(context); // the stopped pages are all done
                         }
                     }
-                    int i2 = 0;
-                    boolean z2 = z;
-                    // Pages whose window was already closed for this link are finished: they leave the queue here,
-                    // so they can never block the pages behind them.
-                    Set<String> done = OpenedStore.finishedFor(context, run.linkId);
-                    while (i2 < run.ids.size() && arrayList.size() < i) {
-                        String str = run.ids.get(i2);
-                        if (limited && !focusIds.contains(str)) {
-                            i2++;
-                            continue;
-                        }
-                        if (!run.opened.contains(str)) {
-                            if (done.contains(str)) {
-                                run.ids.remove(i2);
-                                run.skipped++;
-                                i2--;
-                            } else if (set.contains(str)) {
-                                run.opened.add(str);
-                                arrayList.add(new String[]{run.linkId, run.url, str});
-                            } else {
-                                run.ids.remove(i2);
-                                run.skipped++;
-                                i2--;
-                            }
-                            z2 = true;
-                        }
-                        i2++;
-                    }
-                    z = z2;
+                    eligible.add(run);
+                    // Pages whose window was already closed for this link are finished (they leave the queue).
+                    finished.add(OpenedStore.finishedFor(context, run.linkId));
                 }
-                return z;
+                // One page from each link in turn, so every link gets a window before any link gets a second.
+                boolean progressed = true;
+                while (progressed && arrayList.size() < i) {
+                    progressed = false;
+                    for (int r = 0; r < eligible.size() && arrayList.size() < i; r++) {
+                        Run run = eligible.get(r);
+                        boolean limited = focusLink != null && focusLink.equals(run.linkId);
+                        String str = nextFor(run, limited, focusIds, finished.get(r), set);
+                        if (str != null) {
+                            run.opened.add(str);
+                            arrayList.add(new String[]{run.linkId, run.url, str});
+                            progressed = true;
+                        }
+                    }
+                }
+                return true;
             }
         });
         return arrayList;
+    }
+
+    /** The next page of a run that may be claimed now. Finished pages, and pages outside the account set, leave the queue. */
+    private static String nextFor(Run run, boolean limited, Set<String> focusIds, Set<String> done, Set<String> set) {
+        int k = 0;
+        while (k < run.ids.size()) {
+            String str = run.ids.get(k);
+            if (limited && !focusIds.contains(str)) {
+                k++;
+                continue;
+            }
+            if (run.opened.contains(str)) {
+                k++;
+                continue;
+            }
+            if (done.contains(str) || !set.contains(str)) {
+                run.ids.remove(k);
+                run.skipped++;
+                continue;
+            }
+            return str;
+        }
+        return null;
+    }
+
+    /** Links that still have pages to open and are not held. Decides how many windows run at once. */
+    static int activeRuns(Context context) {
+        int n = 0;
+        Set<String> held = Prefs.heldLinks(context);
+        for (Run run : all(context)) {
+            if (held.contains(run.linkId)) {
+                continue;
+            }
+            Set<String> done = OpenedStore.finishedFor(context, run.linkId);
+            for (String id : run.ids) {
+                if (!run.opened.contains(id) && !done.contains(id)) {
+                    n++;
+                    break;
+                }
+            }
+        }
+        return n;
     }
 
     /** Puts one claimed item back in the queue, used when no window could be opened for it. */
