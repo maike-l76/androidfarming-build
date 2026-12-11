@@ -8,17 +8,14 @@ android {
 
     defaultConfig {
         applicationId 'app.androidfarming'
+        // Android 9+ baseline; lowering this requires an API-compatibility audit.
         minSdk 28
         targetSdk 34
-        versionCode 153
-        versionName '1.10.116'
+        versionCode 154
+        versionName '1.10.117'
     }
 
-    // Fixed signing keys (same SHA-1 on every build), so new builds install over the old app
-    // without losing its data.
     signingConfigs {
-        // Release key. Passwords come from the environment (GitHub Actions secrets or local
-        // variables), never from the repository.
         release {
             storeFile file('release.keystore')
             storePassword System.getenv('RELEASE_STORE_PASSWORD') ?: ''
@@ -31,9 +28,9 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.release
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Keep app classes/resources intact while diagnosing launch crashes across Android versions.
+            minifyEnabled false
+            shrinkResources false
         }
     }
 
@@ -49,6 +46,5 @@ android {
 }
 
 dependencies {
-    // Google sign-in for the team Drive backup. The only third-party library.
     implementation 'com.google.android.gms:play-services-auth:21.2.0'
 }
