@@ -307,6 +307,9 @@ public final class RunStore {
                     }
                     int i2 = 0;
                     boolean z2 = z;
+                    // Pages whose window was already closed for this link are finished: they leave the queue here,
+                    // so they can never block the pages behind them.
+                    Set<String> done = OpenedStore.opened(context, run.linkId, list);
                     while (i2 < run.ids.size() && arrayList.size() < i) {
                         String str = run.ids.get(i2);
                         if (limited && !focusIds.contains(str)) {
@@ -314,7 +317,11 @@ public final class RunStore {
                             continue;
                         }
                         if (!run.opened.contains(str)) {
-                            if (set.contains(str)) {
+                            if (done.contains(str)) {
+                                run.ids.remove(i2);
+                                run.skipped++;
+                                i2--;
+                            } else if (set.contains(str)) {
                                 run.opened.add(str);
                                 arrayList.add(new String[]{run.linkId, run.url, str});
                             } else {
