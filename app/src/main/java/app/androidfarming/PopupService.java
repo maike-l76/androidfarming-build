@@ -732,6 +732,30 @@ public abstract class PopupService extends Service {
     /** Receives "a text field got focus / lost focus" from the page's script. */
     private final class FieldBridge {
         /** A finished action was seen on the page: the window closes by itself. */
+        /** The page asks for a real tap at these page coordinates (CSS pixels): sent as a touch, like a finger. */
+        @JavascriptInterface
+        public void tap(final float x, final float y) {
+            PopupService.this.handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    WebView w = PopupService.this.web;
+                    if (w == null) {
+                        return;
+                    }
+                    float scale = w.getScale();
+                    float px = x * scale;
+                    float py = y * scale;
+                    long now = android.os.SystemClock.uptimeMillis();
+                    MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, px, py, 0);
+                    MotionEvent up = MotionEvent.obtain(now, now + 90L, MotionEvent.ACTION_UP, px, py, 0);
+                    w.dispatchTouchEvent(down);
+                    w.dispatchTouchEvent(up);
+                    down.recycle();
+                    up.recycle();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void done(final String what) {
             PopupService.this.handler.post(new Runnable() {
@@ -785,20 +809,15 @@ public abstract class PopupService extends Service {
             "document.documentElement.appendChild(box);\n" +
             "setTimeout(function(){box.style.opacity='0';},2200);\n" +
             "setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},2900);}\n" +
-            "function press(target){\n" +
-            "var o={bubbles:true,cancelable:true,view:window};\n" +
-            "try{\n" +
-            "target.dispatchEvent(new PointerEvent('pointerdown',o));\n" +
-            "target.dispatchEvent(new MouseEvent('mousedown',o));\n" +
-            "target.dispatchEvent(new PointerEvent('pointerup',o));\n" +
-            "target.dispatchEvent(new MouseEvent('mouseup',o));\n" +
-            "target.dispatchEvent(new MouseEvent('click',o));\n" +
-            "}catch(e){target.click();}}\n" +
+            "function tap(target){\n" +
+            "var r=target.getBoundingClientRect();\n" +
+            "if(r.width<=0||r.height<=0)return;\n" +
+            "try{if(window.AFField)AFField.tap(r.left+r.width/2,r.top+r.height/2);}catch(e){}}\n" +
             "function autoFollow(target){\n" +
             "autoDone=true;\n" +
             "try{target.scrollIntoView({block:'center'});}catch(e){}\n" +
             "mark(target);\n" +
-            "setTimeout(function(){press(target);},700);}\n" +
+            "setTimeout(function(){tap(target);},700);}\n" +
             "function check(){if(done)return;\n" +
             "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+2000;return;}\n" +
             "if(Date.now()<armedAt)return;\n" +
