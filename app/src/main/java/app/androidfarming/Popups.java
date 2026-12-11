@@ -513,6 +513,18 @@ final class Popups {
         return out;
     }
 
+    /** Links that already have a window open or queued. A link gets one window at a time. */
+    static Set<String> busyLinks(Context context) {
+        Set<String> out = new HashSet<>();
+        for (String owner : busyAccounts(context)) {
+            String link = linkOf(context, owner);
+            if (link != null) {
+                out.add(link);
+            }
+        }
+        return out;
+    }
+
     private static String recentPendingOwner(Context context, int i) {
         try {
             File f = pendingFile(context, i);

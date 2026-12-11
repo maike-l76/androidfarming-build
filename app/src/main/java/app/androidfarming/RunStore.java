@@ -289,6 +289,8 @@ public final class RunStore {
         final Set<String> focusIds = focusLink == null ? null : Prefs.focusIds(context);
         // Accounts already open in a window (and those picked in this round) are not given to a second window.
         final Set<String> busy = Popups.busyAccounts(context);
+        // Each link has one window at a time; its next account opens when that window is done.
+        final Set<String> busyLinks = Popups.busyLinks(context);
         edit(context, new Edit() {
             @Override
             public boolean apply(List<Run> list) {
@@ -317,10 +319,14 @@ public final class RunStore {
                     progressed = false;
                     for (int r = 0; r < eligible.size() && arrayList.size() < i; r++) {
                         Run run = eligible.get(r);
+                        if (busyLinks.contains(run.linkId)) {
+                            continue;
+                        }
                         boolean limited = focusLink != null && focusLink.equals(run.linkId);
                         String str = nextFor(run, limited, focusIds, finished.get(r), set, busy);
                         if (str != null) {
                             busy.add(str);
+                            busyLinks.add(run.linkId);
                             run.opened.add(str);
                             arrayList.add(new String[]{run.linkId, run.url, str});
                             progressed = true;
