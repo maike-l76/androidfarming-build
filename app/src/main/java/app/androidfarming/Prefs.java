@@ -207,7 +207,7 @@ final class Prefs {
         if (smallestWidthDp >= 600) {
             return 6; // large tablet or landscape phone
         }
-        return 3; // phone
+        return 5; // phone
     }
 
     public static int preloadMax(Context context) {
