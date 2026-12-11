@@ -103,6 +103,7 @@
     <string name="menu_settings">সেটিংস</string>
     <string name="menu_share_link">লিংক শেয়ার করুন</string>
     <string name="minimize">ছোট করুন</string>
+    <string name="expand">বড় করুন</string>
     <string name="more">আরও</string>
     <string name="n_links">%d টি সংরক্ষিত</string>
     <string name="name_hint">যেমন ব্যক্তিগত, ব্যবসা</string>

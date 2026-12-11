@@ -103,6 +103,7 @@
     <string name="menu_settings">Settings</string>
     <string name="menu_share_link">Share link</string>
     <string name="minimize">Minimize</string>
+    <string name="expand">Enlarge</string>
     <string name="more">More</string>
     <string name="n_links">%d saved</string>
     <string name="name_hint">e.g. Personal, Business</string>

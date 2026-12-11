@@ -700,8 +700,9 @@ final class Popups {
                 LinkHistory.record(context, str2, next.id, next.name, System.currentTimeMillis());
             }
             launchedNow = true;
-            // The line stays held until this window finishes (Follow done) or is closed.
-            Prefs.setGate(context, next.id, Long.MAX_VALUE);
+            // The line is held only briefly, so the next window starts in turn. Windows run side by side;
+            // a window that is stuck on a page never blocks the others.
+            Prefs.setGate(context, next.id, System.currentTimeMillis() + STAGGER_MS * 2);
             stagger++;
             opened++;
         }

@@ -106,6 +106,10 @@ public abstract class PopupService extends Service {
     private ImageButton closeButton;
     /** True once the Follow button was pressed and seen as Following in this window. */
     private boolean followDone;
+    /** True when the user closed this window with its X button: the page then stays closed for its link. */
+    private boolean closedByUser;
+    /** True when the user has enlarged this window to the top half of the screen. */
+    private boolean expanded;
     /** Place in the grid of windows that run side by side. */
     private int gridCols = 1;
     private int gridRows = 1;
@@ -213,7 +217,7 @@ public abstract class PopupService extends Service {
         removeStopCard();
         // Only a page whose Follow was done counts as finished (and as started); a window that goes away
         // before that goes back to the queue, so the counts always match the real Follow clicks.
-        if (this.followDone) {
+        if (this.followDone || this.closedByUser) {
             markFinished(getApplicationContext(), this.runId, this.accountId);
         } else if (this.runId != null && this.accountId != null) {
             final Context app = getApplicationContext();
@@ -438,6 +442,14 @@ public abstract class PopupService extends Service {
             }
         });
         linearLayout.addView(stopButton);
+        ImageButton expandButton = barButton(R.drawable.ic_resize, R.string.expand, R.color.text);
+        expandButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                PopupService.this.toggleExpand();
+            }
+        });
+        linearLayout.addView(expandButton);
         ImageButton barButton3 = barButton(R.drawable.ic_minimize, R.string.minimize, R.color.text);
         barButton3.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.5
             @Override // android.view.View.OnClickListener
@@ -452,6 +464,8 @@ public abstract class PopupService extends Service {
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 Haptics.heavy(view);
+                // The user closed this page: it stays closed for its link instead of coming back from the queue.
+                PopupService.this.closedByUser = true;
                 PopupService.this.stopSelf();
             }
         });
@@ -538,12 +552,22 @@ public abstract class PopupService extends Service {
         int rows = Math.max(1, this.gridRows);
         int cell = Math.max(0, Math.min(this.gridCell, cols * rows - 1));
         int fullW = s.widthPixels;
-        int cellW = fullW / cols;
-        int cellH = rows == 1 ? fullH : fullH / rows;
+        int cellW;
+        int cellH;
+        if (this.expanded) {
+            // Enlarged by the user: the top half of the screen, so the page can be read and fixed by hand.
+            cellW = fullW;
+            cellH = fullH / 2;
+            this.winParams.x = 0;
+            this.winParams.y = top;
+        } else {
+            cellW = fullW / cols;
+            cellH = rows == 1 ? fullH : fullH / rows;
+            this.winParams.x = (cell % cols) * cellW;
+            this.winParams.y = top + (cell / cols) * cellH;
+        }
         this.winParams.width = cellW;
         this.winParams.height = cellH;
-        this.winParams.x = (cell % cols) * cellW;
-        this.winParams.y = top + (cell / cols) * cellH;
         // The page keeps its full-screen layout; the whole window is shrunk to fit the cell, centred.
         if (this.stage != null) {
             this.stage.setLayoutParams(new FrameLayout.LayoutParams(fullW, fullH));
@@ -556,6 +580,22 @@ public abstract class PopupService extends Service {
             this.window.setScaleY(scale);
             this.window.setTranslationX((cellW - fullW * scale) / 2.0f);
             this.window.setTranslationY((cellH - fullH * scale) / 2.0f);
+        }
+    }
+
+    /** Enlarges this window to the top half of the screen, or puts it back in its grid cell. */
+    private void toggleExpand() {
+        this.expanded = !this.expanded;
+        centerWindow();
+        applyWindowBounds();
+        if (this.expanded && this.wm != null && this.window != null) {
+            // Bring the enlarged window in front of the other windows.
+            try {
+                this.wm.removeView(this.window);
+                this.wm.addView(this.window, this.winParams);
+            } catch (Throwable ignored) {
+                // the window may be minimised right now
+            }
         }
     }
 
