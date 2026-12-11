@@ -98,7 +98,10 @@ public abstract class PopupService extends Service {
     private Context ui;
     private WebView web;
     private WindowManager.LayoutParams winParams;
-    private LinearLayout window;
+    private FrameLayout window;
+    /** The mouse pointer that shows the automatic clicks. */
+    private ImageView pointer;
+    private ImageButton closeButton;
     private boolean windowShown;
     private WindowManager wm;
     private final Runnable statsTick = new Runnable() { // from class: app.androidfarming.PopupService.1
@@ -344,11 +347,12 @@ public abstract class PopupService extends Service {
     }
 
     private void buildWindow() {
-        this.window = new LinearLayout(this.ui);
-        this.window.setOrientation(1);
+        this.window = new FrameLayout(this.ui);
         this.window.setBackground(Ui.card(this.ui, 0.0f));
         this.window.setClipToOutline(true);
         this.window.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        LinearLayout column = new LinearLayout(this.ui);
+        column.setOrientation(1);
         LinearLayout linearLayout = new LinearLayout(this.ui);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
@@ -412,6 +416,7 @@ public abstract class PopupService extends Service {
         });
         linearLayout.addView(barButton3);
         ImageButton barButton4 = barButton(R.drawable.ic_close, R.string.close, R.color.text);
+        this.closeButton = barButton4;
         barButton4.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.6
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -444,15 +449,18 @@ public abstract class PopupService extends Service {
                 }
             }
         });
-        this.window.addView(linearLayout, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 44.0f)));
-        this.window.addView(Ui.divider(this.ui));
+        column.addView(linearLayout, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 44.0f)));
+        column.addView(Ui.divider(this.ui));
         this.content = new FrameLayout(this.ui);
         this.progress = new ProgressLine(this.ui);
         this.content.addView(this.progress, new FrameLayout.LayoutParams(-1, Ui.dp(this.ui, 3.0f)));
         this.loader = new LoadingView(this.ui, 52, true);
         this.content.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
         this.loader.show(12000L);
-        this.window.addView(this.content, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        column.addView(this.content, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        this.window.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        this.pointer = pointerView();
+        this.window.addView(this.pointer, new FrameLayout.LayoutParams(Ui.dp(this.ui, 26.0f), Ui.dp(this.ui, 26.0f)));
         int slot = slot() - 1;
         // Always full screen: the window covers the whole usable screen, like a phone screen.
         DisplayMetrics fullScreen = screen();
@@ -807,9 +815,28 @@ public abstract class PopupService extends Service {
                 public void run() {
                     Prefs.clearGate(PopupService.this, PopupService.this.accountId);
                     BgWork.run(() -> Popups.advance(PopupService.this.getApplicationContext()));
-                    PopupService.this.finishWithCard();
+                    PopupService.this.closeWithPointer();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void pointer(final float x, final float y) {
+            PopupService.this.handler.post(() -> {
+                PopupService service = PopupService.this;
+                if (service.web == null) {
+                    return;
+                }
+                int[] at = new int[2];
+                service.web.getLocationInWindow(at);
+                float k = service.web.getScale();
+                service.glide(at[0] + x * k, at[1] + y * k, null);
+            });
+        }
+
+        @JavascriptInterface
+        public void clickPointer() {
+            PopupService.this.handler.post(() -> PopupService.this.pulse());
         }
 
         @JavascriptInterface
@@ -846,30 +873,27 @@ public abstract class PopupService extends Service {
             "return null;}\n" +
             "function stop(){done=true;if(timer)clearInterval(timer);}\n" +
             "function fire(){if(done&&!timer)return;stop();try{if(window.AFField)AFField.done('follow');}catch(e){}}\n" +
-            "function mark(target){\n" +
-            "var r=target.getBoundingClientRect();\n" +
-            "var box=document.createElement('div');\n" +
-            "box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:1px solid rgba(96,165,250,0.55);border-radius:10px;transition:opacity 0.4s;left:'+(r.left-3)+'px;top:'+(r.top-3)+'px;width:'+(r.width+6)+'px;height:'+(r.height+6)+'px;';\n" +
-            "document.documentElement.appendChild(box);\n" +
-            "setTimeout(function(){box.style.opacity='0';},600);\n" +
-            "setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},1000);}\n" +
             "function tapAt(target){\n" +
             "var r=target.getBoundingClientRect();\n" +
             "if(r.width<=0||r.height<=0)return false;\n" +
             "try{if(window.AFField){AFField.tap(r.left+r.width/2,r.top+r.height/2);return true;}}catch(e){}\n" +
             "return false;}\n" +
-            "function attempt(target,n){\n" +
-            "if(done)return;\n" +
-            "try{target.scrollIntoView({block:'center'});}catch(e){}\n" +
-            "if(n===1)mark(target);\n" +
-            "if(n>=4){try{target.click();}catch(e){}}\n" +
-            "else{tapAt(target);}\n" +
-            "setTimeout(function(){\n" +
-            "if(done)return;\n" +
-            "if(find(FOLLOWING)){fire();return;}\n" +
-            "var again=find(FOLLOW);\n" +
-            "if(again&&n<5)attempt(again,n+1);},2000);}\n" +
-            "function check(){\n" +
+            "function pointTo(target){var r=target.getBoundingClientRect();try{if(window.AFField)AFField.pointer(r.left+r.width/2,r.top+r.height/2);}catch(e){}}\n" +
+"function attempt(target,n){\n" +
+"if(done)return;\n" +
+"try{target.scrollIntoView({block:'center'});}catch(e){}\n" +
+"pointTo(target);\n" +
+"setTimeout(function(){\n" +
+"if(done)return;\n" +
+"if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
+"try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
+"},n===1?480:150);\n" +
+"setTimeout(function(){\n" +
+"if(done)return;\n" +
+"if(find(FOLLOWING)){fire();return;}\n" +
+"var again=find(FOLLOW);\n" +
+"if(again&&n<5)attempt(again,n+1);},2000);}\n" +
+"function check(){\n" +
             "if(done)return;\n" +
             "if(Date.now()-startedAt>180000){stop();return;}\n" +
             "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+2000;return;}\n" +
@@ -878,6 +902,65 @@ public abstract class PopupService extends Service {
             "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},400);}}}\n" +
             "timer=setInterval(check,1000);\n" +
             "})();\n";
+
+    private ImageView pointerView() {
+        ImageView view = new ImageView(this.ui);
+        view.setImageResource(R.drawable.ic_pointer);
+        view.setPivotX(0f);
+        view.setPivotY(0f);
+        view.setVisibility(View.GONE);
+        view.setClickable(false);
+        view.setFocusable(false);
+        return view;
+    }
+
+    /** Moves the pointer to a window position (its tip lands there), then pulses like a click and runs the next step. */
+    private void glide(final float x, final float y, final Runnable then) {
+        final ImageView cursor = this.pointer;
+        if (cursor == null || this.window == null) {
+            if (then != null) {
+                then.run();
+            }
+            return;
+        }
+        if (cursor.getVisibility() != View.VISIBLE) {
+            cursor.setTranslationX(this.window.getWidth() / 2f);
+            cursor.setTranslationY(this.window.getHeight() / 2f);
+            cursor.setVisibility(View.VISIBLE);
+        }
+        cursor.animate().cancel();
+        cursor.animate().translationX(x).translationY(y).setDuration(420L)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> {
+                    pulse();
+                    if (then != null) {
+                        this.handler.postDelayed(then, 260L);
+                    }
+                }).start();
+    }
+
+    /** A short press effect on the pointer, shown at every automatic click. */
+    private void pulse() {
+        final ImageView cursor = this.pointer;
+        if (cursor == null || cursor.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        cursor.animate().cancel();
+        cursor.animate().scaleX(0.78f).scaleY(0.78f).setDuration(90L).withEndAction(() ->
+                cursor.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()).start();
+    }
+
+    /** Moves the pointer onto the close button, clicks it, then closes the window with the completion card. */
+    private void closeWithPointer() {
+        final ImageButton close = this.closeButton;
+        if (close == null || this.window == null || this.pointer == null) {
+            finishWithCard();
+            return;
+        }
+        int[] at = new int[2];
+        close.getLocationInWindow(at);
+        glide(at[0] + close.getWidth() / 2f, at[1] + close.getHeight() / 2f, this::finishWithCard);
+    }
 
     /** Shows a short completion card at the bottom of the window, then closes the window. */
     private void finishWithCard() {
