@@ -106,6 +106,8 @@ public abstract class PopupService extends Service {
     private int windowNum;
     /** The mouse pointer that shows the automatic clicks. */
     private ImageView pointer;
+    /** The window's number on screen: 1 for the first window, 2 for the second, and so on. */
+    private android.widget.TextView badge;
     private ImageButton closeButton;
     /** True once the Follow button was pressed and seen as Following in this window. */
     private boolean followDone;
@@ -535,6 +537,21 @@ public abstract class PopupService extends Service {
         this.window.addView(column, new FrameLayout.LayoutParams(-1, -1));
         this.pointer = pointerView();
         this.window.addView(this.pointer, new FrameLayout.LayoutParams(Ui.dp(this.ui, 30.0f), Ui.dp(this.ui, 30.0f)));
+        // The window's number (1, 2, 3 ...) in its top-left corner, so each window can be told apart.
+        this.badge = new android.widget.TextView(this.ui);
+        this.badge.setTextColor(android.graphics.Color.WHITE);
+        this.badge.setTextSize(12.0f);
+        this.badge.setTypeface(null, android.graphics.Typeface.BOLD);
+        this.badge.setGravity(android.view.Gravity.CENTER);
+        this.badge.setClickable(false);
+        this.badge.setFocusable(false);
+        this.badge.setBackground(Ui.shape(Ui.color(this.ui, R.color.primary), Ui.dp(this.ui, 13.0f)));
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(Ui.dp(this.ui, 26.0f), Ui.dp(this.ui, 26.0f));
+        badgeLp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+        badgeLp.leftMargin = Ui.dp(this.ui, 6.0f);
+        badgeLp.topMargin = Ui.dp(this.ui, 6.0f);
+        this.window.addView(this.badge, badgeLp);
+        updateBadge();
         // Drag this corner to make the window bigger or smaller.
         ImageView grip = new ImageView(this.ui);
         grip.setImageResource(R.drawable.ic_resize);
@@ -665,7 +682,14 @@ public abstract class PopupService extends Service {
             this.winParams.width = cellW;
             this.winParams.height = cellH;
         }
+        updateBadge();
         applyScale();
+    }
+
+    private void updateBadge() {
+        if (this.badge != null) {
+            this.badge.setText(String.valueOf(this.gridCell + 1));
+        }
     }
 
     /**
