@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * One control panel above the floating windows: tick windows and close them, or stop everything.
- * It stays while a floating window is open and removes itself when none is left.
+ * The control panel above the floating windows. It is a round app-icon button when closed; tapped, it opens
+ * the controls. It stays above every window and stays open until the user closes it with the × button.
  */
 public class FloatPanelService extends Service {
     private static final long POLL_MS = 1000L;
@@ -36,14 +36,15 @@ public class FloatPanelService extends Service {
     private LinearLayout body;
     /** The round app-icon button shown while the panel is closed. */
     private ImageView fab;
-    private TextView title;
-    private TextView toggle;
+    private TextView subtitle;
+    private TextView selectAll;
+    private TextView closeSelected;
+    private TextView emptyText;
     private ScrollView scroll;
     private LinearLayout list;
     private boolean attached;
     private boolean expanded;
     private int lastCount = -1;
-    private int emptyPolls;
     private List<String[]> shown = new ArrayList<>();
 
     @Override
@@ -53,14 +54,13 @@ public class FloatPanelService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // A window was brought to the front: put the control panel back on top of it.
+        // A window was brought to the front or opened: put the control panel back on top of it.
         if (this.attached && this.wm != null && this.panel != null) {
             try {
                 this.wm.removeView(this.panel);
             } catch (Throwable ignored) {
             }
             this.attached = false;
-            refresh();
         }
         if (this.panel == null) {
             build();
@@ -88,16 +88,12 @@ public class FloatPanelService extends Service {
         this.wm = (WindowManager) getSystemService("window");
         this.panel = new LinearLayout(this.ui);
         this.panel.setOrientation(LinearLayout.VERTICAL);
-        // Collapsed: only the round app-icon button shows. Tapped: the control panel opens above it.
-        this.body = new LinearLayout(this.ui);
-        this.body.setOrientation(LinearLayout.VERTICAL);
-        this.body.setBackground(Ui.card(this.ui, 18.0f));
-        this.body.setElevation(Ui.dp(this.ui, 8.0f));
-        int pad = Ui.dp(this.ui, 12.0f);
-        this.body.setPadding(pad, pad, pad, pad);
+
+        // Closed: a round app-icon button. Opened: the control card above it.
         this.fab = new ImageView(this.ui);
         this.fab.setImageResource(R.mipmap.ic_launcher);
         this.fab.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        this.fab.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 28.0f)));
         this.fab.setClipToOutline(true);
         this.fab.setElevation(Ui.dp(this.ui, 8.0f));
         this.fab.setOnClickListener(v -> {
@@ -105,25 +101,53 @@ public class FloatPanelService extends Service {
             refresh();
         });
         this.panel.addView(this.fab, new LinearLayout.LayoutParams(Ui.dp(this.ui, 56.0f), Ui.dp(this.ui, 56.0f)));
+
+        this.body = new LinearLayout(this.ui);
+        this.body.setOrientation(LinearLayout.VERTICAL);
+        this.body.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 18.0f)));
+        this.body.setElevation(Ui.dp(this.ui, 8.0f));
+        int pad = Ui.dp(this.ui, 14.0f);
+        this.body.setPadding(pad, pad, pad, pad);
         this.panel.addView(this.body, new LinearLayout.LayoutParams(-1, -2));
 
+        // Header: app icon, title with the count, minimise to the button, close the panel.
         LinearLayout head = new LinearLayout(this.ui);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        this.title = Ui.text(this.ui, "", 18.0f, R.color.text, true);
-        head.addView(this.title, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        this.toggle = Ui.textButton(this.ui, "\u25b2", R.color.primary);
-        this.toggle.setOnClickListener(v -> {
-            this.expanded = !this.expanded;
+        ImageView icon = new ImageView(this.ui);
+        icon.setImageResource(R.mipmap.ic_launcher);
+        head.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this.ui, 32.0f), Ui.dp(this.ui, 32.0f)));
+        LinearLayout titles = new LinearLayout(this.ui);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams titleGap = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        titleGap.leftMargin = Ui.dp(this.ui, 10.0f);
+        titles.addView(Ui.text(this.ui, "Control panel", 16.0f, R.color.text, true), new LinearLayout.LayoutParams(-1, -2));
+        this.subtitle = Ui.text(this.ui, "", 12.0f, R.color.muted, false);
+        titles.addView(this.subtitle, new LinearLayout.LayoutParams(-1, -2));
+        head.addView(titles, titleGap);
+        TextView minimise = Ui.textButton(this.ui, "–", R.color.muted);
+        minimise.setTextSize(22.0f);
+        minimise.setOnClickListener(v -> {
+            this.expanded = false;
             refresh();
         });
-        head.addView(this.toggle, new LinearLayout.LayoutParams(-2, -2));
+        head.addView(minimise, new LinearLayout.LayoutParams(Ui.dp(this.ui, 40.0f), -2));
+        TextView close = Ui.textButton(this.ui, "×", R.color.danger);
+        close.setTextSize(22.0f);
+        close.setOnClickListener(v -> {
+            // The user closes the panel: it stays closed until the next window opens.
+            Prefs.setPanelClosed(getApplicationContext(), true);
+            stopSelf();
+        });
+        head.addView(close, new LinearLayout.LayoutParams(Ui.dp(this.ui, 40.0f), -2));
         this.body.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout actions = new LinearLayout(this.ui);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        TextView selectAll = Ui.tonalButton(this.ui, "Select all");
-        selectAll.setOnClickListener(v -> {
+        // Windows: select them, or close the selected ones.
+        this.body.addView(section("WINDOWS"));
+        LinearLayout row = new LinearLayout(this.ui);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        this.selectAll = Ui.tonalButton(this.ui, "Select all");
+        this.selectAll.setOnClickListener(v -> {
             if (this.selected.size() == this.shown.size()) {
                 this.selected.clear();
             } else {
@@ -133,8 +157,8 @@ public class FloatPanelService extends Service {
             }
             refresh();
         });
-        TextView closeSelected = Ui.tonalButton(this.ui, "Close selected");
-        closeSelected.setOnClickListener(v -> {
+        this.closeSelected = Ui.tonalButton(this.ui, "Close selected");
+        this.closeSelected.setOnClickListener(v -> {
             final Context app = getApplicationContext();
             final List<String> ids = new ArrayList<>(this.selected);
             this.selected.clear();
@@ -145,50 +169,51 @@ public class FloatPanelService extends Service {
             });
             refresh();
         });
-        TextView stopAll = Ui.primaryButton(this.ui, "Stop all", R.color.primary);
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        LinearLayout.LayoutParams halfGap = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        halfGap.leftMargin = Ui.dp(this.ui, 8.0f);
+        row.addView(this.selectAll, half);
+        row.addView(this.closeSelected, halfGap);
+        this.body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+
+        // Layout: put the windows side by side again, all of them on the screen.
+        this.body.addView(section("LAYOUT"));
+        TextView arrange = Ui.tonalButton(this.ui, "Arrange windows");
+        arrange.setOnClickListener(v -> {
+            final Context app = getApplicationContext();
+            Popups.arrange(app);
+        });
+        this.body.addView(arrange, new LinearLayout.LayoutParams(-1, -2));
+
+        // Run: stop every window and every link at once.
+        this.body.addView(section("RUN"));
+        TextView stopAll = Ui.primaryButton(this.ui, "Stop all", R.color.danger);
         stopAll.setOnClickListener(v -> {
             final Context app = getApplicationContext();
             this.selected.clear();
             BgWork.run(() -> Popups.stopAll(app));
         });
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        gap.leftMargin = Ui.dp(this.ui, 6.0f);
-        actions.addView(selectAll, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        actions.addView(closeSelected, gap);
-        actions.addView(stopAll, gap);
-        this.body.addView(actions, new LinearLayout.LayoutParams(-1, -2));
+        this.body.addView(stopAll, new LinearLayout.LayoutParams(-1, -2));
 
-        // Layout: scroll the grid of windows and arrange them again.
-        LinearLayout layout = new LinearLayout(this.ui);
-        layout.setOrientation(0);
-        layout.setGravity(16);
-        TextView up = Ui.tonalButton(this.ui, "Up");
-        up.setOnClickListener(v -> {
-            final Context app = getApplicationContext();
-            Popups.scrollGrid(app, -1);
-        });
-        TextView down = Ui.tonalButton(this.ui, "Down");
-        down.setOnClickListener(v -> {
-            final Context app = getApplicationContext();
-            Popups.scrollGrid(app, 1);
-        });
-        TextView arrange = Ui.tonalButton(this.ui, "Arrange");
-        arrange.setOnClickListener(v -> {
-            final Context app = getApplicationContext();
-            Popups.arrange(app);
-        });
-        layout.addView(up, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        layout.addView(down, gap);
-        layout.addView(arrange, gap);
-        LinearLayout.LayoutParams rowTop = new LinearLayout.LayoutParams(-1, -2);
-        rowTop.topMargin = Ui.dp(this.ui, 6.0f);
-        this.body.addView(layout, rowTop);
-
+        // The open windows, numbered as on the screen.
+        this.body.addView(section("OPEN WINDOWS"));
         this.list = new LinearLayout(this.ui);
         this.list.setOrientation(LinearLayout.VERTICAL);
+        this.emptyText = Ui.text(this.ui, "No open windows", 13.0f, R.color.muted, false);
+        this.list.addView(this.emptyText, new LinearLayout.LayoutParams(-1, -2));
         this.scroll = new ScrollView(this.ui);
         this.scroll.addView(this.list);
-        this.body.addView(this.scroll, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 220.0f)));
+        this.body.addView(this.scroll, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 190.0f)));
+    }
+
+    /** A small grey heading that groups the controls. */
+    private TextView section(String label) {
+        TextView t = Ui.text(this.ui, label, 11.0f, R.color.muted, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Ui.dp(this.ui, 14.0f);
+        lp.bottomMargin = Ui.dp(this.ui, 6.0f);
+        t.setLayoutParams(lp);
+        return t;
     }
 
     private void refresh() {
@@ -196,18 +221,14 @@ public class FloatPanelService extends Service {
             return;
         }
         List<String[]> now = Popups.openWindows(this);
-        if (now.isEmpty()) {
-            this.emptyPolls++;
-            if (this.emptyPolls >= 3) {
-                stopSelf();
-                return;
-            }
-        } else {
-            this.emptyPolls = 0;
-        }
         this.shown = now;
+        Set<String> ids = new HashSet<>();
+        for (String[] w : now) {
+            ids.add(w[0]);
+        }
+        this.selected.retainAll(ids);
         if (now.size() != this.lastCount && this.attached) {
-            // New windows were added after the panel, so the panel is put back on top of them.
+            // Windows opened or closed: the panel is put back on top of them.
             try {
                 this.wm.removeView(this.panel);
             } catch (Throwable ignored) {
@@ -215,14 +236,13 @@ public class FloatPanelService extends Service {
             this.attached = false;
         }
         this.lastCount = now.size();
-        Set<String> ids = new HashSet<>();
-        for (String[] w : now) {
-            ids.add(w[0]);
-        }
-        this.selected.retainAll(ids);
-        this.title.setText("Floating windows: " + now.size() + "  \u00b7  selected " + this.selected.size());
-        this.toggle.setText(this.expanded ? "\u25bc" : "\u25b2");
-        this.scroll.setVisibility(this.expanded ? View.VISIBLE : View.GONE);
+        updateCounts();
+        boolean none = now.isEmpty();
+        this.emptyText.setVisibility(none ? View.VISIBLE : View.GONE);
+        this.scroll.setVisibility(none ? View.GONE : View.VISIBLE);
+        this.selectAll.setText(!none && this.selected.size() == now.size() ? "Clear selection" : "Select all");
+        this.closeSelected.setEnabled(!this.selected.isEmpty());
+        this.closeSelected.setAlpha(this.selected.isEmpty() ? 0.4f : 1.0f);
         this.body.setVisibility(this.expanded ? View.VISIBLE : View.GONE);
         this.fab.setVisibility(this.expanded ? View.GONE : View.VISIBLE);
         if (this.expanded) {
@@ -241,15 +261,20 @@ public class FloatPanelService extends Service {
         this.handler.postDelayed(this::refresh, POLL_MS);
     }
 
+    private void updateCounts() {
+        this.subtitle.setText(this.shown.size() + " open  ·  " + this.selected.size() + " selected");
+    }
+
     private void rebuildList() {
         this.list.removeAllViews();
+        this.list.addView(this.emptyText, new LinearLayout.LayoutParams(-1, -2));
         int number = 0;
         for (String[] w : this.shown) {
             final String id = w[0];
             number++;
             CheckBox box = new CheckBox(this.ui);
             box.setText(number + ".  " + w[1]);
-            box.setTextSize(16.0f);
+            box.setTextSize(15.0f);
             box.setTextColor(Ui.color(this.ui, R.color.text));
             box.setChecked(this.selected.contains(id));
             box.setOnCheckedChangeListener((b, checked) -> {
@@ -258,14 +283,15 @@ public class FloatPanelService extends Service {
                 } else {
                     this.selected.remove(id);
                 }
-                this.title.setText("Floating windows: " + this.shown.size() + "  \u00b7  selected " + this.selected.size());
+                updateCounts();
             });
             this.list.addView(box, new LinearLayout.LayoutParams(-1, -2));
         }
     }
 
     private WindowManager.LayoutParams panelParams() {
-        int width = this.expanded ? (int) (getResources().getDisplayMetrics().widthPixels * 0.92f) : WindowManager.LayoutParams.WRAP_CONTENT;
+        int screen = getResources().getDisplayMetrics().widthPixels;
+        int width = this.expanded ? Math.min(screen - Ui.dp(this.ui, 24.0f), Ui.dp(this.ui, 360.0f)) : WindowManager.LayoutParams.WRAP_CONTENT;
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(width, WindowManager.LayoutParams.WRAP_CONTENT,
                 Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;

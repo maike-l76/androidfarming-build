@@ -68,13 +68,13 @@ final class Prefs {
         return sp(context).getInt("front_slot", 0);
     }
 
-    /** How many grid rows the windows have scrolled up past (0 = the first row is at the top). */
-    public static void setScrollRow(Context context, int row) {
-        sp(context).edit().putInt("scroll_row", Math.max(0, row)).commit();
+    /** True after the user closed the control panel; it comes back when the next window opens. */
+    public static void setPanelClosed(Context context, boolean closed) {
+        sp(context).edit().putBoolean("panel_closed", closed).commit();
     }
 
-    public static int scrollRow(Context context) {
-        return sp(context).getInt("scroll_row", 0);
+    public static boolean panelClosed(Context context) {
+        return sp(context).getBoolean("panel_closed", false);
     }
 
     public static boolean isLinkHeld(Context context, String id) {

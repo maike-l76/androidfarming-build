@@ -52,32 +52,48 @@ final class Popups {
     }
 
     /**
-     * Columns and rows for n windows. The grid is responsive: as many phone-sized windows fit side by side
-     * as the screen width allows, and the rows scroll.
+     * Columns and rows for n windows. The layout is chosen so that all n windows fit on the screen at once:
+     * the column count that makes the windows largest. The more windows, the smaller each one becomes.
      */
     static int[] grid(Context context, int n) {
         int count = Math.max(1, n);
         android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
         int gap = Math.round(6.0f * dm.density);
-        int target = Math.round(170.0f * dm.density);
-        int cols = Math.max(1, (dm.widthPixels - gap) / (target + gap));
-        cols = Math.min(cols, count);
-        int rows = (count + cols - 1) / cols;
-        return new int[]{cols, rows};
+        int width = dm.widthPixels;
+        int height = usableHeight(context, dm);
+        int bestCols = 1;
+        float best = -1.0f;
+        for (int cols = 1; cols <= count; cols++) {
+            int rows = (count + cols - 1) / cols;
+            float byWidth = (width - gap * (cols + 1)) / (float) (cols * width);
+            float byHeight = (height - gap * (rows + 1)) / (float) (rows * height);
+            float fit = Math.min(byWidth, byHeight);
+            if (fit > best) {
+                best = fit;
+                bestCols = cols;
+            }
+        }
+        return new int[]{bestCols, (count + bestCols - 1) / bestCols};
     }
 
-    /** Scrolls the grid of windows up (negative) or down (positive) by one row, then places the windows again. */
-    public static void scrollGrid(Context context, int rowsDelta) {
-        int[] g = grid(context, maxFloats(context));
-        int max = Math.max(0, g[1] - 1);
-        int row = Math.max(0, Math.min(max, Prefs.scrollRow(context) + rowsDelta));
-        Prefs.setScrollRow(context, row);
-        BgWork.run(() -> relayout(context, 0));
+    /** The screen height without the status bar and the navigation bar. */
+    static int usableHeight(Context context, android.util.DisplayMetrics dm) {
+        android.content.res.Resources r = context.getResources();
+        int top = 0;
+        int bottom = 0;
+        int id = r.getIdentifier("status_bar_height", "dimen", "android");
+        if (id > 0) {
+            top = r.getDimensionPixelSize(id);
+        }
+        id = r.getIdentifier("navigation_bar_height", "dimen", "android");
+        if (id > 0) {
+            bottom = r.getDimensionPixelSize(id);
+        }
+        return Math.max(1, dm.heightPixels - top - bottom);
     }
 
-    /** Puts the windows back at the top of the grid. */
+    /** Puts the windows back in their places on the screen. */
     public static void arrange(Context context) {
-        Prefs.setScrollRow(context, 0);
         BgWork.run(() -> relayout(context, 0));
     }
 
@@ -249,7 +265,7 @@ final class Popups {
     /** Shows the control panel while any floating window is open. */
     static void ensurePanel(Context context) {
         try {
-            if (!openWindows(context).isEmpty()) {
+            if (!Prefs.panelClosed(context) && !openWindows(context).isEmpty()) {
                 context.startService(new Intent(context, FloatPanelService.class));
             }
         } catch (Throwable ignored) {
@@ -664,6 +680,7 @@ final class Popups {
      * Returns {opened, not signed in, no free slot or failed to start}. Must run under the slot lock.
      */
     private static int[] openLocked(Context context, List<Account> list, String str, int i, String str2, boolean z) {
+        Prefs.setPanelClosed(context, false);
         final Context applicationContext = context.getApplicationContext();
         String safe = str == null ? null : Links.safe(str);
         int opened = 0;

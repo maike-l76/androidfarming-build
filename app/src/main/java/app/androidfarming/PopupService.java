@@ -676,7 +676,6 @@ public abstract class PopupService extends Service {
         }
         Prefs.setFrontSlot(app, slot());
         raiseWindow();
-        Popups.ensurePanel(app);
     }
 
     /** Re-adds the window so it is drawn above every other window (and above the dim layer while enlarged). */
@@ -687,6 +686,8 @@ public abstract class PopupService extends Service {
         } catch (Throwable ignored) {
             // the window may be minimised right now
         }
+        // The control panel always stays above the windows.
+        Popups.ensurePanel(getApplicationContext());
     }
 
     /**
@@ -706,15 +707,18 @@ public abstract class PopupService extends Service {
         int fullH = Math.max(minHeight(), s.heightPixels - top - bottom);
         int gap = Ui.dp(this.ui, 6.0f);
         int cols = Math.max(1, this.gridCols);
+        int rows = Math.max(1, this.gridRows);
         int cell = Math.max(0, this.gridCell);
-        int cellW = (fullW - gap * (cols + 1)) / cols;
+        // Every window is the same phone-shaped card, scaled so that the whole grid fits on the screen.
+        float fit = Math.min((fullW - gap * (cols + 1)) / (float) (cols * fullW),
+                (fullH - gap * (rows + 1)) / (float) (rows * fullH));
         float scale;
         if (this.expanded) {
             scale = 0.96f;
         } else if (this.customSize) {
             scale = this.winParams.width / (float) fullW;
         } else {
-            scale = cellW / (float) fullW;
+            scale = Math.max(0.05f, fit);
         }
         int w = Math.round(fullW * scale);
         int h = Math.round(fullH * scale);
@@ -730,9 +734,12 @@ public abstract class PopupService extends Service {
         } else {
             int row = cell / cols;
             int col = cell % cols;
-            int scrolled = Prefs.scrollRow(getApplicationContext());
-            this.winParams.x = gap + col * (cellW + gap);
-            this.winParams.y = top + gap + (row - scrolled) * (h + gap);
+            int gridW = cols * w + (cols - 1) * gap;
+            int gridH = rows * h + (rows - 1) * gap;
+            int offX = Math.max(0, (fullW - gridW) / 2);
+            int offY = Math.max(0, (fullH - gridH) / 2);
+            this.winParams.x = offX + col * (w + gap);
+            this.winParams.y = top + offY + row * (h + gap);
         }
         updateBadge();
         applyScale();
@@ -797,7 +804,6 @@ public abstract class PopupService extends Service {
             hideDimLayer();
         }
         raiseWindow();
-        Popups.ensurePanel(getApplicationContext());
     }
 
     private void showDimLayer() {
@@ -968,6 +974,7 @@ public abstract class PopupService extends Service {
                 }
                 this.wm.addView(this.window, this.winParams);
                 this.windowShown = true;
+                Popups.ensurePanel(getApplicationContext());
                 if (animate) {
                     animateOpen(toX, toY, toW, toH);
                 }
