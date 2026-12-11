@@ -119,6 +119,8 @@ public abstract class PopupService extends Service {
     private boolean expanded;
     /** True once the user has dragged this window to its own size; the grid then keeps that size. */
     private boolean customSize;
+    /** True once the user has dragged this window: its place is then kept when the windows are laid out again. */
+    private boolean customPos;
     /** True when the page kept redirecting to itself: the page goes back to the queue, and the link is paused. */
     private boolean setAside;
     /** Place in the grid of windows that run side by side. */
@@ -522,6 +524,7 @@ public abstract class PopupService extends Service {
                     default:
                         return true;
                     case 2:
+                        PopupService.this.customPos = true;
                         PopupService.this.moveTo(PopupService.this.window, PopupService.this.winParams, this.startX + ((int) (motionEvent.getRawX() - this.downX)), this.startY + ((int) (motionEvent.getRawY() - this.downY)));
                         return true;
                 }
@@ -658,6 +661,8 @@ public abstract class PopupService extends Service {
         if (this.winParams == null) {
             return;
         }
+        final int keptX = this.winParams.x;
+        final int keptY = this.winParams.y;
         DisplayMetrics s = screen();
         int top = systemBar("status_bar_height");
         int bottom = systemBar("navigation_bar_height");
@@ -683,6 +688,11 @@ public abstract class PopupService extends Service {
         if (!this.customSize) {
             this.winParams.width = cellW;
             this.winParams.height = cellH;
+        }
+        if (this.customPos) {
+            // Dragged by the user: keep the place, but keep the whole window on screen.
+            this.winParams.x = Math.max(0, Math.min(keptX, s.widthPixels - this.winParams.width));
+            this.winParams.y = Math.max(top, Math.min(keptY, top + fullH - this.winParams.height));
         }
         updateBadge();
         fitHeader(this.winParams.width);

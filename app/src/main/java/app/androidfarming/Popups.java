@@ -52,26 +52,11 @@ final class Popups {
     }
 
     /**
-     * Columns and rows for n windows, sized to the screen: as square as the screen allows.
-     * One window takes the whole screen.
+     * Columns and rows for n windows: one column, the windows stacked one below another.
      */
     static int[] grid(Context context, int n) {
-        if (n <= 1) {
-            return new int[]{1, 1};
-        }
-        // Responsive: as square as the screen allows; two or more columns in portrait, rows in landscape.
-        android.util.DisplayMetrics m = context.getResources().getDisplayMetrics();
-        int side = (int) Math.ceil(Math.sqrt(n));
-        int cols;
-        int rows;
-        if (m.widthPixels > m.heightPixels) {
-            rows = side;
-            cols = (n + rows - 1) / rows;
-        } else {
-            cols = side;
-            rows = (n + cols - 1) / cols;
-        }
-        return new int[]{cols, rows};
+        // One column: the windows stack one below another, each taking an equal share of the screen height.
+        return new int[]{1, Math.max(1, n)};
     }
 
     /**
