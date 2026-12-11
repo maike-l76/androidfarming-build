@@ -762,36 +762,55 @@ public abstract class PopupService extends Service {
             + "document.addEventListener('focusout',function(){if(t)clearTimeout(t);"
             + "t=setTimeout(function(){t=null;if(!isField(document.activeElement)&&window.AFField)AFField.field(false);},250);},true);})();";
 
-    /** Follow window: opens the page, presses Follow by itself once, and closes when the button turns to Following. */
+    /** Follow window: opens the page, marks and presses Follow by itself once, closes when it is (or turns) Following. */
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
-            "var done=false,base=null,armedAt=Date.now()+1500,basePath=location.pathname,clickAt=0,autoDone=false;\n" +
+            "var done=false,armedAt=Date.now()+1200,basePath=location.pathname,autoDone=false;\n" +
             "var FOLLOW=['follow','ফলো'],FOLLOWING=['following','ফলোয়িং'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
-            "function buttons(){return document.querySelectorAll('button,[role=button]');}\n" +
-            "function has(list){var els=buttons();\n" +
-            "for(var i=0;i<els.length&&i<400;i++){var t=norm(els[i].textContent);if(t&&t.length<=30&&list.indexOf(t)>=0)return true;}return false;}\n" +
+            "function find(list,needButton){var els=document.querySelectorAll('button,[role=button],a,span,div');\n" +
+            "for(var i=0;i<els.length&&i<1500;i++){var el=els[i];var t=norm(el.textContent);\n" +
+            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0){\n" +
+            "var target=el.closest('button,[role=button],a');\n" +
+            "if(needButton&&!target)continue;\n" +
+            "target=target||el;\n" +
+            "if(target.getClientRects().length>0)return target;}}\n" +
+            "return null;}\n" +
             "function fire(){if(done)return;done=true;try{if(window.AFField)AFField.done('follow');}catch(e){}}\n" +
-            "function autoFollow(){\n" +
-            "var els=buttons();\n" +
-            "for(var i=0;i<els.length&&i<400;i++){var el=els[i];var t=norm(el.textContent);\n" +
-            "if(t.length<=30&&FOLLOW.indexOf(t)>=0&&(el.getClientRects().length>0)){\n" +
-            "autoDone=true;clickAt=Date.now();try{el.click();}catch(e){}return;}}}\n" +
+            "function mark(target){\n" +
+            "var r=target.getBoundingClientRect();\n" +
+            "var box=document.createElement('div');\n" +
+            "box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:3px solid #f59e0b;border-radius:12px;box-shadow:0 0 0 4px rgba(245,158,11,0.35);transition:opacity 0.6s;left:'+(r.left-6)+'px;top:'+(r.top-6)+'px;width:'+(r.width+12)+'px;height:'+(r.height+12)+'px;';\n" +
+            "var tag=document.createElement('div');\n" +
+            "tag.textContent='Auto click';\n" +
+            "var ty=r.top>44?r.top-30:r.bottom+8;\n" +
+            "tag.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;background:#f59e0b;color:#111;font:bold 12px sans-serif;padding:3px 8px;border-radius:6px;left:'+r.left+'px;top:'+ty+'px;transition:opacity 0.6s;';\n" +
+            "document.documentElement.appendChild(box);document.documentElement.appendChild(tag);\n" +
+            "setTimeout(function(){box.style.opacity='0';tag.style.opacity='0';},2200);\n" +
+            "setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);if(tag.parentNode)tag.parentNode.removeChild(tag);},2900);}\n" +
+            "function press(target){\n" +
+            "var o={bubbles:true,cancelable:true,view:window};\n" +
+            "try{\n" +
+            "target.dispatchEvent(new PointerEvent('pointerdown',o));\n" +
+            "target.dispatchEvent(new MouseEvent('mousedown',o));\n" +
+            "target.dispatchEvent(new PointerEvent('pointerup',o));\n" +
+            "target.dispatchEvent(new MouseEvent('mouseup',o));\n" +
+            "target.dispatchEvent(new MouseEvent('click',o));\n" +
+            "}catch(e){target.click();}}\n" +
+            "function autoFollow(target){\n" +
+            "autoDone=true;\n" +
+            "try{target.scrollIntoView({block:'center'});}catch(e){}\n" +
+            "mark(target);\n" +
+            "setTimeout(function(){press(target);},700);}\n" +
             "function check(){if(done)return;\n" +
-            "if(location.pathname!==basePath){basePath=location.pathname;base=null;clickAt=0;autoDone=false;armedAt=Date.now()+2500;return;}\n" +
+            "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+2000;return;}\n" +
             "if(Date.now()<armedAt)return;\n" +
-            "if(!autoDone&&!has(FOLLOWING))autoFollow();\n" +
-            "var following=has(FOLLOWING);\n" +
-            "if(clickAt&&Date.now()-clickAt<10000&&following){fire();return;}\n" +
-            "if(base===null){base=has(FOLLOW);return;}\n" +
-            "if(base&&following&&!has(FOLLOW))fire();}\n" +
-            "setInterval(check,1000);\n" +
+            "if(find(FOLLOWING,true)){fire();return;}\n" +
+            "if(!autoDone){var f=find(FOLLOW,false);if(f)autoFollow(f);}}\n" +
+            "setInterval(check,800);\n" +
             "var pending=null;\n" +
-            "new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;check();},400);})\n" +
+            "new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;check();},300);})\n" +
             ".observe(document.documentElement,{childList:true,subtree:true,characterData:true});\n" +
-            "document.addEventListener('click',function(e){\n" +
-            "var el=e.target&&e.target.closest?e.target.closest('button,[role=button]'):null;if(!el)return;\n" +
-            "var t=norm(el.textContent);if(t.length<=30&&FOLLOW.indexOf(t)>=0)clickAt=Date.now();},true);\n" +
             "})();\n";
 
     private void createWeb() {
