@@ -131,7 +131,7 @@ public abstract class BrowserActivity extends BaseActivity {
         this.accountId = find.id;
         this.plat = find.plat();
         this.accountName = find.name;
-        this.desktop = find.desktop;
+        this.desktop = true; // always desktop
         this.savedCookies = find.cookies;
         this.startUrl = Links.safe(getIntent().getStringExtra("url"));
         if (this.plat == Platform.FACEBOOK) {
@@ -1282,20 +1282,7 @@ public abstract class BrowserActivity extends BaseActivity {
     }
 
     public void toggleDesktop() {
-        if (this.web != null) {
-            this.desktop = !this.desktop;
-            this.store.setDesktop(this.accountId, this.desktop);
-            updateChipWidth();
-            applyUserAgent();
-            String currentUrl = currentUrl();
-            if (currentUrl == null) {
-                this.web.loadUrl(homeUrl());
-                return;
-            }
-            String desktop = this.desktop ? this.plat.toDesktop(currentUrl) : this.plat.toMobile(currentUrl);
-            hideError();
-            this.web.loadUrl(desktop);
-        }
+        // Always desktop: there is no mobile version to switch to.
     }
 
     public void copyLink() {

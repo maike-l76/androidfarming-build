@@ -84,7 +84,6 @@ public abstract class PopupService extends Service {
     private boolean fieldEditing;
     private String cookies;
     private boolean desktop;
-    private ImageButton desktopBtn;
     private String desktopUa;
     private boolean hold;
     private long lastCapture;
@@ -182,7 +181,7 @@ public abstract class PopupService extends Service {
             } else {
                 closeViews();
                 this.accountId = stringExtra;
-                this.desktop = intent.getBooleanExtra(EXTRA_DESKTOP, false) || Prefs.desktopMode(this);
+                this.desktop = true; // always desktop: the mobile version is not offered
                 this.startUrl = safe;
                 this.accountName = intent.getStringExtra(EXTRA_NAME);
                 if (this.accountName == null) {
@@ -423,14 +422,6 @@ public abstract class PopupService extends Service {
             }
         });
         linearLayout.addView(flagButton);
-        this.desktopBtn = barButton(R.drawable.ic_desktop, R.string.menu_desktop, this.desktop ? R.color.primary_text : R.color.text);
-        this.desktopBtn.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.PopupService.3
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                PopupService.this.toggleDesktop();
-            }
-        });
-        linearLayout.addView(this.desktopBtn);
         ImageButton stopButton = barButton(R.drawable.ic_stop, R.string.float_stop, R.color.text);
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1403,25 +1394,6 @@ public abstract class PopupService extends Service {
 
     public String homeUrl() {
         return this.desktop ? HOME_DESKTOP : HOME_MOBILE;
-    }
-
-    public void toggleDesktop() {
-        if (this.web != null) {
-            this.desktop = !this.desktop;
-            final String id = this.accountId;
-            final boolean mode = this.desktop;
-            BgWork.run(() -> AccountStore.get(this).setDesktop(id, mode));
-            if (this.desktopBtn != null) {
-                this.desktopBtn.setImageTintList(ColorStateList.valueOf(Ui.color(this.ui, this.desktop ? R.color.primary_text : R.color.text)));
-            }
-            applyUserAgent();
-            String url = this.web.getUrl();
-            if (url != null && !url.startsWith("about:")) {
-                this.web.loadUrl(Links.forMode(url, this.desktop));
-            } else {
-                this.web.loadUrl(homeUrl());
-            }
-        }
     }
 
     public void rebuildWeb() {

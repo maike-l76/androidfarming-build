@@ -1,0 +1,206 @@
+package app.androidfarming;
+
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.PixelFormat;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * One control panel above the floating windows: tick windows and close them, or stop everything.
+ * It stays while a floating window is open and removes itself when none is left.
+ */
+public class FloatPanelService extends Service {
+    private static final long POLL_MS = 1000L;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Set<String> selected = new HashSet<>();
+    private Context ui;
+    private WindowManager wm;
+    private LinearLayout panel;
+    private TextView title;
+    private TextView toggle;
+    private ScrollView scroll;
+    private LinearLayout list;
+    private boolean attached;
+    private boolean expanded;
+    private int emptyPolls;
+    private List<String[]> shown = new ArrayList<>();
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (this.panel == null) {
+            build();
+        }
+        refresh();
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        this.handler.removeCallbacksAndMessages(null);
+        try {
+            if (this.wm != null && this.panel != null && this.attached) {
+                this.wm.removeView(this.panel);
+            }
+        } catch (Throwable ignored) {
+        }
+        this.attached = false;
+        this.panel = null;
+        super.onDestroy();
+    }
+
+    private void build() {
+        this.ui = new ContextThemeWrapper(this, R.style.AppTheme);
+        this.wm = (WindowManager) getSystemService("window");
+        this.panel = new LinearLayout(this.ui);
+        this.panel.setOrientation(LinearLayout.VERTICAL);
+        this.panel.setBackground(Ui.card(this.ui, 18.0f));
+        this.panel.setElevation(Ui.dp(this.ui, 8.0f));
+        int pad = Ui.dp(this.ui, 12.0f);
+        this.panel.setPadding(pad, pad, pad, pad);
+
+        LinearLayout head = new LinearLayout(this.ui);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        this.title = Ui.text(this.ui, "", 14.0f, R.color.text, true);
+        head.addView(this.title, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        this.toggle = Ui.textButton(this.ui, "\u25b2", R.color.primary);
+        this.toggle.setOnClickListener(v -> {
+            this.expanded = !this.expanded;
+            refresh();
+        });
+        head.addView(this.toggle, new LinearLayout.LayoutParams(-2, -2));
+        this.panel.addView(head, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout actions = new LinearLayout(this.ui);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        TextView selectAll = Ui.tonalButton(this.ui, "Select all");
+        selectAll.setOnClickListener(v -> {
+            if (this.selected.size() == this.shown.size()) {
+                this.selected.clear();
+            } else {
+                for (String[] w : this.shown) {
+                    this.selected.add(w[0]);
+                }
+            }
+            refresh();
+        });
+        TextView closeSelected = Ui.tonalButton(this.ui, "Close selected");
+        closeSelected.setOnClickListener(v -> {
+            final Context app = getApplicationContext();
+            final List<String> ids = new ArrayList<>(this.selected);
+            this.selected.clear();
+            BgWork.run(() -> {
+                for (String id : ids) {
+                    Popups.closeByUser(app, id);
+                }
+            });
+            refresh();
+        });
+        TextView stopAll = Ui.primaryButton(this.ui, "Stop all", R.color.primary);
+        stopAll.setOnClickListener(v -> {
+            final Context app = getApplicationContext();
+            this.selected.clear();
+            BgWork.run(() -> Popups.stopAll(app));
+        });
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        gap.leftMargin = Ui.dp(this.ui, 6.0f);
+        actions.addView(selectAll, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        actions.addView(closeSelected, gap);
+        actions.addView(stopAll, gap);
+        this.panel.addView(actions, new LinearLayout.LayoutParams(-1, -2));
+
+        this.list = new LinearLayout(this.ui);
+        this.list.setOrientation(LinearLayout.VERTICAL);
+        this.scroll = new ScrollView(this.ui);
+        this.scroll.addView(this.list);
+        this.panel.addView(this.scroll, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 220.0f)));
+    }
+
+    private void refresh() {
+        if (this.panel == null) {
+            return;
+        }
+        List<String[]> now = Popups.openWindows(this);
+        if (now.isEmpty()) {
+            this.emptyPolls++;
+            if (this.emptyPolls >= 3) {
+                stopSelf();
+                return;
+            }
+        } else {
+            this.emptyPolls = 0;
+        }
+        this.shown = now;
+        Set<String> ids = new HashSet<>();
+        for (String[] w : now) {
+            ids.add(w[0]);
+        }
+        this.selected.retainAll(ids);
+        this.title.setText("Floating windows: " + now.size() + "  \u00b7  selected " + this.selected.size());
+        this.toggle.setText(this.expanded ? "\u25bc" : "\u25b2");
+        this.scroll.setVisibility(this.expanded ? View.VISIBLE : View.GONE);
+        if (this.expanded) {
+            rebuildList();
+        }
+        try {
+            if (!this.attached) {
+                this.wm.addView(this.panel, panelParams());
+                this.attached = true;
+            } else {
+                this.wm.updateViewLayout(this.panel, panelParams());
+            }
+        } catch (Throwable ignored) {
+        }
+        this.handler.removeCallbacksAndMessages(null);
+        this.handler.postDelayed(this::refresh, POLL_MS);
+    }
+
+    private void rebuildList() {
+        this.list.removeAllViews();
+        for (String[] w : this.shown) {
+            final String id = w[0];
+            CheckBox box = new CheckBox(this.ui);
+            box.setText(w[1]);
+            box.setTextColor(Ui.color(this.ui, R.color.text));
+            box.setChecked(this.selected.contains(id));
+            box.setOnCheckedChangeListener((b, checked) -> {
+                if (checked) {
+                    this.selected.add(id);
+                } else {
+                    this.selected.remove(id);
+                }
+                this.title.setText("Floating windows: " + this.shown.size() + "  \u00b7  selected " + this.selected.size());
+            });
+            this.list.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        }
+    }
+
+    private WindowManager.LayoutParams panelParams() {
+        int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(width, WindowManager.LayoutParams.WRAP_CONTENT,
+                Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        p.y = Ui.dp(this.ui, 24.0f);
+        return p;
+    }
+}

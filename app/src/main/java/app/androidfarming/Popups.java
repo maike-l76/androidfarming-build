@@ -212,6 +212,40 @@ final class Popups {
             pumpLocked(context, i);
             return null;
         });
+        ensurePanel(context);
+    }
+
+    /** The floating windows that are open now, as {account id, account name}. */
+    static List<String[]> openWindows(Context context) {
+        List<String[]> out = new ArrayList<>();
+        boolean[] running = running(context);
+        for (int s = 1; s <= SLOTS; s++) {
+            String owner = running[s] ? ownerOf(context, s) : null;
+            if (owner != null) {
+                Account a = AccountStore.get(context).find(owner);
+                out.add(new String[]{owner, a == null || a.name == null ? owner : a.name});
+            }
+        }
+        return out;
+    }
+
+    /** Closes a window the user chose to close: its page stays closed for its link, as with its X button. */
+    static void closeByUser(Context context, String accountId) {
+        String linkId = linkOf(context, accountId);
+        if (linkId != null) {
+            OpenedStore.add(context, linkId, java.util.Collections.singletonList(accountId));
+        }
+        close(context, accountId);
+    }
+
+    /** Shows the control panel while any floating window is open. */
+    static void ensurePanel(Context context) {
+        try {
+            if (!openWindows(context).isEmpty()) {
+                context.startService(new Intent(context, FloatPanelService.class));
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void pumpLocked(Context context, int i) {

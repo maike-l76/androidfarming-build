@@ -664,23 +664,31 @@ final class SmmPanelView extends ScrollView {
         linksField.setSingleLine(false);
         linksField.setMaxLines(6);
         linksField.addTextChangedListener(watcher(this::refresh));
+        linksField.addTextChangedListener(watcher(this::rebuildLinkBoxes));
+        // Holds the text of all link boxes (one link per line). The boxes below are what the user edits.
+        linksField.setVisibility(View.GONE);
+        formRest.addView(linksField, lp(-1, -2, 0, 0, 0, 0));
         LinearLayout linkRow = new LinearLayout(host);
         linkRow.setOrientation(LinearLayout.HORIZONTAL);
         linkRow.setGravity(Gravity.CENTER_VERTICAL);
-        linkRow.addView(linksField, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        linkRow.addView(new View(host), new LinearLayout.LayoutParams(0, 1, 1.0f));
         TextView pasteBtn = Ui.textButton(host, "Paste", R.color.primary);
         pasteBtn.setOnClickListener(v -> pasteLink(false));
         LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, -2);
         pasteLp.leftMargin = Ui.dp(host, 8.0f);
         linkRow.addView(pasteBtn, pasteLp);
-        // "+" adds the copied link as another line, so several links can run together.
+        // "+" adds another link box below the others; each box is one link and one floating window.
         TextView plusBtn = Ui.textButton(host, "+", R.color.primary);
         plusBtn.setTextSize(20f);
-        plusBtn.setOnClickListener(v -> showAddLinksBox());
+        plusBtn.setOnClickListener(v -> addLinkBox());
         LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(-2, -2);
         plusLp.leftMargin = Ui.dp(host, 4.0f);
         linkRow.addView(plusBtn, plusLp);
         formRest.addView(linkRow, lp(-1, -2, 0, 0, 0, 0));
+        linkBoxes = new LinearLayout(host);
+        linkBoxes.setOrientation(LinearLayout.VERTICAL);
+        formRest.addView(linkBoxes, lp(-1, -2, 0, 6, 0, 0));
+        rebuildLinkBoxes();
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
 
@@ -1662,6 +1670,78 @@ final class SmmPanelView extends ScrollView {
             return Integer.parseInt(e.getText().toString().trim());
         } catch (NumberFormatException ex) {
             return fallback;
+        }
+    }
+
+    /** One box per link: the boxes are what the user edits; linksField keeps their text, one link per line. */
+    private LinearLayout linkBoxes;
+    private boolean syncingBoxes;
+
+    /** Rebuilds the boxes from the link text (after a paste, an order load or a clear). */
+    private void rebuildLinkBoxes() {
+        if (linkBoxes == null || linksField == null || syncingBoxes) {
+            return;
+        }
+        syncingBoxes = true;
+        try {
+            linkBoxes.removeAllViews();
+            for (String line : linksField.getText().toString().split("\n", -1)) {
+                addLinkBoxView(line);
+            }
+        } finally {
+            syncingBoxes = false;
+        }
+    }
+
+    /** Adds an empty link box below the others and puts the cursor in it. */
+    private void addLinkBox() {
+        addLinkBoxView("");
+        syncFromBoxes();
+        View last = linkBoxes.getChildAt(linkBoxes.getChildCount() - 1);
+        if (last instanceof LinearLayout) {
+            ((LinearLayout) last).getChildAt(0).requestFocus();
+        }
+    }
+
+    private void addLinkBoxView(String text) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        final EditText box = field("https://");
+        box.setSingleLine(true);
+        box.setText(text);
+        box.addTextChangedListener(watcher(this::syncFromBoxes));
+        row.addView(box, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView remove = Ui.textButton(host, "\u00d7", R.color.muted);
+        remove.setTextSize(20f);
+        remove.setOnClickListener(v -> {
+            linkBoxes.removeView(row);
+            syncFromBoxes();
+        });
+        LinearLayout.LayoutParams removeLp = new LinearLayout.LayoutParams(-2, -2);
+        removeLp.leftMargin = Ui.dp(host, 6.0f);
+        row.addView(remove, removeLp);
+        linkBoxes.addView(row, lp(-1, -2, 0, 0, 0, 8));
+    }
+
+    /** Copies the text of every box into linksField, so Start and the other readers see all links. */
+    private void syncFromBoxes() {
+        if (syncingBoxes || linkBoxes == null || linksField == null) {
+            return;
+        }
+        syncingBoxes = true;
+        try {
+            if (linkBoxes.getChildCount() == 0) {
+                addLinkBoxView("");
+            }
+            List<String> texts = new ArrayList<>();
+            for (int i = 0; i < linkBoxes.getChildCount(); i++) {
+                LinearLayout row = (LinearLayout) linkBoxes.getChildAt(i);
+                texts.add(((EditText) row.getChildAt(0)).getText().toString());
+            }
+            linksField.setText(TextUtils.join("\n", texts));
+        } finally {
+            syncingBoxes = false;
         }
     }
 
