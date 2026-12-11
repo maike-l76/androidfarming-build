@@ -108,6 +108,8 @@ public abstract class PopupService extends Service {
     private ImageView pointer;
     /** The window's number on screen: 1 for the first window, 2 for the second, and so on. */
     private android.widget.TextView badge;
+    /** The header buttons; their size follows the window's width so they always fit. */
+    private final java.util.List<ImageButton> headerButtons = new java.util.ArrayList<>();
     private ImageButton closeButton;
     /** True once the Follow button was pressed and seen as Following in this window. */
     private boolean followDone;
@@ -683,7 +685,23 @@ public abstract class PopupService extends Service {
             this.winParams.height = cellH;
         }
         updateBadge();
+        fitHeader(this.winParams.width);
         applyScale();
+    }
+
+    /** Header buttons shrink with the window, so the stop, close and other icons stay in view and tidy. */
+    private void fitHeader(int width) {
+        int count = this.headerButtons.size();
+        if (count == 0) {
+            return;
+        }
+        int reserved = Ui.dp(this.ui, 40.0f); // room for the window number
+        int size = Math.max(Ui.dp(this.ui, 22.0f), Math.min(Ui.dp(this.ui, 34.0f), (width - reserved) / count));
+        int pad = Math.max(Ui.dp(this.ui, 3.0f), size / 6);
+        for (ImageButton b : this.headerButtons) {
+            b.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+            b.setPadding(pad, pad, pad, pad);
+        }
     }
 
     private void updateBadge() {
@@ -842,6 +860,7 @@ public abstract class PopupService extends Service {
 
     private ImageButton barButton(int i, int i2, int i3) {
         ImageButton iconButton = Ui.iconButton(this.ui, i, i2, i3);
+        this.headerButtons.add(iconButton);
         int dp = Ui.dp(this.ui, 6.0f);
         iconButton.setPadding(dp, dp, dp, dp);
         // Buttons are a little smaller and always fit inside the header, so none of them is pushed out of view.
