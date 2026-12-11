@@ -65,6 +65,8 @@ public abstract class PopupService extends Service {
     private WindowManager.LayoutParams bubbleParams;
     private boolean bubbleShown;
     private FrameLayout content;
+    /** Automatic retries of a page that failed on the network; reset once a page loads. */
+    private int netRetries;
     /** True while the page has a text field focused: the window then stays focusable. */
     private boolean fieldEditing;
     private String cookies;
@@ -923,7 +925,9 @@ public abstract class PopupService extends Service {
                     } else if (PopupService.this.startUrl != null) {
                         homeUrl = Links.forMode(PopupService.this.startUrl, PopupService.this.desktop);
                     } else {
-                        homeUrl = PopupService.this.homeUrl();
+                        // Each page opens its own page, not the same home address for every window.
+                        String own = PopupService.this.ownPageUrl();
+                        homeUrl = own != null ? own : PopupService.this.homeUrl();
                     }
                     webView2.loadUrl(homeUrl);
                 }
@@ -982,6 +986,7 @@ public abstract class PopupService extends Service {
 
             @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
+                PopupService.this.netRetries = 0;
                 webView.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
                 webView.evaluateJavascript(PopupService.ACTION_SCRIPT, null);
                 PopupService.this.showUrl(str);
@@ -1007,6 +1012,21 @@ public abstract class PopupService extends Service {
             @Override // android.webkit.WebViewClient
             public void onReceivedError(WebView webView, WebResourceRequest webResourceRequest, WebResourceError webResourceError) {
                 if (webResourceRequest.isForMainFrame()) {
+                    // A network problem (mobile data too) is retried on its own, a few times, before giving up.
+                    if (BrowserActivity.isNetworkError(webResourceError.getErrorCode()) && PopupService.this.netRetries < 3
+                            && webResourceRequest.getUrl() != null) {
+                        PopupService.this.netRetries++;
+                        final String again = webResourceRequest.getUrl().toString();
+                        PopupService.this.handler.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (PopupService.this.web != null) {
+                                    PopupService.this.web.loadUrl(again);
+                                }
+                            }
+                        }, 2000L * PopupService.this.netRetries);
+                        return;
+                    }
                     PopupService.this.progress.setProgress(0);
                     PopupService.this.loader.hide();
                 }
@@ -1082,6 +1102,20 @@ public abstract class PopupService extends Service {
             } catch (Throwable ignored) {
             }
         });
+    }
+
+    /** The page's own address for a Facebook Page account, or null for a personal account. */
+    private String ownPageUrl() {
+        if (this.accountId == null) {
+            return null;
+        }
+        for (Account a : AccountStore.get(this).all()) {
+            if (this.accountId.equals(a.id) && a.isPage() && a.pageId != null && !a.pageId.isEmpty()
+                    && !a.pageId.equals(a.userId)) {
+                return Links.forMode("https://www.facebook.com/" + a.pageId + "/", this.desktop);
+            }
+        }
+        return null;
     }
 
     public String homeUrl() {
