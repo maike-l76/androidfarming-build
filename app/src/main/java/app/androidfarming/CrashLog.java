@@ -2,6 +2,9 @@ package app.androidfarming;
 
 import android.content.Context;
 import java.io.File;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -15,6 +18,8 @@ import java.util.Locale;
  */
 final class CrashLog {
     private static final String FILE = "last_error.txt";
+    private static final String TRACE = "run_trace.txt";
+    private static final int TRACE_LINES = 60;
     private static Context appContext;
 
     private CrashLog() {
@@ -69,6 +74,37 @@ final class CrashLog {
             return new String(data, "UTF-8");
         } catch (Throwable e) {
             return null;
+        }
+    }
+
+    /** Records why a floating window was or was not opened. The newest lines are kept, nothing identifying. */
+    static synchronized void trace(Context context, String text) {
+        try {
+            File file = new File(context.getApplicationContext().getFilesDir(), TRACE);
+            List<String> lines = new ArrayList<>();
+            if (file.exists()) {
+                lines.addAll(Files.readAllLines(file.toPath(), java.nio.charset.StandardCharsets.UTF_8));
+            }
+            lines.add(new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + "  " + redact(text));
+            while (lines.size() > TRACE_LINES) {
+                lines.remove(0);
+            }
+            Files.write(file.toPath(), lines, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Throwable ignored) {
+            // tracing must never cause a crash
+        }
+    }
+
+    /** The recent trace lines, or an empty string. */
+    static String traceText(Context context) {
+        try {
+            File file = new File(context.getFilesDir(), TRACE);
+            if (!file.exists()) {
+                return "";
+            }
+            return new String(Files.readAllBytes(file.toPath()), "UTF-8");
+        } catch (Throwable e) {
+            return "";
         }
     }
 }

@@ -394,6 +394,10 @@ public class SettingsActivity extends BaseActivity {
     /** Shows the last recorded error so it can be copied or shared with support. Nothing is sent automatically. */
     private void showLastError() {
         String text = CrashLog.last(this);
+        String trace = CrashLog.traceText(this);
+        if (trace.length() > 0) {
+            text = (text == null ? "" : text + "\n") + "--- floating trace ---\n" + trace;
+        }
         final String body = text == null ? getString(R.string.last_error_none) : text;
         Prompt.actions(this, getString(R.string.last_error_title), body,
                 new String[]{getString(R.string.last_error_share), getString(R.string.close)},

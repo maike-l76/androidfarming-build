@@ -192,6 +192,7 @@ final class Popups {
                 clearHold(context, i);
             }
             if (AppLock.needsUnlock(context)) {
+                CrashLog.trace(context, "pump skipped: app lock is locked");
                 return;
             }
             int i2 = 0;
@@ -221,6 +222,7 @@ final class Popups {
             }
             int max = Math.max(0, maxFloats - i3);
             int min = Math.min(Math.max(0, Math.min(Prefs.preloadMax(context), Math.max(0, 16 - maxFloats)) - i2) + max, 16 - (i3 + i2));
+            CrashLog.trace(context, "pump: floating=" + i3 + " preloaded=" + i2 + " limit=" + maxFloats + " free=" + min);
             if (min > 0) {
                 HashMap<String, Account> hashMap = new HashMap<>();
                 for (Account account : AccountStore.get(context).all()) {
@@ -230,6 +232,7 @@ final class Popups {
                 }
                 // An empty account list may mean the accounts could not be read: do not treat the queue as "not signed in".
                 List<String[]> claim = RunStore.claim(context, min, hashMap.keySet(), !hashMap.isEmpty());
+                CrashLog.trace(context, "claim: signed-in pages=" + hashMap.size() + " items=" + claim.size());
                 if (!claim.isEmpty()) {
                     forceFree = i;
                     try {
@@ -242,6 +245,7 @@ final class Popups {
                             int i8 = !z ? i6 + 1 : i6;
                             int got = openLocked(context, arrayList, strArr[1], i7, strArr[0], z)[0];
                             if (got == 0) {
+                                CrashLog.trace(context, "not opened: item returned to queue");
                                 // No window could be opened: put the item back so a later pump retries it.
                                 RunStore.unclaim(context, strArr[0], strArr[2]);
                             }
@@ -526,12 +530,15 @@ final class Popups {
             }
             if (!next.signedIn()) {
                 notSignedIn++;
+                CrashLog.trace(context, "skip: account not signed in");
                 continue;
             }
             if (finished.contains(next.id)) {
+                CrashLog.trace(context, "skip: page already finished for this link");
                 continue;
             }
             if (launchedNow || Prefs.gateActive(context)) {
+                CrashLog.trace(context, "wait: previous window still in progress");
                 // Waits its turn: opened as soon as the window in progress has finished.
                 waiting.add(next.id);
                 continue;
@@ -550,6 +557,7 @@ final class Popups {
                 }
             }
             if (slot == 0) {
+                CrashLog.trace(context, "no free window slot");
                 failed++;
                 continue;
             }
@@ -592,6 +600,7 @@ final class Popups {
                 }, delay);
             }
             if (!started) {
+                CrashLog.trace(context, "window start refused by system");
                 startFailed(context, slot, str2, next.id);
                 failed++;
                 continue;
