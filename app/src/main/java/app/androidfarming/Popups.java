@@ -445,6 +445,41 @@ final class Popups {
         return openInternal(context, list, str, 0);
     }
 
+    /** Longest a window may hold the line before the next one starts anyway. */
+    static final long GATE_MS = 45000L;
+
+    /** Opens the next waiting account, once no window is holding the line. */
+    static void advance(Context context) {
+        if (Prefs.gateActive(context)) {
+            return;
+        }
+        String ids = Prefs.queueIds(context);
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        String[] parts = ids.split(",");
+        String first = parts[0];
+        java.util.List<String> rest = new ArrayList<>();
+        for (int i = 1; i < parts.length; i++) {
+            if (!parts[i].isEmpty()) {
+                rest.add(parts[i]);
+            }
+        }
+        Prefs.setQueueIds(context, android.text.TextUtils.join(",", rest));
+        Account account = null;
+        for (Account a : AccountStore.get(context).all()) {
+            if (first.equals(a.id)) {
+                account = a;
+                break;
+            }
+        }
+        if (account != null) {
+            openInternal(context, java.util.Collections.singletonList(account), Prefs.queueUrl(context), 0, Prefs.queueRun(context), Prefs.queueHold(context));
+        } else {
+            advance(context);
+        }
+    }
+
     private static int[] openInternal(Context context, List<Account> list, String str, int i) {
         return openInternal(context, list, str, i, null);
     }
@@ -469,12 +504,19 @@ final class Popups {
         int stagger = i;
         boolean[] running = running(context);
         boolean[] zArr = new boolean[17];
+        java.util.List<String> waiting = new ArrayList<>();
+        boolean launchedNow = false;
         for (Account next : list) {
             if (next.plat() != Platform.FACEBOOK) {
                 continue;
             }
             if (!next.signedIn()) {
                 notSignedIn++;
+                continue;
+            }
+            if (launchedNow || Prefs.gateActive(context)) {
+                // Waits its turn: opened as soon as the window in progress has finished.
+                waiting.add(next.id);
                 continue;
             }
             int slot = 0;
@@ -541,8 +583,20 @@ final class Popups {
             if (str2 != null && safe != null) {
                 LinkHistory.record(context, str2, next.id, next.name, System.currentTimeMillis());
             }
+            launchedNow = true;
+            Prefs.setGate(context, next.id, System.currentTimeMillis() + GATE_MS);
+            HANDLER.postDelayed(() -> BgWork.run(() -> advance(applicationContext)), GATE_MS + 300L);
             stagger++;
             opened++;
+        }
+        if (!waiting.isEmpty()) {
+            java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
+            String old = Prefs.queueIds(context);
+            if (old != null && !old.isEmpty()) {
+                all.addAll(java.util.Arrays.asList(old.split(",")));
+            }
+            all.addAll(waiting);
+            Prefs.setQueue(context, android.text.TextUtils.join(",", all), str, str2, z);
         }
         return new int[]{opened, notSignedIn, failed};
     }

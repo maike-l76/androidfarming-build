@@ -139,7 +139,7 @@ public abstract class PopupService extends Service {
             } else {
                 closeViews();
                 this.accountId = stringExtra;
-                this.desktop = intent.getBooleanExtra(EXTRA_DESKTOP, false);
+                this.desktop = intent.getBooleanExtra(EXTRA_DESKTOP, false) || Prefs.desktopMode(this);
                 this.startUrl = safe;
                 this.accountName = intent.getStringExtra(EXTRA_NAME);
                 if (this.accountName == null) {
@@ -207,6 +207,8 @@ public abstract class PopupService extends Service {
         final Context app = getApplicationContext();
         final int mySlot = slot();
         BgWork.run(() -> Popups.pump(app, mySlot));
+        Prefs.clearGate(this, this.accountId);
+        BgWork.run(() -> Popups.advance(app));
         super.onDestroy();
     }
 
@@ -787,6 +789,8 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
+                    Prefs.clearGate(PopupService.this, PopupService.this.accountId);
+                    BgWork.run(() -> Popups.advance(PopupService.this.getApplicationContext()));
                     PopupService.this.finishWithCard();
                 }
             });

@@ -128,6 +128,46 @@ final class Prefs {
     }
 
     /** The page a window showed when it last closed. */
+    /** One floating window at a time: the next window waits until the current one has finished. */
+    public static void setGate(Context context, String owner, long until) {
+        sp(context).edit().putString("gate_owner", owner).putLong("gate_until", until).commit();
+    }
+
+    public static boolean gateActive(Context context) {
+        return sp(context).getLong("gate_until", 0L) > System.currentTimeMillis();
+    }
+
+    public static void clearGate(Context context, String owner) {
+        if (owner != null && owner.equals(sp(context).getString("gate_owner", null))) {
+            sp(context).edit().putLong("gate_until", 0L).commit();
+        }
+    }
+
+    public static void setQueue(Context context, String ids, String url, String run, boolean hold) {
+        sp(context).edit().putString("queue_ids", ids).putString("queue_url", url)
+                .putString("queue_run", run).putBoolean("queue_hold", hold).commit();
+    }
+
+    public static String queueIds(Context context) {
+        return sp(context).getString("queue_ids", "");
+    }
+
+    public static void setQueueIds(Context context, String ids) {
+        sp(context).edit().putString("queue_ids", ids).commit();
+    }
+
+    public static String queueUrl(Context context) {
+        return sp(context).getString("queue_url", null);
+    }
+
+    public static String queueRun(Context context) {
+        return sp(context).getString("queue_run", null);
+    }
+
+    public static boolean queueHold(Context context) {
+        return sp(context).getBoolean("queue_hold", false);
+    }
+
     public static String resumeUrl(Context context, String id) {
         return sp(context).getString("resume_" + id, null);
     }
