@@ -223,6 +223,19 @@ public abstract class PopupService extends Service {
     }
 
     @Override // android.app.Service
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Rotation or a screen-size change: this window resizes at once, and the grid is worked out again
+        // for every window on screen (the grid depends on the screen's shape).
+        if (this.window != null) {
+            centerWindow();
+            applyWindowBounds();
+        }
+        final Context app = getApplicationContext();
+        BgWork.run(() -> Popups.pump(app, 0));
+    }
+
     public void onDestroy() {
         CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " account " + this.accountId
                 + (this.followDone ? " follow-done" : this.closedByUser ? " closed-by-user" : " other"));
