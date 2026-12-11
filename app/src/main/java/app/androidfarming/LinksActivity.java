@@ -851,9 +851,30 @@ public class LinksActivity extends BaseActivity {
                 modal.dismiss();
             }
         });
+        final boolean[] modeChosen = {false};
         primaryButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.15
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
+                if (!modeChosen[0]) {
+                    // First ask how to run: floating windows or background.
+                    final View start = view;
+                    new android.app.AlertDialog.Builder(LinksActivity.this)
+                            .setTitle(R.string.start_mode_title)
+                            .setItems(new CharSequence[]{getString(R.string.start_mode_floating), getString(R.string.start_mode_background)}, new android.content.DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(android.content.DialogInterface dialog, int which) {
+                                    if (which == 0) {
+                                        modeChosen[0] = true;
+                                        start.performClick();
+                                    } else {
+                                        Ui.toast(LinksActivity.this, R.string.start_mode_background_soon);
+                                    }
+                                }
+                            })
+                            .show();
+                    return;
+                }
+                modeChosen[0] = false;
                 int i4;
                 int i5;
                 try {
