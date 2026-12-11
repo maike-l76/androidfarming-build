@@ -82,7 +82,7 @@ public class FloatPanelService extends Service {
         LinearLayout head = new LinearLayout(this.ui);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        this.title = Ui.text(this.ui, "", 14.0f, R.color.text, true);
+        this.title = Ui.text(this.ui, "", 18.0f, R.color.text, true);
         head.addView(this.title, new LinearLayout.LayoutParams(0, -2, 1.0f));
         this.toggle = Ui.textButton(this.ui, "\u25b2", R.color.primary);
         this.toggle.setOnClickListener(v -> {
@@ -187,10 +187,13 @@ public class FloatPanelService extends Service {
 
     private void rebuildList() {
         this.list.removeAllViews();
+        int number = 0;
         for (String[] w : this.shown) {
             final String id = w[0];
+            number++;
             CheckBox box = new CheckBox(this.ui);
-            box.setText(w[1]);
+            box.setText(number + ".  " + w[1]);
+            box.setTextSize(16.0f);
             box.setTextColor(Ui.color(this.ui, R.color.text));
             box.setChecked(this.selected.contains(id));
             box.setOnCheckedChangeListener((b, checked) -> {

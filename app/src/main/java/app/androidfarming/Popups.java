@@ -351,6 +351,7 @@ final class Popups {
                     it.putExtra("cols", g[0]);
                     it.putExtra("rows", g[1]);
                     it.putExtra("cell", rank);
+                    it.putExtra("num", rank + 1);
                     start(context, it);
                 }
                 rank++;
@@ -742,6 +743,7 @@ final class Popups {
                 intent.putExtra("cols", g[0]);
                 intent.putExtra("rows", g[1]);
                 intent.putExtra("cell", Math.min(busy, g[0] * g[1] - 1));
+                intent.putExtra("num", busy + 1);
             }
             intent.putExtra("id", next.id);
             intent.putExtra("name", next.name);

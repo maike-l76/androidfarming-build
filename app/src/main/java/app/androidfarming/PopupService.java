@@ -102,6 +102,8 @@ public abstract class PopupService extends Service {
     private View stage;
     /** Zoom of the page in percent: the page width in this window relative to the full screen. */
     private int scalePct = 100;
+    /** This window's number on screen: 1, 2, 3 ... in the order the links run. */
+    private int windowNum;
     /** The mouse pointer that shows the automatic clicks. */
     private ImageView pointer;
     private ImageButton closeButton;
@@ -155,6 +157,8 @@ public abstract class PopupService extends Service {
     public int onStartCommand(Intent intent, int i, int i2) {
         if (intent != null && intent.getBooleanExtra("relayout", false)) {
             readGrid(intent);
+            this.windowNum = intent.getIntExtra("num", this.windowNum);
+            updateStats();
             if (this.window != null) {
                 centerWindow();
                 applyWindowBounds();
@@ -183,6 +187,7 @@ public abstract class PopupService extends Service {
             } else {
                 closeViews();
                 this.accountId = stringExtra;
+                this.windowNum = intent.getIntExtra("num", 0);
                 this.desktop = true; // always desktop: the mobile version is not offered
                 this.startUrl = safe;
                 this.accountName = intent.getStringExtra(EXTRA_NAME);
@@ -1500,6 +1505,7 @@ public abstract class PopupService extends Service {
         if (view == null || id == null) {
             return;
         }
+        final int num = this.windowNum;
         BgWork.run(() -> {
             String text = null;
             try {
@@ -1517,7 +1523,7 @@ public abstract class PopupService extends Service {
             }
             if (text != null) {
                 final String result = text;
-                handler.post(() -> view.setText(result));
+                handler.post(() -> view.setText((num > 0 ? num + "  \u00b7  " : "") + result));
             }
         });
     }
