@@ -215,6 +215,8 @@ public abstract class PopupService extends Service {
 
     @Override // android.app.Service
     public void onDestroy() {
+        CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " account " + this.accountId
+                + (this.followDone ? " follow-done" : this.closedByUser ? " closed-by-user" : " other"));
         removeStopCard();
         // Only a page whose Follow was done counts as finished (and as started); a window that goes away
         // before that goes back to the queue, so the counts always match the real Follow clicks.

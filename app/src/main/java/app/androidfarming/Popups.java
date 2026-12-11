@@ -774,6 +774,7 @@ final class Popups {
             // The line is held only briefly, so the next window starts in turn. Windows run side by side;
             // a window that is stuck on a page never blocks the others.
             Prefs.setGate(context, next.id, System.currentTimeMillis() + STAGGER_MS * 2);
+            CrashLog.trace(context, "opened: slot " + slot + " account " + next.id + " url " + safe);
             stagger++;
             opened++;
         }
