@@ -274,9 +274,6 @@ final class DriveSync {
         if (remote.smm != null) {
             SmmStore.mergeFrom(c, remote.smm); // SMM panels, services and orders the other phone has
         }
-        if (remote.bot != null) {
-            BotStore.mergeFrom(c, remote.bot); // Telegram bot settings, packages and customers the other phone has
-        }
         // The merged result is what Drive will hold after this upload, so it becomes the baseline.
         prefs(c).edit().putString(KEY_MD5, md5Hex(file)).apply();
     }
@@ -489,10 +486,6 @@ final class DriveSync {
             if (data.smm != null) {
                 SmmStore.mergeFrom(c, data.smm); // panels, services and order history come back with the backup
             }
-            if (data.bot != null) {
-                BotStore.mergeFrom(c, data.bot); // bot token, packages, customers, balances and orders come back
-                BotService.ensure(c); // the bot starts again by itself if it was on
-            }
         } catch (Exception e) {
             RestoreSnapshot.restoreLatest(c);
             throw e;
@@ -537,7 +530,6 @@ final class DriveSync {
                 .put("authenticator", AuthStore.toBackupJson(c))
                 .put("history", LinkHistory.toJsonArray(c))
                 .put("smm", SmmStore.toBackupJson(c))
-                .put("bot", BotStore.toBackupJson(c));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */

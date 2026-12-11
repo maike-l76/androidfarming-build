@@ -65,8 +65,7 @@ public class MainActivity extends BaseActivity {
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[4];
-    private BotAdminView adminView;
+    private final TextView[] tabViews = new TextView[3];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -133,7 +132,6 @@ public class MainActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        BotService.ensure(this);
         AuthenticatorActivity.migrateAccountKeys(this);
         this.store = AccountStore.get(this);
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
@@ -303,9 +301,6 @@ public class MainActivity extends BaseActivity {
         this.smmView = new SmmPanelView(this);
         this.smmView.setVisibility(8);
         linearLayout.addView(this.smmView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        this.adminView = new BotAdminView(this);
-        this.adminView.setVisibility(8);
-        linearLayout.addView(this.adminView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout frameLayout2 = new FrameLayout(this);
@@ -358,7 +353,7 @@ public class MainActivity extends BaseActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String requested = intent == null ? null : intent.getStringExtra("tab");
-        if ("accounts".equals(requested) || "pages".equals(requested) || "admin".equals(requested)) {
+        if ("accounts".equals(requested) || "pages".equals(requested) || "smm".equals(requested)) {
             this.tab = requested;
             this.parentId = null;
             this.animateTiles = true;
@@ -376,9 +371,9 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         this.tabBar.setLayoutParams(barParams);
-        String[] strArr = {"smm", "accounts", "pages", "admin"};
-        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.admin_tab)};
-        for (int i = 0; i < 4; i++) {
+        String[] strArr = {"smm", "accounts", "pages"};
+        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages)};
+        for (int i = 0; i < 3; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
             text.setSingleLine(true);
@@ -410,7 +405,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"smm", "accounts", "pages", "admin"};
+        String[] strArr = {"smm", "accounts", "pages"};
         for (int i = 0; i < 4; i++) {
             boolean equals = this.tab.equals(strArr[i]);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
@@ -482,17 +477,9 @@ public class MainActivity extends BaseActivity {
 
     public void refresh() {
         boolean smm = "smm".equals(this.tab);
-        boolean admin = "admin".equals(this.tab);
-        this.listScroll.setVisibility(smm || admin ? 8 : 0);
+        this.listScroll.setVisibility(smm ? 8 : 0);
         this.smmView.setVisibility(smm ? 0 : 8);
-        this.adminView.setVisibility(admin ? 0 : 8);
-        this.bottomBar.setVisibility(smm || admin ? 8 : 0);
-        if (admin) {
-            this.smmActive = false;
-            this.adminView.activate();
-            styleTabs();
-            return;
-        }
+        this.bottomBar.setVisibility(smm ? 8 : 0);
         if (smm) {
             if (!this.smmActive) {
                 this.smmActive = true;

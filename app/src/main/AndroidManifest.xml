@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.READ_SMS"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -293,33 +292,6 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
-            </intent-filter>
-        </receiver>
-        <activity
-            android:name="app.androidfarming.BotActivity"
-            android:exported="false"/>
-        <activity
-            android:name="app.androidfarming.BotDashboardActivity"
-            android:exported="false"/>
-        <activity
-            android:name="app.androidfarming.BotPackagesActivity"
-            android:exported="false"/>
-        <activity
-            android:name="app.androidfarming.BotBroadcastActivity"
-            android:exported="false"/>
-        <activity
-            android:name="app.androidfarming.BotPackageActivity"
-            android:exported="false"/>
-        <service
-            android:name="app.androidfarming.BotService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync"/>
-        <receiver
-            android:name="app.androidfarming.BotBootReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
     </application>
