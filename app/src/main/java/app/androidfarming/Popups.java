@@ -520,7 +520,7 @@ final class Popups {
         // A page whose window has already been closed for this link is finished: it is not opened again.
         RunStore.Run runRecord = str2 == null ? null : RunStore.find(context, str2);
         Set<String> finished = runRecord == null || runRecord.linkId == null
-                ? new HashSet<String>() : OpenedStore.opened(context, runRecord.linkId);
+                ? new HashSet<String>() : OpenedStore.finishedFor(context, runRecord.linkId);
         boolean[] zArr = new boolean[17];
         java.util.List<String> waiting = new ArrayList<>();
         boolean launchedNow = false;
@@ -629,8 +629,6 @@ final class Popups {
 
     /** Clears what was set up for a window that did not start, and puts its item back in the queue. */
     private static void startFailed(Context context, int slot, String runId, String accountId) {
-        final Context app = context.getApplicationContext();
-        HANDLER.post(() -> Ui.toast(app, R.string.window_start_failed));
         clearPending(context, slot);
         clearHold(context, slot);
         if (runId != null) {
@@ -644,7 +642,6 @@ final class Popups {
             return context.startService(intent) != null;
         } catch (Exception e) {
             Log.e("Popups", "start refused", e);
-            CrashLog.record("floating window start", e);
             return false;
         }
     }

@@ -874,18 +874,6 @@ public class LinksActivity extends BaseActivity {
                 }
                 Prefs.setFloatMax(LinksActivity.this, i4);
                 sharedPreferences.edit().putInt("start_" + savedLink.id, i5).putInt("count_" + savedLink.id, selectionOf.size()).putLong("last_" + savedLink.id, System.currentTimeMillis()).commit();
-                // Pages whose window was already closed for this link are finished: say so instead of starting nothing.
-                java.util.Set<String> finishedIds = OpenedStore.opened(LinksActivity.this, savedLink.id);
-                int left = 0;
-                for (Object o : selectionOf) {
-                    if (o instanceof Account && !finishedIds.contains(((Account) o).id)) {
-                        left++;
-                    }
-                }
-                if (left == 0 && !selectionOf.isEmpty()) {
-                    Ui.toast(LinksActivity.this, R.string.all_pages_finished);
-                    return;
-                }
                 int[] startRun = Popups.startRun(LinksActivity.this, savedLink.id, savedLink.display(), str, null, selectionOf);
                 if (startRun[0] == 0) {
                     Ui.toast(LinksActivity.this, R.string.popup_signin_first);

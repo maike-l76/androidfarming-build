@@ -35,6 +35,11 @@ final class OpenedStore {
     }
 
     /** Every account already opened for this link: the saved ones plus those of its current run. */
+    /** Pages whose window was closed for this link. Pages that are only claimed or open now are not included. */
+    static Set<String> finishedFor(Context c, String linkId) {
+        return new HashSet<>(saved(c, linkId));
+    }
+
     static Set<String> opened(Context c, String linkId) {
         return opened(c, linkId, RunStore.all(c));
     }

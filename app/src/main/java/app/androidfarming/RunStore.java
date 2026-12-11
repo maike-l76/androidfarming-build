@@ -309,7 +309,7 @@ public final class RunStore {
                     boolean z2 = z;
                     // Pages whose window was already closed for this link are finished: they leave the queue here,
                     // so they can never block the pages behind them.
-                    Set<String> done = OpenedStore.opened(context, run.linkId, list);
+                    Set<String> done = OpenedStore.finishedFor(context, run.linkId);
                     while (i2 < run.ids.size() && arrayList.size() < i) {
                         String str = run.ids.get(i2);
                         if (limited && !focusIds.contains(str)) {
