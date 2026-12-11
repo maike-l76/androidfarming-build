@@ -81,6 +81,12 @@ public abstract class PopupService extends Service {
     private WindowManager.LayoutParams winParams;
     private LinearLayout window;
     private boolean windowShown;
+    private boolean maximized;
+    private int restoreWidth;
+    private int restoreHeight;
+    private int restoreX;
+    private int restoreY;
+    private TextView maximizeButton;
     private WindowManager wm;
     private final Runnable statsTick = new Runnable() { // from class: app.androidfarming.PopupService.1
         @Override // java.lang.Runnable
@@ -368,6 +374,11 @@ public abstract class PopupService extends Service {
             }
         });
         linearLayout.addView(this.desktopBtn);
+        this.maximizeButton = Ui.text(this.ui, "□", 20.0f, R.color.text, true);
+        this.maximizeButton.setGravity(17);
+        this.maximizeButton.setContentDescription("Maximize or restore window");
+        this.maximizeButton.setOnClickListener(v -> toggleMaximize());
+        linearLayout.addView(this.maximizeButton, new LinearLayout.LayoutParams(Ui.dp(this.ui, 34.0f), Ui.dp(this.ui, 38.0f)));
         ImageButton stopButton = barButton(R.drawable.ic_stop, R.string.float_stop, R.color.text);
         stopButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -434,31 +445,87 @@ public abstract class PopupService extends Service {
         this.loader = new LoadingView(this.ui, 52, true);
         this.content.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
         this.loader.show(12000L);
+        TextView resizeHandle = Ui.text(this.ui, "◢", 19.0f, R.color.primary_text, true);
+        resizeHandle.setGravity(17);
+        resizeHandle.setBackground(Ui.card(this.ui, 8.0f));
+        resizeHandle.setElevation(Ui.dp(this.ui, 3.0f));
+        int handleSize = Ui.dp(this.ui, 30.0f);
+        FrameLayout.LayoutParams handleLp = new FrameLayout.LayoutParams(handleSize, handleSize, 85);
+        handleLp.rightMargin = Ui.dp(this.ui, 4.0f);
+        handleLp.bottomMargin = Ui.dp(this.ui, 4.0f);
+        this.content.addView(resizeHandle, handleLp);
+        resizeHandle.setOnTouchListener(new View.OnTouchListener() {
+            private float downX, downY;
+            private int startW, startH;
+            @Override public boolean onTouch(View view, MotionEvent event) {
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    downX = event.getRawX(); downY = event.getRawY();
+                    startW = winParams.width; startH = winParams.height;
+                    return true;
+                }
+                if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                    DisplayMetrics dm = screen();
+                    int maxW = Math.max(minWidth(), dm.widthPixels - winParams.x);
+                    int maxH = Math.max(minHeight(), dm.heightPixels - systemBar("navigation_bar_height") - winParams.y);
+                    winParams.width = Math.max(minWidth(), Math.min(maxW, startW + (int)(event.getRawX() - downX)));
+                    winParams.height = Math.max(minHeight(), Math.min(maxH, startH + (int)(event.getRawY() - downY)));
+                    maximized = false;
+                    if (maximizeButton != null) maximizeButton.setText("□");
+                    try { wm.updateViewLayout(window, winParams); } catch (Throwable ignored) { }
+                    return true;
+                }
+                return event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL;
+            }
+        });
         this.window.addView(this.content, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        int slot = slot() - 1;
-        // Always full screen: the window covers the whole usable screen, like a phone screen.
         DisplayMetrics fullScreen = screen();
-        int fullH = Math.max(minHeight(), fullScreen.heightPixels - systemBar("status_bar_height") - systemBar("navigation_bar_height"));
-        // NOT_FOCUSABLE by default: the window never takes the keyboard away from the phone.
-        // It becomes focusable only while a text field on the page is being edited (see FieldBridge).
-        this.winParams = new WindowManager.LayoutParams(fullScreen.widthPixels, fullH, overlayType(), 16777248 | 8, -3);
+        int top = systemBar("status_bar_height");
+        int bottom = systemBar("navigation_bar_height");
+        int usableH = Math.max(minHeight(), fullScreen.heightPixels - top - bottom);
+        int initialW = Math.min(fullScreen.widthPixels, Math.max(minWidth(), (int)(fullScreen.widthPixels * 0.88f)));
+        int initialH = Math.max(minHeight(), (int)(usableH * 0.70f));
+        // Each service slot gets a small offset: windows overlap like a stack, rather than being tiled.
+        int offset = slot() - 1;
+        this.winParams = new WindowManager.LayoutParams(initialW, initialH, overlayType(), 16777248 | 8, -3);
         this.winParams.gravity = 8388659;
+        this.winParams.x = Math.min(Ui.dp(this.ui, 10.0f) + (offset % 4) * Ui.dp(this.ui, 14.0f), Math.max(0, fullScreen.widthPixels - initialW));
+        this.winParams.y = Math.min(top + Ui.dp(this.ui, 12.0f) + (offset % 5) * Ui.dp(this.ui, 18.0f), Math.max(top, fullScreen.heightPixels - bottom - initialH));
         this.winParams.softInputMode = 32;
-        centerWindow();
     }
 
-    /** Keeps the window full screen: whole width, from under the status bar down to the navigation bar. */
+    /** Keeps a floating window within the usable screen without resetting its user-sized position. */
     private void centerWindow() {
-        if (this.winParams == null) {
-            return;
-        }
+        if (this.winParams == null) return;
         DisplayMetrics s = screen();
         int top = systemBar("status_bar_height");
         int bottom = systemBar("navigation_bar_height");
-        this.winParams.width = s.widthPixels;
-        this.winParams.height = Math.max(minHeight(), s.heightPixels - top - bottom);
-        this.winParams.x = 0;
-        this.winParams.y = top;
+        this.winParams.width = Math.max(minWidth(), Math.min(this.winParams.width, s.widthPixels));
+        this.winParams.height = Math.max(minHeight(), Math.min(this.winParams.height, s.heightPixels - top - bottom));
+        this.winParams.x = Math.max(0, Math.min(this.winParams.x, s.widthPixels - this.winParams.width));
+        this.winParams.y = Math.max(top, Math.min(this.winParams.y, s.heightPixels - bottom - this.winParams.height));
+    }
+
+    private void toggleMaximize() {
+        if (this.winParams == null || !this.windowShown) return;
+        DisplayMetrics dm = screen();
+        int top = systemBar("status_bar_height");
+        int bottom = systemBar("navigation_bar_height");
+        if (!this.maximized) {
+            this.restoreWidth = this.winParams.width; this.restoreHeight = this.winParams.height;
+            this.restoreX = this.winParams.x; this.restoreY = this.winParams.y;
+            this.winParams.width = dm.widthPixels;
+            this.winParams.height = Math.max(minHeight(), dm.heightPixels - top - bottom);
+            this.winParams.x = 0; this.winParams.y = top;
+            this.maximized = true;
+            this.maximizeButton.setText("❐");
+        } else {
+            this.winParams.width = this.restoreWidth; this.winParams.height = this.restoreHeight;
+            this.winParams.x = this.restoreX; this.winParams.y = this.restoreY;
+            this.maximized = false;
+            this.centerWindow();
+            this.maximizeButton.setText("□");
+        }
+        try { this.wm.updateViewLayout(this.window, this.winParams); } catch (Throwable ignored) { }
     }
 
     private int systemBar(String name) {
@@ -547,7 +614,7 @@ public abstract class PopupService extends Service {
         ImageButton iconButton = Ui.iconButton(this.ui, i, i2, i3);
         int dp = Ui.dp(this.ui, 8.0f);
         iconButton.setPadding(dp, dp, dp, dp);
-        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 38.0f), Ui.dp(this.ui, 38.0f)));
+        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 34.0f), Ui.dp(this.ui, 38.0f)));
         return iconButton;
     }
 
@@ -561,8 +628,10 @@ public abstract class PopupService extends Service {
 
     public void moveTo(View view, WindowManager.LayoutParams layoutParams, int i, int i2) {
         DisplayMetrics screen = screen();
-        layoutParams.x = Math.max(0, Math.min(i, screen.widthPixels - Ui.dp(this.ui, 60.0f)));
-        layoutParams.y = Math.max(0, Math.min(i2, screen.heightPixels - Ui.dp(this.ui, 60.0f)));
+        int maxX = view == this.window ? Math.max(0, screen.widthPixels - layoutParams.width) : screen.widthPixels - Ui.dp(this.ui, 60.0f);
+        int maxY = view == this.window ? Math.max(systemBar("status_bar_height"), screen.heightPixels - systemBar("navigation_bar_height") - layoutParams.height) : screen.heightPixels - Ui.dp(this.ui, 60.0f);
+        layoutParams.x = Math.max(0, Math.min(i, maxX));
+        layoutParams.y = Math.max(view == this.window ? systemBar("status_bar_height") : 0, Math.min(i2, maxY));
         try {
             this.wm.updateViewLayout(view, layoutParams);
         } catch (Exception e) {
