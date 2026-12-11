@@ -223,7 +223,6 @@ public abstract class PopupService extends Service {
     }
 
     @Override // android.app.Service
-    @Override
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         // Rotation or a screen-size change: this window resizes at once, and the grid is worked out again
