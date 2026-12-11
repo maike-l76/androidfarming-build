@@ -102,6 +102,8 @@ public abstract class PopupService extends Service {
     /** The mouse pointer that shows the automatic clicks. */
     private ImageView pointer;
     private ImageButton closeButton;
+    /** True once the Follow button was pressed and seen as Following in this window. */
+    private boolean followDone;
     private boolean windowShown;
     private WindowManager wm;
     private final Runnable statsTick = new Runnable() { // from class: app.androidfarming.PopupService.1
@@ -192,7 +194,16 @@ public abstract class PopupService extends Service {
     @Override // android.app.Service
     public void onDestroy() {
         removeStopCard();
-        markFinished(getApplicationContext(), this.runId, this.accountId);
+        // Only a page whose Follow was done counts as finished (and as started); a window that goes away
+        // before that goes back to the queue, so the counts always match the real Follow clicks.
+        if (this.followDone) {
+            markFinished(getApplicationContext(), this.runId, this.accountId);
+        } else if (this.runId != null && this.accountId != null) {
+            final Context app = getApplicationContext();
+            final String run = this.runId;
+            final String account = this.accountId;
+            BgWork.run(() -> RunStore.unclaim(app, run, account));
+        }
         // Keep the login before the popup's cookies are wiped below.
         final String savedId = this.accountId;
         String captured = null;
@@ -813,6 +824,7 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
+                    PopupService.this.followDone = true;
                     Prefs.clearGate(PopupService.this, PopupService.this.accountId);
                     BgWork.run(() -> Popups.advance(PopupService.this.getApplicationContext()));
                     PopupService.this.closeWithPointer();
@@ -881,7 +893,7 @@ public abstract class PopupService extends Service {
             "function pointTo(target){var r=target.getBoundingClientRect();try{if(window.AFField)AFField.pointer(r.left+r.width/2,r.top+r.height/2);}catch(e){}}\n" +
 "function attempt(target,n){\n" +
 "if(done)return;\n" +
-"try{target.scrollIntoView({block:'center'});}catch(e){}\n" +
+"try{target.scrollIntoView({block:'center',behavior:'instant'});}catch(e){}\n" +
 "pointTo(target);\n" +
 "setTimeout(function(){\n" +
 "if(done)return;\n" +

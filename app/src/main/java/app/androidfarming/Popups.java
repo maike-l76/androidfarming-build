@@ -221,7 +221,8 @@ final class Popups {
                 }
             }
             int max = Math.max(0, maxFloats - i3);
-            int min = Math.min(Math.max(0, Math.min(Prefs.preloadMax(context), Math.max(0, 16 - maxFloats)) - i2) + max, 16 - (i3 + i2));
+            // Live windows only: no hidden preloaded windows run in the background.
+            int min = Math.min(Math.max(0, 0 - i2) + max, 16 - (i3 + i2));
             CrashLog.trace(context, "pump: floating=" + i3 + " preloaded=" + i2 + " limit=" + maxFloats + " free=" + min);
             if (min > 0) {
                 HashMap<String, Account> hashMap = new HashMap<>();
