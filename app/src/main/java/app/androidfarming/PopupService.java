@@ -65,6 +65,8 @@ public abstract class PopupService extends Service {
     private WindowManager.LayoutParams bubbleParams;
     private boolean bubbleShown;
     private FrameLayout content;
+    /** True while the page has a text field focused: the window then stays focusable. */
+    private boolean fieldEditing;
     private String cookies;
     private boolean desktop;
     private ImageButton desktopBtn;
@@ -729,6 +731,43 @@ public abstract class PopupService extends Service {
         }
     }
 
+    /** Sends a finger tap to the page. The window is made focusable for the moment, because a page ignores touches while its window has no focus. */
+    private void touchPage(final float x, final float y) {
+        final WebView w = this.web;
+        if (w == null || this.winParams == null) {
+            return;
+        }
+        setFocusable(true);
+        w.requestFocus();
+        this.handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                WebView current = PopupService.this.web;
+                if (current == null) {
+                    return;
+                }
+                float scale = current.getScale();
+                float px = x * scale;
+                float py = y * scale;
+                long now = android.os.SystemClock.uptimeMillis();
+                MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, px, py, 0);
+                MotionEvent up = MotionEvent.obtain(now, now + 90L, MotionEvent.ACTION_UP, px, py, 0);
+                current.dispatchTouchEvent(down);
+                current.dispatchTouchEvent(up);
+                down.recycle();
+                up.recycle();
+            }
+        }, 250L);
+        this.handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!PopupService.this.fieldEditing) {
+                    PopupService.this.setFocusable(false);
+                }
+            }
+        }, 1000L);
+    }
+
     /** Receives "a text field got focus / lost focus" from the page's script. */
     private final class FieldBridge {
         /** A finished action was seen on the page: the window closes by itself. */
@@ -738,20 +777,7 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    WebView w = PopupService.this.web;
-                    if (w == null) {
-                        return;
-                    }
-                    float scale = w.getScale();
-                    float px = x * scale;
-                    float py = y * scale;
-                    long now = android.os.SystemClock.uptimeMillis();
-                    MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, px, py, 0);
-                    MotionEvent up = MotionEvent.obtain(now, now + 90L, MotionEvent.ACTION_UP, px, py, 0);
-                    w.dispatchTouchEvent(down);
-                    w.dispatchTouchEvent(up);
-                    down.recycle();
-                    up.recycle();
+                    PopupService.this.touchPage(x, y);
                 }
             });
         }
@@ -771,6 +797,7 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
+                    PopupService.this.fieldEditing = editing;
                     PopupService.this.setFocusable(editing);
                 }
             });
