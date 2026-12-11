@@ -676,7 +676,7 @@ final class SmmPanelView extends ScrollView {
         // "+" adds the copied link as another line, so several links can run together.
         TextView plusBtn = Ui.textButton(host, "+", R.color.primary);
         plusBtn.setTextSize(20f);
-        plusBtn.setOnClickListener(v -> pasteLink(true));
+        plusBtn.setOnClickListener(v -> showAddLinksBox());
         LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(-2, -2);
         plusLp.leftMargin = Ui.dp(host, 4.0f);
         linkRow.addView(plusBtn, plusLp);
@@ -1666,6 +1666,56 @@ final class SmmPanelView extends ScrollView {
     }
 
     /** Saves the link to the first Work Place, then starts the run with the chosen number of pages at a time. */
+
+    /** A separate box where links are pasted by hand; "Add" puts each of them into the link field. */
+    private void showAddLinksBox() {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int p = Ui.dp(host, 22.0f);
+        box.setPadding(p, p, p, Ui.dp(host, 14.0f));
+        box.addView(CardUi.label(host, "Add links", 18.0f, R.color.text, true));
+        box.addView(CardUi.label(host, "Paste one link per line. Every link gets its own window.", 13.0f, R.color.muted, false),
+                lp(-1, -2, 0, 6, 0, 0));
+        final EditText input = new EditText(host);
+        input.setHint("https://");
+        input.setSingleLine(false);
+        input.setMinLines(4);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setTextColor(Ui.color(host, R.color.text));
+        input.setHintTextColor(Ui.color(host, R.color.muted));
+        input.setPadding(p / 2, p / 2, p / 2, p / 2);
+        input.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
+        box.addView(input, lp(-1, -2, 0, 14, 0, 0));
+        final Dialog modal = Ui.modal(host, box);
+        LinearLayout buttons = new LinearLayout(host);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        TextView cancel = Ui.tonalButton(host, "Cancel");
+        cancel.setOnClickListener(v -> modal.dismiss());
+        buttons.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView add = Ui.primaryButton(host, "Add", R.color.primary);
+        add.setOnClickListener(v -> {
+            List<String> found = parseLinks(input.getText().toString());
+            if (found.isEmpty()) {
+                Ui.toast(host, R.string.link_invalid);
+                return;
+            }
+            List<String> all = new ArrayList<>(parseLinks(linksField.getText().toString()));
+            for (String url : found) {
+                if (!all.contains(url)) {
+                    all.add(url);
+                }
+            }
+            linksField.setText(TextUtils.join("\n", all));
+            linksField.setSelection(linksField.getText().length());
+            modal.dismiss();
+        });
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        addLp.leftMargin = Ui.dp(host, 10.0f);
+        buttons.addView(add, addLp);
+        box.addView(buttons, lp(-1, -2, 0, 18, 0, 0));
+        modal.show();
+        input.requestFocus();
+    }
 
     /** Pastes the copied link into the link field. In Mass Order it is added as a new line. */
     private void pasteLink(boolean newLine) {

@@ -1,6 +1,7 @@
 package app.androidfarming;
 
 import android.app.ActivityManager;
+import android.util.DisplayMetrics;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
@@ -45,20 +46,31 @@ final class Popups {
         return Math.max(1, Math.min(capacity(context), wanted));
     }
 
-    private static final int GRID_COLS = 2;
-
-    /** How many windows the screen can show side by side: two columns, two rows on a phone, three on a tablet. */
+    /** Most windows the app runs at once: as many as the links the user adds (up to the slot count). */
     static int capacity(Context context) {
-        int rows = context.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? 3 : 2;
-        return GRID_COLS * rows;
+        return SLOTS;
     }
 
-    /** Columns and rows for n windows: one full screen for a single window, otherwise two columns. */
-    static int[] grid(int n) {
+    /**
+     * Columns and rows for n windows, sized to the screen: the grid is as square as the screen allows,
+     * with more columns in portrait (a phone) and more rows in landscape. One window takes the whole screen.
+     */
+    static int[] grid(Context context, int n) {
         if (n <= 1) {
             return new int[]{1, 1};
         }
-        return new int[]{GRID_COLS, (n + GRID_COLS - 1) / GRID_COLS};
+        DisplayMetrics m = context.getResources().getDisplayMetrics();
+        int side = (int) Math.ceil(Math.sqrt(n));
+        int cols;
+        int rows;
+        if (m.widthPixels > m.heightPixels) {
+            rows = side;
+            cols = (n + rows - 1) / rows;
+        } else {
+            cols = side;
+            rows = (n + cols - 1) / cols;
+        }
+        return new int[]{cols, rows};
     }
 
     /**
@@ -292,7 +304,7 @@ final class Popups {
             if (closingSlot > 0) {
                 busy[closingSlot] = false;
             }
-            int[] g = grid(maxFloats(context));
+            int[] g = grid(context, maxFloats(context));
             Set<Integer> live = liveSlots(context);
             int rank = 0;
             for (int s = 1; s <= SLOTS; s++) {
@@ -632,7 +644,7 @@ final class Popups {
             final Intent intent = new Intent(context, cls(slot));
             if (!reused) {
                 // Place the new window in the grid: after the windows already running.
-                int[] g = grid(maxFloats(context));
+                int[] g = grid(context, maxFloats(context));
                 int busy = 0;
                 for (int s = 1; s <= SLOTS; s++) {
                     if (running[s]) {
