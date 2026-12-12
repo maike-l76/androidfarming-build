@@ -249,7 +249,6 @@ final class SmmPanelView extends ScrollView {
     private TextView linksLabel;
     private EditText linksField;
     /** How many pages to open for the link(s) typed here. Empty means all the pages the server has. */
-    private EditText openQty;
     private TextView linkCount;
     private EditText qtyField;
     private TextView rangeText;
@@ -682,17 +681,6 @@ final class SmmPanelView extends ScrollView {
         LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(-2, -2);
         plusLp.leftMargin = Ui.dp(host, 4.0f);
         linkRow.addView(plusBtn, plusLp);
-        openQty = new EditText(host);
-        openQty.setHint("Qty");
-        openQty.setSingleLine(true);
-        openQty.setInputType(InputType.TYPE_CLASS_NUMBER);
-        openQty.setGravity(Gravity.CENTER);
-        openQty.setTextSize(15.0f);
-        openQty.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
-        openQty.setPadding(Ui.dp(host, 8.0f), Ui.dp(host, 8.0f), Ui.dp(host, 8.0f), Ui.dp(host, 8.0f));
-        LinearLayout.LayoutParams qtyLp = new LinearLayout.LayoutParams(Ui.dp(host, 84.0f), -2);
-        qtyLp.leftMargin = Ui.dp(host, 8.0f);
-        linkRow.addView(openQty, qtyLp);
         formRest.addView(linkRow, lp(-1, -2, 0, 0, 0, 0));
         linkBoxes = new LinearLayout(host);
         linkBoxes.setOrientation(LinearLayout.VERTICAL);
@@ -1273,9 +1261,9 @@ final class SmmPanelView extends ScrollView {
         });
     }
 
-    /** The quantity typed beside the links: the first N pages of the pool. Never more than the pool holds. */
-    private List<Account> capPool(List<Account> pool) {
-        String typed = openQty == null ? "" : openQty.getText().toString().trim();
+    /** The quantity typed beside one link: the first N pages of its pool. Never more than the pool holds. */
+    private List<Account> capPool(List<Account> pool, String qtyText) {
+        String typed = qtyText == null ? "" : qtyText.trim();
         if (typed.isEmpty()) {
             return pool;
         }
@@ -1321,7 +1309,7 @@ final class SmmPanelView extends ScrollView {
         }
         // A link that already opened some pages never opens them again: only the rest are offered.
         String existing = existingLinkId(url);
-        List<Account> pool = capPool(existing == null ? ownAccounts() : OpenedStore.pending(host, existing));
+        List<Account> pool = capPool(existing == null ? ownAccounts() : OpenedStore.pending(host, existing), qtyOf(url));
         if (pool.isEmpty()) {
             Toast.makeText(host, "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
             return;
@@ -1338,7 +1326,7 @@ final class SmmPanelView extends ScrollView {
                 continue;
             }
             String existing = existingLinkId(url);
-            List<Account> pool = capPool(existing == null ? ownAccounts() : OpenedStore.pending(host, existing));
+            List<Account> pool = capPool(existing == null ? ownAccounts() : OpenedStore.pending(host, existing), qtyOf(url));
             if (pool.isEmpty()) {
                 continue;
             }
@@ -1348,6 +1336,28 @@ final class SmmPanelView extends ScrollView {
         if (started == 0) {
             Toast.makeText(host, "Every page is already opened for these links.", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** The Qty typed on the box row that holds this link, or "" when none was typed. */
+    private String qtyOf(String url) {
+        if (linkBoxes == null) {
+            return "";
+        }
+        for (int i = 0; i < linkBoxes.getChildCount(); i++) {
+            View child = linkBoxes.getChildAt(i);
+            if (!(child instanceof LinearLayout)) {
+                continue;
+            }
+            LinearLayout row = (LinearLayout) child;
+            if (row.getChildCount() < 2 || !(row.getChildAt(0) instanceof EditText)) {
+                continue;
+            }
+            String text = ((EditText) row.getChildAt(0)).getText().toString().trim();
+            if (url.equals(text) && row.getTag() instanceof EditText) {
+                return ((EditText) row.getTag()).getText().toString();
+            }
+        }
+        return "";
     }
 
     private String existingLinkId(String url) {
@@ -1710,8 +1720,23 @@ final class SmmPanelView extends ScrollView {
         final EditText box = field("https://");
         box.setSingleLine(true);
         box.setText(text);
+        box.setTextSize(14.0f);
+        box.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 6.0f), Ui.dp(host, 10.0f), Ui.dp(host, 6.0f));
         box.addTextChangedListener(watcher(this::syncFromBoxes));
         row.addView(box, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        // Quantity of this link only: its own pages, separate from every other link.
+        final EditText qty = new EditText(host);
+        qty.setHint("Qty");
+        qty.setSingleLine(true);
+        qty.setInputType(InputType.TYPE_CLASS_NUMBER);
+        qty.setGravity(Gravity.CENTER);
+        qty.setTextSize(14.0f);
+        qty.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 8.0f)));
+        qty.setPadding(Ui.dp(host, 4.0f), Ui.dp(host, 6.0f), Ui.dp(host, 4.0f), Ui.dp(host, 6.0f));
+        LinearLayout.LayoutParams qtyLp = new LinearLayout.LayoutParams(Ui.dp(host, 64.0f), -2);
+        qtyLp.leftMargin = Ui.dp(host, 6.0f);
+        row.addView(qty, qtyLp);
+        row.setTag(qty);
         // Paste the link from the clipboard straight into this box.
         TextView paste = Ui.tonalButton(host, "Paste");
         paste.setOnClickListener(v -> {
@@ -1734,7 +1759,7 @@ final class SmmPanelView extends ScrollView {
         LinearLayout.LayoutParams removeLp = new LinearLayout.LayoutParams(-2, -2);
         removeLp.leftMargin = Ui.dp(host, 6.0f);
         row.addView(remove, removeLp);
-        linkBoxes.addView(row, lp(-1, -2, 0, 0, 0, 8));
+        linkBoxes.addView(row, lp(-1, -2, 0, 0, 0, 6));
     }
 
     /** Copies the text of every box into linksField, so Start and the other readers see all links. */
