@@ -178,7 +178,7 @@ public abstract class PopupService extends Service {
         readGrid(intent);
         String stringExtra = intent == null ? null : intent.getStringExtra(EXTRA_ID);
         if (stringExtra == null) {
-            stopSelf();
+            stopWith("L181");
         } else {
             String safe = Links.safe(intent.getStringExtra(EXTRA_URL));
             this.runId = intent.getStringExtra("run");
@@ -219,7 +219,7 @@ public abstract class PopupService extends Service {
                 writeSlotFile();
                 if (!build()) {
                     CrashLog.trace(getApplicationContext(), "window could not be built; closed");
-                    stopSelf();
+                    stopWith("L222");
                 } else {
                     this.handler.removeCallbacks(this.statsTick);
                     this.handler.post(this.statsTick);
@@ -227,6 +227,12 @@ public abstract class PopupService extends Service {
             }
         }
         return 2;
+    }
+
+    /** Closes this window and writes the reason in the trace, so a close is never silent. */
+    private void stopWith(String reason) {
+        CrashLog.trace(getApplicationContext(), "close: slot " + slot() + " reason " + reason);
+        stopSelf();
     }
 
     @Override // android.app.Service
@@ -519,7 +525,7 @@ public abstract class PopupService extends Service {
                 Haptics.heavy(view);
                 // The user closed this page: it stays closed for its link instead of coming back from the queue.
                 PopupService.this.closedByUser = true;
-                PopupService.this.stopSelf();
+                PopupService.this.stopWith("L522");
             }
         });
         linearLayout.addView(barButton4);
@@ -677,7 +683,7 @@ public abstract class PopupService extends Service {
         }
         Prefs.clearGate(this, this.accountId);
         BgWork.run(() -> Popups.advance(getApplicationContext()));
-        stopSelf();
+        stopWith("L680");
         return true;
     }
 
@@ -1070,7 +1076,7 @@ public abstract class PopupService extends Service {
                 this.wm.addView(this.bubble, this.bubbleParams);
                 this.bubbleShown = true;
             } catch (Throwable th) {
-                stopSelf();
+                stopWith("L1073");
             }
         }
     }
@@ -1397,7 +1403,7 @@ public abstract class PopupService extends Service {
     /** Shows a short completion card at the bottom of the window, then closes the window. */
     private void finishWithCard() {
         if (this.content == null) {
-            stopSelf();
+            stopWith("L1400");
             return;
         }
         final TextView card = new TextView(this.ui);
@@ -1425,7 +1431,7 @@ public abstract class PopupService extends Service {
                 card.animate().alpha(0f).setDuration(220L).withEndAction(new Runnable() {
                     @Override
                     public void run() {
-                        PopupService.this.stopSelf();
+                        PopupService.this.stopWith("L1428");
                     }
                 }).start();
             }
@@ -1694,7 +1700,7 @@ public abstract class PopupService extends Service {
             if (oldest != 0 && now - oldest < REBUILD_WINDOW_MS) {
                 // The page keeps crashing its renderer: stop here instead of rebuilding forever.
                 Ui.toast(this.ui, R.string.error_title);
-                stopSelf();
+                stopWith("L1697");
                 return;
             }
             this.content.removeView(this.web);
@@ -1704,7 +1710,7 @@ public abstract class PopupService extends Service {
                 createWeb();
                 startSession();
             } catch (Throwable th) {
-                stopSelf();
+                stopWith("L1707");
             }
         }
     }

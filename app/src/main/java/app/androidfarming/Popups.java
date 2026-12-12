@@ -1055,6 +1055,7 @@ final class Popups {
     public static void close(Context context, String str) {
         int slotOf = slotOf(context, str);
         if (slotOf != 0) {
+            CrashLog.trace(context, "close requested by app: slot " + slotOf);
             clearPending(context, slotOf);
             context.stopService(new Intent(context, cls(slotOf)));
         }
