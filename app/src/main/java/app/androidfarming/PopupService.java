@@ -304,6 +304,8 @@ public abstract class PopupService extends Service {
         BgWork.run(() -> slotFile.delete());
         final Context app = getApplicationContext();
         final int mySlot = slot();
+        // The next window opens at once when this one closes: the start gap does not hold it back.
+        Prefs.clearGateAll(app);
         BgWork.run(() -> Popups.pump(app, mySlot));
         Prefs.clearGate(this, this.accountId);
         BgWork.run(() -> Popups.advance(app));

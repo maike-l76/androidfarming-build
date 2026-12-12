@@ -177,6 +177,24 @@ final class Prefs {
         return sp(context).getLong("gate_until", 0L) > System.currentTimeMillis();
     }
 
+    /** Releases the start gap at once, so a window that closes lets the next one open right away. */
+    public static void clearGateAll(Context context) {
+        sp(context).edit().putLong("gate_until", 0L).commit();
+    }
+
+    /** Where the control panel was last dragged to (-1 = not placed yet). */
+    public static void setPanelPos(Context context, int x, int y) {
+        sp(context).edit().putInt("panel_x", x).putInt("panel_y", y).commit();
+    }
+
+    public static int panelX(Context context) {
+        return sp(context).getInt("panel_x", -1);
+    }
+
+    public static int panelY(Context context) {
+        return sp(context).getInt("panel_y", -1);
+    }
+
     public static void clearGate(Context context, String owner) {
         if (owner != null && owner.equals(sp(context).getString("gate_owner", null))) {
             sp(context).edit().putLong("gate_until", 0L).commit();
