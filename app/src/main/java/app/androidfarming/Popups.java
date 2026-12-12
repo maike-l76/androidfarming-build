@@ -291,6 +291,8 @@ final class Popups {
             if (i > 0) {
                 running[i] = false;
                 clearHold(context, i);
+                // The closed window's account must not stay "busy" for 30 seconds: that blocked its whole link.
+                clearPending(context, i);
             }
             if (AppLock.needsUnlock(context)) {
                 CrashLog.trace(context, "pump skipped: app lock is locked");
