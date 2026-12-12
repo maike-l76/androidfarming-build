@@ -665,26 +665,20 @@ final class SmmPanelView extends ScrollView {
         // Holds the text of all link boxes (one link per line). The boxes below are what the user edits.
         linksField.setVisibility(View.GONE);
         formRest.addView(linksField, lp(-1, -2, 0, 0, 0, 0));
-        LinearLayout linkRow = new LinearLayout(host);
-        linkRow.setOrientation(LinearLayout.HORIZONTAL);
-        linkRow.setGravity(Gravity.CENTER_VERTICAL);
-        linkRow.addView(new View(host), new LinearLayout.LayoutParams(0, 1, 1.0f));
-        TextView pasteBtn = Ui.textButton(host, "Paste", R.color.primary);
-        pasteBtn.setOnClickListener(v -> pasteLink(false));
-        LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, -2);
-        pasteLp.leftMargin = Ui.dp(host, 8.0f);
-        linkRow.addView(pasteBtn, pasteLp);
-        // "+" adds another link box below the others; each box is one link and one floating window.
-        TextView plusBtn = Ui.textButton(host, "+", R.color.primary);
-        plusBtn.setTextSize(20f);
-        plusBtn.setOnClickListener(v -> addLinkBox());
-        LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(-2, -2);
-        plusLp.leftMargin = Ui.dp(host, 4.0f);
-        linkRow.addView(plusBtn, plusLp);
-        formRest.addView(linkRow, lp(-1, -2, 0, 0, 0, 0));
+
         linkBoxes = new LinearLayout(host);
         linkBoxes.setOrientation(LinearLayout.VERTICAL);
         formRest.addView(linkBoxes, lp(-1, -2, 0, 6, 0, 0));
+        // "+" sits below the link boxes, the same width and height as one box, and adds another link box.
+        TextView plusBtn = new TextView(host);
+        plusBtn.setText("+  Add link");
+        plusBtn.setGravity(Gravity.CENTER);
+        plusBtn.setTextSize(15.0f);
+        plusBtn.setTextColor(Ui.color(host, R.color.primary_text));
+        plusBtn.setBackground(Ui.shape(Ui.color(host, R.color.primary_soft), Ui.dp(host, 8.0f)));
+        plusBtn.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 6.0f), Ui.dp(host, 10.0f), Ui.dp(host, 6.0f));
+        plusBtn.setOnClickListener(v -> addLinkBox());
+        formRest.addView(plusBtn, lp(-1, Ui.dp(host, 40.0f), 0, 0, 0, 0));
         rebuildLinkBoxes();
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));

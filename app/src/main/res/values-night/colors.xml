@@ -2,22 +2,22 @@
 <!-- Night palette: same names as values/colors.xml, so every screen switches with the system theme. -->
 <resources>
     <!-- Surfaces -->
-    <color name="bg">#FF0B1426</color>
-    <color name="surface">#FF111D33</color>
-    <color name="chip">#FF1A2A45</color>
-    <color name="outline">#FF22345A</color>
-    <color name="outline_strong">#FF3A4F7A</color>
-    <color name="scrim">#B30B1426</color>
+    <color name="bg">#FF0E1420</color>
+    <color name="surface">#FF151E2E</color>
+    <color name="chip">#FF1C2739</color>
+    <color name="outline">#FF2A3648</color>
+    <color name="outline_strong">#FF3E4D63</color>
+    <color name="scrim">#B30E1420</color>
     <!-- Text -->
-    <color name="text">#FFF1F5FB</color>
-    <color name="muted">#FF93A4BF</color>
+    <color name="text">#FFEEF2F8</color>
+    <color name="muted">#FF8D9AAE</color>
     <!-- Brand -->
-    <color name="primary">#FF3B82F6</color>
-    <color name="primary_text">#FF93C5FD</color>
-    <color name="primary_light">#FF1E3A8A</color>
-    <color name="primary_soft">#FF14274D</color>
+    <color name="primary">#FF3F6FB5</color>
+    <color name="primary_text">#FFA9C1E3</color>
+    <color name="primary_light">#FF2A4A78</color>
+    <color name="primary_soft">#FF1F2F47</color>
     <color name="on_primary">#FFFFFFFF</color>
-    <color name="ripple">#333B82F6</color>
+    <color name="ripple">#333F6FB5</color>
     <!-- Status -->
     <color name="success">#FF34D399</color>
     <color name="success_soft">#FF0F2E26</color>

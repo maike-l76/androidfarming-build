@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Brand background for the launcher icon and the splash screen: deep navy. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#ff0b1426"/>
+    <solid android:color="#ff0e1420"/>
 </shape>
