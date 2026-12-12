@@ -111,7 +111,16 @@ final class Prefs {
     }
 
     public static void clearAside(Context context, String linkId) {
-        sp(context).edit().remove("aside_" + linkId).commit();
+        sp(context).edit().remove("aside_" + linkId).remove("streak_" + linkId).commit();
+    }
+
+    /** How many pages in a row of this link hit the redirect loop. */
+    public static int asideStreak(Context context, String linkId) {
+        return sp(context).getInt("streak_" + linkId, 0);
+    }
+
+    public static void setAsideStreak(Context context, String linkId, int n) {
+        sp(context).edit().putInt("streak_" + linkId, n).commit();
     }
 
     public static void setLinkHeld(Context context, String id, boolean held) {

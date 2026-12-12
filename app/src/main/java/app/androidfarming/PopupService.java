@@ -269,8 +269,16 @@ public abstract class PopupService extends Service {
                     RunStore.Run found = RunStore.find(app, run);
                     if (found != null) {
                         Prefs.addAside(app, found.linkId, account);
+                        int streak = Prefs.asideStreak(app, found.linkId) + 1;
+                        Prefs.setAsideStreak(app, found.linkId, streak);
+                        if (streak >= 5) {
+                            // Many pages in a row loop: the accounts' login is most likely expired. Stop, do not open them all.
+                            Prefs.setLinkHeld(app, found.linkId, true);
+                            CrashLog.trace(app, "link paused: 5 pages in a row hit the Facebook redirect loop; check the accounts' login, then resume");
+                        } else {
+                            CrashLog.trace(app, "page set aside: Facebook redirect loop (" + streak + " in a row)");
+                        }
                     }
-                    CrashLog.trace(app, "page set aside: Facebook redirect loop; the link keeps going");
                 }
             });
         }
@@ -1187,6 +1195,13 @@ public abstract class PopupService extends Service {
                             RunStore.Run found = RunStore.find(app, runId);
                             if (found != null) {
                                 Prefs.addAside(app, found.linkId, account);
+                            }
+                        });
+                    } else if (followed && runId != null) {
+                        BgWork.run(() -> {
+                            RunStore.Run found = RunStore.find(app, runId);
+                            if (found != null) {
+                                Prefs.setAsideStreak(app, found.linkId, 0);
                             }
                         });
                     }
