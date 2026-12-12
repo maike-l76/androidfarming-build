@@ -1192,7 +1192,7 @@ public abstract class PopupService extends Service {
                     // A Follow window finishes only when Following is seen; an unfollow window only on a finished Unfollow.
                     boolean ok = "follow".equals(what)
                             || (PopupService.this.unfollowMode
-                                && ("unfollowed".equals(what) || "not-following".equals(what) || "done".equals(what)));
+                                && ("unfollowed".equals(what) || "not-following".equals(what)));
                     CrashLog.trace(app, "page result: slot " + PopupService.this.slot() + " " + what + (ok ? "" : " (window stays open)"));
                     if (!ok) {
                         // Not finished: the window stays on screen until the user checks it and presses Close.
@@ -1329,7 +1329,7 @@ public abstract class PopupService extends Service {
             "if(now-started>120000){fire('timeout');return;}\n" +
             "if(updated){\n" +
             "if(find(FOLLOW)){fire('unfollowed');return;}\n" +
-            "if(now-updatedAt>8000){fire(find(FOLLOWING)?'still-following':'done');}\n" +
+            "if(now-updatedAt>8000){fire(find(FOLLOWING)?'still-following':'unverified');}\n" +
             "return;}\n" +
             "if(now-lastTap<1200)return;\n" +
             "if(picked){var up=find(UPDATE);if(up){hit(up);updated=true;updatedAt=Date.now();return;}}\n" +
