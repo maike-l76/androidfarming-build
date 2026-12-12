@@ -1146,7 +1146,7 @@ final class SmmPanelView extends ScrollView {
         spentText.setText(money(spentSum));
     }
 
-    /** Formats an amount that is in the panel's currency as USD or BDT, whichever is switched on. No ৳ sign is used. */
+    /** Formats an amount in the panel's currency as USD or BDT, whichever is switched on. No taka sign is used. */
     private String money(double v) {
         double rate = SmmStore.usdRate(host);
         if (rate <= 0) {

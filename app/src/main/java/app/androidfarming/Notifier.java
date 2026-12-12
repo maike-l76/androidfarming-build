@@ -84,8 +84,8 @@ final class Notifier {
     static void ownOrder(Context context, String service, String link, int qty, int pending) {
         int id = 4400 + Math.abs((link == null ? 0 : link.hashCode()) % 1000);
         show(context, CH_ORDERS, id, android.R.drawable.stat_sys_upload_done,
-                "নতুন নিজস্ব অর্ডার (" + pending + " পেন্ডিং)",
-                service + "  \u00B7  " + qty + " টি  \u00B7  " + (link == null ? "" : link), true);
+                "New own-server order (" + pending + " pending)",
+                service + "  \u00B7  " + qty + " pcs  \u00B7  " + (link == null ? "" : link), true);
     }
 
     /** Clears the notification for one kind of event. */

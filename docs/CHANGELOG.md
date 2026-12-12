@@ -86,7 +86,7 @@ Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK
 - Own-server orders are worked on manually. They are not sent to an SMM panel.
 
 ## 1.10.96 (versionCode 133)
-- Package editor: two clear choices, "নিজের সার্ভার (Own server)" and "SMM panel". The service ID is hidden for the own server.
+- Package editor: two clear choices, "Own server" and "SMM panel". The service ID is hidden for the own server.
 
 ## 1.10.95 (versionCode 132)
 - Package editor: "Own server" choice in the SMM panel list. No service ID is needed for it.

@@ -1223,7 +1223,7 @@ public abstract class PopupService extends Service {
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
             "var done=false,armedAt=Date.now()+1200,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now();\n" +
-            "var FOLLOW=['follow','ফলো'],FOLLOWING=['following','ফলোয়িং'];\n" +
+            "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function find(list){var els=document.querySelectorAll('[role=button],button,a');\n" +
             "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent);\n" +
