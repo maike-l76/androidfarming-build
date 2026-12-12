@@ -232,9 +232,14 @@ public class SettingsActivity extends BaseActivity {
         group4.addView(row(getString(R.string.last_error_title), getString(R.string.last_error_desc), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                showLastError();
+                copyLastError();
             }
         }));
+        lastErrorStatus = new TextView(this);
+        lastErrorStatus.setTextSize(13f);
+        lastErrorStatus.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), Ui.dp(this, 12.0f));
+        group4.addView(lastErrorStatus);
+        showLastErrorStatus();
         group4.addView(row(getString(R.string.clear_cache), getString(R.string.clear_cache_desc), null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.14
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -374,7 +379,9 @@ public class SettingsActivity extends BaseActivity {
     }
 
 
-    /** Shows the last recorded error so it can be copied or shared with support. Nothing is sent automatically. */
+    /** Status under the Last error row: green when no problem is recorded, red when one is. */
+    private TextView lastErrorStatus;
+
     /** Copies the text to the clipboard and tells the user. */
     private void copyToClipboard(String body) {
         try {
@@ -388,23 +395,42 @@ public class SettingsActivity extends BaseActivity {
         }
     }
 
-    private void showLastError() {
+    private String errorBody() {
         String text = CrashLog.last(this);
         String trace = CrashLog.traceText(this);
         if (trace.length() > 0) {
             text = (text == null ? "" : text + "\n") + "--- floating trace ---\n" + trace;
         }
-        final String body = text == null ? getString(R.string.last_error_none) : text;
-        // Opening the error copies it straight away, so it can be pasted without any extra step.
-        copyToClipboard(body);
-        Prompt.actions(this, getString(R.string.last_error_title), body,
-                new String[]{getString(R.string.last_error_share), getString(R.string.close)},
-                new Runnable[]{() -> {
-                    android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                    send.setType("text/plain");
-                    send.putExtra(android.content.Intent.EXTRA_TEXT, body);
-                    startActivity(android.content.Intent.createChooser(send, getString(R.string.last_error_share)));
-                }, null}).show();
+        return text == null ? getString(R.string.last_error_none) : text;
+    }
+
+    /**
+     * A problem is a recorded crash, a window that could not be built, a render process that was lost
+     * or a link paused by the app. Network errors (no internet) are not counted: the app retries them.
+     */
+    private boolean errorFound() {
+        if (CrashLog.last(this) != null) {
+            return true;
+        }
+        String trace = CrashLog.traceText(this);
+        return trace.contains("render process gone")
+                || trace.contains("window could not be built")
+                || trace.contains("link paused");
+    }
+
+    private void showLastErrorStatus() {
+        if (lastErrorStatus == null) {
+            return;
+        }
+        boolean bad = errorFound();
+        lastErrorStatus.setText(getString(bad ? R.string.last_error_problem : R.string.last_error_ok));
+        lastErrorStatus.setTextColor(Ui.color(this, bad ? R.color.danger : R.color.success));
+    }
+
+    /** Tapping the row only copies the whole text to the clipboard; nothing opens. */
+    private void copyLastError() {
+        copyToClipboard(errorBody());
+        showLastErrorStatus();
     }
 
     private View row(String str, String str2, View view, View.OnClickListener onClickListener) {

@@ -228,6 +228,8 @@
     <string name="last_error_none">No error has been recorded.</string>
     <string name="last_error_share">Share</string>
     <string name="last_error_copied">Copied to clipboard</string>
+    <string name="last_error_ok">No problem found. Copied to clipboard.</string>
+    <string name="last_error_problem">A problem was found. Copied to clipboard, send it to support.</string>
     <string name="ui_work_place">Work Place</string>
     <string name="ui_your_work_places">Your Work Places</string>
     <string name="ui_target_link">Target Link</string>
