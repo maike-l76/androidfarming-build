@@ -674,14 +674,17 @@ public abstract class PopupService extends Service {
         if (round < 3) {
             return false;
         }
-        CrashLog.trace(getApplicationContext(), "redirect loop after " + round + " redirects: page returns to the queue");
+        CrashLog.trace(getApplicationContext(), "redirect loop after " + round + " redirects: window stays open");
         this.setAside = true;
         if (this.web != null) {
             this.web.stopLoading();
         }
-        Prefs.clearGate(this, this.accountId);
-        BgWork.run(() -> Popups.advance(getApplicationContext()));
-        stopWith("L680");
+        if (this.loader != null) {
+            this.loader.hide();
+        }
+        // The window stays on screen for the user to check; it is closed only by the user's Close.
+        android.widget.Toast.makeText(getApplicationContext(),
+                "Facebook keeps redirecting this page. Check it, then press Close.", android.widget.Toast.LENGTH_LONG).show();
         return true;
     }
 
@@ -1185,23 +1188,24 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    // Only a real Follow (seen as Following) finishes the page. Any other result sets the page aside
-                    // for this run, so it is not counted as opened and does not come back in a loop.
-                    // In an unfollow window every answer except "not found" or "timeout" means the page was handled.
-                    final boolean followed = "follow".equals(what)
-                            || (PopupService.this.unfollowMode && !"notfound".equals(what) && !"timeout".equals(what));
-                    PopupService.this.followDone = followed;
                     final Context app = PopupService.this.getApplicationContext();
+                    // A Follow window finishes only when Following is seen; an unfollow window only on a finished Unfollow.
+                    boolean ok = "follow".equals(what)
+                            || (PopupService.this.unfollowMode
+                                && ("unfollowed".equals(what) || "not-following".equals(what) || "done".equals(what)));
+                    CrashLog.trace(app, "page result: slot " + PopupService.this.slot() + " " + what + (ok ? "" : " (window stays open)"));
+                    if (!ok) {
+                        // Not finished: the window stays on screen until the user checks it and presses Close.
+                        // Nothing is counted as opened.
+                        android.widget.Toast.makeText(app,
+                                "This page could not be finished (" + what + "). Check it, then press Close.",
+                                android.widget.Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    PopupService.this.followDone = true;
                     final String runId = PopupService.this.runId;
                     final String account = PopupService.this.accountId;
-                    if (!followed && runId != null && account != null) {
-                        BgWork.run(() -> {
-                            RunStore.Run found = RunStore.find(app, runId);
-                            if (found != null) {
-                                Prefs.addAside(app, found.linkId, account);
-                            }
-                        });
-                    } else if (followed && runId != null) {
+                    if (runId != null && account != null) {
                         BgWork.run(() -> {
                             RunStore.Run found = RunStore.find(app, runId);
                             if (found != null) {
@@ -1209,7 +1213,6 @@ public abstract class PopupService extends Service {
                             }
                         });
                     }
-                    CrashLog.trace(app, "page result: " + what);
                     Prefs.clearGate(PopupService.this, PopupService.this.accountId);
                     BgWork.run(() -> Popups.advance(app));
                     PopupService.this.closeWithPointer();
