@@ -280,6 +280,11 @@ public final class RunStore {
      * account list that could not be read must not discard the queue.
      */
     static List<String[]> claim(Context context, final int i, final Set<String> set, final boolean accountsKnown) {
+        return claim(context, i, set, accountsKnown, null);
+    }
+
+    /** As claim, but only pages of onlyLink (when it is not null): a window keeps to the link it was opened for. */
+    static List<String[]> claim(Context context, final int i, final Set<String> set, final boolean accountsKnown, final String onlyLink) {
         final ArrayList<String[]> arrayList = new ArrayList<>();
         if (!accountsKnown) {
             return arrayList;
@@ -297,6 +302,9 @@ public final class RunStore {
                 List<Run> eligible = new ArrayList<>();
                 List<Set<String>> finished = new ArrayList<>();
                 for (Run run : list) {
+                    if (onlyLink != null && !onlyLink.equals(run.linkId)) {
+                        continue;
+                    }
                     if (held.contains(run.linkId)) {
                         continue; // held back by the user: waits until resumed
                     }

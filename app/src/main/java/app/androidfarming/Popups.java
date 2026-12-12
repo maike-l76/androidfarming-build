@@ -253,6 +253,19 @@ final class Popups {
         return out;
     }
 
+    /** Restarts a window: its page is loaded again from the start. */
+    static void restartWindow(Context context, String accountId) {
+        for (int s = 1; s <= SLOTS; s++) {
+            if (accountId.equals(ownerOf(context, s))) {
+                Intent it = new Intent(context, cls(s));
+                it.putExtra("id", accountId);
+                it.putExtra("restart", true);
+                start(context, it);
+                return;
+            }
+        }
+    }
+
     /** Closes a window the user chose to close: its page stays closed for its link, as with its X button. */
     static void closeByUser(Context context, String accountId) {
         String linkId = linkOf(context, accountId);
@@ -320,7 +333,13 @@ final class Popups {
                     }
                 }
                 // An empty account list may mean the accounts could not be read: do not treat the queue as "not signed in".
-                List<String[]> claim = RunStore.claim(context, min, hashMap.keySet(), !hashMap.isEmpty());
+                // A window that finished a page takes the next page of its own link only.
+                String slotLink = i > 0 ? Prefs.slotLink(context, i) : null;
+                List<String[]> claim = RunStore.claim(context, min, hashMap.keySet(), !hashMap.isEmpty(), slotLink);
+                if (claim.isEmpty() && slotLink != null) {
+                    // The link has no page left to open: the window may take another link's page.
+                    claim = RunStore.claim(context, min, hashMap.keySet(), !hashMap.isEmpty(), null);
+                }
                 CrashLog.trace(context, "claim: signed-in pages=" + hashMap.size() + " items=" + claim.size());
                 if (!claim.isEmpty()) {
                     forceFree = i;
@@ -757,6 +776,7 @@ final class Popups {
             setPending(context, slot, next.id, System.currentTimeMillis() + delay);
             if (str2 != null) {
                 Prefs.setAccountLink(context, next.id, str2);
+                Prefs.setSlotLink(context, slot, str2);
             }
             final Intent intent = new Intent(context, cls(slot));
             if (!reused) {

@@ -77,6 +77,15 @@ final class Prefs {
         return sp(context).getString("acc_link_" + accountId, null);
     }
 
+    /** The link a floating window (slot) was opened for. The window keeps taking pages of that link only. */
+    public static void setSlotLink(Context context, int slot, String linkId) {
+        sp(context).edit().putString("slot_link_" + slot, linkId).commit();
+    }
+
+    public static String slotLink(Context context, int slot) {
+        return sp(context).getString("slot_link_" + slot, null);
+    }
+
     /** True after the user closed the control panel; it comes back when the next window opens. */
     public static void setPanelClosed(Context context, boolean closed) {
         sp(context).edit().putBoolean("panel_closed", closed).commit();

@@ -188,6 +188,10 @@ public abstract class PopupService extends Service {
                 }
                 showWindow();
                 updateStats();
+                if (intent.getBooleanExtra("restart", false) && this.web != null) {
+                    CrashLog.trace(getApplicationContext(), "restart: slot " + slot() + " loads its page again");
+                    this.web.loadUrl(Links.forMode(this.startUrl != null ? this.startUrl : homeUrl(), this.desktop));
+                }
                 if (safe != null) {
                     this.web.loadUrl(Links.forMode(safe, this.desktop));
                 }

@@ -326,10 +326,10 @@ public class FloatPanelService extends Service {
         for (String[] w : this.shown) {
             final String id = w[0];
             number++;
+            LinearLayout row = new LinearLayout(this.ui);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
             CheckBox box = new CheckBox(this.ui);
-            box.setText(number + ".  " + w[1]);
-            box.setTextSize(15.0f);
-            box.setTextColor(Ui.color(this.ui, R.color.text));
             box.setChecked(this.selected.contains(id));
             box.setOnCheckedChangeListener((b, checked) -> {
                 if (checked) {
@@ -339,7 +339,27 @@ public class FloatPanelService extends Service {
                 }
                 updateCounts();
             });
-            this.list.addView(box, new LinearLayout.LayoutParams(-1, -2));
+            row.addView(box, new LinearLayout.LayoutParams(-2, -2));
+            TextView label = Ui.text(this.ui, "Floating " + number + "  \u00b7  " + w[1], 14.0f, R.color.text, false);
+            label.setSingleLine(true);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            TextView restart = Ui.tonalButton(this.ui, "Restart");
+            restart.setOnClickListener(v -> {
+                final Context app = getApplicationContext();
+                BgWork.run(() -> Popups.restartWindow(app, id));
+            });
+            LinearLayout.LayoutParams btn = new LinearLayout.LayoutParams(-2, -2);
+            btn.leftMargin = Ui.dp(this.ui, 6.0f);
+            row.addView(restart, btn);
+            TextView close = Ui.textButton(this.ui, "Close", R.color.danger);
+            close.setOnClickListener(v -> {
+                final Context app = getApplicationContext();
+                this.selected.remove(id);
+                BgWork.run(() -> Popups.closeByUser(app, id));
+            });
+            row.addView(close, new LinearLayout.LayoutParams(-2, -2));
+            this.list.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
     }
 
