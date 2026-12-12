@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.126
+
+- Multi-link start is off: one link at a time. Pasting several links shows a message.
+- One shared page queue: each new start joins the page that is open now. Runs started one after another work side by side on the same page; the next page waits for all of them.
+
 ## 1.10.125
 
 - Batch runs: every link of a batch opens its window for the same page together. One account may now have one window per link, so all links open at once instead of only the first.

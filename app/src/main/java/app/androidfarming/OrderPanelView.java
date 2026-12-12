@@ -585,7 +585,8 @@ final class OrderPanelView extends ScrollView {
             return;
         }
         if (links.size() > 1) {
-            startMany(links, title);
+            // Several links at once are off: start one link at a time. A new start joins the open page.
+            Toast.makeText(host, "একবারে একটি লিংক দিন।", Toast.LENGTH_SHORT).show();
             return;
         }
         final String url = links.get(0);
@@ -603,32 +604,6 @@ final class OrderPanelView extends ScrollView {
         }
         showRunDialog("Start run", safe, pool, pageStats(existing),
                 (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce, title, null));
-    }
-
-    /**
-     * Several links at once, as one batch: every link gets one window per page, and the pages go one after
-     * another. All the links open the first page together, then the second, and so on.
-     */
-    private void startMany(List<String> links, String title) {
-        String batch = "batch-" + System.currentTimeMillis() + "-" + links.size();
-        int windows = Math.min(Popups.capacity(host), links.size());
-        int started = 0;
-        for (String url : links) {
-            String safe = Links.safe(url);
-            if (safe == null) {
-                continue;
-            }
-            String existing = existingLinkId(url);
-            List<Account> pool = capPool(existing == null ? ownAccounts() : OpenedStore.pending(host, existing), qtyOf(url));
-            if (pool.isEmpty()) {
-                continue;
-            }
-            runOwn(url, safe, pool, windows, title, batch);
-            started++;
-        }
-        if (started == 0) {
-            Toast.makeText(host, "Every page is already opened for these links.", Toast.LENGTH_SHORT).show();
-        }
     }
 
     /** Saves the link to the current Work Place, then starts the chosen pages. */

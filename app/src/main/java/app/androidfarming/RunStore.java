@@ -440,8 +440,12 @@ public final class RunStore {
     }
 
     /** Runs started by one Start press share a batch; a run without one is its own batch. */
+    /**
+     * One page queue for every run: a new start joins the page that is open now, so runs started
+     * one after another run side by side on the same page, and the next page waits for all of them.
+     */
     private static String keyOf(Run run) {
-        return run.batch != null ? run.batch : run.linkId;
+        return "all";
     }
 
     /** Links that still have pages to open and are not held. Decides how many windows run at once. */
