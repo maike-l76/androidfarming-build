@@ -147,6 +147,10 @@
             android:exported="false"/>
 
         <activity
+            android:name="app.androidfarming.UnfollowActivity"
+            android:exported="false"/>
+
+        <activity
             android:name="app.androidfarming.LinksActivity"
             android:exported="false"/>
         <activity

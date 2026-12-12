@@ -1573,6 +1573,27 @@ final class SmmPanelView extends ScrollView {
         }, 600L);
     }
 
+    /** Remove followers: every followed page opens again, presses Unfollow, then closes. */
+    private void removeFollowers(final RunStore.Run r, final java.util.Set<String> openedIds) {
+        if (!Popups.openWindows(host).isEmpty()) {
+            Toast.makeText(host, "Close the floating windows first, then remove followers.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        List<Account> pages = new ArrayList<>();
+        for (Account a : AccountStore.get(host).all()) {
+            if (openedIds.contains(a.id) && a.signedIn()) {
+                pages.add(a);
+            }
+        }
+        if (pages.isEmpty()) {
+            Toast.makeText(host, "No signed-in page to unfollow.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!UnfollowActivity.start(host, r.url, pages)) {
+            Toast.makeText(host, "A removal is already running.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     /** Restart: only the pages this link has not opened yet, chosen by count and speed. */
     private void showRestartDialog(final RunStore.Run r) {
         List<Account> pool = OpenedStore.pending(host, r.linkId);
@@ -1634,6 +1655,14 @@ final class SmmPanelView extends ScrollView {
                 resetLink(r);
             });
             box.addView(reset, lp(-1, -2, 0, 10, 0, 0));
+        }
+        if (!openedIds.isEmpty()) {
+            TextView unfollow = Ui.tonalButton(host, "Remove followers");
+            unfollow.setOnClickListener(v -> {
+                modal.dismiss();
+                removeFollowers(r, openedIds);
+            });
+            box.addView(unfollow, lp(-1, -2, 0, 10, 0, 0));
         }
         if (!left.isEmpty()) {
             TextView restart = Ui.primaryButton(host, "Restart", R.color.primary);
