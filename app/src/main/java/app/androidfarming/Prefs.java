@@ -54,83 +54,79 @@ final class Prefs {
         sp(context).edit().putBoolean(DATA_SAVER, z).apply();
     }
 
-    /** Work Places' target links held back by the user: their waiting pages are not opened until resumed. */
+    /**
+     * Work Places' target links held back by the user: their waiting pages are not opened until resumed.
+     * Backed by {@link FloatState}, not SharedPreferences: the floating windows each run in their own
+     * process, and SharedPreferences does not keep every process's cached copy in sync.
+     */
     public static Set<String> heldLinks(Context context) {
-        return new HashSet(sp(context).getStringSet(HELD_LINKS, new HashSet()));
+        return FloatState.heldLinks(context);
     }
 
     /** The window that is on top of the others (its slot number), 0 when none. */
     public static void setFrontSlot(Context context, int slot) {
-        sp(context).edit().putInt("front_slot", slot).commit();
+        FloatState.setFrontSlot(context, slot);
     }
 
     public static int frontSlot(Context context) {
-        return sp(context).getInt("front_slot", 0);
+        return FloatState.frontSlot(context);
     }
 
     /** The link whose window is open for this account. Kept per account, so two links never mix up their windows. */
     public static void setAccountLink(Context context, String accountId, String linkId) {
-        sp(context).edit().putString("acc_link_" + accountId, linkId).commit();
+        FloatState.setAccountLink(context, accountId, linkId);
     }
 
     public static String accountLink(Context context, String accountId) {
-        return sp(context).getString("acc_link_" + accountId, null);
+        return FloatState.accountLink(context, accountId);
     }
 
     /** The link a floating window (slot) was opened for. The window keeps taking pages of that link only. */
     public static void setSlotLink(Context context, int slot, String linkId) {
-        sp(context).edit().putString("slot_link_" + slot, linkId).commit();
+        FloatState.setSlotLink(context, slot, linkId);
     }
 
     public static String slotLink(Context context, int slot) {
-        return sp(context).getString("slot_link_" + slot, null);
+        return FloatState.slotLink(context, slot);
     }
 
     /** True after the user closed the control panel; it comes back when the next window opens. */
     public static void setPanelClosed(Context context, boolean closed) {
-        sp(context).edit().putBoolean("panel_closed", closed).commit();
+        FloatState.setPanelClosed(context, closed);
     }
 
     public static boolean panelClosed(Context context) {
-        return sp(context).getBoolean("panel_closed", false);
+        return FloatState.panelClosed(context);
     }
 
     public static boolean isLinkHeld(Context context, String id) {
-        return id != null && sp(context).getStringSet(HELD_LINKS, new HashSet()).contains(id);
+        return FloatState.isLinkHeld(context, id);
     }
 
     /** Accounts whose page was set aside in this run of a link (redirect loop, Follow not found): not reopened until a new run starts. */
     public static Set<String> asideIds(Context context, String linkId) {
-        return new HashSet<String>(sp(context).getStringSet("aside_" + linkId, new HashSet<String>()));
+        return FloatState.asideIds(context, linkId);
     }
 
     public static void addAside(Context context, String linkId, String accountId) {
-        Set<String> set = asideIds(context, linkId);
-        set.add(accountId);
-        sp(context).edit().putStringSet("aside_" + linkId, set).commit();
+        FloatState.addAside(context, linkId, accountId);
     }
 
     public static void clearAside(Context context, String linkId) {
-        sp(context).edit().remove("aside_" + linkId).remove("streak_" + linkId).commit();
+        FloatState.clearAside(context, linkId);
     }
 
     /** How many pages in a row of this link hit the redirect loop. */
     public static int asideStreak(Context context, String linkId) {
-        return sp(context).getInt("streak_" + linkId, 0);
+        return FloatState.asideStreak(context, linkId);
     }
 
     public static void setAsideStreak(Context context, String linkId, int n) {
-        sp(context).edit().putInt("streak_" + linkId, n).commit();
+        FloatState.setAsideStreak(context, linkId, n);
     }
 
     public static void setLinkHeld(Context context, String id, boolean held) {
-        Set<String> set = heldLinks(context);
-        if (held) {
-            set.add(id);
-        } else {
-            set.remove(id);
-        }
-        sp(context).edit().putStringSet(HELD_LINKS, set).commit();
+        FloatState.setLinkHeld(context, id, held);
     }
 
     public static void setFloatPaused(Context context, boolean z) {
@@ -155,55 +151,47 @@ final class Prefs {
 
     /** Restart with "only the stopped ones": this link opens only these pages, other links are not affected. */
     public static String focusLink(Context context) {
-        return sp(context).getString("focus_link", null);
+        return FloatState.focusLink(context);
     }
 
     public static Set<String> focusIds(Context context) {
-        return new HashSet(sp(context).getStringSet("focus_ids", new HashSet()));
+        return FloatState.focusIds(context);
     }
 
     public static void setFocus(Context context, String linkId, Set<String> ids) {
-        sp(context).edit().putString("focus_link", linkId).putStringSet("focus_ids", new HashSet(ids)).commit();
+        FloatState.setFocus(context, linkId, ids);
     }
 
     public static void clearFocus(Context context) {
-        sp(context).edit().remove("focus_link").remove("focus_ids").commit();
+        FloatState.clearFocus(context);
     }
 
     /** Accounts whose stopped window continues from its last page when it starts again (set by Restart). */
     public static void addResumeIds(Context context, Set<String> ids) {
-        Set<String> all = new HashSet(sp(context).getStringSet("resume_ids", new HashSet()));
-        all.addAll(ids);
-        sp(context).edit().putStringSet("resume_ids", all).commit();
+        FloatState.addResumeIds(context, ids);
     }
 
     /** True once per account: the window is starting after a Restart and should resume. */
     public static boolean consumeResume(Context context, String id) {
-        Set<String> all = new HashSet(sp(context).getStringSet("resume_ids", new HashSet()));
-        if (!all.remove(id)) {
-            return false;
-        }
-        sp(context).edit().putStringSet("resume_ids", all).commit();
-        return true;
+        return FloatState.consumeResume(context, id);
     }
 
-    /** The page a window showed when it last closed. */
     /** One floating window at a time: the next window waits until the current one has finished. */
     public static void setGate(Context context, String owner, long until) {
-        sp(context).edit().putString("gate_owner", owner).putLong("gate_until", until).commit();
+        FloatState.setGate(context, owner, until);
     }
 
     public static String gateOwner(Context context) {
-        return sp(context).getString("gate_owner", null);
+        return FloatState.gateOwner(context);
     }
 
     public static boolean gateActive(Context context) {
-        return sp(context).getLong("gate_until", 0L) > System.currentTimeMillis();
+        return FloatState.gateActive(context);
     }
 
     /** Releases the start gap at once, so a window that closes lets the next one open right away. */
     public static void clearGateAll(Context context) {
-        sp(context).edit().putLong("gate_until", 0L).commit();
+        FloatState.clearGateAll(context);
     }
 
     /** Where the control panel was last dragged to (-1 = not placed yet). */
@@ -220,45 +208,39 @@ final class Prefs {
     }
 
     public static void clearGate(Context context, String owner) {
-        if (owner != null && owner.equals(sp(context).getString("gate_owner", null))) {
-            sp(context).edit().putLong("gate_until", 0L).commit();
-        }
+        FloatState.clearGate(context, owner);
     }
 
     public static void setQueue(Context context, String ids, String url, String run, boolean hold) {
-        sp(context).edit().putString("queue_ids", ids).putString("queue_url", url)
-                .putString("queue_run", run).putBoolean("queue_hold", hold).commit();
+        FloatState.setQueue(context, ids, url, run, hold);
     }
 
     public static String queueIds(Context context) {
-        return sp(context).getString("queue_ids", "");
+        return FloatState.queueIds(context);
     }
 
     public static void setQueueIds(Context context, String ids) {
-        sp(context).edit().putString("queue_ids", ids).commit();
+        FloatState.setQueueIds(context, ids);
     }
 
     public static String queueUrl(Context context) {
-        return sp(context).getString("queue_url", null);
+        return FloatState.queueUrl(context);
     }
 
     public static String queueRun(Context context) {
-        return sp(context).getString("queue_run", null);
+        return FloatState.queueRun(context);
     }
 
     public static boolean queueHold(Context context) {
-        return sp(context).getBoolean("queue_hold", false);
+        return FloatState.queueHold(context);
     }
 
     public static String resumeUrl(Context context, String id) {
-        return sp(context).getString("resume_" + id, null);
+        return FloatState.resumeUrl(context, id);
     }
 
     public static void setResumeUrl(Context context, String id, String url) {
-        if (url == null || !url.startsWith("http")) {
-            return;
-        }
-        sp(context).edit().putString("resume_" + id, url).commit();
+        FloatState.setResumeUrl(context, id, url);
     }
 
     /** The whole app always uses the desktop website; there is no mobile version to choose. */

@@ -40,9 +40,24 @@ final class Popups {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /** Windows that run at once: one per link that has pages left, never more than the screen can hold. */
+    /**
+     * Windows that run at once: the sum of each active link's own "Open at once" setting, so one
+     * link running 3 at a time and another running 1 at a time get 4 windows between them, side by
+     * side, each keeping exactly what it asked for. Never more than the screen can hold.
+     */
     public static int maxFloats(Context context) {
-        int wanted = Math.max(Prefs.floatMax(context), RunStore.activeRuns(context));
+        int wanted = 0;
+        for (RunStore.Run run : RunStore.all(context)) {
+            if (Prefs.isLinkHeld(context, run.linkId) || run.waiting() <= 0) {
+                continue;
+            }
+            wanted += Math.max(1, run.atOnce);
+        }
+        if (wanted == 0) {
+            // No link run is waiting on anything (a manual open outside a link run): fall back to the
+            // app's remembered "at a time" default.
+            wanted = Prefs.floatMax(context);
+        }
         return Math.max(1, Math.min(capacity(context), wanted));
     }
 
@@ -382,14 +397,24 @@ final class Popups {
         notifyFinished(context, i);
     }
 
-    /** Sends each live window its place in the grid, so the windows share the screen side by side. */
+    /**
+     * Sends each live window its place in the grid, so the windows share the screen side by side.
+     * The grid is sized to the windows actually open right now, not to the concurrency limit: two
+     * links running fill the screen as two large windows, not as two of a grid built for five.
+     */
     private static void relayout(Context context, int closingSlot) {
         try {
             boolean[] busy = running(context);
             if (closingSlot > 0) {
                 busy[closingSlot] = false;
             }
-            int[] g = grid(context, maxFloats(context));
+            int openCount = 0;
+            for (int s = 1; s <= SLOTS; s++) {
+                if (busy[s]) {
+                    openCount++;
+                }
+            }
+            int[] g = grid(context, Math.max(1, openCount));
             Set<Integer> live = liveSlots(context);
             int rank = 0;
             for (int s = 1; s <= SLOTS; s++) {
@@ -450,7 +475,12 @@ final class Popups {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static int[] startRun(Context context, final String str, final String str2, String str3, final String str4, List<Account> list) {
+    public static int[] startRun(Context context, String str, String str2, String str3, String str4, List<Account> list) {
+        return startRun(context, str, str2, str3, str4, list, Prefs.floatMax(context));
+    }
+
+    /** As the other startRun(), with atOnce: how many windows of this one link run side by side. */
+    public static int[] startRun(Context context, final String str, final String str2, String str3, final String str4, List<Account> list, final int atOnce) {
         // A new run replaces the old one for this link: keep what the old run already opened.
         for (RunStore.Run old : RunStore.all(context)) {
             if (str.equals(old.linkId)) {
@@ -475,7 +505,7 @@ final class Popups {
         if (!ids.isEmpty()) {
             // The run file lock and fsync happen off the UI thread; the counts below are known now.
             BgWork.run(() -> {
-                RunStore.start(app, str, str2, safe, str4, ids, notSignedIn);
+                RunStore.start(app, str, str2, safe, str4, ids, notSignedIn, atOnce);
                 pump(app, 0);
             });
             startTicker(app);
@@ -817,14 +847,16 @@ final class Popups {
             }
             final Intent intent = new Intent(context, cls(slot));
             if (!reused) {
-                // Place the new window in the grid: after the windows already running.
-                int[] g = grid(context, maxFloats(context));
+                // Place the new window in the grid: after the windows already running. A relayout()
+                // follows right after this batch and fits the grid to the final count; this is only
+                // the window's first frame, sized close enough that nothing visibly jumps.
                 int busy = 0;
                 for (int s = 1; s <= SLOTS; s++) {
                     if (running[s]) {
                         busy++;
                     }
                 }
+                int[] g = grid(context, busy + 1);
                 intent.putExtra("cols", g[0]);
                 intent.putExtra("rows", g[1]);
                 intent.putExtra("cell", Math.min(busy, g[0] * g[1] - 1));

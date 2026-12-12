@@ -1475,7 +1475,7 @@ final class SmmPanelView extends ScrollView {
                 .putInt("count_" + linkId, chosen.size())
                 .putLong("last_" + linkId, System.currentTimeMillis())
                 .commit();
-        int[] run = Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen);
+        int[] run = Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen, atOnce);
         if (run[0] == 0) {
             Ui.toast(host, R.string.popup_signin_first);
             return;
@@ -1642,8 +1642,7 @@ final class SmmPanelView extends ScrollView {
         String id = RunStore.UNFOLLOW_PREFIX + r.linkId;
         Prefs.setLinkHeld(host, id, false);
         Prefs.setStoppedIds(host, id, new java.util.HashSet<String>());
-        Prefs.setFloatMax(host, ownAtOnce);
-        int[] run = Popups.startRun(host, id, "Remove followers: " + (r.title == null ? safe : r.title), safe, null, pages);
+        int[] run = Popups.startRun(host, id, "Remove followers: " + (r.title == null ? safe : r.title), safe, null, pages, ownAtOnce);
         if (run[0] == 0) {
             Ui.toast(host, R.string.popup_signin_first);
         }

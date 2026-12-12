@@ -60,6 +60,9 @@ public final class RunStore {
         long started;
         String title;
         String url;
+        /** How many windows of this link run side by side. Each link keeps its own count: one link
+         * running 3 at a time never borrows from or gives way to another link running at the same time. */
+        int atOnce = 1;
         final List<String> ids = new ArrayList();
         final Set<String> opened = new LinkedHashSet();
 
@@ -149,6 +152,7 @@ public final class RunStore {
                 run.mainId = jSONObject.isNull("main") ? null : jSONObject.optString("main", null);
                 run.started = jSONObject.optLong("started", 0L);
                 run.skipped = jSONObject.optInt("skipped", 0);
+                run.atOnce = Math.max(1, jSONObject.optInt("atOnce", 1));
                 // Runs saved before this flag existed were never announced; they must not notify now.
                 run.notified = jSONObject.optBoolean("notified", true);
                 JSONArray optJSONArray = jSONObject.optJSONArray("ids");
@@ -179,6 +183,7 @@ public final class RunStore {
             jSONObject.put("main", run.mainId == null ? JSONObject.NULL : run.mainId);
             jSONObject.put("started", run.started);
             jSONObject.put("skipped", run.skipped);
+            jSONObject.put("atOnce", run.atOnce);
             jSONObject.put("notified", run.notified);
             jSONObject.put("ids", new JSONArray((Collection) run.ids));
             jSONObject.put("opened", new JSONArray((Collection) run.opened));
@@ -257,7 +262,12 @@ public final class RunStore {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static void start(Context context, final String str, final String str2, final String str3, final String str4, final List<String> list, final int i) {
+    public static void start(Context context, String str, String str2, String str3, String str4, List<String> list, int i) {
+        start(context, str, str2, str3, str4, list, i, 1);
+    }
+
+    /** As the other start(), with atOnce: how many windows of this one link run side by side. */
+    public static void start(Context context, final String str, final String str2, final String str3, final String str4, final List<String> list, final int i, final int atOnce) {
         edit(context, new Edit() { // from class: app.androidfarming.RunStore.1
             @Override // app.androidfarming.RunStore.Edit
             public boolean apply(List<Run> list2) {
@@ -273,6 +283,7 @@ public final class RunStore {
                 run.mainId = str4;
                 run.started = System.currentTimeMillis();
                 run.skipped = i;
+                run.atOnce = Math.max(1, atOnce);
                 run.notified = false;
                 run.ids.addAll(list);
                 list2.add(run);
@@ -307,6 +318,7 @@ public final class RunStore {
             public boolean apply(List<Run> list) {
                 List<Run> eligible = new ArrayList<>();
                 List<Set<String>> finished = new ArrayList<>();
+                List<Integer> remaining = new ArrayList<>();
                 for (Run run : list) {
                     if (onlyLink != null && !onlyLink.equals(run.linkId)) {
                         continue;
@@ -329,12 +341,26 @@ public final class RunStore {
                     Set<String> skip = new HashSet<String>(OpenedStore.finishedFor(context, run.linkId));
                     skip.addAll(Prefs.asideIds(context, run.linkId));
                     finished.add(skip);
+                    // How many more windows this one link may open now: its own "Open at once" setting,
+                    // minus the windows of this link already open or just claimed. A link that wants 3
+                    // at once never loses a window to, or steals one from, another link running alongside it.
+                    int liveNow = 0;
+                    for (String id : run.ids) {
+                        if (busy.contains(id)) {
+                            liveNow++;
+                        }
+                    }
+                    remaining.add(Math.max(0, run.atOnce - liveNow));
                 }
-                // One page from each link in turn, so every link gets a window before any link gets a second.
+                // One page from each link in turn, so every link gets a window before any link gets a second,
+                // and no link is given more windows at once than its own "Open at once" setting.
                 boolean progressed = true;
                 while (progressed && arrayList.size() < i) {
                     progressed = false;
                     for (int r = 0; r < eligible.size() && arrayList.size() < i; r++) {
+                        if (remaining.get(r) <= 0) {
+                            continue;
+                        }
                         Run run = eligible.get(r);
                         boolean limited = focusLink != null && focusLink.equals(run.linkId);
                         String str = nextFor(run, limited, focusIds, finished.get(r), set, busy);
@@ -342,6 +368,7 @@ public final class RunStore {
                             busy.add(str);
                             run.opened.add(str);
                             arrayList.add(new String[]{run.linkId, run.url, str});
+                            remaining.set(r, remaining.get(r) - 1);
                             progressed = true;
                         }
                     }

@@ -900,7 +900,7 @@ public class LinksActivity extends BaseActivity {
                 }
                 Prefs.setFloatMax(LinksActivity.this, i4);
                 sharedPreferences.edit().putInt("start_" + savedLink.id, i5).putInt("count_" + savedLink.id, selectionOf.size()).putLong("last_" + savedLink.id, System.currentTimeMillis()).commit();
-                int[] startRun = Popups.startRun(LinksActivity.this, savedLink.id, savedLink.display(), str, null, selectionOf);
+                int[] startRun = Popups.startRun(LinksActivity.this, savedLink.id, savedLink.display(), str, null, selectionOf, i4);
                 if (startRun[0] == 0) {
                     Ui.toast(LinksActivity.this, R.string.popup_signin_first);
                 } else {
