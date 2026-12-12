@@ -662,8 +662,10 @@ final class OrderPanelView extends ScrollView {
     private void startLinkRun(String linkId, String title, String url, List<Account> chosen, int atOnce, String batch) {
         Prefs.setLinkHeld(host, linkId, false);
         Prefs.setStoppedIds(host, linkId, new java.util.HashSet<String>());
-        // Never lower the float count: a batch of five links needs room for five windows.
-        Prefs.setFloatMax(host, Math.max(Prefs.floatMax(host), atOnce));
+        // A batch carries its own window count in the run (atOnce); the saved float setting is left as it is.
+        if (batch == null) {
+            Prefs.setFloatMax(host, atOnce);
+        }
         host.getSharedPreferences("target_run", 0).edit()
                 .putInt("start_" + linkId, 1)
                 .putInt("count_" + linkId, chosen.size())

@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.124 (versionCode 162)
+- Starting several links no longer changes the saved "floating windows" setting. The batch carries its own window count.
+- Layout checked for 1 to 8 windows: 4 links fill the four corners (2 x 2), 5 and 6 use 2 x 3 with smaller windows, 7 and 8 use 3 x 3. The layout follows the screen size and rotation.
+
 ## 1.10.123 (versionCode 161)
 - New Order: pick the service first, then paste the link(s), then Start. The floating windows open from Start.
 - Several links at once run page by page. Start with five links and five pages: each link gets one floating window on the first page, all five run together. When every window of that page has closed, the second page starts with all five links, and so on. Only one page's windows are open at a time, because all windows share one cookie store.
