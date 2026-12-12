@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.125
+
+- Batch runs: every link of a batch opens its window for the same page together. One account may now have one window per link, so all links open at once instead of only the first.
+- Floating windows: the limit is raised from 16 to 20 windows (PopupService17..20 added). The grid resizes to fit as the count grows.
+- Batch window count follows the number of links, up to the new limit.
+
 ## 1.10.124 (versionCode 162)
 - Starting several links no longer changes the saved "floating windows" setting. The batch carries its own window count.
 - Layout checked for 1 to 8 windows: 4 links fill the four corners (2 x 2), 5 and 6 use 2 x 3 with smaller windows, 7 and 8 use 3 x 3. The layout follows the screen size and rotation.

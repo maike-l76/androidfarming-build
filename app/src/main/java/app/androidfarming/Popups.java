@@ -28,7 +28,7 @@ final class Popups {
     /** Serializes slot choice in this process; the file lock below does the same across processes. */
     private static final Object SLOT_MONITOR = new Object();
     private static final long PENDING_MS = 4000;
-    static final int SLOTS = 16;
+    static final int SLOTS = 20;
     private static final long STAGGER_MS = 700;
     static volatile int forceFree;
 
@@ -340,7 +340,7 @@ final class Popups {
             }
             int max = Math.max(0, maxFloats - i3);
             // Live windows only: no hidden preloaded windows run in the background.
-            int min = Math.min(Math.max(0, 0 - i2) + max, 16 - (i3 + i2));
+            int min = Math.min(Math.max(0, 0 - i2) + max, SLOTS - (i3 + i2));
             CrashLog.trace(context, "pump: floating=" + i3 + " preloaded=" + i2 + " limit=" + maxFloats + " free=" + min);
             if (min > 0) {
                 HashMap<String, Account> hashMap = new HashMap<>();
@@ -602,8 +602,16 @@ final class Popups {
                 return PopupService14.class;
             case 15:
                 return PopupService15.class;
-            default:
+            case 16:
                 return PopupService16.class;
+            case 17:
+                return PopupService17.class;
+            case 18:
+                return PopupService18.class;
+            case 19:
+                return PopupService19.class;
+            default:
+                return PopupService20.class;
         }
     }
 
@@ -659,7 +667,7 @@ final class Popups {
     }
 
     private static boolean[] running(Context context) {
-        boolean[] zArr = new boolean[17];
+        boolean[] zArr = new boolean[SLOTS + 1];
         try {
             Iterator<ActivityManager.RunningServiceInfo> it = ((ActivityManager) context.getSystemService("activity")).getRunningServices(100).iterator();
             while (it.hasNext()) {
@@ -796,7 +804,7 @@ final class Popups {
         RunStore.Run runRecord = str2 == null ? null : RunStore.find(context, str2);
         Set<String> finished = runRecord == null || runRecord.linkId == null
                 ? new HashSet<String>() : OpenedStore.finishedFor(context, runRecord.linkId);
-        boolean[] zArr = new boolean[17];
+        boolean[] zArr = new boolean[SLOTS + 1];
         java.util.List<String> waiting = new ArrayList<>();
         boolean launchedNow = false;
         boolean gapWait = false;
@@ -822,7 +830,9 @@ final class Popups {
             }
             int slot = 0;
             for (int s = 1; s <= SLOTS && slot == 0; s++) {
-                if (running[s] && !zArr[s] && next.id.equals(ownerOf(context, s))) {
+                // The same account may have one window per link: a window for another link is not reused.
+                if (running[s] && !zArr[s] && next.id.equals(ownerOf(context, s))
+                        && (str2 == null || str2.equals(Prefs.slotLink(context, s)))) {
                     slot = s;
                 }
             }

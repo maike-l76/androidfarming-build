@@ -16,7 +16,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * The floating windows run each in its own process (PopupService1..16), and the main screen is a third.
+ * The floating windows run each in its own process (PopupService1..20), and the main screen is a third.
  * SharedPreferences does not keep its cached copy in sync across processes on modern Android (the
  * MODE_MULTI_PROCESS flag it used to rely on has not worked reliably for years), so a value one process
  * writes can stay invisible to another: a link could look held, gated or queued forever to a window that

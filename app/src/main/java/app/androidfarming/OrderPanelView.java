@@ -611,7 +611,7 @@ final class OrderPanelView extends ScrollView {
      */
     private void startMany(List<String> links, String title) {
         String batch = "batch-" + System.currentTimeMillis() + "-" + links.size();
-        int windows = Math.min(16, links.size());
+        int windows = Math.min(Popups.capacity(host), links.size());
         int started = 0;
         for (String url : links) {
             String safe = Links.safe(url);

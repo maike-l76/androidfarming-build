@@ -220,6 +220,22 @@
             android:name="app.androidfarming.PopupService16"
             android:exported="false"
             android:process=":pop16"/>
+        <service
+            android:name="app.androidfarming.PopupService17"
+            android:exported="false"
+            android:process=":pop17"/>
+        <service
+            android:name="app.androidfarming.PopupService18"
+            android:exported="false"
+            android:process=":pop18"/>
+        <service
+            android:name="app.androidfarming.PopupService19"
+            android:exported="false"
+            android:process=":pop19"/>
+        <service
+            android:name="app.androidfarming.PopupService20"
+            android:exported="false"
+            android:process=":pop20"/>
         <activity
             android:name="app.androidfarming.BrowserActivity9"
             android:exported="false"
