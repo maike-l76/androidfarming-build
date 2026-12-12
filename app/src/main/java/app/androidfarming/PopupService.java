@@ -1733,7 +1733,7 @@ public abstract class PopupService extends Service {
                 openExternal(queryParameter);
                 return true;
             }
-            if (this.desktop && (lowerCase2.equals("m.facebook.com") || lowerCase2.equals("touch.facebook.com") || lowerCase2.equals("web.facebook.com"))) {
+            if (this.desktop && (lowerCase2.equals("m.facebook.com") || lowerCase2.equals("touch.facebook.com"))) {
                 // A desktop window never follows a link into the mobile site.
                 String desktopUrl = Links.forMode(str, true);
                 if (desktopUrl != null && !desktopUrl.equals(str) && this.web != null) {

@@ -153,6 +153,10 @@ final class Links {
         if (str == null) {
             return null;
         }
+        // A desktop link typed as web.facebook.com or www.facebook.com is kept exactly as the user gave it.
+        if (z && str.matches("^https://(?:web|www)\\.facebook\\.com(?=[/?#]|$).*")) {
+            return str;
+        }
         return str.replaceFirst("^https://(?:m\\.|www\\.|web\\.|touch\\.)?facebook\\.com(?=[/?#]|$)", "https://" + (z ? "www.facebook.com" : "m.facebook.com"));
     }
 
