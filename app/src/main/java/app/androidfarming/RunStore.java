@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.json.JSONArray;
@@ -301,7 +302,6 @@ public final class RunStore {
         // Accounts already open in a window (and those picked in this round) are not given to a second window.
         final Set<String> busy = Popups.busyAccounts(context);
         // Each link has one window at a time; its next account opens when that window is done.
-        final Set<String> busyLinks = Popups.busyLinks(context);
         edit(context, new Edit() {
             @Override
             public boolean apply(List<Run> list) {
@@ -324,8 +324,11 @@ public final class RunStore {
                         }
                     }
                     eligible.add(run);
-                    // Pages whose window was already closed for this link are finished (they leave the queue).
-                    finished.add(OpenedStore.finishedFor(context, run.linkId));
+                    // Pages whose window was already closed for this link are finished (they leave the queue),
+                    // and pages set aside in this run are not reopened until a new run starts.
+                    Set<String> skip = new HashSet<String>(OpenedStore.finishedFor(context, run.linkId));
+                    skip.addAll(Prefs.asideIds(context, run.linkId));
+                    finished.add(skip);
                 }
                 // One page from each link in turn, so every link gets a window before any link gets a second.
                 boolean progressed = true;
@@ -333,14 +336,10 @@ public final class RunStore {
                     progressed = false;
                     for (int r = 0; r < eligible.size() && arrayList.size() < i; r++) {
                         Run run = eligible.get(r);
-                        if (busyLinks.contains(run.linkId)) {
-                            continue;
-                        }
                         boolean limited = focusLink != null && focusLink.equals(run.linkId);
                         String str = nextFor(run, limited, focusIds, finished.get(r), set, busy);
                         if (str != null) {
                             busy.add(str);
-                            busyLinks.add(run.linkId);
                             run.opened.add(str);
                             arrayList.add(new String[]{run.linkId, run.url, str});
                             progressed = true;

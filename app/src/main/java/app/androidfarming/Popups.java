@@ -457,6 +457,7 @@ final class Popups {
                 OpenedStore.add(context, str, old.opened);
             }
         }
+        Prefs.clearAside(context, str);
         final ArrayList<String> ids = new ArrayList<>();
         int skipped = 0;
         for (Account account : list) {

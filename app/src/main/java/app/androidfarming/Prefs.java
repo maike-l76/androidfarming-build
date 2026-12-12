@@ -99,6 +99,21 @@ final class Prefs {
         return id != null && sp(context).getStringSet(HELD_LINKS, new HashSet()).contains(id);
     }
 
+    /** Accounts whose page was set aside in this run of a link (redirect loop, Follow not found): not reopened until a new run starts. */
+    public static Set<String> asideIds(Context context, String linkId) {
+        return new HashSet<String>(sp(context).getStringSet("aside_" + linkId, new HashSet<String>()));
+    }
+
+    public static void addAside(Context context, String linkId, String accountId) {
+        Set<String> set = asideIds(context, linkId);
+        set.add(accountId);
+        sp(context).edit().putStringSet("aside_" + linkId, set).commit();
+    }
+
+    public static void clearAside(Context context, String linkId) {
+        sp(context).edit().remove("aside_" + linkId).commit();
+    }
+
     public static void setLinkHeld(Context context, String id, boolean held) {
         Set<String> set = heldLinks(context);
         if (held) {

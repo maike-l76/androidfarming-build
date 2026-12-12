@@ -268,9 +268,9 @@ public abstract class PopupService extends Service {
                     // until the user resumes it. Its pages stay in the queue.
                     RunStore.Run found = RunStore.find(app, run);
                     if (found != null) {
-                        Prefs.setLinkHeld(app, found.linkId, true);
+                        Prefs.addAside(app, found.linkId, account);
                     }
-                    CrashLog.trace(app, "link paused: Facebook redirect loop; resume it to continue");
+                    CrashLog.trace(app, "page set aside: Facebook redirect loop; the link keeps going");
                 }
             });
         }
@@ -1173,9 +1173,26 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    PopupService.this.followDone = true;
+                    // Only a real Follow (seen as Following) finishes the page. Any other result sets the page aside
+                    // for this run, so it is not counted as opened and does not come back in a loop.
+                    // In an unfollow window every answer except "not found" or "timeout" means the page was handled.
+                    final boolean followed = "follow".equals(what)
+                            || (PopupService.this.unfollowMode && !"notfound".equals(what) && !"timeout".equals(what));
+                    PopupService.this.followDone = followed;
+                    final Context app = PopupService.this.getApplicationContext();
+                    final String runId = PopupService.this.runId;
+                    final String account = PopupService.this.accountId;
+                    if (!followed && runId != null && account != null) {
+                        BgWork.run(() -> {
+                            RunStore.Run found = RunStore.find(app, runId);
+                            if (found != null) {
+                                Prefs.addAside(app, found.linkId, account);
+                            }
+                        });
+                    }
+                    CrashLog.trace(app, "page result: " + what);
                     Prefs.clearGate(PopupService.this, PopupService.this.accountId);
-                    BgWork.run(() -> Popups.advance(PopupService.this.getApplicationContext()));
+                    BgWork.run(() -> Popups.advance(app));
                     PopupService.this.closeWithPointer();
                 }
             });
