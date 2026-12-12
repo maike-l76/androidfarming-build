@@ -78,7 +78,7 @@ public class OwnServicesActivity extends BaseActivity {
 
         card.addView(CardUi.label(this, s.name, 16.0f, R.color.text, true));
         String range = getString(R.string.own_service_qty_range, String.valueOf(minOf(s)), s.max > 0 ? String.valueOf(s.max) : "-");
-        card.addView(CardUi.label(this, getString(R.string.own_service_line, OwnServices.priceText(s.price), range),
+        card.addView(CardUi.label(this, s.category + "  ·  " + getString(R.string.own_service_line, OwnServices.priceText(s.price), range),
                 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
 
         LinearLayout actions = new LinearLayout(this);
@@ -108,6 +108,32 @@ public class OwnServicesActivity extends BaseActivity {
             name.setText(existing.name);
         }
         box.addView(name, lp(-1, -2, 0, 12, 0, 0));
+
+        // Category: picked after the name. Required, so the service always knows what it does.
+        final String[] chosenCategory = {existing == null ? null : existing.category};
+        final TextView categoryBtn = Ui.tonalButton(this, chosenCategory[0] == null
+                ? getString(R.string.own_service_pick_category) : chosenCategory[0]);
+        categoryBtn.setOnClickListener(v -> {
+            LinearLayout list = new LinearLayout(this);
+            list.setOrientation(LinearLayout.VERTICAL);
+            int lp = Ui.dp(this, 20.0f);
+            list.setPadding(lp, lp, lp, lp);
+            list.setBackground(Ui.card(this, 22.0f));
+            list.addView(CardUi.label(this, getString(R.string.own_service_category), 16.0f, R.color.text, true));
+            final Dialog[] pick = new Dialog[1];
+            for (final String cat : OwnServices.CATEGORIES) {
+                TextView item = Ui.textButton(this, cat, R.color.text);
+                item.setOnClickListener(x -> {
+                    chosenCategory[0] = cat;
+                    categoryBtn.setText(cat);
+                    pick[0].dismiss();
+                });
+                list.addView(item, lp(-1, Ui.dp(this, 48.0f), 0, 4, 0, 0));
+            }
+            pick[0] = Ui.modal(this, list);
+            pick[0].show();
+        });
+        box.addView(categoryBtn, lp(-1, Ui.dp(this, 48.0f), 0, 10, 0, 0));
 
         final EditText min = field(getString(R.string.own_service_min));
         min.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -142,6 +168,10 @@ public class OwnServicesActivity extends BaseActivity {
                 showText(getString(R.string.own_service_name_required));
                 return;
             }
+            if (chosenCategory[0] == null) {
+                showText(getString(R.string.own_service_category_required));
+                return;
+            }
             int lo = parseInt(min.getText().toString(), 0);
             int hi = parseInt(max.getText().toString(), 0);
             if (lo < 0 || hi < 0 || (hi > 0 && hi < lo)) {
@@ -159,6 +189,7 @@ public class OwnServicesActivity extends BaseActivity {
             s.min = lo;
             s.max = hi;
             s.price = p;
+            s.category = chosenCategory[0];
             OwnServices.save(this, s);
             holder[0].dismiss();
             showText(getString(R.string.own_service_saved));

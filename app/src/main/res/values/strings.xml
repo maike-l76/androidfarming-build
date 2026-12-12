@@ -461,4 +461,7 @@ Total opens: %4$d</string>
     <string name="own_service_saved">Service saved</string>
     <string name="own_service_line">Price %1$s per 1000  ·  %2$s</string>
     <string name="own_service_qty_range">Min %1$s  ·  Max %2$s</string>
+    <string name="own_service_category">Category</string>
+    <string name="own_service_pick_category">Choose category</string>
+    <string name="own_service_category_required">Choose a category first.</string>
 </resources>

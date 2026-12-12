@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.130
+
+- New Order: the price, Min and Max line under the service is removed.
+- Own services: a category is chosen after the name (required). Followers is the first category: links opened under a Followers service are auto-followed.
+- Control panel: more compact, rounded, and sized to the screen (narrower on phones).
+
 ## 1.10.129
 
 - Control panel: new ORDERS section lists running and pending orders, with Hold/Resume and Stop for each.

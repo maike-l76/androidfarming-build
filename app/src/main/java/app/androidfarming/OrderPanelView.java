@@ -190,7 +190,6 @@ final class OrderPanelView extends ScrollView {
     private boolean syncingBoxes;
 
     private Dropdown serviceDd;
-    private TextView infoText;
     private TextView notReadyText;
     private LinearLayout orderPane;
     private LinearLayout historyPane;
@@ -307,9 +306,6 @@ final class OrderPanelView extends ScrollView {
         serviceDd = new Dropdown(this::buildServiceList);
         card.addView(serviceDd.root, lp(-1, -2, 0, 0, 0, 0));
 
-        infoText = CardUi.label(host, "", 12.0f, R.color.muted, false);
-        infoText.setVisibility(GONE);
-        card.addView(infoText, lp(-1, -2, 0, 8, 0, 0));
         notReadyText = CardUi.label(host, NOT_READY, 13.0f, R.color.warn, true);
         notReadyText.setVisibility(GONE);
         card.addView(notReadyText, lp(-1, -2, 0, 12, 0, 0));
@@ -395,15 +391,8 @@ final class OrderPanelView extends ScrollView {
         return line;
     }
 
-    /** Price and quantity range for a service from Settings; a note for the options that are not set up yet. */
+    /** Shows the note for a service that is not set up yet. */
     private void updateInfo() {
-        boolean own = selected != null && selected.own != null;
-        infoText.setVisibility(own ? VISIBLE : GONE);
-        if (own) {
-            OwnServices.Service s = selected.own;
-            infoText.setText("Your price: " + OwnServices.priceText(s.price) + " per 1000  ·  Min "
-                    + (s.min > 0 ? s.min : 1) + "  ·  Max " + (s.max > 0 ? String.valueOf(s.max) : "-"));
-        }
         notReadyText.setVisibility(selected != null && !selected.runnable() ? VISIBLE : GONE);
     }
 

@@ -18,6 +18,8 @@ final class OwnServices {
     private static final String PREFS = "own_services";
     private static final String K_LIST = "list";
     static final String CATEGORY_FOLLOWERS = "Followers";
+    /** Categories a service can be sold under. Followers starts the auto-follow on each link. More are added here. */
+    static final String[] CATEGORIES = {CATEGORY_FOLLOWERS};
     /** The built-in Bangladeshi service: added once, then it is an ordinary own service (editable). */
     static final String DEFAULT_ID = "bangla-default";
     static final String DEFAULT_NAME = "Bangladeshi own service (non-drop)";

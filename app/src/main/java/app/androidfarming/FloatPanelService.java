@@ -117,9 +117,9 @@ public class FloatPanelService extends Service {
 
         this.body = new LinearLayout(this.ui);
         this.body.setOrientation(LinearLayout.VERTICAL);
-        this.body.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 20.0f)));
-        this.body.setElevation(Ui.dp(this.ui, 10.0f));
-        int pad = Ui.dp(this.ui, 16.0f);
+        this.body.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 24.0f)));
+        this.body.setElevation(Ui.dp(this.ui, 12.0f));
+        int pad = Ui.dp(this.ui, 14.0f);
         this.body.setPadding(pad, pad, pad, pad);
         this.panel.addView(this.body, new LinearLayout.LayoutParams(-1, -2));
 
@@ -138,7 +138,7 @@ public class FloatPanelService extends Service {
         titles.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-1, -2);
         titleLp.leftMargin = Ui.dp(this.ui, 12.0f);
-        titles.addView(Ui.text(this.ui, "Control panel", 17.0f, R.color.text, true), new LinearLayout.LayoutParams(-1, -2));
+        titles.addView(Ui.text(this.ui, "Control panel", 15.0f, R.color.text, true), new LinearLayout.LayoutParams(-1, -2));
         this.subtitle = Ui.text(this.ui, "", 12.0f, R.color.muted, false);
         titles.addView(this.subtitle, new LinearLayout.LayoutParams(-1, -2));
         grab.addView(titles, titleLp);
@@ -216,7 +216,7 @@ public class FloatPanelService extends Service {
         this.emptyText = Ui.text(this.ui, "No open windows", 13.0f, R.color.muted, false);
         this.scroll = new ScrollView(this.ui);
         this.scroll.addView(this.list);
-        this.body.addView(this.scroll, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 260.0f)));
+        this.body.addView(this.scroll, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 210.0f)));
 
         // Stop everything.
         TextView stopAll = Ui.textButton(this.ui, "Stop all windows", R.color.danger);
@@ -429,7 +429,7 @@ public class FloatPanelService extends Service {
             card.setOrientation(LinearLayout.VERTICAL);
             int pad = Ui.dp(this.ui, 10.0f);
             card.setPadding(pad, pad, pad, pad);
-            card.setBackground(Ui.card(this.ui, 12.0f));
+            card.setBackground(Ui.card(this.ui, 16.0f));
             card.addView(Ui.text(this.ui, row[1], 14.0f, R.color.text, true));
             card.addView(CardUi.label(this.ui, row[2] + "  \u00b7  " + row[3] + " pages", 12.0f, R.color.muted, false),
                     new LinearLayout.LayoutParams(-1, -2));
@@ -533,8 +533,10 @@ public class FloatPanelService extends Service {
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int screenW = dm.widthPixels;
         int screenH = dm.heightPixels;
-        int width = this.expanded ? Math.min(screenW - Ui.dp(this.ui, 24.0f), Ui.dp(this.ui, 360.0f)) : Ui.dp(this.ui, 56.0f);
-        int height = this.expanded ? Math.min(screenH - Ui.dp(this.ui, 48.0f), Ui.dp(this.ui, 620.0f)) : Ui.dp(this.ui, 56.0f);
+        // Compact card: narrower on phones, a little wider on tablets, never wider than the screen minus a margin.
+        int maxW = Ui.dp(this.ui, dm.widthPixels >= 600 * dm.density ? 340.0f : 290.0f);
+        int width = this.expanded ? Math.min(screenW - Ui.dp(this.ui, 24.0f), maxW) : Ui.dp(this.ui, 56.0f);
+        int height = this.expanded ? Math.min(screenH - Ui.dp(this.ui, 48.0f), Ui.dp(this.ui, 560.0f)) : Ui.dp(this.ui, 56.0f);
         if (this.panelX < 0 || this.panelY < 0) {
             // Not placed yet: bottom right, above the navigation bar.
             this.panelX = screenW - width - Ui.dp(this.ui, 16.0f);
