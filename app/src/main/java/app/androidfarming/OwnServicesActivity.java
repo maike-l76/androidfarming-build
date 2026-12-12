@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -40,6 +41,12 @@ public class OwnServicesActivity extends BaseActivity {
         ImageButton back = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
         back.setOnClickListener(v -> finish());
         top.addView(back);
+        ImageView appLogo = new ImageView(this);
+        appLogo.setImageResource(R.mipmap.ic_launcher);
+        appLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 28.0f), Ui.dp(this, 28.0f));
+        logoLp.rightMargin = Ui.dp(this, 8.0f);
+        top.addView(appLogo, logoLp);
         top.addView(Ui.text(this, getString(R.string.own_services_title), 20.0f, R.color.text, true));
         root.addView(top, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
 

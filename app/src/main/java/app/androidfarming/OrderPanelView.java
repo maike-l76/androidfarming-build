@@ -315,8 +315,11 @@ final class OrderPanelView extends ScrollView {
         formRest.setVisibility(GONE);
 
         pagesRow = CardUi.label(host, "", 14.0f, R.color.text, true);
-        pagesRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
-        pagesRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
+        pagesRow.setPadding(Ui.dp(host, 16.0f), Ui.dp(host, 16.0f), Ui.dp(host, 16.0f), Ui.dp(host, 16.0f));
+        // A visible border makes this a clearly separate, tappable box rather than plain text on the card.
+        android.graphics.drawable.GradientDrawable pagesShape = Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f));
+        pagesShape.setStroke(Ui.dp(host, 1.5f), Ui.color(host, R.color.outline_strong));
+        pagesRow.setBackground(pagesShape);
         pagesRow.setOnClickListener(v -> pickAtOnce());
         formRest.addView(pagesRow, lp(-1, -2, 0, 14, 0, 0));
 
@@ -401,25 +404,63 @@ final class OrderPanelView extends ScrollView {
         serviceDd.list.removeAllViews();
         List<OwnServices.Service> own = OwnServices.all(host);
         if (own.isEmpty()) {
-            serviceDd.list.addView(CardUi.label(host, "No services yet. Add them in Settings → Own services.",
-                    13.0f, R.color.muted, false), lp(-1, -2, 12, 14, 12, 14));
-            return;
-        }
-        String lastCategory = null;
-        for (OwnServices.Service s : own) {
-            String category = s.category == null || s.category.isEmpty() ? OwnServices.CATEGORY_FOLLOWERS : s.category;
-            if (!category.equals(lastCategory)) {
-                if (lastCategory != null) {
+            serviceDd.list.addView(CardUi.label(host, "No services yet. Add one below.",
+                    13.0f, R.color.muted, false), lp(-1, -2, 12, 14, 12, 6));
+        } else {
+            String lastCategory = null;
+            for (OwnServices.Service s : own) {
+                String category = s.category == null || s.category.isEmpty() ? OwnServices.CATEGORY_FOLLOWERS : s.category;
+                if (!category.equals(lastCategory)) {
+                    if (lastCategory != null) {
+                        serviceDd.list.addView(Ui.divider(host));
+                    }
+                    serviceDd.list.addView(CardUi.label(host, category, 12.0f, R.color.muted, false), lp(-1, -2, 12, 12, 12, 6));
+                    lastCategory = category;
+                } else {
                     serviceDd.list.addView(Ui.divider(host));
                 }
-                serviceDd.list.addView(CardUi.label(host, category, 12.0f, R.color.muted, false), lp(-1, -2, 12, 12, 12, 6));
-                lastCategory = category;
-            } else {
-                serviceDd.list.addView(Ui.divider(host));
+                String sub = "Your price: " + OwnServices.priceText(s.price) + " per 1000";
+                serviceDd.list.addView(serviceRow(s, sub));
             }
-            String sub = "Your price: " + OwnServices.priceText(s.price) + " per 1000";
-            serviceDd.list.addView(choiceRow(new Choice(KIND_SETTINGS, s.name, s), sub));
+            serviceDd.list.addView(Ui.divider(host));
         }
+        // Add or remove a service right from here, instead of a trip through Settings.
+        TextView manage = Ui.text(host, "+  Add or remove a service", 14.0f, R.color.primary_text, true);
+        manage.setGravity(Gravity.CENTER_VERTICAL);
+        manage.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 14.0f), Ui.dp(host, 12.0f), Ui.dp(host, 14.0f));
+        manage.setClickable(true);
+        manage.setOnClickListener(v -> {
+            serviceDd.setOpen(false);
+            host.startActivity(new android.content.Intent(host, OwnServicesActivity.class));
+        });
+        serviceDd.list.addView(manage);
+    }
+
+    /** A service row with a small remove (×) button, so a service can be deleted right from this list. */
+    private View serviceRow(final OwnServices.Service s, String sub) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        Choice c = new Choice(KIND_SETTINGS, s.name, s);
+        View main = choiceRow(c, sub);
+        row.addView(main, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView remove = Ui.text(host, "✕", 16.0f, R.color.muted, false);
+        remove.setGravity(Gravity.CENTER);
+        int rp = Ui.dp(host, 10.0f);
+        remove.setPadding(rp, rp, rp, rp);
+        remove.setClickable(true);
+        remove.setOnClickListener(v -> Prompt.confirm(host, "Remove \"" + s.name + "\"?",
+                "This service will no longer be offered on New Order.", "Remove", () -> {
+                    OwnServices.delete(host, s.id);
+                    if (selected != null && selected.kind == KIND_SETTINGS && selected.name.equals(s.name)) {
+                        selected = defaultChoice();
+                        bindHeader();
+                        refresh();
+                    }
+                    buildServiceList();
+                }));
+        row.addView(remove, lp(-2, -2, 0, 0, 0, 0));
+        return row;
     }
 
     /** The service picked by default: the first one in the list (the Bangladeshi service at first). */
@@ -461,9 +502,8 @@ final class OrderPanelView extends ScrollView {
         if (ownAtOnce < 1 || ownAtOnce > maxAt) {
             ownAtOnce = Math.max(1, Math.min(maxAt, Prefs.floatMax(host)));
         }
-        pagesRow.setText(pages == 0 ? "No pages found. Add a Facebook profile or page first."
-                : "Pages: " + pages + "  (" + OwnPages.signedInCount(ownPages) + " signed in)\nOpen at once: " + ownAtOnce
-                + "  ·  tap to change");
+        // A short, clean line here; the counts and the signed-in breakdown live in the dialog this opens.
+        pagesRow.setText(pages == 0 ? "No pages found. Add a Facebook profile or page first." : "Pages & speed  ›");
 
         int count = parseLinks(linksField.getText().toString()).size();
         if (count > 1) {
@@ -502,7 +542,8 @@ final class OrderPanelView extends ScrollView {
 
     /** Lets the user choose 1 to N: how many pages open at the same time. */
     private void pickAtOnce() {
-        int max = Math.min(ownAccounts().size(), 16);
+        List<Account> ownPages = ownAccounts();
+        int max = Math.min(ownPages.size(), 16);
         if (max < 1) {
             return;
         }
@@ -510,18 +551,26 @@ final class OrderPanelView extends ScrollView {
         for (int i = 1; i <= max; i++) {
             labels.add(String.valueOf(i));
         }
-        openPicker("Open at once", labels, Math.max(0, ownAtOnce - 1), index -> {
+        String sub = ownPages.size() + " pages, " + OwnPages.signedInCount(ownPages) + " signed in";
+        openPicker("Open at once", sub, labels, Math.max(0, ownAtOnce - 1), index -> {
             ownAtOnce = index + 1;
             refresh();
         });
     }
 
     private void openPicker(String title, List<String> labels, int selectedIndex, final Pick pick) {
+        openPicker(title, null, labels, selectedIndex, pick);
+    }
+
+    private void openPicker(String title, String subtitle, List<String> labels, int selectedIndex, final Pick pick) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(host, 20.0f);
         box.setPadding(pad, pad, pad, Ui.dp(host, 28.0f));
         box.addView(Ui.text(host, title, 18.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 10));
+        if (subtitle != null) {
+            box.addView(CardUi.label(host, subtitle, 13.0f, R.color.muted, false), lp(-1, -2, 0, 0, 0, 10));
+        }
 
         LinearLayout list = new LinearLayout(host);
         list.setOrientation(LinearLayout.VERTICAL);
