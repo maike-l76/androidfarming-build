@@ -64,6 +64,8 @@ public abstract class PopupService extends Service {
     private FrameLayout bubble;
     private WindowManager.LayoutParams bubbleParams;
     private boolean bubbleShown;
+    /** True while the window is minimised to the bubble. It stays so until the user taps the bubble. */
+    private boolean minimized;
     private FrameLayout content;
     /** A page whose window was closed is finished for its link: the run does not open it again. */
     private static void markFinished(final Context app, final String runId, final String accountId) {
@@ -184,10 +186,13 @@ public abstract class PopupService extends Service {
             this.runId = intent.getStringExtra("run");
             boolean booleanExtra = intent.getBooleanExtra("hold", false);
             if (stringExtra.equals(this.accountId) && this.web != null) {
-                if (!booleanExtra) {
-                    unhide();
+                // A minimised window is not brought back by another window's start or a relayout.
+                if (!this.minimized) {
+                    if (!booleanExtra) {
+                        unhide();
+                    }
+                    showWindow();
                 }
-                showWindow();
                 updateStats();
                 if (intent.getBooleanExtra("restart", false) && this.web != null) {
                     CrashLog.trace(getApplicationContext(), "restart: slot " + slot() + " loads its page again");
@@ -902,7 +907,7 @@ public abstract class PopupService extends Service {
                         break;
                     case 1:
                         if (!this.moved) {
-                            PopupService.this.showWindow();
+                            PopupService.this.restoreFromBubble();
                             break;
                         }
                         break;
@@ -969,7 +974,16 @@ public abstract class PopupService extends Service {
         }
     }
 
+    /** The user tapped the bubble: the window opens again at its own place. */
+    public void restoreFromBubble() {
+        this.minimized = false;
+        showWindow();
+    }
+
     public boolean showWindow() {
+        if (this.minimized) {
+            return true;
+        }
         if (!this.windowShown && this.window != null) {
             try {
                 boolean animate = !this.hold && this.bubbleParams != null;
@@ -1059,6 +1073,7 @@ public abstract class PopupService extends Service {
     }
 
     public void minimize() {
+        this.minimized = true;
         if (this.openAnim != null) {
             this.openAnim.cancel();
         }

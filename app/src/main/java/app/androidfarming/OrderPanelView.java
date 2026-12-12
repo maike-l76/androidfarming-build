@@ -225,6 +225,7 @@ final class OrderPanelView extends ScrollView {
         content.addView(orderPane, lp(-1, -2, 0, 0, 0, 0));
         historyPane = buildHistoryPane();
         content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
+        selected = bangla;
         select(SEC_NEW);
     }
 
@@ -233,6 +234,9 @@ final class OrderPanelView extends ScrollView {
         if (selected != null && selected.own != null) {
             OwnServices.Service fresh = OwnServices.find(host, selected.own.id);
             selected = fresh == null ? null : new Choice(KIND_SETTINGS, fresh.name, fresh);
+        }
+        if (selected == null) {
+            selected = bangla;
         }
         bindHeader();
         refresh();
@@ -335,16 +339,6 @@ final class OrderPanelView extends ScrollView {
         linkBoxes = new LinearLayout(host);
         linkBoxes.setOrientation(LinearLayout.VERTICAL);
         formRest.addView(linkBoxes, lp(-1, -2, 0, 6, 0, 0));
-        // "+" sits below the link boxes, the same height as one box, and adds another link box.
-        TextView plusBtn = new TextView(host);
-        plusBtn.setText("+  Add link");
-        plusBtn.setGravity(Gravity.CENTER);
-        plusBtn.setTextSize(15.0f);
-        plusBtn.setTextColor(Ui.color(host, R.color.primary_text));
-        plusBtn.setBackground(Ui.shape(Ui.color(host, R.color.primary_soft), Ui.dp(host, 8.0f)));
-        plusBtn.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 6.0f), Ui.dp(host, 10.0f), Ui.dp(host, 6.0f));
-        plusBtn.setOnClickListener(v -> addLinkBox());
-        formRest.addView(plusBtn, lp(-1, Ui.dp(host, 40.0f), 0, 0, 0, 0));
         rebuildLinkBoxes();
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
@@ -415,25 +409,11 @@ final class OrderPanelView extends ScrollView {
         notReadyText.setVisibility(selected != null && !selected.runnable() ? VISIBLE : GONE);
     }
 
+    /** The only service in the list: the Bangladeshi own service (non-drop), under the Followers category. */
     private void buildServiceList() {
         serviceDd.list.removeAllViews();
+        serviceDd.list.addView(CardUi.label(host, "Followers", 12.0f, R.color.muted, false), lp(-1, -2, 12, 12, 12, 6));
         serviceDd.list.addView(choiceRow(bangla, "Paste a link and start"));
-        serviceDd.list.addView(Ui.divider(host));
-        serviceDd.list.addView(choiceRow(sylhetServer, "Not set up yet"));
-        serviceDd.list.addView(Ui.divider(host));
-        serviceDd.list.addView(choiceRow(directSylhet, "Not set up yet"));
-
-        List<OwnServices.Service> own = OwnServices.all(host);
-        if (own.isEmpty()) {
-            serviceDd.list.addView(CardUi.label(host, "No own services yet. Add them in Settings → Own services.",
-                    13.0f, R.color.muted, false), lp(-1, -2, 12, 14, 12, 14));
-            return;
-        }
-        for (OwnServices.Service s : own) {
-            serviceDd.list.addView(Ui.divider(host));
-            String sub = "Your price: " + OwnServices.priceText(s.price) + " per 1000";
-            serviceDd.list.addView(choiceRow(new Choice(KIND_SETTINGS, s.name, s), sub));
-        }
     }
 
     private View choiceRow(final Choice c, String sub) {
@@ -1062,16 +1042,6 @@ final class OrderPanelView extends ScrollView {
         }
     }
 
-    /** Adds an empty link box below the others and puts the cursor in it. */
-    private void addLinkBox() {
-        addLinkBoxView("");
-        syncFromBoxes();
-        View last = linkBoxes.getChildAt(linkBoxes.getChildCount() - 1);
-        if (last instanceof LinearLayout) {
-            ((LinearLayout) last).getChildAt(0).requestFocus();
-        }
-    }
-
     private void addLinkBoxView(String text) {
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1109,15 +1079,6 @@ final class OrderPanelView extends ScrollView {
         LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, -2);
         pasteLp.leftMargin = Ui.dp(host, 6.0f);
         row.addView(paste, pasteLp);
-        TextView remove = Ui.textButton(host, "×", R.color.muted);
-        remove.setTextSize(20f);
-        remove.setOnClickListener(v -> {
-            linkBoxes.removeView(row);
-            syncFromBoxes();
-        });
-        LinearLayout.LayoutParams removeLp = new LinearLayout.LayoutParams(-2, -2);
-        removeLp.leftMargin = Ui.dp(host, 6.0f);
-        row.addView(remove, removeLp);
         linkBoxes.addView(row, lp(-1, -2, 0, 0, 0, 6));
     }
 
