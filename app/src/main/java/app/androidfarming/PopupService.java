@@ -1319,9 +1319,10 @@ public abstract class PopupService extends Service {
             "return null;}\n" +
             "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);try{if(window.AFField)AFField.done(r);}catch(e){}}\n" +
             "function hit(el){try{el.scrollIntoView({block:'center'});}catch(e){}\n" +
-            "var r=el.getBoundingClientRect();\n" +
-            "try{if(window.AFField){AFField.tap(r.left+r.width/2,r.top+r.height/2);lastTap=Date.now();return;}}catch(e){}\n" +
-            "try{el.click();}catch(e){}lastTap=Date.now();}\n" +
+            "var r=el.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
+            "try{if(window.AFField)AFField.pointer(x,y);}catch(e){}\n" +
+            "lastTap=Date.now();\n" +
+            "setTimeout(function(){try{if(window.AFField){AFField.tap(x,y);AFField.clickPointer();return;}}catch(e){}try{el.click();}catch(e){}},260);}\n" +
             "function tick(){\n" +
             "if(done)return;\n" +
             "var now=Date.now();\n" +
