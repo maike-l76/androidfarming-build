@@ -27,9 +27,6 @@ jobs:
         id: ver
         run: echo "name=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> "$GITHUB_OUTPUT"
 
-      # Only the release build is produced: one signed, shrunk, obfuscated APK — no separate
-      # debug APK, so there is only ever a single file to install.
-      # Diagnostic: prints only the public certificate fingerprints (not the passwords)
       - name: Show release signing fingerprint
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -37,7 +34,7 @@ jobs:
           keytool -list -v -keystore app/release.keystore -storepass "$RELEASE_STORE_PASSWORD" 2>&1 | grep -E "SHA1|SHA256|Alias|Keystore type|Entry" || true
           keytool -list -v -keystore app/release.keystore -storepass "$RELEASE_STORE_PASSWORD" >/dev/null 2>&1 && echo "store password OK" || echo "store password FAILED"
 
-      - name: Build release APK (signed, shrunk, obfuscated)
+      - name: Build release APK (signed, unminified compatibility build)
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
