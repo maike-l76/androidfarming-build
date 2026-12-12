@@ -291,9 +291,20 @@ final class Popups {
     }
 
     /** Shows the control panel while any floating window is open. */
+    /** The links that have windows open or pages waiting: what the floating button closes and later reopens. */
+    static Set<String> activeLinks(Context context) {
+        Set<String> out = new HashSet<>(busyLinks(context));
+        for (RunStore.Run run : RunStore.all(context)) {
+            if (run.waiting() > 0) {
+                out.add(run.linkId);
+            }
+        }
+        return out;
+    }
+
     static void ensurePanel(Context context) {
         try {
-            if (!Prefs.panelClosed(context) && !openWindows(context).isEmpty()) {
+            if (!openWindows(context).isEmpty() || WindowToggle.paused(context)) {
                 context.startService(new Intent(context, FloatPanelService.class));
             }
         } catch (Throwable ignored) {

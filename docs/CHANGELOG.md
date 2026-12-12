@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.132
+
+- Control panel removed. The floating button now toggles: one tap closes every open window, the next tap opens the closed ones again. It can be dragged anywhere.
+- Multiple links: removed. One link at a time; the paste of several links shows a message.
+- App icon: the AF monogram in a ring, copied from the reference design.
+
 ## 1.10.131
 
 - App icon: a new AF monogram (vector, Android 8+) on the navy background.
