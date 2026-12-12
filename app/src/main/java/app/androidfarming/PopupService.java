@@ -1326,13 +1326,14 @@ public abstract class PopupService extends Service {
             "function tick(){\n" +
             "if(done)return;\n" +
             "var now=Date.now();\n" +
-            "if(now-started>120000){fire('timeout');return;}\n" +
+            "if(now-started>120000){fire(find(FOLLOW)&&!find(FOLLOWING)?'unfollowed':'timeout');return;}\n" +
             "if(updated){\n" +
             "if(find(FOLLOW)){fire('unfollowed');return;}\n" +
             "if(now-updatedAt>8000){fire(find(FOLLOWING)?'still-following':'unverified');}\n" +
             "return;}\n" +
             "if(now-lastTap<1200)return;\n" +
-            "if(picked){var up=find(UPDATE);if(up){hit(up);updated=true;updatedAt=Date.now();return;}}\n" +
+            "if(picked){var up=find(UPDATE);if(up){hit(up);updated=true;updatedAt=Date.now();return;}\n" +
+            "if(find(FOLLOW)&&!find(FOLLOWING)){fire('unfollowed');return;}}\n" +
             "if(sheetOpened&&!picked){var un=find(UNFOLLOW);if(un){hit(un);picked=true;return;}}\n" +
             "if(!sheetOpened){var f=find(FOLLOWING);if(f){hit(f);sheetOpened=true;return;}\n" +
             "if(find(FOLLOW)){fire('not-following');return;}\n" +
