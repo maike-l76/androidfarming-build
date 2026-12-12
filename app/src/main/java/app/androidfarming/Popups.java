@@ -341,6 +341,12 @@ final class Popups {
                     claim = RunStore.claim(context, min, hashMap.keySet(), !hashMap.isEmpty(), null);
                 }
                 CrashLog.trace(context, "claim: signed-in pages=" + hashMap.size() + " items=" + claim.size());
+                if (claim.isEmpty() && RunStore.activeRuns(context) > 0) {
+                    // Pages are left but none could open: the reasons are written down so the queue can be followed.
+                    CrashLog.trace(context, "queue: pages left, none opened: free=" + min + " held=" + Prefs.heldLinks(context).size()
+                            + " focus=" + (Prefs.focusLink(context) != null) + " busyAccounts=" + busyAccounts(context).size()
+                            + " busyLinks=" + busyLinks(context).size() + " gate=" + Prefs.gateActive(context));
+                }
                 if (!claim.isEmpty()) {
                     forceFree = i;
                     try {
@@ -469,8 +475,36 @@ final class Popups {
                 RunStore.start(app, str, str2, safe, str4, ids, notSignedIn);
                 pump(app, 0);
             });
+            startTicker(app);
         }
         return new int[]{ids.size(), notSignedIn};
+    }
+
+    private static Context tickApp;
+    private static final long TICK_MS = 2000L;
+    /** Every couple of seconds, while pages are left, the queue is checked again: a window that closes never leaves it stuck. */
+    private static final Runnable TICK = new Runnable() {
+        @Override
+        public void run() {
+            Context c = tickApp;
+            if (c == null) {
+                return;
+            }
+            try {
+                if (RunStore.activeRuns(c) > 0) {
+                    BgWork.run(() -> pump(c, 0));
+                    HANDLER.postDelayed(this, TICK_MS);
+                }
+            } catch (Throwable ignored) {
+                // the next start of a run starts the check again
+            }
+        }
+    };
+
+    static void startTicker(Context context) {
+        tickApp = context.getApplicationContext();
+        HANDLER.removeCallbacks(TICK);
+        HANDLER.postDelayed(TICK, TICK_MS);
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
