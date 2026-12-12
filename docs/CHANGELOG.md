@@ -4,6 +4,9 @@ Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK
 
 ## Unreleased
 - Removed the Telegram bot and everything built for it: bot engine, SMS payment verification (READ_SMS permission), deposits, balances, customers, broadcasts, bot packages, Page Follow, the "no API balance" queue and its alert, the Admin tab, and the Settings entry. The app now has only the own server (accounts, pages, floating windows) and the API servers (SMM panels). "Mark completed" on an own-server order now only updates the order. Old backups still restore; their bot section is ignored.
+- Backups no longer write a bot section; the Telegram strings and the unused header list are removed.
+- Floating windows: each window keeps to its own link; the next window opens as soon as one closes (its account and link are freed at once); the control button can be dragged; the panel shows per-window Restart and Close and each link's progress.
+- Own-server runs: the queue is checked every 2 seconds while pages are left; a page that is already Following, or has no Follow button, closes and is saved as done.
 
 ## 1.10.114 (versionCode 151)
 - Telegram bot: My Orders shows the last three orders in the detail format, with Next and Previous buttons for the rest.
