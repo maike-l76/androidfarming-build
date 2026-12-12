@@ -383,7 +383,7 @@ Total opens: %4$d</string>
     <string name="smm_tab_mass">Mass Order</string>
     <string name="smm_stat_panel">Panel</string>
     <string name="smm_all">All</string>
-    <string name="smm_field_service">Service</string>
+    <string name="smm_field_service">Select service</string>
     <string name="smm_field_link">Link</string>
     <string name="smm_field_links">Links</string>
     <string name="smm_field_qty">Quantity</string>
@@ -394,7 +394,7 @@ Total opens: %4$d</string>
     <string name="smm_submit">Submit</string>
     <string name="smm_use_mass">More than one link? Use Mass Order.</string>
     <string name="smm_no_match">No service found</string>
-    <string name="smm_field_category">Category</string>
+    <string name="smm_field_category">Select server</string>
     <string name="smm_all_categories">All categories</string>
     <string name="st_website_version">Website version</string>
     <string name="st_battery">Unrestricted battery</string>

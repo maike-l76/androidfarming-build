@@ -238,7 +238,6 @@ final class SmmPanelView extends ScrollView {
     /** Shows the Work Place own-service links are saved to; tap to choose another. */
     private TextView placeRow;
     /** Own-server orders waiting to be worked on, listed right here in own-service mode. */
-    private LinearLayout pendingBox;
     /** Pages the next run dialog starts with (the order's quantity); 0 means all pages. */
     private int wantedPages;
     /** How many pages the own-service run opens at the same time. */
@@ -651,9 +650,6 @@ final class SmmPanelView extends ScrollView {
         placeRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
         placeRow.setOnClickListener(v -> pickWorkPlace());
         formRest.addView(placeRow, lp(-1, -2, 0, 10, 0, 0));
-        pendingBox = new LinearLayout(host);
-        pendingBox.setOrientation(LinearLayout.VERTICAL);
-        formRest.addView(pendingBox, lp(-1, -2, 0, 10, 0, 0));
         pagesRow = CardUi.label(host, "", 14.0f, R.color.text, true);
         pagesRow.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
         pagesRow.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
@@ -1188,7 +1184,6 @@ final class SmmPanelView extends ScrollView {
         // The Work Place and pages boxes are removed from the own-service section; the run dialog asks for pages and speed.
         placeRow.setVisibility(GONE);
         pagesRow.setVisibility(GONE);
-        refreshOwnPending();
         pagesRow.setText(pages == 0 ? "No pages found. Add a Facebook profile or page first."
                 : "Pages: " + pages + "  (" + signedInCount(ownPages) + " signed in)\nOpen at once: " + ownAtOnce
                 + "  \u00B7  tap to change");
@@ -1486,31 +1481,6 @@ final class SmmPanelView extends ScrollView {
         ui.postDelayed(this::renderHistory, 800L);
     }
 
-    /** Lists the own-server orders that are still pending, right under the New Order form. */
-    private void refreshOwnPending() {
-        pendingBox.removeAllViews();
-        pendingBox.setVisibility(ownMode ? VISIBLE : GONE);
-        if (!ownMode) {
-            return;
-        }
-        List<SmmStore.Order> list = SmmStore.ownPending(host);
-        pendingBox.addView(CardUi.label(host, "Pending orders (" + list.size() + ")", 14.0f, R.color.text, true),
-                lp(-1, -2, 0, 0, 0, 6));
-        if (list.isEmpty()) {
-            pendingBox.addView(CardUi.label(host, "No pending orders.", 13.0f, R.color.muted, false));
-            return;
-        }
-        for (final SmmStore.Order o : list) {
-            TextView row = CardUi.label(host, o.serviceName + "  \u00B7  " + o.qty + "  \u00B7  "
-                    + new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(o.createdAt)),
-                    14.0f, R.color.text, false);
-            row.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f), Ui.dp(host, 12.0f));
-            row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
-            row.setOnClickListener(v -> showOwnOrderDetails(o));
-            pendingBox.addView(row, lp(-1, -2, 0, 8, 0, 0));
-        }
-    }
-
     /** One own-server order: what to work on, and the buttons to work on it or mark it done. */
     private void showOwnOrderDetails(final SmmStore.Order o) {
         LinearLayout box = new LinearLayout(host);
@@ -1742,6 +1712,19 @@ final class SmmPanelView extends ScrollView {
         box.setText(text);
         box.addTextChangedListener(watcher(this::syncFromBoxes));
         row.addView(box, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        // Paste the link from the clipboard straight into this box.
+        TextView paste = Ui.tonalButton(host, "Paste");
+        paste.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence clip = cm.getPrimaryClip().getItemAt(0).coerceToText(host);
+                box.setText(clip == null ? "" : clip.toString().trim());
+                box.setSelection(box.getText().length());
+            }
+        });
+        LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, -2);
+        pasteLp.leftMargin = Ui.dp(host, 6.0f);
+        row.addView(paste, pasteLp);
         TextView remove = Ui.textButton(host, "\u00d7", R.color.muted);
         remove.setTextSize(20f);
         remove.setOnClickListener(v -> {
