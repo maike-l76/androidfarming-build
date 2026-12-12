@@ -365,7 +365,8 @@ public class FloatPanelService extends Service {
             this.lastSignature = "";
         }
         placePanel();
-        this.handler.postDelayed(this.poll, POLL_MS);
+        // Open panel: refreshed every second. Closed panel: every 3 seconds, so the phone is not kept busy for nothing.
+        this.handler.postDelayed(this.poll, this.expanded ? POLL_MS : 3000L);
     }
 
     private void updateCounts() {

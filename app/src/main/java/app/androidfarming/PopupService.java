@@ -1259,7 +1259,7 @@ public abstract class PopupService extends Service {
             "if(find(FOLLOWING)){fire();return;}\n" +
             "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},400);}\n" +
 "else if(Date.now()-lastNav>25000){stop();try{if(window.AFField)AFField.done('notfound');}catch(e){}}}}\n" +
-            "timer=setInterval(check,1000);\n" +
+            "timer=setInterval(check,2000);\n" +
             "})();\n";
 
     private ImageView pointerView() {

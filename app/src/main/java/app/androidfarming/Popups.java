@@ -483,7 +483,7 @@ final class Popups {
     }
 
     private static Context tickApp;
-    private static final long TICK_MS = 2000L;
+    private static final long TICK_MS = 4000L;
     /** Every couple of seconds, while pages are left, the queue is checked again: a window that closes never leaves it stuck. */
     private static final Runnable TICK = new Runnable() {
         @Override

@@ -57,7 +57,7 @@ public class LinksActivity extends BaseActivity {
         @Override // java.lang.Runnable
         public void run() {
             LinksActivity.this.updateStatus();
-            LinksActivity.this.ticker.postDelayed(this, 2000L);
+            LinksActivity.this.ticker.postDelayed(this, 4000L);
         }
     };
 
@@ -87,7 +87,7 @@ public class LinksActivity extends BaseActivity {
         super.onResume();
         refresh();
         this.ticker.removeCallbacks(this.tick);
-        this.ticker.postDelayed(this.tick, 2000L);
+        this.ticker.postDelayed(this.tick, 4000L);
     }
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
