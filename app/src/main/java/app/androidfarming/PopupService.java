@@ -307,6 +307,8 @@ public abstract class PopupService extends Service {
         // The next window opens at once when this one closes: the start gap does not hold it back.
         Prefs.clearGateAll(app);
         BgWork.run(() -> Popups.pump(app, mySlot));
+        // A second queue check a moment later: a queue waiting on the start gap is never left stuck.
+        this.handler.postDelayed(() -> BgWork.run(() -> Popups.pump(app, 0)), 2000L);
         Prefs.clearGate(this, this.accountId);
         BgWork.run(() -> Popups.advance(app));
         super.onDestroy();
@@ -1222,7 +1224,7 @@ public abstract class PopupService extends Service {
     /** Follow window: opens the page, marks and presses Follow by itself, retries until the button reads Following, then closes. Stops itself after 3 minutes. */
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
-            "var done=false,armedAt=Date.now()+1200,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now();\n" +
+            "var done=false,armedAt=Date.now()+1200,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now();\n" +
             "var FOLLOW=['follow','ফলো'],FOLLOWING=['following','ফলোয়িং'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function find(list){var els=document.querySelectorAll('[role=button],button,a');\n" +
@@ -1254,10 +1256,11 @@ public abstract class PopupService extends Service {
 "function check(){\n" +
             "if(done)return;\n" +
             "if(Date.now()-startedAt>180000){stop();return;}\n" +
-            "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+2000;return;}\n" +
+            "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+2000;lastNav=Date.now();return;}\n" +
             "if(Date.now()<armedAt)return;\n" +
             "if(find(FOLLOWING)){fire();return;}\n" +
-            "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},400);}}}\n" +
+            "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},400);}\n" +
+"else if(Date.now()-lastNav>25000){stop();try{if(window.AFField)AFField.done('notfound');}catch(e){}}}}\n" +
             "timer=setInterval(check,1000);\n" +
             "})();\n";
 
