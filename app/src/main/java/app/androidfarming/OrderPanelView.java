@@ -178,7 +178,6 @@ final class OrderPanelView extends ScrollView {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final LinearLayout content;
 
-    private final Choice bangla = new Choice(KIND_BANGLA, "🇧🇩  Bangladeshi own service (non-drop)", null);
     private final Choice sylhetServer = new Choice(KIND_SYLHET_SERVER, "Sylhet server", null);
     private final Choice directSylhet = new Choice(KIND_DIRECT_SYLHET, "Direct Sylhet service", null);
 
@@ -225,7 +224,6 @@ final class OrderPanelView extends ScrollView {
         content.addView(orderPane, lp(-1, -2, 0, 0, 0, 0));
         historyPane = buildHistoryPane();
         content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
-        selected = bangla;
         select(SEC_NEW);
     }
 
@@ -236,7 +234,7 @@ final class OrderPanelView extends ScrollView {
             selected = fresh == null ? null : new Choice(KIND_SETTINGS, fresh.name, fresh);
         }
         if (selected == null) {
-            selected = bangla;
+            selected = defaultChoice();
         }
         bindHeader();
         refresh();
@@ -409,11 +407,36 @@ final class OrderPanelView extends ScrollView {
         notReadyText.setVisibility(selected != null && !selected.runnable() ? VISIBLE : GONE);
     }
 
-    /** The only service in the list: the Bangladeshi own service (non-drop), under the Followers category. */
+    /** Own services from Settings, grouped by category. Followers comes first. */
     private void buildServiceList() {
         serviceDd.list.removeAllViews();
-        serviceDd.list.addView(CardUi.label(host, "Followers", 12.0f, R.color.muted, false), lp(-1, -2, 12, 12, 12, 6));
-        serviceDd.list.addView(choiceRow(bangla, "Paste a link and start"));
+        List<OwnServices.Service> own = OwnServices.all(host);
+        if (own.isEmpty()) {
+            serviceDd.list.addView(CardUi.label(host, "No services yet. Add them in Settings → Own services.",
+                    13.0f, R.color.muted, false), lp(-1, -2, 12, 14, 12, 14));
+            return;
+        }
+        String lastCategory = null;
+        for (OwnServices.Service s : own) {
+            String category = s.category == null || s.category.isEmpty() ? OwnServices.CATEGORY_FOLLOWERS : s.category;
+            if (!category.equals(lastCategory)) {
+                if (lastCategory != null) {
+                    serviceDd.list.addView(Ui.divider(host));
+                }
+                serviceDd.list.addView(CardUi.label(host, category, 12.0f, R.color.muted, false), lp(-1, -2, 12, 12, 12, 6));
+                lastCategory = category;
+            } else {
+                serviceDd.list.addView(Ui.divider(host));
+            }
+            String sub = "Your price: " + OwnServices.priceText(s.price) + " per 1000";
+            serviceDd.list.addView(choiceRow(new Choice(KIND_SETTINGS, s.name, s), sub));
+        }
+    }
+
+    /** The service picked by default: the first one in the list (the Bangladeshi service at first). */
+    private Choice defaultChoice() {
+        List<OwnServices.Service> own = OwnServices.all(host);
+        return own.isEmpty() ? null : new Choice(KIND_SETTINGS, own.get(0).name, own.get(0));
     }
 
     private View choiceRow(final Choice c, String sub) {

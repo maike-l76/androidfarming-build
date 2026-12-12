@@ -857,6 +857,10 @@ final class Popups {
             final long delay = stagger * STAGGER_MS;
             setPending(context, slot, next.id, System.currentTimeMillis() + delay);
             if (str2 != null) {
+                // A window that starts a different link is a new window: it is not minimised any more.
+                if (!str2.equals(Prefs.slotLink(context, slot))) {
+                    PopupService.setMinimizedFor(context, slot, false);
+                }
                 Prefs.setAccountLink(context, next.id, str2);
                 Prefs.setSlotLink(context, slot, str2);
             }

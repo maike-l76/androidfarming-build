@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.128
+
+- Minimised window stays minimised when it moves on to its next page or another window opens. The state is kept per window slot; a window that starts a different link opens at normal size.
+- The Bangladeshi own service (non-drop) is now an own service in Settings → Own services, under Followers, editable like the others.
+- New Order lists own services grouped by category; the first one is selected by default.
+
 ## 1.10.127
 
 - Order: the "+ Add link" button and the × on link rows are removed; one link at a time.

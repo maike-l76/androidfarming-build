@@ -17,6 +17,10 @@ import org.json.JSONObject;
 final class OwnServices {
     private static final String PREFS = "own_services";
     private static final String K_LIST = "list";
+    static final String CATEGORY_FOLLOWERS = "Followers";
+    /** The built-in Bangladeshi service: added once, then it is an ordinary own service (editable). */
+    static final String DEFAULT_ID = "bangla-default";
+    static final String DEFAULT_NAME = "Bangladeshi own service (non-drop)";
 
     private OwnServices() {
     }
@@ -27,6 +31,7 @@ final class OwnServices {
         int min;
         int max;
         double price;
+        String category = CATEGORY_FOLLOWERS;
     }
 
     private static SharedPreferences prefs(Context c) {
@@ -40,6 +45,18 @@ final class OwnServices {
     /** All own services, in the order they were added. */
     static synchronized List<Service> all(Context c) {
         List<Service> out = new ArrayList<>();
+        if (!prefs(c).contains(K_LIST)) {
+            // First run: the Bangladeshi service is already in the list, under Followers.
+            Service d = new Service();
+            d.id = DEFAULT_ID;
+            d.name = DEFAULT_NAME;
+            d.min = 1;
+            d.max = 0;
+            d.price = 0;
+            out.add(d);
+            write(c, out);
+            return out;
+        }
         try {
             JSONArray arr = new JSONArray(prefs(c).getString(K_LIST, "[]"));
             for (int i = 0; i < arr.length(); i++) {
@@ -157,7 +174,8 @@ final class OwnServices {
                 .put("name", s.name)
                 .put("min", s.min)
                 .put("max", s.max)
-                .put("price", s.price);
+                .put("price", s.price)
+                .put("category", s.category == null || s.category.isEmpty() ? CATEGORY_FOLLOWERS : s.category);
     }
 
     private static Service fromJson(JSONObject o) {
@@ -175,6 +193,7 @@ final class OwnServices {
         s.min = o.optInt("min", 0);
         s.max = o.optInt("max", 0);
         s.price = o.optDouble("price", 0.0);
+        s.category = o.optString("category", CATEGORY_FOLLOWERS);
         return s;
     }
 }

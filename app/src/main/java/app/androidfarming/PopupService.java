@@ -66,6 +66,24 @@ public abstract class PopupService extends Service {
     private boolean bubbleShown;
     /** True while the window is minimised to the bubble. It stays so until the user taps the bubble. */
     private boolean minimized;
+    private static final String MIN_PREFS = "float_minimized";
+
+    /** Remembered per window slot, so a page change (the service restarts) keeps the window minimised. */
+    static void setMinimizedFor(Context c, int slot, boolean on) {
+        try {
+            c.getSharedPreferences(MIN_PREFS, 0).edit().putBoolean("s" + slot, on).apply();
+        } catch (Throwable ignored) {
+            // not saved: the window opens at its normal size
+        }
+    }
+
+    static boolean minimizedFor(Context c, int slot) {
+        try {
+            return c.getSharedPreferences(MIN_PREFS, 0).getBoolean("s" + slot, false);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
     private FrameLayout content;
     /** A page whose window was closed is finished for its link: the run does not open it again. */
     private static void markFinished(final Context app, final String runId, final String accountId) {
@@ -361,6 +379,7 @@ public abstract class PopupService extends Service {
 
     private boolean build() {
         try {
+            this.minimized = minimizedFor(getApplicationContext(), slot());
             buildWindow();
             buildBubble();
             createWeb();
@@ -528,6 +547,7 @@ public abstract class PopupService extends Service {
                 Haptics.heavy(view);
                 // The user closed this page: it stays closed for its link instead of coming back from the queue.
                 PopupService.this.closedByUser = true;
+                PopupService.setMinimizedFor(PopupService.this.getApplicationContext(), PopupService.this.slot(), false);
                 PopupService.this.stopWith("L522");
             }
         });
@@ -977,11 +997,13 @@ public abstract class PopupService extends Service {
     /** The user tapped the bubble: the window opens again at its own place. */
     public void restoreFromBubble() {
         this.minimized = false;
+        setMinimizedFor(getApplicationContext(), slot(), false);
         showWindow();
     }
 
     public boolean showWindow() {
         if (this.minimized) {
+            showBubbleOnly();
             return true;
         }
         if (!this.windowShown && this.window != null) {
@@ -1074,6 +1096,7 @@ public abstract class PopupService extends Service {
 
     public void minimize() {
         this.minimized = true;
+        setMinimizedFor(getApplicationContext(), slot(), true);
         if (this.openAnim != null) {
             this.openAnim.cancel();
         }
@@ -1087,6 +1110,11 @@ public abstract class PopupService extends Service {
             }
             this.windowShown = false;
         }
+        showBubbleOnly();
+    }
+
+    /** Shows only the bubble (the window stays minimised). */
+    private void showBubbleOnly() {
         if (!this.bubbleShown && this.bubble != null) {
             try {
                 this.wm.addView(this.bubble, this.bubbleParams);
