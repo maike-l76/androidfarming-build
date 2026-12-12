@@ -189,12 +189,6 @@ public abstract class PopupService extends Service {
                 }
                 showWindow();
                 updateStats();
-                if (intent.getBooleanExtra("unfollow", false) && this.web != null) {
-                    CrashLog.trace(getApplicationContext(), "unfollow: slot " + slot() + " presses Unfollow on its page");
-                    this.unfollowMode = true;
-                    this.followDone = false;
-                    this.web.loadUrl(Links.forMode(this.startUrl != null ? this.startUrl : homeUrl(), this.desktop));
-                }
                 if (intent.getBooleanExtra("restart", false) && this.web != null) {
                     CrashLog.trace(getApplicationContext(), "restart: slot " + slot() + " loads its page again");
                     this.web.loadUrl(Links.forMode(this.startUrl != null ? this.startUrl : homeUrl(), this.desktop));
@@ -207,7 +201,7 @@ public abstract class PopupService extends Service {
                 this.accountId = stringExtra;
                 this.windowNum = intent.getIntExtra("num", 0);
                 this.desktop = true; // always desktop: the mobile version is not offered
-                this.unfollowMode = false;
+                this.unfollowMode = intent.getBooleanExtra("unfollow", false);
                 this.startUrl = safe;
                 this.accountName = intent.getStringExtra(EXTRA_NAME);
                 if (this.accountName == null) {

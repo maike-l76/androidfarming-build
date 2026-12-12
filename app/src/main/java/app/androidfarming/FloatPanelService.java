@@ -44,7 +44,6 @@ public class FloatPanelService extends Service {
     private ImageView fab;
     private TextView subtitle;
     private TextView selectAll;
-    private TextView removeFollowers;
     private TextView closeSelected;
     private TextView emptyText;
     private ScrollView scroll;
@@ -183,26 +182,6 @@ public class FloatPanelService extends Service {
         row.addView(arrange, arrangeLp);
         this.body.addView(row, new LinearLayout.LayoutParams(-1, -2));
 
-        // Actions on the selected windows.
-        this.body.addView(section("ACTIONS ON SELECTED"));
-        this.removeFollowers = Ui.primaryButton(this.ui, "Remove followers", R.color.primary);
-        this.removeFollowers.setOnClickListener(v -> {
-            if (this.selected.isEmpty()) {
-                Toast.makeText(this.ui, "Select the windows first.", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            final Context app = getApplicationContext();
-            final List<String> ids = new ArrayList<>(this.selected);
-            this.selected.clear();
-            BgWork.run(() -> {
-                for (String id : ids) {
-                    Popups.unfollowWindow(app, id);
-                }
-            });
-            Toast.makeText(this.ui, "Removing followers in " + ids.size() + " window(s)", Toast.LENGTH_SHORT).show();
-            refresh();
-        });
-        this.body.addView(this.removeFollowers, new LinearLayout.LayoutParams(-1, Ui.dp(this.ui, 48.0f)));
         this.closeSelected = Ui.tonalButton(this.ui, "Close selected");
         this.closeSelected.setTextColor(Ui.color(this.ui, R.color.danger));
         this.closeSelected.setOnClickListener(v -> {
@@ -335,9 +314,7 @@ public class FloatPanelService extends Service {
         this.emptyText.setVisibility(none ? View.VISIBLE : View.GONE);
         this.scroll.setVisibility(none ? View.GONE : View.VISIBLE);
         this.selectAll.setText(!none && this.selected.size() == now.size() ? "Clear selection" : "Select all");
-        float enabled = this.selected.isEmpty() ? 0.4f : 1.0f;
-        this.removeFollowers.setAlpha(enabled);
-        this.closeSelected.setAlpha(enabled);
+        this.closeSelected.setAlpha(this.selected.isEmpty() ? 0.4f : 1.0f);
         this.body.setVisibility(this.expanded ? View.VISIBLE : View.GONE);
         this.fab.setVisibility(this.expanded ? View.GONE : View.VISIBLE);
         if (this.expanded) {

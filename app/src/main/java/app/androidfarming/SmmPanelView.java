@@ -1573,6 +1573,29 @@ final class SmmPanelView extends ScrollView {
         }, 600L);
     }
 
+    /** Remove all followers: every followed page opens in a floating window, presses Unfollow, then closes. */
+    private void removeFollowers(final RunStore.Run r, final java.util.Set<String> openedIds) {
+        List<Account> pages = new ArrayList<>();
+        for (Account a : AccountStore.get(host).all()) {
+            if (openedIds.contains(a.id) && a.signedIn()) {
+                pages.add(a);
+            }
+        }
+        String safe = Links.safe(r.url);
+        if (pages.isEmpty() || safe == null) {
+            Toast.makeText(host, "No signed-in page to unfollow.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String id = RunStore.UNFOLLOW_PREFIX + r.linkId;
+        Prefs.setLinkHeld(host, id, false);
+        Prefs.setStoppedIds(host, id, new java.util.HashSet<String>());
+        Prefs.setFloatMax(host, ownAtOnce);
+        int[] run = Popups.startRun(host, id, "Remove followers: " + (r.title == null ? safe : r.title), safe, null, pages);
+        if (run[0] == 0) {
+            Ui.toast(host, R.string.popup_signin_first);
+        }
+    }
+
     /** Restart: only the pages this link has not opened yet, chosen by count and speed. */
     private void showRestartDialog(final RunStore.Run r) {
         List<Account> pool = OpenedStore.pending(host, r.linkId);
@@ -1634,6 +1657,14 @@ final class SmmPanelView extends ScrollView {
                 resetLink(r);
             });
             box.addView(reset, lp(-1, -2, 0, 10, 0, 0));
+        }
+        if (!openedIds.isEmpty()) {
+            TextView unfollow = Ui.primaryButton(host, "Remove all followers", R.color.primary);
+            unfollow.setOnClickListener(v -> {
+                modal.dismiss();
+                removeFollowers(r, openedIds);
+            });
+            box.addView(unfollow, lp(-1, -2, 0, 10, 0, 0));
         }
         if (!left.isEmpty()) {
             TextView restart = Ui.primaryButton(host, "Restart", R.color.primary);
@@ -2113,6 +2144,9 @@ final class SmmPanelView extends ScrollView {
         List<RunStore.Run> runs = RunStore.all(host);
         List<Account> pages = OwnPages.list(host);
         for (RunStore.Run r : runs) {
+            if (RunStore.isUnfollow(r)) {
+                continue; // Remove followers runs run in the floating windows, not as history cards
+            }
             items.add(new Object[]{r.started, runCard(r, runs, pages)});
         }
         java.util.Collections.sort(items, (x, y) -> Long.compare((Long) y[0], (Long) x[0]));
@@ -2156,19 +2190,10 @@ final class SmmPanelView extends ScrollView {
 
         LinearLayout actions = new LinearLayout(host);
         actions.setGravity(Gravity.END);
-        if (opened > 0) {
-            TextView reset = Ui.textButton(host, "Reset link", R.color.muted);
-            reset.setOnClickListener(v -> resetLink(r));
-            actions.addView(reset);
-        }
-        if (left > 0) {
-            TextView restart = Ui.textButton(host, "Restart", R.color.primary);
-            restart.setOnClickListener(v -> showRestartDialog(r));
-            actions.addView(restart);
-        }
-        if (actions.getChildCount() > 0) {
-            card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
-        }
+        TextView details = Ui.textButton(host, "Details", R.color.primary);
+        details.setOnClickListener(v -> showRunDetails(r));
+        actions.addView(details);
+        card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
         return card;
     }
 
