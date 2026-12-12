@@ -21,7 +21,7 @@ Read this first when taking over the project. Recent changes are in `docs/CHANGE
 1. New Order: pick "Bangladeshi own service", paste a link, press Start.
 2. The link is saved to the first Work Place (`LinkStore`).
 3. The dialog asks how many pages to open and how many at once. Pages come from signed-in Facebook accounts, minus pages this link already opened (`OpenedStore`).
-4. `Popups.startRun` creates a run in `RunStore`; `Popups.pump` opens windows up to the "open at once" limit. When a window closes, the next waiting page opens automatically.
+4. `Popups.startRun` creates a run in `RunStore`; several links started with one Start share a `batch` id. `RunStore.claim` works page by page inside a batch: each link opens the same page in one window, and the next page starts only when every window of the current page has closed. One batch runs at a time, so one account's windows are open at once (shared cookie store). `Popups.pump` opens the claimed windows up to the float limit.
 5. Floating Stop: confirmation, then `Popups.stopLink` closes every window of the link and drops waiting pages. Opened pages stay remembered.
 6. History: run cards show opened/left counts. Tap for details; Restart opens only the pages left.
 

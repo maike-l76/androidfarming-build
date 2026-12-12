@@ -63,6 +63,8 @@ public final class RunStore {
         /** How many windows of this link run side by side. Each link keeps its own count: one link
          * running 3 at a time never borrows from or gives way to another link running at the same time. */
         int atOnce = 1;
+        /** The links started by one Start press share a batch: they open page by page together. Null for older runs. */
+        String batch;
         final List<String> ids = new ArrayList();
         final Set<String> opened = new LinkedHashSet();
 
@@ -153,6 +155,7 @@ public final class RunStore {
                 run.started = jSONObject.optLong("started", 0L);
                 run.skipped = jSONObject.optInt("skipped", 0);
                 run.atOnce = Math.max(1, jSONObject.optInt("atOnce", 1));
+                run.batch = jSONObject.isNull("batch") ? null : jSONObject.optString("batch", null);
                 // Runs saved before this flag existed were never announced; they must not notify now.
                 run.notified = jSONObject.optBoolean("notified", true);
                 JSONArray optJSONArray = jSONObject.optJSONArray("ids");
@@ -184,6 +187,7 @@ public final class RunStore {
             jSONObject.put("started", run.started);
             jSONObject.put("skipped", run.skipped);
             jSONObject.put("atOnce", run.atOnce);
+            jSONObject.put("batch", run.batch == null ? JSONObject.NULL : run.batch);
             jSONObject.put("notified", run.notified);
             jSONObject.put("ids", new JSONArray((Collection) run.ids));
             jSONObject.put("opened", new JSONArray((Collection) run.opened));
@@ -268,6 +272,11 @@ public final class RunStore {
 
     /** As the other start(), with atOnce: how many windows of this one link run side by side. */
     public static void start(Context context, final String str, final String str2, final String str3, final String str4, final List<String> list, final int i, final int atOnce) {
+        start(context, str, str2, str3, str4, list, i, atOnce, null);
+    }
+
+    /** As the other start(), in a batch: links started together open page by page, all of them on the same page first. */
+    public static void start(Context context, final String str, final String str2, final String str3, final String str4, final List<String> list, final int i, final int atOnce, final String batch) {
         edit(context, new Edit() { // from class: app.androidfarming.RunStore.1
             @Override // app.androidfarming.RunStore.Edit
             public boolean apply(List<Run> list2) {
@@ -284,6 +293,7 @@ public final class RunStore {
                 run.started = System.currentTimeMillis();
                 run.skipped = i;
                 run.atOnce = Math.max(1, atOnce);
+                run.batch = batch;
                 run.notified = false;
                 run.ids.addAll(list);
                 list2.add(run);
@@ -312,17 +322,14 @@ public final class RunStore {
         final Set<String> focusIds = focusLink == null ? null : Prefs.focusIds(context);
         // Accounts already open in a window (and those picked in this round) are not given to a second window.
         final Set<String> busy = Popups.busyAccounts(context);
-        // Each link has one window at a time; its next account opens when that window is done.
+        // Page by page. The links started together (one batch) open the same page first, one window per link,
+        // and move on to the next page only when every window of the page has closed. One batch runs at a time,
+        // so only one account's windows are open at once: all windows share one cookie store.
         edit(context, new Edit() {
             @Override
             public boolean apply(List<Run> list) {
                 List<Run> eligible = new ArrayList<>();
-                List<Set<String>> finished = new ArrayList<>();
-                List<Integer> remaining = new ArrayList<>();
                 for (Run run : list) {
-                    if (onlyLink != null && !onlyLink.equals(run.linkId)) {
-                        continue;
-                    }
                     if (held.contains(run.linkId)) {
                         continue; // held back by the user: waits until resumed
                     }
@@ -336,42 +343,69 @@ public final class RunStore {
                         }
                     }
                     eligible.add(run);
-                    // Pages whose window was already closed for this link are finished (they leave the queue),
-                    // and pages set aside in this run are not reopened until a new run starts.
-                    Set<String> skip = new HashSet<String>(OpenedStore.finishedFor(context, run.linkId));
-                    skip.addAll(Prefs.asideIds(context, run.linkId));
-                    finished.add(skip);
-                    // How many more windows this one link may open now: its own "Open at once" setting,
-                    // minus the windows of this link already open or just claimed. A link that wants 3
-                    // at once never loses a window to, or steals one from, another link running alongside it.
-                    int liveNow = 0;
-                    for (String id : run.ids) {
-                        if (busy.contains(id)) {
-                            liveNow++;
-                        }
-                    }
-                    remaining.add(Math.max(0, run.atOnce - liveNow));
                 }
-                // One page from each link in turn, so every link gets a window before any link gets a second,
-                // and no link is given more windows at once than its own "Open at once" setting.
-                boolean progressed = true;
-                while (progressed && arrayList.size() < i) {
-                    progressed = false;
-                    for (int r = 0; r < eligible.size() && arrayList.size() < i; r++) {
-                        if (remaining.get(r) <= 0) {
-                            continue;
-                        }
-                        Run run = eligible.get(r);
-                        boolean limited = focusLink != null && focusLink.equals(run.linkId);
-                        String str = nextFor(run, limited, focusIds, finished.get(r), set, busy);
-                        if (str != null) {
-                            busy.add(str);
-                            run.opened.add(str);
-                            arrayList.add(new String[]{run.linkId, run.url, str});
-                            remaining.set(r, remaining.get(r) - 1);
-                            progressed = true;
+                // Pages that cannot open for a link (not signed in, or finished for it) leave its queue.
+                for (Run run : eligible) {
+                    Set<String> done = new HashSet<String>(OpenedStore.finishedFor(context, run.linkId));
+                    done.addAll(Prefs.asideIds(context, run.linkId));
+                    Iterator<String> it = run.ids.iterator();
+                    while (it.hasNext()) {
+                        String id = it.next();
+                        if (!run.opened.contains(id) && (done.contains(id) || !set.contains(id))) {
+                            it.remove();
+                            run.skipped++;
                         }
                     }
+                }
+                // The batch to work on now: the first one, in start order, that still has pages or open windows.
+                String key = null;
+                for (Run run : eligible) {
+                    if (hasPending(run, set, focusLink, focusIds) || anyBusy(run, busy)) {
+                        key = keyOf(run);
+                        break;
+                    }
+                }
+                if (key == null) {
+                    return true;
+                }
+                List<Run> batch = new ArrayList<>();
+                List<String> order = new ArrayList<>();
+                for (Run run : eligible) {
+                    if (!key.equals(keyOf(run))) {
+                        continue;
+                    }
+                    batch.add(run);
+                    for (String id : run.ids) {
+                        if (!order.contains(id)) {
+                            order.add(id);
+                        }
+                    }
+                }
+                // The current page: the first one, in pool order, that is still waiting or still has a window open.
+                String current = null;
+                for (String id : order) {
+                    boolean waiting = false;
+                    for (Run run : batch) {
+                        waiting |= isPending(run, id, set, focusLink, focusIds);
+                    }
+                    if (busy.contains(id) || waiting) {
+                        current = id;
+                        break;
+                    }
+                }
+                if (current == null) {
+                    return true;
+                }
+                for (Run run : batch) {
+                    if (arrayList.size() >= i) {
+                        break;
+                    }
+                    if (!isPending(run, current, set, focusLink, focusIds)) {
+                        continue;
+                    }
+                    run.opened.add(current);
+                    busy.add(current);
+                    arrayList.add(new String[]{run.linkId, run.url, current});
                 }
                 return true;
             }
@@ -380,30 +414,34 @@ public final class RunStore {
     }
 
     /** The next page of a run that may be claimed now. Finished pages, and pages outside the account set, leave the queue. */
-    private static String nextFor(Run run, boolean limited, Set<String> focusIds, Set<String> done, Set<String> set, Set<String> busy) {
-        int k = 0;
-        while (k < run.ids.size()) {
-            String str = run.ids.get(k);
-            if (limited && !focusIds.contains(str)) {
-                k++;
-                continue;
-            }
-            if (run.opened.contains(str)) {
-                k++;
-                continue;
-            }
-            if (busy.contains(str)) {
-                k++; // open in another window right now: stays in the queue for the next round
-                continue;
-            }
-            if (done.contains(str) || !set.contains(str)) {
-                run.ids.remove(k);
-                run.skipped++;
-                continue;
-            }
-            return str;
+    private static boolean isPending(Run run, String id, Set<String> set, String focusLink, Set<String> focusIds) {
+        if (!run.ids.contains(id) || run.opened.contains(id) || !set.contains(id)) {
+            return false;
         }
-        return null;
+        return focusLink == null || !focusLink.equals(run.linkId) || focusIds.contains(id);
+    }
+
+    private static boolean hasPending(Run run, Set<String> set, String focusLink, Set<String> focusIds) {
+        for (String id : run.ids) {
+            if (isPending(run, id, set, focusLink, focusIds)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean anyBusy(Run run, Set<String> busy) {
+        for (String id : run.ids) {
+            if (busy.contains(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Runs started by one Start press share a batch; a run without one is its own batch. */
+    private static String keyOf(Run run) {
+        return run.batch != null ? run.batch : run.linkId;
     }
 
     /** Links that still have pages to open and are not held. Decides how many windows run at once. */

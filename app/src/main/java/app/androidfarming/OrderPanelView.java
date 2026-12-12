@@ -602,11 +602,16 @@ final class OrderPanelView extends ScrollView {
             return;
         }
         showRunDialog("Start run", safe, pool, pageStats(existing),
-                (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce, title));
+                (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce, title, null));
     }
 
-    /** Several links at once: each link runs with its own unopened pages, all windows side by side. */
+    /**
+     * Several links at once, as one batch: every link gets one window per page, and the pages go one after
+     * another. All the links open the first page together, then the second, and so on.
+     */
     private void startMany(List<String> links, String title) {
+        String batch = "batch-" + System.currentTimeMillis() + "-" + links.size();
+        int windows = Math.min(16, links.size());
         int started = 0;
         for (String url : links) {
             String safe = Links.safe(url);
@@ -618,7 +623,7 @@ final class OrderPanelView extends ScrollView {
             if (pool.isEmpty()) {
                 continue;
             }
-            runOwn(url, safe, pool, ownAtOnce, title);
+            runOwn(url, safe, pool, windows, title, batch);
             started++;
         }
         if (started == 0) {
@@ -627,9 +632,9 @@ final class OrderPanelView extends ScrollView {
     }
 
     /** Saves the link to the current Work Place, then starts the chosen pages. */
-    private void runOwn(String url, String safe, List<Account> chosen, int atOnce, String title) {
+    private void runOwn(String url, String safe, List<Account> chosen, int atOnce, String title, String batch) {
         WorkPlaceStore.WorkPlace place = currentPlace();
-        int saved = LinkStore.get(host).add(host, null, url, place.id, null);
+        int saved = LinkStore.get(host).add(host, null, url, place.id);
         if (saved == LinkStore.FULL) {
             showText("This work place is full. Choose another one.");
             return;
@@ -650,20 +655,21 @@ final class OrderPanelView extends ScrollView {
             return;
         }
         linksField.setText("");
-        startLinkRun(link.id, title != null ? title : link.display(), safe, chosen, atOnce);
+        startLinkRun(link.id, title != null ? title : link.display(), safe, chosen, atOnce, batch);
     }
 
     /** Starts a run of the chosen pages for a link. Used by Start and by Restart. */
-    private void startLinkRun(String linkId, String title, String url, List<Account> chosen, int atOnce) {
+    private void startLinkRun(String linkId, String title, String url, List<Account> chosen, int atOnce, String batch) {
         Prefs.setLinkHeld(host, linkId, false);
         Prefs.setStoppedIds(host, linkId, new java.util.HashSet<String>());
-        Prefs.setFloatMax(host, atOnce);
+        // Never lower the float count: a batch of five links needs room for five windows.
+        Prefs.setFloatMax(host, Math.max(Prefs.floatMax(host), atOnce));
         host.getSharedPreferences("target_run", 0).edit()
                 .putInt("start_" + linkId, 1)
                 .putInt("count_" + linkId, chosen.size())
                 .putLong("last_" + linkId, System.currentTimeMillis())
                 .commit();
-        int[] run = Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen, atOnce);
+        int[] run = Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen, atOnce, batch);
         if (run[0] == 0) {
             Ui.toast(host, R.string.popup_signin_first);
             return;
@@ -1049,7 +1055,7 @@ final class OrderPanelView extends ScrollView {
             return;
         }
         showRunDialog("Restart run", r.url, pool, pageStats(r.linkId), (chosen, atOnce) ->
-                startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, chosen, atOnce));
+                startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, chosen, atOnce, null));
     }
 
     private LinearLayout summaryRow(String label, String value) {

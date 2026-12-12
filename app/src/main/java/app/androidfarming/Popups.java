@@ -481,6 +481,11 @@ final class Popups {
 
     /** As the other startRun(), with atOnce: how many windows of this one link run side by side. */
     public static int[] startRun(Context context, final String str, final String str2, String str3, final String str4, List<Account> list, final int atOnce) {
+        return startRun(context, str, str2, str3, str4, list, atOnce, null);
+    }
+
+    /** As the other startRun(), in a batch: the links started together open page by page, all of them on the same page first. */
+    public static int[] startRun(Context context, final String str, final String str2, String str3, final String str4, List<Account> list, final int atOnce, final String batch) {
         // A new run replaces the old one for this link: keep what the old run already opened.
         for (RunStore.Run old : RunStore.all(context)) {
             if (str.equals(old.linkId)) {
@@ -505,7 +510,7 @@ final class Popups {
         if (!ids.isEmpty()) {
             // The run file lock and fsync happen off the UI thread; the counts below are known now.
             BgWork.run(() -> {
-                RunStore.start(app, str, str2, safe, str4, ids, notSignedIn, atOnce);
+                RunStore.start(app, str, str2, safe, str4, ids, notSignedIn, atOnce, batch);
                 pump(app, 0);
             });
             startTicker(app);

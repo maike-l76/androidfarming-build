@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.123 (versionCode 161)
+- New Order: pick the service first, then paste the link(s), then Start. The floating windows open from Start.
+- Several links at once run page by page. Start with five links and five pages: each link gets one floating window on the first page, all five run together. When every window of that page has closed, the second page starts with all five links, and so on. Only one page's windows are open at a time, because all windows share one cookie store.
+- "Open at once" no longer runs different pages side by side. The number of windows is the number of links.
+- Customer order messages are removed: the customer number and AF order id on links, and the WhatsApp order messages on the Links screen. They belonged to the removed Telegram bot.
+
 ## 1.10.122 (versionCode 160)
 - All SMM / API panel code is removed: the panel API client, the order store, the balance and status checks, the background order check (and its boot receiver), the API order form and the SMM history. On first launch the old panel storage is cleared from the phone (API keys included).
 - The Telegram icon left in the platform list is removed with the API code. The bot itself was removed earlier.
