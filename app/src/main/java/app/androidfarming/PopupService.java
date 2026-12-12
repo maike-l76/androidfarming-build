@@ -266,24 +266,22 @@ public abstract class PopupService extends Service {
             final Context app = getApplicationContext();
             final String run = this.runId;
             final String account = this.accountId;
-            final boolean pause = this.setAside;
+            final boolean loop = this.setAside;
             BgWork.run(() -> {
                 RunStore.unclaim(app, run, account);
-                if (pause) {
-                    // Facebook keeps redirecting this page: the link is paused, so no more windows open for it
-                    // until the user resumes it. Its pages stay in the queue.
-                    RunStore.Run found = RunStore.find(app, run);
-                    if (found != null) {
-                        Prefs.addAside(app, found.linkId, account);
-                        int streak = Prefs.asideStreak(app, found.linkId) + 1;
-                        Prefs.setAsideStreak(app, found.linkId, streak);
-                        if (streak >= 5) {
-                            // Many pages in a row loop: the accounts' login is most likely expired. Stop, do not open them all.
-                            Prefs.setLinkHeld(app, found.linkId, true);
-                            CrashLog.trace(app, "link paused: 5 pages in a row hit the Facebook redirect loop; check the accounts' login, then resume");
-                        } else {
-                            CrashLog.trace(app, "page set aside: Facebook redirect loop (" + streak + " in a row)");
-                        }
+                // Any window that closes without a Follow (redirect loop, Follow never found, closed by the system)
+                // sets its page aside for this run, so the same page does not come straight back in a loop.
+                RunStore.Run found = RunStore.find(app, run);
+                if (found != null) {
+                    Prefs.addAside(app, found.linkId, account);
+                    int streak = Prefs.asideStreak(app, found.linkId) + 1;
+                    Prefs.setAsideStreak(app, found.linkId, streak);
+                    if (streak >= 5) {
+                        // Pages keep failing in a row: stop the link, do not open every page one by one.
+                        Prefs.setLinkHeld(app, found.linkId, true);
+                        CrashLog.trace(app, "link paused: 5 pages in a row closed without Follow; check the accounts' login, then Restart");
+                    } else {
+                        CrashLog.trace(app, "page set aside: closed without Follow (" + streak + " in a row, loop=" + loop + ")");
                     }
                 }
             });
