@@ -39,6 +39,8 @@ public class FloatPanelService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable poll = this::refresh;
+    private LinearLayout orders;
+    private String lastOrdersSignature = "";
     private final Set<String> selected = new HashSet<>();
     private Context ui;
     private WindowManager wm;
@@ -201,6 +203,12 @@ public class FloatPanelService extends Service {
         closeSelLp.topMargin = Ui.dp(this.ui, 8.0f);
         this.body.addView(this.closeSelected, closeSelLp);
 
+        // Orders: the running and the waiting ones, with hold, resume and stop.
+        this.body.addView(section("ORDERS"));
+        this.orders = new LinearLayout(this.ui);
+        this.orders.setOrientation(LinearLayout.VERTICAL);
+        this.body.addView(this.orders, new LinearLayout.LayoutParams(-1, -2));
+
         // Open windows, one card each.
         this.body.addView(section("OPEN WINDOWS"));
         this.list = new LinearLayout(this.ui);
@@ -357,6 +365,7 @@ public class FloatPanelService extends Service {
         this.body.setVisibility(this.expanded ? View.VISIBLE : View.GONE);
         this.fab.setVisibility(this.expanded ? View.GONE : View.VISIBLE);
         if (this.expanded) {
+            refreshOrders();
             StringBuilder sig = new StringBuilder();
             for (String[] w : now) {
                 sig.append(w[0]).append(':').append(w[1]).append(this.selected.contains(w[0]) ? '*' : '-').append(';');
@@ -372,6 +381,82 @@ public class FloatPanelService extends Service {
         placePanel();
         // Open panel: refreshed every second. Closed panel: every 3 seconds, so the phone is not kept busy for nothing.
         this.handler.postDelayed(this.poll, this.expanded ? POLL_MS : CLOSED_POLL_MS);
+    }
+
+    /** Reads the orders on a background thread: the running ones and the ones waiting for their turn. */
+    private void refreshOrders() {
+        final Context app = getApplicationContext();
+        BgWork.run(() -> {
+            final List<String[]> rows = new ArrayList<>();
+            Set<String> busy = Popups.busyAccounts(app);
+            for (RunStore.Run r : RunStore.all(app)) {
+                boolean running = false;
+                for (String id : r.ids) {
+                    running |= busy.contains(id);
+                }
+                boolean held = Prefs.isLinkHeld(app, r.linkId);
+                if (!running && r.waiting() <= 0) {
+                    continue;
+                }
+                String status = held ? "Held" : running ? "Running" : "Pending";
+                rows.add(new String[]{r.linkId, r.title == null ? r.url : r.title, status,
+                        r.openedCount() + " of " + r.total(), held ? "1" : "0"});
+            }
+            final StringBuilder sig = new StringBuilder();
+            for (String[] row : rows) {
+                sig.append(TextUtils.join("|", row)).append(';');
+            }
+            this.handler.post(() -> {
+                if (!sig.toString().equals(this.lastOrdersSignature)) {
+                    this.lastOrdersSignature = sig.toString();
+                    renderOrders(rows);
+                }
+            });
+        });
+    }
+
+    private void renderOrders(List<String[]> rows) {
+        this.orders.removeAllViews();
+        if (rows.isEmpty()) {
+            this.orders.addView(Ui.text(this.ui, "No orders running or waiting", 13.0f, R.color.muted, false),
+                    new LinearLayout.LayoutParams(-1, -2));
+            return;
+        }
+        for (final String[] row : rows) {
+            final String linkId = row[0];
+            final boolean held = "1".equals(row[4]);
+            LinearLayout card = new LinearLayout(this.ui);
+            card.setOrientation(LinearLayout.VERTICAL);
+            int pad = Ui.dp(this.ui, 10.0f);
+            card.setPadding(pad, pad, pad, pad);
+            card.setBackground(Ui.card(this.ui, 12.0f));
+            card.addView(Ui.text(this.ui, row[1], 14.0f, R.color.text, true));
+            card.addView(CardUi.label(this.ui, row[2] + "  \u00b7  " + row[3] + " pages", 12.0f, R.color.muted, false),
+                    new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout buttons = new LinearLayout(this.ui);
+            buttons.setOrientation(LinearLayout.HORIZONTAL);
+            TextView holdBtn = Ui.tonalButton(this.ui, held ? "Resume" : "Hold");
+            holdBtn.setOnClickListener(v -> {
+                final Context app = getApplicationContext();
+                BgWork.run(() -> {
+                    Prefs.setLinkHeld(app, linkId, !held);
+                    if (held) {
+                        Popups.pump(app, 0);
+                    }
+                });
+            });
+            buttons.addView(holdBtn, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            TextView stopBtn = Ui.textButton(this.ui, "Stop", R.color.danger);
+            stopBtn.setOnClickListener(v -> {
+                final Context app = getApplicationContext();
+                BgWork.run(() -> Popups.stopLink(app, linkId));
+            });
+            buttons.addView(stopBtn, new LinearLayout.LayoutParams(-2, -2));
+            card.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = Ui.dp(this.ui, 6.0f);
+            this.orders.addView(card, lp);
+        }
     }
 
     private void rebuildList() {

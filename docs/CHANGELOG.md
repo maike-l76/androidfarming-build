@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.129
+
+- Control panel: new ORDERS section lists running and pending orders, with Hold/Resume and Stop for each.
+- Orders added while another is running wait their turn; a page shared with the running order joins it.
+
 ## 1.10.128
 
 - Minimised window stays minimised when it moves on to its next page or another window opens. The state is kept per window slot; a window that starts a different link opens at normal size.
