@@ -17,7 +17,6 @@ final class Notifier {
     static final String CH_SYNC = "sync";
     static final String CH_WINDOWS = "windows";
     static final String CH_ALERTS = "alerts";
-    static final String CH_ORDERS = "orders";
 
     static final int ID_BACKUP = 4101;
     static final int ID_RESTORE = 4102;
@@ -72,22 +71,6 @@ final class Notifier {
                 title == null || title.isEmpty() ? context.getString(R.string.notif_run_done) : title, text, false);
     }
 
-    /** An SMM order reached completed on the panel. */
-    static void orderDone(Context context, String service, String orderId) {
-        int id = 4300 + Math.abs(orderId.hashCode() % 1000);
-        show(context, CH_ORDERS, id, android.R.drawable.stat_sys_upload_done,
-                context.getString(R.string.notif_order_done),
-                context.getString(R.string.notif_order_done_text, service, orderId), true);
-    }
-
-    /** A customer ordered from the own server: says what to work on and how many are pending. */
-    static void ownOrder(Context context, String service, String link, int qty, int pending) {
-        int id = 4400 + Math.abs((link == null ? 0 : link.hashCode()) % 1000);
-        show(context, CH_ORDERS, id, android.R.drawable.stat_sys_upload_done,
-                "New own-server order (" + pending + " pending)",
-                service + "  \u00B7  " + qty + " pcs  \u00B7  " + (link == null ? "" : link), true);
-    }
-
     /** Clears the notification for one kind of event. */
     static void clear(Context context, int id) {
         NotificationManager manager = manager(context);
@@ -138,7 +121,6 @@ final class Notifier {
         manager.createNotificationChannel(new NotificationChannel(CH_BACKUP, context.getString(R.string.notif_backups), NotificationManager.IMPORTANCE_LOW));
         manager.createNotificationChannel(new NotificationChannel(CH_SYNC, "Google Drive", NotificationManager.IMPORTANCE_LOW));
         manager.createNotificationChannel(new NotificationChannel(CH_WINDOWS, "Floating windows", NotificationManager.IMPORTANCE_LOW));
-        manager.createNotificationChannel(new NotificationChannel(CH_ORDERS, context.getString(R.string.notif_orders), NotificationManager.IMPORTANCE_HIGH));
         manager.createNotificationChannel(new NotificationChannel(CH_ALERTS, context.getString(R.string.notif_problems), NotificationManager.IMPORTANCE_HIGH));
         manager.createNotificationChannel(new NotificationChannel(AccountCheck.CHANNEL, context.getString(R.string.notif_account_check), NotificationManager.IMPORTANCE_DEFAULT));
     }

@@ -222,10 +222,10 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         group4.addView(Ui.divider(this));
-        group4.addView(row(getString(R.string.smm_settings_row), smmCheckText(), null, new View.OnClickListener() {
+        group4.addView(row(getString(R.string.own_services_title), getString(R.string.own_services_desc), null, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                startActivity(new Intent(SettingsActivity.this, SmmActivity.class));
+                startActivity(new Intent(SettingsActivity.this, OwnServicesActivity.class));
             }
         }));
         group4.addView(Ui.divider(this));
@@ -525,11 +525,6 @@ public class SettingsActivity extends BaseActivity {
             return getString(R.string.drv_health_ok, Dialogs.lastLoginAgo(this, ok));
         }
         return getString(R.string.st_backup_now_desc);
-    }
-
-    private String smmCheckText() {
-        long t = SmmStore.lastChecked(this);
-        return t > 0 ? getString(R.string.smm_last_check, Dialogs.lastLoginAgo(this, t)) : getString(R.string.smm_never_checked);
     }
 
     /** When the account check last ran for any account. */

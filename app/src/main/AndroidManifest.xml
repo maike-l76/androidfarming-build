@@ -143,7 +143,7 @@
             android:name="app.androidfarming.SettingsActivity"
             android:exported="false"/>
         <activity
-            android:name="app.androidfarming.SmmActivity"
+            android:name="app.androidfarming.OwnServicesActivity"
             android:exported="false"/>
 
         <activity
@@ -284,13 +284,6 @@
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
             android:windowSoftInputMode="adjustResize"/>
-        <receiver
-            android:name="app.androidfarming.SmmWatchReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-            </intent-filter>
-        </receiver>
         <service android:name="app.androidfarming.FloatPanelService" android:exported="false"/>
     </application>
 </manifest>

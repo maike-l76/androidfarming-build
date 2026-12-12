@@ -271,8 +271,8 @@ final class DriveSync {
         for (String id : remote.marked) {
             Prefs.setMarked(c, id, true);
         }
-        if (remote.smm != null) {
-            SmmStore.mergeFrom(c, remote.smm); // SMM panels, services and orders the other phone has
+        if (remote.ownServices != null) {
+            OwnServices.mergeFrom(c, remote.ownServices); // own services the other phone has
         }
         // The merged result is what Drive will hold after this upload, so it becomes the baseline.
         prefs(c).edit().putString(KEY_MD5, md5Hex(file)).apply();
@@ -483,8 +483,8 @@ final class DriveSync {
             if (data.history != null) {
                 LinkHistory.mergeFrom(c, remapHistory(c, data.history));
             }
-            if (data.smm != null) {
-                SmmStore.mergeFrom(c, data.smm); // panels, services and order history come back with the backup
+            if (data.ownServices != null) {
+                OwnServices.mergeFrom(c, data.ownServices); // own services come back with the backup
             }
         } catch (Exception e) {
             RestoreSnapshot.restoreLatest(c);
@@ -522,14 +522,14 @@ final class DriveSync {
         return out;
     }
 
-    /** Work Places, target links, authenticator entries, history and SMM panels, saved next to the accounts. */
+    /** Work Places, target links, authenticator entries, history and own services, saved next to the accounts. */
     private static JSONObject extrasOf(Context c) throws Exception {
         return new JSONObject()
                 .put("workPlaces", Backup.workPlacesJson(c))
                 .put("links", Backup.linksJson(c))
                 .put("authenticator", AuthStore.toBackupJson(c))
                 .put("history", LinkHistory.toJsonArray(c))
-                .put("smm", SmmStore.toBackupJson(c));
+                .put("ownServices", OwnServices.toBackupJson(c));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */

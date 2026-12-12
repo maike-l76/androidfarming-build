@@ -11,9 +11,9 @@ Read this first when taking over the project. Recent changes are in `docs/CHANGE
 - Build check before pushing: count `{` and `}` in each edited Java file (they must match). CI is the real compile check; read its log with `gh run view <id> --log-failed` if it fails.
 
 ## Main areas of code (package `app.androidfarming`)
-- **New Order / own service:** `SmmPanelView` (New Order form, History, run dialogs, run details). Work Place data: `WorkPlaceStore`; saved links: `LinkStore`; the links screen: `LinksActivity`.
+- **New Order / own service:** `OrderPanelView` (service box, link boxes, run dialogs, run history and details). Own services (Settings → Own services): `OwnServices` (store) and `OwnServicesActivity` (screen). Work Place data: `WorkPlaceStore`; saved links: `LinkStore`; the links screen: `LinksActivity`.
 - **Floating windows (runs):** `Popups` (slots, start/stop/restart, pump), `PopupService` plus `PopupService1..16` (one window per slot), `RunStore` (run queue and opened/waiting state), `OpenedStore` (opened pages kept per link), `StopConfirmActivity` (confirmation for Stop), `Prefs` (flags such as held links and float count).
-- **SMM panel (API orders):** `SmmStore`, `SmmApi`, `SmmWatch`.
+- **API / SMM panels:** removed in 1.10.122. Do not add API order code back.
 - **Main screen:** `MainActivity` (tabs, header icons). Strings in `res/values/strings.xml` and `res/values-bn/strings.xml`.
 - **Design helpers:** `Ui`, `CardUi`, `BgWork` (background executor).
 

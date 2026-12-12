@@ -44,9 +44,9 @@ public class MainActivity extends BaseActivity {
     private View emptyView;
     private ImageButton linkIcon;
     private LinearLayout list;
-    private SmmPanelView smmView;
+    private OrderPanelView orderView;
     private View listScroll;
-    private boolean smmActive;
+    private boolean orderActive;
     private int markedCount;
     private EditText searchBox;
     private String pageQuery = "";
@@ -152,7 +152,7 @@ public class MainActivity extends BaseActivity {
             this.pendingCredentials = findSaved(bundle.getString(STATE_PENDING_CREDENTIALS));
         }
         DriveSync.startPeriodic(this);
-        this.tab = "smm";
+        this.tab = "order";
         setContentView(buildUi());
         if (bundle == null) {
             getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.MainActivity.1
@@ -170,7 +170,7 @@ public class MainActivity extends BaseActivity {
     public void onResume() {
         super.onResume();
         this.opening = false;
-        this.smmActive = false;
+        this.orderActive = false;
         try {
             refresh();
         } catch (RuntimeException e) {
@@ -307,9 +307,9 @@ public class MainActivity extends BaseActivity {
         layoutParams.topMargin = Ui.dp(this, 64.0f);
         linearLayout4.addView(this.emptyView, layoutParams);
         this.listScroll = scrollView;
-        this.smmView = new SmmPanelView(this);
-        this.smmView.setVisibility(8);
-        linearLayout.addView(this.smmView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        this.orderView = new OrderPanelView(this);
+        this.orderView.setVisibility(8);
+        linearLayout.addView(this.orderView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout frameLayout2 = new FrameLayout(this);
@@ -380,7 +380,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         this.tabBar.setLayoutParams(barParams);
-        String[] strArr = {"smm", "accounts", "pages"};
+        String[] strArr = {"order", "accounts", "pages"};
         String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages)};
         for (int i = 0; i < 3; i++) {
             final String str = strArr[i];
@@ -415,7 +415,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"smm", "accounts", "pages"};
+        String[] strArr = {"order", "accounts", "pages"};
         // Bounded by both arrays, so a tab count change can never index past the end.
         int count = Math.min(this.tabViews.length, strArr.length);
         for (int i = 0; i < count; i++) {
@@ -491,19 +491,19 @@ public class MainActivity extends BaseActivity {
     }
 
     public void refresh() {
-        boolean smm = "smm".equals(this.tab);
+        boolean smm = "order".equals(this.tab);
         this.listScroll.setVisibility(smm ? 8 : 0);
-        this.smmView.setVisibility(smm ? 0 : 8);
+        this.orderView.setVisibility(smm ? 0 : 8);
         this.bottomBar.setVisibility(smm ? 8 : 0);
         if (smm) {
-            if (!this.smmActive) {
-                this.smmActive = true;
-                this.smmView.activate();
+            if (!this.orderActive) {
+                this.orderActive = true;
+                this.orderView.activate();
             }
             styleTabs();
             return;
         }
-        this.smmActive = false;
+        this.orderActive = false;
         // The numbering check reads the account file, so it runs in the background; the list refreshes only if it changed.
         final AccountStore store = this.store;
         BgWork.run(new Runnable() {

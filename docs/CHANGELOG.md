@@ -2,6 +2,15 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.122 (versionCode 160)
+- All SMM / API panel code is removed: the panel API client, the order store, the balance and status checks, the background order check (and its boot receiver), the API order form and the SMM history. On first launch the old panel storage is cleared from the phone (API keys included).
+- The Telegram icon left in the platform list is removed with the API code. The bot itself was removed earlier.
+- Settings: "SMM panels" is now "Own services". Each own service has a name, min and max quantity, and your price per 1000. Add, edit and delete there.
+- New Order: the service box lists "Bangladeshi own service (non-drop)", "Sylhet server", "Direct Sylhet service", then your own services. Sylhet server and Direct Sylhet service are placeholders: their steps are not set up yet, so Start stays off for them.
+- Own services start the same floating-window run as the Bangladeshi own service, and show their price and quantity range.
+- Only the own-service run history is kept. Order notifications are removed with the API flow.
+- Backups store the own services under "ownServices". Old backups that hold the SMM part still restore; that part is ignored.
+
 ## Unreleased
 - Removed the Telegram bot and everything built for it: bot engine, SMS payment verification (READ_SMS permission), deposits, balances, customers, broadcasts, bot packages, Page Follow, the "no API balance" queue and its alert, the Admin tab, and the Settings entry. The app now has only the own server (accounts, pages, floating windows) and the API servers (SMM panels). "Mark completed" on an own-server order now only updates the order. Old backups still restore; their bot section is ignored.
 - Backups no longer write a bot section; the Telegram strings and the unused header list are removed.

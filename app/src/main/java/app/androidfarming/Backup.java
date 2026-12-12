@@ -61,8 +61,8 @@ final class Backup {
         JSONArray authenticator;
         /** Which page opened which target link (so restored links do not open the same pages again). */
         JSONArray history;
-        /** SMM panels, services and order history, or null for backups made before they were included. */
-        JSONObject smm;
+        /** Own services (name, min, max, price), or null for backups made before they existed. */
+        JSONArray ownServices;
     }
 
     private Backup() {
@@ -107,9 +107,9 @@ final class Backup {
         if ((authenticator != null && authenticator.length() > 0) || (links != null && links.length() > 0)) {
             return true;
         }
-        JSONObject smm = extras.optJSONObject("smm");
-        if (smm != null && (smm.optJSONArray("panels") != null && smm.optJSONArray("panels").length() > 0)) {
-            return true; // an SMM panel of its own is worth keeping, even with no accounts
+        JSONArray own = extras.optJSONArray("ownServices");
+        if (own != null && own.length() > 0) {
+            return true; // an own service is worth keeping, even with no accounts
         }
         for (int i = 0; places != null && i < places.length(); i++) {
             JSONObject place = places.optJSONObject(i);
@@ -156,7 +156,7 @@ final class Backup {
             inner.put("links", extras.optJSONArray("links") != null ? extras.getJSONArray("links") : new JSONArray());
             inner.put("authenticator", extras.optJSONArray("authenticator") != null ? extras.getJSONArray("authenticator") : new JSONArray());
             inner.put("history", extras.optJSONArray("history") != null ? extras.getJSONArray("history") : new JSONArray());
-            inner.put("smm", extras.optJSONObject("smm") != null ? extras.getJSONObject("smm") : new JSONObject());
+            inner.put("ownServices", extras.optJSONArray("ownServices") != null ? extras.getJSONArray("ownServices") : new JSONArray());
         }
         String payload = inner.toString();
         JSONObject envelope = new JSONObject();
@@ -277,7 +277,7 @@ final class Backup {
         data.links = root.optJSONArray("links");
         data.authenticator = root.optJSONArray("authenticator");
         data.history = root.optJSONArray("history");
-        data.smm = root.optJSONObject("smm");
+        data.ownServices = root.optJSONArray("ownServices");
         return data;
     }
 

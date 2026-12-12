@@ -1,0 +1,180 @@
+package app.androidfarming;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Own services added in Settings → Own services. Each one has a name, a minimum and maximum quantity,
+ * and your price per 1000. They are shown in New Order next to the built-in entries.
+ */
+final class OwnServices {
+    private static final String PREFS = "own_services";
+    private static final String K_LIST = "list";
+
+    private OwnServices() {
+    }
+
+    static final class Service {
+        String id;
+        String name;
+        int min;
+        int max;
+        double price;
+    }
+
+    private static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences(PREFS, 0);
+    }
+
+    static String newId() {
+        return UUID.randomUUID().toString().replace("-", "");
+    }
+
+    /** All own services, in the order they were added. */
+    static synchronized List<Service> all(Context c) {
+        List<Service> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(prefs(c).getString(K_LIST, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                Service s = fromJson(arr.getJSONObject(i));
+                if (s != null) {
+                    out.add(s);
+                }
+            }
+        } catch (JSONException ignored) {
+            // a damaged list reads as empty; the next save writes a clean one
+        }
+        return out;
+    }
+
+    static synchronized Service find(Context c, String id) {
+        for (Service s : all(c)) {
+            if (s.id.equals(id)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** Adds a new service, or replaces the one with the same id. */
+    static synchronized void save(Context c, Service s) {
+        List<Service> list = all(c);
+        boolean replaced = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).id.equals(s.id)) {
+                list.set(i, s);
+                replaced = true;
+            }
+        }
+        if (!replaced) {
+            list.add(s);
+        }
+        write(c, list);
+    }
+
+    static synchronized void delete(Context c, String id) {
+        List<Service> list = all(c);
+        List<Service> kept = new ArrayList<>();
+        for (Service s : list) {
+            if (!s.id.equals(id)) {
+                kept.add(s);
+            }
+        }
+        write(c, kept);
+    }
+
+    /** Adds the services of a backup that this phone does not have yet. */
+    static synchronized void mergeFrom(Context c, JSONArray arr) {
+        List<Service> list = all(c);
+        for (int i = 0; i < arr.length(); i++) {
+            Service s = fromJson(arr.optJSONObject(i));
+            if (s == null) {
+                continue;
+            }
+            boolean has = false;
+            for (Service x : list) {
+                if (x.id.equals(s.id)) {
+                    has = true;
+                }
+            }
+            if (!has) {
+                list.add(s);
+            }
+        }
+        write(c, list);
+    }
+
+    /** Replaces every own service with the ones in a backup. */
+    static synchronized void replaceAll(Context c, JSONArray arr) {
+        List<Service> list = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            Service s = fromJson(arr.optJSONObject(i));
+            if (s != null) {
+                list.add(s);
+            }
+        }
+        write(c, list);
+    }
+
+    static synchronized JSONArray toBackupJson(Context c) throws JSONException {
+        JSONArray arr = new JSONArray();
+        for (Service s : all(c)) {
+            arr.put(toJson(s));
+        }
+        return arr;
+    }
+
+    /** Price text as shown in the list: whole numbers without decimals, otherwise two places. */
+    static String priceText(double price) {
+        if (price == Math.rint(price)) {
+            return String.format(Locale.US, "%.0f", price);
+        }
+        return String.format(Locale.US, "%.2f", price);
+    }
+
+    private static void write(Context c, List<Service> list) {
+        JSONArray arr = new JSONArray();
+        try {
+            for (Service s : list) {
+                arr.put(toJson(s));
+            }
+        } catch (JSONException ignored) {
+            return;
+        }
+        prefs(c).edit().putString(K_LIST, arr.toString()).apply();
+    }
+
+    private static JSONObject toJson(Service s) throws JSONException {
+        return new JSONObject()
+                .put("id", s.id)
+                .put("name", s.name)
+                .put("min", s.min)
+                .put("max", s.max)
+                .put("price", s.price);
+    }
+
+    private static Service fromJson(JSONObject o) {
+        if (o == null) {
+            return null;
+        }
+        String id = o.optString("id", "");
+        String name = o.optString("name", "");
+        if (id.isEmpty() || name.isEmpty()) {
+            return null;
+        }
+        Service s = new Service();
+        s.id = id;
+        s.name = name;
+        s.min = o.optInt("min", 0);
+        s.max = o.optInt("max", 0);
+        s.price = o.optDouble("price", 0.0);
+        return s;
+    }
+}
