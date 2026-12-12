@@ -836,6 +836,7 @@ final class Popups {
             if (str2 != null) {
                 intent.putExtra("run", str2);
             }
+            intent.putExtra("unfollow", RunStore.isUnfollow(runRecord));
             if (safe != null) {
                 intent.putExtra("url", safe);
             }

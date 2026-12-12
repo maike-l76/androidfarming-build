@@ -166,23 +166,6 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout3.addView(group2);
-        linearLayout3.addView(sectionTitleText(getString(R.string.st_website_version)));
-        LinearLayout group3 = group();
-        boolean desktopMode = Prefs.desktopMode(this);
-        group3.addView(modeRow(getString(R.string.st_desktop), getString(R.string.st_desktop_desc), desktopMode, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.10
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                SettingsActivity.this.chooseMode(true);
-            }
-        }));
-        group3.addView(Ui.divider(this));
-        group3.addView(modeRow(getString(R.string.st_mobile), getString(R.string.st_mobile_desc), !desktopMode, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.11
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                SettingsActivity.this.chooseMode(false);
-            }
-        }));
-        linearLayout3.addView(group3);
         linearLayout3.addView(sectionTitle(R.string.section_general));
         LinearLayout group4 = group();
         final Switch r53 = new Switch(this);

@@ -237,12 +237,13 @@ final class Prefs {
         sp(context).edit().putString("resume_" + id, url).commit();
     }
 
+    /** The whole app always uses the desktop website; there is no mobile version to choose. */
     public static boolean desktopMode(Context context) {
-        return sp(context).getBoolean(DESKTOP_MODE, false);
+        return true;
     }
 
     public static void setDesktopMode(Context context, boolean z) {
-        sp(context).edit().putBoolean(DESKTOP_MODE, z).commit();
+        // Always desktop: nothing to store.
     }
 
     public static void setTourSeen(Context context, boolean z) {

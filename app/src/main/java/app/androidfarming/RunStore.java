@@ -23,6 +23,12 @@ import org.json.JSONObject;
 /* loaded from: classes.dex */
 public final class RunStore {
     private static final Object MONITOR = new Object();
+    /** Link id prefix of a "Remove followers" run: same windows and queue as Follow, but it presses Unfollow. */
+    static final String UNFOLLOW_PREFIX = "unfollow:";
+
+    static boolean isUnfollow(Run run) {
+        return run != null && run.linkId != null && run.linkId.startsWith(UNFOLLOW_PREFIX);
+    }
 
     /* JADX INFO: Access modifiers changed from: package-private */
     /* loaded from: classes.dex */

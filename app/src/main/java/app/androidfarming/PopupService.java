@@ -112,6 +112,8 @@ public abstract class PopupService extends Service {
     private ImageButton closeButton;
     /** True once the Follow button was pressed and seen as Following in this window. */
     private boolean followDone;
+    /** True for a "Remove followers" window: it presses Unfollow instead of Follow. */
+    private boolean unfollowMode;
     /** True when the user closed this window with its X button: the page then stays closed for its link. */
     private boolean closedByUser;
     /** True when the user has enlarged this window to the top half of the screen. */
@@ -181,6 +183,7 @@ public abstract class PopupService extends Service {
             String safe = Links.safe(intent.getStringExtra(EXTRA_URL));
             this.runId = intent.getStringExtra("run");
             boolean booleanExtra = intent.getBooleanExtra("hold", false);
+            this.unfollowMode = intent.getBooleanExtra("unfollow", false);
             if (stringExtra.equals(this.accountId) && this.web != null) {
                 if (!booleanExtra) {
                     unhide();
@@ -1262,6 +1265,35 @@ public abstract class PopupService extends Service {
             "timer=setInterval(check,2000);\n" +
             "})();\n";
 
+    /** Unfollow window: presses the Following text on the button, then Unfollow in its menu, then reports. */
+    static final String UNFOLLOW_SCRIPT = "(function(){\n" +
+            "if(window.__afUnf)return;window.__afUnf=true;\n" +
+            "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'];\n" +
+            "var FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
+            "var UNFOLLOW=['unfollow','\\u0986\\u09A8\\u09AB\\u09B2\\u09CB'];\n" +
+            "var started=Date.now(),lastTap=0,clicked=false,done=false,timer=null;\n" +
+            "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
+            "function find(list){var els=document.querySelectorAll('button,a,[role=button],[role=menuitem],[role=option],span,div');\n" +
+            "for(var i=0;i<els.length&&i<3000;i++){var el=els[i];var t=norm(el.textContent);\n" +
+            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0)return el;}\n" +
+            "return null;}\n" +
+            "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);try{if(window.AFField)AFField.done(r);}catch(e){}}\n" +
+            "function tap(el){try{el.scrollIntoView({block:'center'});}catch(e){}try{el.click();}catch(e){}lastTap=Date.now();}\n" +
+            "function tick(){\n" +
+            "if(done)return;\n" +
+            "if(Date.now()-started>120000){fire('timeout');return;}\n" +
+            "var u=find(UNFOLLOW);\n" +
+            "if(u){clicked=true;tap(u);return;}\n" +
+            "if(clicked&&find(FOLLOW)){fire('unfollowed');return;}\n" +
+            "if(Date.now()-lastTap<2500)return;\n" +
+            "var f=find(FOLLOWING);\n" +
+            "if(f){tap(f);return;}\n" +
+            "if(find(FOLLOW)){fire('not-following');return;}\n" +
+            "if(Date.now()-started>25000){fire('notfound');}\n" +
+            "}\n" +
+            "timer=setInterval(tick,1500);\n" +
+            "})();\n";
+
     private ImageView pointerView() {
         ImageView view = new ImageView(this.ui);
         view.setImageResource(R.drawable.ic_pointer);
@@ -1469,7 +1501,7 @@ public abstract class PopupService extends Service {
                 }
                 PopupService.this.netRetries = 0;
                 webView.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
-                webView.evaluateJavascript(PopupService.ACTION_SCRIPT, null);
+                webView.evaluateJavascript(PopupService.this.unfollowMode ? PopupService.UNFOLLOW_SCRIPT : PopupService.ACTION_SCRIPT, null);
                 PopupService.this.showUrl(str);
                 PopupService.this.progress.setProgress(0);
                 PopupService.this.loader.hide();

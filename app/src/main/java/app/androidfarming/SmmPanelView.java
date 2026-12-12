@@ -1573,24 +1573,26 @@ final class SmmPanelView extends ScrollView {
         }, 600L);
     }
 
-    /** Remove followers: every followed page opens again, presses Unfollow, then closes. */
+    /** Remove followers: the followed pages open in floating windows, press Unfollow, then close. */
     private void removeFollowers(final RunStore.Run r, final java.util.Set<String> openedIds) {
-        if (!Popups.openWindows(host).isEmpty()) {
-            Toast.makeText(host, "Close the floating windows first, then remove followers.", Toast.LENGTH_LONG).show();
-            return;
-        }
         List<Account> pages = new ArrayList<>();
         for (Account a : AccountStore.get(host).all()) {
             if (openedIds.contains(a.id) && a.signedIn()) {
                 pages.add(a);
             }
         }
-        if (pages.isEmpty()) {
+        String safe = Links.safe(r.url);
+        if (pages.isEmpty() || safe == null) {
             Toast.makeText(host, "No signed-in page to unfollow.", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!UnfollowActivity.start(host, r.url, pages)) {
-            Toast.makeText(host, "A removal is already running.", Toast.LENGTH_SHORT).show();
+        String id = RunStore.UNFOLLOW_PREFIX + r.linkId;
+        Prefs.setLinkHeld(host, id, false);
+        Prefs.setStoppedIds(host, id, new java.util.HashSet<String>());
+        Prefs.setFloatMax(host, ownAtOnce);
+        int[] run = Popups.startRun(host, id, "Remove followers: " + (r.title == null ? safe : r.title), safe, null, pages);
+        if (run[0] == 0) {
+            Ui.toast(host, R.string.popup_signin_first);
         }
     }
 
@@ -2142,6 +2144,9 @@ final class SmmPanelView extends ScrollView {
         List<RunStore.Run> runs = RunStore.all(host);
         List<Account> pages = OwnPages.list(host);
         for (RunStore.Run r : runs) {
+            if (RunStore.isUnfollow(r)) {
+                continue; // Remove followers runs live in the floating windows, not in history
+            }
             items.add(new Object[]{r.started, runCard(r, runs, pages)});
         }
         java.util.Collections.sort(items, (x, y) -> Long.compare((Long) y[0], (Long) x[0]));
