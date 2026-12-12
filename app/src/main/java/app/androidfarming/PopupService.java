@@ -183,13 +183,18 @@ public abstract class PopupService extends Service {
             String safe = Links.safe(intent.getStringExtra(EXTRA_URL));
             this.runId = intent.getStringExtra("run");
             boolean booleanExtra = intent.getBooleanExtra("hold", false);
-            this.unfollowMode = intent.getBooleanExtra("unfollow", false);
             if (stringExtra.equals(this.accountId) && this.web != null) {
                 if (!booleanExtra) {
                     unhide();
                 }
                 showWindow();
                 updateStats();
+                if (intent.getBooleanExtra("unfollow", false) && this.web != null) {
+                    CrashLog.trace(getApplicationContext(), "unfollow: slot " + slot() + " presses Unfollow on its page");
+                    this.unfollowMode = true;
+                    this.followDone = false;
+                    this.web.loadUrl(Links.forMode(this.startUrl != null ? this.startUrl : homeUrl(), this.desktop));
+                }
                 if (intent.getBooleanExtra("restart", false) && this.web != null) {
                     CrashLog.trace(getApplicationContext(), "restart: slot " + slot() + " loads its page again");
                     this.web.loadUrl(Links.forMode(this.startUrl != null ? this.startUrl : homeUrl(), this.desktop));
@@ -202,6 +207,7 @@ public abstract class PopupService extends Service {
                 this.accountId = stringExtra;
                 this.windowNum = intent.getIntExtra("num", 0);
                 this.desktop = true; // always desktop: the mobile version is not offered
+                this.unfollowMode = false;
                 this.startUrl = safe;
                 this.accountName = intent.getStringExtra(EXTRA_NAME);
                 if (this.accountName == null) {
@@ -1265,31 +1271,39 @@ public abstract class PopupService extends Service {
             "timer=setInterval(check,2000);\n" +
             "})();\n";
 
-    /** Unfollow window: presses the Following text on the button, then Unfollow in its menu, then reports. */
+    /** Unfollow window: presses Following on the page button, picks Unfollow in the settings sheet, presses Update, then reports. */
     static final String UNFOLLOW_SCRIPT = "(function(){\n" +
             "if(window.__afUnf)return;window.__afUnf=true;\n" +
             "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'];\n" +
             "var FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "var UNFOLLOW=['unfollow','\\u0986\\u09A8\\u09AB\\u09B2\\u09CB'];\n" +
-            "var started=Date.now(),lastTap=0,clicked=false,done=false,timer=null;\n" +
+            "var UPDATE=['update','\\u0986\\u09AA\\u09A1\\u09C7\\u099F'];\n" +
+            "var started=Date.now(),lastTap=0,sheetOpened=false,picked=false,updated=false,updatedAt=0,done=false,timer=null;\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
-            "function find(list){var els=document.querySelectorAll('button,a,[role=button],[role=menuitem],[role=option],span,div');\n" +
+            "function find(list){var els=document.querySelectorAll('button,a,[role=button],[role=radio],[role=menuitem],[role=option],span,div');\n" +
             "for(var i=0;i<els.length&&i<3000;i++){var el=els[i];var t=norm(el.textContent);\n" +
             "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0)return el;}\n" +
             "return null;}\n" +
             "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);try{if(window.AFField)AFField.done(r);}catch(e){}}\n" +
-            "function tap(el){try{el.scrollIntoView({block:'center'});}catch(e){}try{el.click();}catch(e){}lastTap=Date.now();}\n" +
+            "function hit(el){try{el.scrollIntoView({block:'center'});}catch(e){}\n" +
+            "var r=el.getBoundingClientRect();\n" +
+            "try{if(window.AFField){AFField.tap(r.left+r.width/2,r.top+r.height/2);lastTap=Date.now();return;}}catch(e){}\n" +
+            "try{el.click();}catch(e){}lastTap=Date.now();}\n" +
             "function tick(){\n" +
             "if(done)return;\n" +
-            "if(Date.now()-started>120000){fire('timeout');return;}\n" +
-            "var u=find(UNFOLLOW);\n" +
-            "if(u){clicked=true;tap(u);return;}\n" +
-            "if(clicked&&find(FOLLOW)){fire('unfollowed');return;}\n" +
-            "if(Date.now()-lastTap<2500)return;\n" +
-            "var f=find(FOLLOWING);\n" +
-            "if(f){tap(f);return;}\n" +
+            "var now=Date.now();\n" +
+            "if(now-started>120000){fire('timeout');return;}\n" +
+            "if(updated){\n" +
+            "if(find(FOLLOW)){fire('unfollowed');return;}\n" +
+            "if(now-updatedAt>8000){fire(find(FOLLOWING)?'still-following':'done');}\n" +
+            "return;}\n" +
+            "if(now-lastTap<1200)return;\n" +
+            "if(picked){var up=find(UPDATE);if(up){hit(up);updated=true;updatedAt=Date.now();return;}}\n" +
+            "if(sheetOpened&&!picked){var un=find(UNFOLLOW);if(un){hit(un);picked=true;return;}}\n" +
+            "if(!sheetOpened){var f=find(FOLLOWING);if(f){hit(f);sheetOpened=true;return;}\n" +
             "if(find(FOLLOW)){fire('not-following');return;}\n" +
-            "if(Date.now()-started>25000){fire('notfound');}\n" +
+            "if(now-started>25000){fire('notfound');return;}}\n" +
+            "if(sheetOpened&&!picked&&now-lastTap>8000){fire('no-unfollow-option');}\n" +
             "}\n" +
             "timer=setInterval(tick,1500);\n" +
             "})();\n";

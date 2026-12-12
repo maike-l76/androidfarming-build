@@ -266,6 +266,19 @@ final class Popups {
         }
     }
 
+    /** Remove followers in one open window: it presses Following, then Unfollow, then Update, then closes. */
+    static void unfollowWindow(Context context, String accountId) {
+        for (int s = 1; s <= SLOTS; s++) {
+            if (accountId.equals(ownerOf(context, s))) {
+                Intent it = new Intent(context, cls(s));
+                it.putExtra("id", accountId);
+                it.putExtra("unfollow", true);
+                start(context, it);
+                return;
+            }
+        }
+    }
+
     /** Closes a window the user chose to close: its page stays closed for its link, as with its X button. */
     static void closeByUser(Context context, String accountId) {
         String linkId = linkOf(context, accountId);
@@ -836,7 +849,6 @@ final class Popups {
             if (str2 != null) {
                 intent.putExtra("run", str2);
             }
-            intent.putExtra("unfollow", RunStore.isUnfollow(runRecord));
             if (safe != null) {
                 intent.putExtra("url", safe);
             }
