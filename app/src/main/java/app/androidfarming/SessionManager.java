@@ -103,21 +103,36 @@ public final class SessionManager {
                     return;
                 }
                 applied[0] = true;
-                if (str != null) {
-                    SessionManager.writeCookies(cookieManager, platform, str);
-                    // Check the login really landed in the browser; if not, write it once more before the page opens.
-                    if (platform.loggedIn(str) && !platform.loggedIn(capture(platform))) {
-                        SessionManager.writeCookies(cookieManager, platform, str);
+                // The page opens only after every cookie is really in the browser. Writing is asynchronous:
+                // a page that loads before that sees a logged-out browser and bounces to login (the redirect loop).
+                final Runnable finish = new Runnable() {
+                    @Override
+                    public void run() {
+                        cookieManager.flush();
+                        try {
+                            WebStorage.getInstance().deleteAllData();
+                        } catch (Throwable ignored) {
+                        }
+                        if (runnable != null) {
+                            runnable.run();
+                        }
                     }
+                };
+                if (str == null) {
+                    finish.run();
+                    return;
                 }
-                cookieManager.flush();
-                try {
-                    WebStorage.getInstance().deleteAllData();
-                } catch (Throwable ignored) {
-                }
-                if (runnable != null) {
-                    runnable.run();
-                }
+                SessionManager.writeCookies(cookieManager, platform, str, new Runnable() {
+                    @Override
+                    public void run() {
+                        // Check the login really landed in the browser; if not, write it once more before the page opens.
+                        if (platform.loggedIn(str) && !platform.loggedIn(capture(platform))) {
+                            SessionManager.writeCookies(cookieManager, platform, str, finish);
+                        } else {
+                            finish.run();
+                        }
+                    }
+                });
             }
         };
         cookieManager.removeAllCookies(new ValueCallback<Boolean>() { // from class: app.androidfarming.SessionManager.1
@@ -140,13 +155,30 @@ public final class SessionManager {
     }
 
     /** Writes every allowed cookie of a saved session into the browser's cookie store. */
-    private static void writeCookies(CookieManager cookieManager, Platform platform, String str) {
+    private static void writeCookies(CookieManager cookieManager, Platform platform, String str, final Runnable done) {
+        final java.util.List<String> lines = new java.util.ArrayList<>();
         for (String str2 : str.split(";")) {
             int indexOf = str2.indexOf(61);
             if (indexOf > 0 && allowedCookie(platform, str2.substring(0, indexOf).trim())) {
                 String trim = str2.substring(0, indexOf).trim();
-                cookieManager.setCookie(platform.writeUrl, trim + "=" + str2.substring(indexOf + 1).trim() + "; Domain=" + platform.domain + "; Path=/; Secure; Max-Age=" + ONE_YEAR + (platform.httpOnly.contains(trim) ? "; HttpOnly" : ""));
+                lines.add(trim + "=" + str2.substring(indexOf + 1).trim() + "; Domain=" + platform.domain + "; Path=/; Secure; Max-Age=" + ONE_YEAR + (platform.httpOnly.contains(trim) ? "; HttpOnly" : ""));
             }
+        }
+        if (lines.isEmpty()) {
+            done.run();
+            return;
+        }
+        final int[] left = {lines.size()};
+        for (String line : lines) {
+            cookieManager.setCookie(platform.writeUrl, line, new ValueCallback<Boolean>() {
+                @Override
+                public void onReceiveValue(Boolean ok) {
+                    left[0]--;
+                    if (left[0] == 0) {
+                        done.run();
+                    }
+                }
+            });
         }
     }
 
