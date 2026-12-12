@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.131
+
+- App icon: a new AF monogram (vector, Android 8+) on the navy background.
+
 ## 1.10.130
 
 - New Order: the price, Min and Max line under the service is removed.
