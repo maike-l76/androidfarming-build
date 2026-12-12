@@ -171,7 +171,12 @@ public class MainActivity extends BaseActivity {
         super.onResume();
         this.opening = false;
         this.smmActive = false;
-        refresh();
+        try {
+            refresh();
+        } catch (RuntimeException e) {
+            // A screen error must not close the whole app; it is recorded for Settings > About > Last error.
+            CrashLog.record("resume", e);
+        }
     }
 
     @Override // android.app.Activity
@@ -411,8 +416,13 @@ public class MainActivity extends BaseActivity {
 
     private void styleTabs() {
         String[] strArr = {"smm", "accounts", "pages"};
-        for (int i = 0; i < 3; i++) {
-            boolean equals = this.tab.equals(strArr[i]);
+        // Bounded by both arrays, so a tab count change can never index past the end.
+        int count = Math.min(this.tabViews.length, strArr.length);
+        for (int i = 0; i < count; i++) {
+            if (this.tabViews[i] == null) {
+                continue;
+            }
+            boolean equals = strArr[i].equals(this.tab);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.primary_text : R.color.muted));
             this.tabViews[i].setBackground(equals
                     ? Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 12.0f))

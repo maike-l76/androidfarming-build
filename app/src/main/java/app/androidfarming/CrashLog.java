@@ -28,6 +28,7 @@ final class CrashLog {
     /** Installs the handler for errors on the main thread and any other thread. */
     static void install(final Context context) {
         appContext = context.getApplicationContext();
+        dropStale(appContext);
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             record("uncaught on " + thread.getName(), error);
@@ -35,6 +36,22 @@ final class CrashLog {
                 previous.uncaughtException(thread, error);
             }
         });
+    }
+
+    /** An error written before the current version was installed is old news: it is removed, so Settings shows only current problems. */
+    static void dropStale(Context context) {
+        try {
+            File file = new File(context.getFilesDir(), FILE);
+            if (!file.exists()) {
+                return;
+            }
+            long updated = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
+            if (file.lastModified() < updated) {
+                file.delete();
+            }
+        } catch (Throwable ignored) {
+            // a missing package info must never stop the app from starting
+        }
     }
 
     static synchronized void record(String where, Throwable error) {
