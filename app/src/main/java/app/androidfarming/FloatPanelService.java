@@ -3,6 +3,8 @@ package app.androidfarming;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.IBinder;
@@ -15,6 +17,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.CheckBox;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -138,20 +141,19 @@ public class FloatPanelService extends Service {
         titles.addView(this.subtitle, new LinearLayout.LayoutParams(-1, -2));
         grab.addView(titles, titleLp);
         head.addView(grab, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView minimise = Ui.tonalButton(this.ui, "\u2013");
+        FrameLayout minimise = headerButton(false);
         minimise.setOnClickListener(v -> {
             this.expanded = false;
             refresh();
         });
-        head.addView(minimise, new LinearLayout.LayoutParams(Ui.dp(this.ui, 40.0f), Ui.dp(this.ui, 40.0f)));
-        TextView close = Ui.tonalButton(this.ui, "\u00d7");
-        close.setTextColor(Ui.color(this.ui, R.color.danger));
+        head.addView(minimise, new LinearLayout.LayoutParams(Ui.dp(this.ui, 36.0f), Ui.dp(this.ui, 36.0f)));
+        FrameLayout close = headerButton(true);
         close.setOnClickListener(v -> {
             // The user closes the panel: it stays closed until the next window opens.
             Prefs.setPanelClosed(getApplicationContext(), true);
             stopSelf();
         });
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(Ui.dp(this.ui, 40.0f), Ui.dp(this.ui, 40.0f));
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(Ui.dp(this.ui, 36.0f), Ui.dp(this.ui, 36.0f));
         closeLp.leftMargin = Ui.dp(this.ui, 8.0f);
         head.addView(close, closeLp);
         this.body.addView(head, new LinearLayout.LayoutParams(-1, -2));
@@ -264,6 +266,43 @@ public class FloatPanelService extends Service {
                 }
             }
         };
+    }
+
+    /** A round header button with a drawn minus or cross, so it looks the same on every phone. */
+    private FrameLayout headerButton(boolean cross) {
+        FrameLayout btn = new FrameLayout(this.ui);
+        btn.setBackground(Ui.ripple(this.ui, Ui.shape(Ui.color(this.ui, R.color.chip), Ui.dp(this.ui, 18.0f)), 18.0f));
+        btn.setClickable(true);
+        btn.addView(new GlyphView(this.ui, cross, Ui.color(this.ui, cross ? R.color.text : R.color.muted)),
+                new FrameLayout.LayoutParams(-1, -1));
+        return btn;
+    }
+
+    /** Draws the minus or the cross of a header button. */
+    private static final class GlyphView extends View {
+        private final boolean cross;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GlyphView(android.content.Context c, boolean cross, int color) {
+            super(c);
+            this.cross = cross;
+            this.paint.setColor(color);
+            this.paint.setStrokeWidth(Ui.dp(c, 2.0f));
+            this.paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float r = Math.min(getWidth(), getHeight()) * 0.2f;
+            if (this.cross) {
+                canvas.drawLine(cx - r, cy - r, cx + r, cy + r, this.paint);
+                canvas.drawLine(cx + r, cy - r, cx - r, cy + r, this.paint);
+            } else {
+                canvas.drawLine(cx - r, cy, cx + r, cy, this.paint);
+            }
+        }
     }
 
     /** A small caps heading that groups the controls. */

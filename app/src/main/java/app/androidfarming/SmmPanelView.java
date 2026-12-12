@@ -1573,6 +1573,59 @@ final class SmmPanelView extends ScrollView {
         }, 600L);
     }
 
+    /** Every page of this link with its status, and the link itself, which can be opened from here. */
+    private void showRunPages(final RunStore.Run r, java.util.Set<String> openedIds) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(host, 22.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.setBackground(Ui.card(host, 22.0f));
+        box.addView(CardUi.label(host, "All pages", 19.0f, R.color.text, true));
+        final String link = r.url == null ? "" : r.url;
+        TextView open = Ui.textButton(host, link.isEmpty() ? "No link" : link + "  \u2197", R.color.primary_text);
+        open.setSingleLine(true);
+        open.setEllipsize(TextUtils.TruncateAt.END);
+        open.setPadding(0, Ui.dp(host, 8.0f), 0, Ui.dp(host, 8.0f));
+        open.setOnClickListener(v -> {
+            if (!link.isEmpty()) {
+                try {
+                    host.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
+                } catch (Throwable t) {
+                    Toast.makeText(host, "Could not open the link.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        box.addView(open, lp(-1, -2, 0, 4, 0, 4));
+        LinearLayout list = new LinearLayout(host);
+        list.setOrientation(LinearLayout.VERTICAL);
+        List<Account> pages = OwnPages.list(host);
+        if (pages.isEmpty()) {
+            list.addView(CardUi.label(host, "No page.", 14.0f, R.color.muted, false));
+        }
+        for (Account a : pages) {
+            boolean opened = openedIds.contains(a.id);
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
+            int p = Ui.dp(host, 10.0f);
+            row.setPadding(p, p, p, p);
+            String name = a.name == null || a.name.isEmpty() ? a.id : a.name;
+            row.addView(CardUi.label(host, name, 14.0f, R.color.text, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+            row.addView(CardUi.label(host, opened ? "Opened" : "Not opened yet", 12.0f,
+                    opened ? R.color.primary_text : R.color.muted, true), new LinearLayout.LayoutParams(-2, -2));
+            list.addView(row, lp(-1, -2, 0, 0, 0, 8));
+        }
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(list);
+        box.addView(scroll, lp(-1, Ui.dp(host, 360.0f), 0, 6, 0, 0));
+        final Dialog modal = Ui.modal(host, box);
+        TextView close = Ui.tonalButton(host, "Close");
+        close.setOnClickListener(v -> modal.dismiss());
+        box.addView(close, lp(-1, -2, 0, 16, 0, 0));
+        modal.show();
+    }
+
     /** Remove all followers: every followed page opens in a floating window, presses Unfollow, then closes. */
     private void removeFollowers(final RunStore.Run r, final java.util.Set<String> openedIds) {
         List<Account> pages = new ArrayList<>();
@@ -1624,7 +1677,15 @@ final class SmmPanelView extends ScrollView {
         List<Account> left = OpenedStore.pending(host, r.linkId);
         box.addView(summaryRow("Opened", String.valueOf(openedIds.size())), lp(-1, -2, 0, 16, 0, 0));
         box.addView(summaryRow("Not opened yet", String.valueOf(left.size())), lp(-1, -2, 0, 8, 0, 0));
-        box.addView(CardUi.label(host, "Opened pages", 13.0f, R.color.muted, true), lp(-1, -2, 0, 18, 0, 0));
+        // "List" opens every page of this link with its status, and the link can be opened from there.
+        LinearLayout pagesHead = new LinearLayout(host);
+        pagesHead.setOrientation(LinearLayout.HORIZONTAL);
+        pagesHead.setGravity(Gravity.CENTER_VERTICAL);
+        pagesHead.addView(CardUi.label(host, "Opened pages", 13.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView listBtn = Ui.textButton(host, "List", R.color.primary);
+        listBtn.setOnClickListener(v -> showRunPages(r, openedIds));
+        pagesHead.addView(listBtn, new LinearLayout.LayoutParams(-2, -2));
+        box.addView(pagesHead, lp(-1, -2, 0, 18, 0, 0));
 
         java.util.Map<String, String> names = new java.util.HashMap<>();
         for (Account a : AccountStore.get(host).all()) {
