@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.138
+
+- New Order: the service list shows only the services. Adding and removing is done in Settings → Own services.
+- Audit: every class call and resource reference was checked against its definition; no missing ones remain.
+- Splash and loading screens use the AF monogram. Notifications and the status bar use a one-colour AF icon instead of system icons.
+
 ## 1.10.137
 
 - Own services: Delete now asks for confirmation and deletes (the confirm dialog was never shown before). The same fix applies to removing a service from New Order.

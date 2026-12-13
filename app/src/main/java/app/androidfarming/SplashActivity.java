@@ -59,7 +59,7 @@ public class SplashActivity extends BaseActivity {
         linearLayout.setOrientation(1);
         linearLayout.setGravity(1);
         ImageView imageView = new ImageView(this);
-        imageView.setImageResource(R.drawable.ic_launcher_fg);
+        imageView.setImageResource(R.drawable.ic_launcher_af);
         linearLayout.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 150.0f), Ui.dp(this, 150.0f)));
         TextView text = Ui.text(this, getString(R.string.app_name), 30.0f, R.color.text, true);
         text.setLetterSpacing(0.02f);

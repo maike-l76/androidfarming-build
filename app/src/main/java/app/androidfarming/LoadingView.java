@@ -77,7 +77,7 @@ public final class LoadingView extends FrameLayout {
         addView(this.ring, new FrameLayout.LayoutParams(dp2, dp2, 17));
         this.logo = new ImageView(context);
         this.logo.setBackgroundResource(R.drawable.ic_launcher_bg);
-        this.logo.setImageResource(R.drawable.ic_launcher_fg);
+        this.logo.setImageResource(R.drawable.ic_launcher_af);
         this.logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         final float f = dp * 0.24f;
         this.logo.setOutlineProvider(new ViewOutlineProvider() { // from class: app.androidfarming.LoadingView.2

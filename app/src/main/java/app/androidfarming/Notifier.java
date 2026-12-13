@@ -29,36 +29,36 @@ final class Notifier {
 
     /** A local backup file was written. */
     static void backupDone(Context context, String detail) {
-        show(context, CH_BACKUP, ID_BACKUP, android.R.drawable.stat_sys_upload_done,
+        show(context, CH_BACKUP, ID_BACKUP, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_backup_done), detail, false);
     }
 
     static void backupFailed(Context context, String reason) {
-        show(context, CH_ALERTS, ID_ALERT, android.R.drawable.stat_notify_error,
+        show(context, CH_ALERTS, ID_ALERT, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_backup_failed), reason, true);
     }
 
     /** Data was restored from a backup file or from Google Drive. */
     static void restoreDone(Context context, String detail) {
-        show(context, CH_BACKUP, ID_RESTORE, android.R.drawable.stat_sys_download_done,
+        show(context, CH_BACKUP, ID_RESTORE, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_restore_done), detail, false);
     }
 
     static void restoreFailed(Context context, String reason) {
-        show(context, CH_ALERTS, ID_ALERT, android.R.drawable.stat_notify_error,
+        show(context, CH_ALERTS, ID_ALERT, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_restore_failed), reason, true);
     }
 
     /** The automatic Google Drive backup finished. */
     static void driveDone(Context context, String detail) {
-        show(context, CH_SYNC, ID_DRIVE, android.R.drawable.stat_notify_sync_noanim,
+        show(context, CH_SYNC, ID_DRIVE, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_drive_backup_saved), detail, false);
     }
 
     /** The automatic Google Drive backup did not finish. The next change will try again. */
     static void driveFailed(Context context, String reason) {
         DriveSync.markFailed(context, reason);
-        show(context, CH_ALERTS, ID_ALERT, android.R.drawable.stat_notify_error,
+        show(context, CH_ALERTS, ID_ALERT, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_drive_backup_failed), reason, true);
     }
 
@@ -67,7 +67,7 @@ final class Notifier {
         String text = failed == 0
                 ? opened + (opened == 1 ? " window finished" : " windows finished")
                 : opened + " opened, " + failed + " could not open";
-        show(context, CH_WINDOWS, ID_WINDOWS, android.R.drawable.ic_menu_view,
+        show(context, CH_WINDOWS, ID_WINDOWS, R.drawable.ic_stat_af,
                 title == null || title.isEmpty() ? context.getString(R.string.notif_run_done) : title, text, false);
     }
 

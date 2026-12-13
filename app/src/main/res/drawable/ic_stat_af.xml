@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar and notification icon: the AF monogram in one colour (the system tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:scaleX="0.2222" android:scaleY="0.2222">
+<path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.6"
+        android:pathData="M22,54 a32,32 0 1,0 64,0 a32,32 0 1,0 -64,0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M46.01,38.29 L49.36,38.29 L43.95,53.74 L51.17,60.44 L51.68,64.56 L32.10,70.23 L39.83,58.89 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54.26,38.54 L77.18,38.54 L77.18,43.44 L54.26,43.44 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M59.41,51.17 L77.18,51.17 L77.18,56.06 L59.41,56.06 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="butt"
+        android:pathData="M48.85,39.32 L65.08,69.20" />
+    </group>
+</vector>
