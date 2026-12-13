@@ -2,6 +2,13 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.145
+
+- A new link starts on its own: queued pages of older links that have no open window are dropped, so an old link does not reopen by itself.
+- Windows start at the top of the screen and fill it row by row, not from the middle.
+- A window's header shows its number in place of the account's initial.
+- The control button is a square dashboard button with small corners.
+
 ## 1.10.144
 
 - Window grid is columns-first and square-ish: 2 windows side by side, 3–4 in 2×2, 5–6 in 3 columns, 7–9 in 3×3. Replaces the area-fit choice that stacked two windows on a phone.

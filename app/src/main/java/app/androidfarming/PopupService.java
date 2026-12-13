@@ -128,6 +128,8 @@ public abstract class PopupService extends Service {
     private ImageView pointer;
     /** The window's number on screen: 1 for the first window, 2 for the second, and so on. */
     private android.widget.TextView badge;
+    /** The window's number, shown in its header in place of the account's initial. */
+    private android.widget.TextView headerNumber;
     /** The header buttons; their size follows the window's width so they always fit. */
     private ImageButton closeButton;
     /** True once the Follow button was pressed and seen as Following in this window. */
@@ -495,9 +497,14 @@ public abstract class PopupService extends Service {
         linearLayout.setGravity(16);
         linearLayout.setBackgroundColor(Ui.color(this.ui, R.color.surface));
         linearLayout.setPadding(Ui.dp(this.ui, 10.0f), 0, Ui.dp(this.ui, 2.0f), 0);
-        AvatarView avatarView = new AvatarView(this.ui);
-        avatarView.bind(this.accountId, this.accountName, null);
-        linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(this.ui, 26.0f), Ui.dp(this.ui, 26.0f)));
+        this.headerNumber = new android.widget.TextView(this.ui);
+        this.headerNumber.setText(String.valueOf(this.gridCell + 1));
+        this.headerNumber.setTextColor(android.graphics.Color.WHITE);
+        this.headerNumber.setTextSize(12.0f);
+        this.headerNumber.setTypeface(null, android.graphics.Typeface.BOLD);
+        this.headerNumber.setGravity(Gravity.CENTER);
+        this.headerNumber.setBackground(Ui.shape(Ui.color(this.ui, R.color.primary), Ui.dp(this.ui, 13.0f)));
+        linearLayout.addView(this.headerNumber, new LinearLayout.LayoutParams(Ui.dp(this.ui, 26.0f), Ui.dp(this.ui, 26.0f)));
         TextView text = Ui.text(this.ui, this.runId == null ? this.accountName : "", 14.0f, R.color.text, true);
         this.titleView = text;
         text.setSingleLine(true);
@@ -622,7 +629,7 @@ public abstract class PopupService extends Service {
         badgeLp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
         badgeLp.leftMargin = Ui.dp(this.ui, 6.0f);
         badgeLp.topMargin = Ui.dp(this.ui, 6.0f);
-        this.window.addView(this.badge, badgeLp);
+        // The number is shown in the header; the separate corner badge is not added.
         updateBadge();
         // Drag this corner to make the window bigger or smaller.
         ImageView grip = new ImageView(this.ui);
@@ -803,7 +810,8 @@ public abstract class PopupService extends Service {
             int gridW = cols * w + (cols - 1) * gap;
             int gridH = rows * h + (rows - 1) * gap;
             int offX = Math.max(0, (fullW - gridW) / 2);
-            int offY = Math.max(0, (fullH - gridH) / 2);
+            // Windows start at the top of the screen and fill it row by row, never from the middle.
+            int offY = 0;
             this.winParams.x = offX + col * (w + gap);
             this.winParams.y = top + offY + row * (h + gap);
         }
@@ -814,6 +822,9 @@ public abstract class PopupService extends Service {
     private void updateBadge() {
         if (this.badge != null) {
             this.badge.setText(String.valueOf(this.gridCell + 1));
+        }
+        if (this.headerNumber != null) {
+            this.headerNumber.setText(String.valueOf(this.gridCell + 1));
         }
     }
 

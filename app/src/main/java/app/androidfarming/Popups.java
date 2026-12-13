@@ -507,6 +507,16 @@ final class Popups {
         if (!ids.isEmpty()) {
             // The run file lock and fsync happen off the UI thread; the counts below are known now.
             BgWork.run(() -> {
+                if (batch == null) {
+                    // A new link starts on its own: queued pages of other links that are not open now are
+                    // dropped, so an old link does not come back by itself. Restart on its history still works.
+                    Set<String> busyNow = busyLinks(app);
+                    for (RunStore.Run old : RunStore.all(app)) {
+                        if (!str.equals(old.linkId) && !busyNow.contains(old.linkId)) {
+                            RunStore.remove(app, old.linkId);
+                        }
+                    }
+                }
                 RunStore.start(app, str, str2, safe, str4, ids, notSignedIn, atOnce, batch);
                 pump(app, 0);
             });

@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The control button. It stays on top of every floating window and is always fully visible.
+ * The control button: a square dashboard button. It stays on top of every floating window and is always fully visible.
  * Tap: opens a menu (English labels) with the window actions and each open link's Stop / Resume.
  * Drag to move it anywhere on the screen; the place is kept. It stays until "Hide button" is chosen,
  * and comes back when a window opens again.
@@ -80,7 +80,8 @@ public class FloatPanelService extends Service {
         this.fab = new ImageView(this.ui);
         this.fab.setImageResource(R.mipmap.ic_launcher);
         this.fab.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        this.fab.setBackground(Ui.card(this.ui, size / 2.0f));
+        // A square control with small corners, like a dashboard button.
+        this.fab.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 10.0f)));
         this.fab.setClipToOutline(true);
         this.fab.setElevation(Ui.dp(this.ui, 8.0f));
         this.fab.setContentDescription("Window controls");
