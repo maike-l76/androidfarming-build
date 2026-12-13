@@ -10,7 +10,10 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -365,5 +368,75 @@ final class FloatState {
 
     static int frontSlot(Context context) {
         return read(context).optInt("front_slot", 0);
+    }
+    // ---- Fixed grid place of each window (kept until its link is complete) ----
+
+    /**
+     * Gives every key in {@code live} a grid cell and returns the key to cell map. A key keeps the cell it
+     * has until it is neither live nor in {@code reserved} (a link between two pages, or held with pages
+     * left), so a window never moves because another one closed. A new key takes the lowest free cell.
+     * Returns null when the state file could not be updated (the caller then falls back to a plain order).
+     */
+    static Map<String, Integer> syncCells(Context context, final Collection<String> live, final Set<String> reserved) {
+        final Map<String, Integer> result = new HashMap<>();
+        final boolean[] done = {false};
+        edit(context, state -> {
+            JSONObject old = state.optJSONObject("link_cell");
+            Map<String, Integer> before = new HashMap<>();
+            if (old != null) {
+                java.util.Iterator<String> it = old.keys();
+                while (it.hasNext()) {
+                    String key = it.next();
+                    before.put(key, old.optInt(key, -1));
+                }
+            }
+            Map<String, Integer> cells = assignCells(before, live, reserved);
+            JSONObject out = new JSONObject();
+            for (Map.Entry<String, Integer> e : cells.entrySet()) {
+                out.put(e.getKey(), e.getValue());
+            }
+            state.put("link_cell", out);
+            result.putAll(cells);
+            done[0] = true;
+        });
+        return done[0] ? result : null;
+    }
+
+    /** The cell rules, free of Android types: keep what is live or reserved, give new keys the lowest free cell. */
+    static Map<String, Integer> assignCells(Map<String, Integer> before, Collection<String> live, Set<String> reserved) {
+        Map<String, Integer> cells = new HashMap<>();
+        Set<Integer> used = new HashSet<>();
+        for (Map.Entry<String, Integer> e : before.entrySet()) {
+            String key = e.getKey();
+            int cell = e.getValue();
+            if ((live.contains(key) || reserved.contains(key)) && cell >= 0 && used.add(cell)) {
+                cells.put(key, cell);
+            }
+        }
+        for (String key : live) {
+            if (cells.containsKey(key)) {
+                continue;
+            }
+            int cell = 0;
+            while (used.contains(cell)) {
+                cell++;
+            }
+            used.add(cell);
+            cells.put(key, cell);
+        }
+        return cells;
+    }
+
+    /** Keys that currently hold a grid cell. */
+    static Set<String> cellKeys(Context context) {
+        Set<String> out = new HashSet<>();
+        JSONObject cells = read(context).optJSONObject("link_cell");
+        if (cells != null) {
+            java.util.Iterator<String> it = cells.keys();
+            while (it.hasNext()) {
+                out.add(it.next());
+            }
+        }
+        return out;
     }
 }

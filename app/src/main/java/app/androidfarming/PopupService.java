@@ -498,7 +498,7 @@ public abstract class PopupService extends Service {
         linearLayout.setBackgroundColor(Ui.color(this.ui, R.color.surface));
         linearLayout.setPadding(Ui.dp(this.ui, 10.0f), 0, Ui.dp(this.ui, 2.0f), 0);
         this.headerNumber = new android.widget.TextView(this.ui);
-        this.headerNumber.setText(String.valueOf(this.gridCell + 1));
+        this.headerNumber.setText(String.valueOf(this.windowNum > 0 ? this.windowNum : this.gridCell + 1));
         this.headerNumber.setTextColor(android.graphics.Color.WHITE);
         this.headerNumber.setTextSize(12.0f);
         this.headerNumber.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -819,12 +819,16 @@ public abstract class PopupService extends Service {
         applyScale();
     }
 
+    /** The window shows its order number; its grid cell only when no order number is known. */
     private void updateBadge() {
+        String label = String.valueOf(this.windowNum > 0 ? this.windowNum : this.gridCell + 1);
         if (this.badge != null) {
-            this.badge.setText(String.valueOf(this.gridCell + 1));
+            this.badge.setText(label);
         }
         if (this.headerNumber != null) {
-            this.headerNumber.setText(String.valueOf(this.gridCell + 1));
+            this.headerNumber.setText(label);
+            // Longer order numbers get a smaller type so they stay inside the round badge.
+            this.headerNumber.setTextSize(label.length() <= 2 ? 12.0f : label.length() == 3 ? 10.0f : 8.0f);
         }
     }
 

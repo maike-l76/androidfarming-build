@@ -334,4 +334,21 @@ final class OrderHistory {
             }
         });
     }
+
+    /** The order number (the digits of AF-12) of this link's latest order, or 0 when it has none. */
+    static int numberFor(Context context, String linkId) {
+        if (linkId == null) {
+            return 0;
+        }
+        try {
+            for (Entry e : all(context)) {
+                if (linkId.equals(e.linkId) && e.orderId != null) {
+                    String digits = e.orderId.replaceAll("[^0-9]", "");
+                    return digits.isEmpty() ? 0 : Integer.parseInt(digits);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
 }

@@ -598,4 +598,19 @@ public final class RunStore {
             }
         });
     }
+
+    /** True while this link still has a page that is neither opened nor finished: its window place stays reserved. */
+    static boolean linkHasPages(Context context, String linkId) {
+        Run run = linkId == null ? null : find(context, linkId);
+        if (run == null) {
+            return false;
+        }
+        Set<String> done = OpenedStore.finishedFor(context, linkId);
+        for (String id : run.ids) {
+            if (!run.opened.contains(id) && !done.contains(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

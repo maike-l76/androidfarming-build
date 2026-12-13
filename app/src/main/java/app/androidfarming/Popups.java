@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /* loaded from: classes.dex */
@@ -421,34 +422,90 @@ final class Popups {
             if (closingSlot > 0) {
                 busy[closingSlot] = false;
             }
-            int openCount = 0;
-            for (int s = 1; s <= SLOTS; s++) {
-                if (busy[s]) {
-                    openCount++;
-                }
-            }
-            int[] g = layoutFor(context, Math.max(1, openCount));
+            Placement place = placeWindows(context, busy);
+            int[] g = layoutFor(context, place.span);
             Set<Integer> live = liveSlots(context);
-            int rank = 0;
             for (int s = 1; s <= SLOTS; s++) {
-                if (!busy[s]) {
+                if (!busy[s] || !live.contains(s)) {
                     continue;
                 }
-                if (live.contains(s)) {
-                    Intent it = new Intent(context, cls(s));
-                    it.putExtra("relayout", true);
-                    it.putExtra("cols", g[0]);
-                    it.putExtra("rows", g[1]);
-                    it.putExtra("cell", rank);
-                    it.putExtra("num", rank + 1);
-                    it.putExtra("reset", reset);
-                    start(context, it);
-                }
-                rank++;
+                Intent it = new Intent(context, cls(s));
+                it.putExtra("relayout", true);
+                it.putExtra("cols", g[0]);
+                it.putExtra("rows", g[1]);
+                it.putExtra("cell", place.cell[s]);
+                it.putExtra("num", place.num[s]);
+                it.putExtra("reset", reset);
+                start(context, it);
             }
         } catch (Throwable th) {
             Log.e("Popups", "relayout failed", th);
         }
+    }
+
+    /** Where each open window sits: its fixed grid cell, its order number, and how many cells the grid spans. */
+    static final class Placement {
+        final int[] cell = new int[SLOTS + 1];
+        final int[] num = new int[SLOTS + 1];
+        int span = 1;
+    }
+
+    /**
+     * Each link keeps one fixed cell for as long as it has a window open or pages still to open, so a window
+     * never moves, and its number never changes, because another window closed. A new link takes the lowest
+     * free cell. The number shown is the link's order number (AF-12 shows 12). The grid spans up to the
+     * highest cell in use, so the cells of the windows that stay never shift.
+     */
+    static Placement placeWindows(Context context, boolean[] busy) {
+        Placement out = new Placement();
+        String[] keys = new String[SLOTS + 1];
+        Map<String, Integer> perLink = new HashMap<>();
+        List<String> live = new ArrayList<>();
+        for (int s = 1; s <= SLOTS; s++) {
+            if (!busy[s]) {
+                continue;
+            }
+            String link = Prefs.slotLink(context, s);
+            if (link == null) {
+                String owner = ownerOf(context, s);
+                link = owner == null ? null : linkOf(context, owner);
+            }
+            String key;
+            if (link == null) {
+                key = "slot#" + s;
+            } else {
+                // A link with several windows at once: the first keeps the link's own cell, the others their slot's.
+                int seen = perLink.containsKey(link) ? perLink.get(link) : 0;
+                perLink.put(link, seen + 1);
+                key = seen == 0 ? link : link + "#" + s;
+            }
+            keys[s] = key;
+            live.add(key);
+            out.num[s] = OrderHistory.numberFor(context, link);
+        }
+        Set<String> reserved = new HashSet<>();
+        for (String key : FloatState.cellKeys(context)) {
+            if (!key.contains("#") && RunStore.linkHasPages(context, key)) {
+                reserved.add(key);
+            }
+        }
+        Map<String, Integer> cells = FloatState.syncCells(context, live, reserved);
+        int rank = 0;
+        int highest = 0;
+        for (int s = 1; s <= SLOTS; s++) {
+            if (!busy[s]) {
+                continue;
+            }
+            int cell = cells != null && cells.containsKey(keys[s]) ? cells.get(keys[s]) : rank;
+            out.cell[s] = cell;
+            if (out.num[s] <= 0) {
+                out.num[s] = cell + 1;
+            }
+            highest = Math.max(highest, cell + 1);
+            rank++;
+        }
+        out.span = Math.max(1, highest);
+        return out;
     }
 
     /** Slots whose service is actually running (not only queued to start). */
@@ -905,17 +962,16 @@ final class Popups {
                 // Place the new window in the grid: after the windows already running. A relayout()
                 // follows right after this batch and fits the grid to the final count; this is only
                 // the window's first frame, sized close enough that nothing visibly jumps.
-                int busy = 0;
+                boolean[] occupied = new boolean[SLOTS + 1];
                 for (int s = 1; s <= SLOTS; s++) {
-                    if (running[s]) {
-                        busy++;
-                    }
+                    occupied[s] = running[s] || zArr[s];
                 }
-                int[] g = layoutFor(context, busy + 1);
+                Placement place = placeWindows(context, occupied);
+                int[] g = layoutFor(context, place.span);
                 intent.putExtra("cols", g[0]);
                 intent.putExtra("rows", g[1]);
-                intent.putExtra("cell", Math.min(busy, g[0] * g[1] - 1));
-                intent.putExtra("num", busy + 1);
+                intent.putExtra("cell", Math.min(place.cell[slot], g[0] * g[1] - 1));
+                intent.putExtra("num", place.num[slot]);
                 intent.putExtra("compact", Prefs.compact(context));
             }
             intent.putExtra("id", next.id);

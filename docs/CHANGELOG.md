@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.150
+
+- Each link's floating window now keeps one fixed place in the grid until the link is complete. Closing one window, or a window closing and the next page of the same link opening, no longer moves the other windows. The place is held while the link still has pages to open; it is freed when the link completes or is stopped, and the lowest free place goes to the next new link.
+- The number on a window (and in its title) is now the order number of its link (AF-12 shows 12), not its position among the open windows, so it no longer changes when another window closes. Long numbers use a smaller type to fit the badge.
+- The grid keeps its size while the windows in it stay, so a remaining window is not stretched into another cell. When every link is done the places reset.
+
 ## 1.10.149
 
 - Fixed: "This work place is full" could permanently block Start once a work place reached 100 saved links, since nothing was ever freed. Starting a link now makes room by dropping that work place's single oldest link that has no window open right now (a link actively running is never touched); only if nothing can be freed does it still say the work place is full.
