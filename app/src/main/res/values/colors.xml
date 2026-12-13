@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Trusted navy and blue palette: the app look on every phone. Same names as values-night/colors.xml. -->
+<!-- Light palette: the app follows the phone's theme. Same names as values-night/colors.xml. -->
 <resources>
     <!-- Surfaces -->
-    <color name="bg">#FF0E1420</color>
-    <color name="surface">#FF151E2E</color>
-    <color name="chip">#FF1C2739</color>
-    <color name="outline">#FF2A3648</color>
-    <color name="outline_strong">#FF3E4D63</color>
-    <color name="scrim">#B30E1420</color>
+    <color name="bg">#FFF4F6FA</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="chip">#FFE8EDF5</color>
+    <color name="outline">#FFD5DCE8</color>
+    <color name="outline_strong">#FFB7C2D3</color>
+    <color name="scrim">#B3101828</color>
     <!-- Text -->
-    <color name="text">#FFEEF2F8</color>
-    <color name="muted">#FF8D9AAE</color>
+    <color name="text">#FF121A28</color>
+    <color name="muted">#FF5B6B82</color>
     <!-- Brand -->
     <color name="primary">#FF3F6FB5</color>
-    <color name="primary_text">#FFA9C1E3</color>
-    <color name="primary_light">#FF2A4A78</color>
-    <color name="primary_soft">#FF1F2F47</color>
+    <color name="primary_text">#FF2A5499</color>
+    <color name="primary_light">#FFCFE0F6</color>
+    <color name="primary_soft">#FFE3ECF8</color>
     <color name="on_primary">#FFFFFFFF</color>
     <color name="ripple">#333F6FB5</color>
     <!-- Status -->
-    <color name="success">#FF34D399</color>
-    <color name="success_soft">#FF0F2E26</color>
-    <color name="warn">#FFFBBF24</color>
-    <color name="warn_soft">#FF33270C</color>
-    <color name="login_hint">#FFFBBF24</color>
-    <color name="danger">#FFF87171</color>
-    <color name="danger_soft">#FF3A1717</color>
+    <color name="success">#FF0F8A5F</color>
+    <color name="success_soft">#FFDDF5EC</color>
+    <color name="warn">#FF9A6200</color>
+    <color name="warn_soft">#FFFBF0D5</color>
+    <color name="login_hint">#FF9A6200</color>
+    <color name="danger">#FFD03B3B</color>
+    <color name="danger_soft">#FFFBE3E3</color>
 </resources>

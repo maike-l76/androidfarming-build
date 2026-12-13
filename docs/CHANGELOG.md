@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.154
+
+- The app now follows the phone's theme. Before, both palettes were dark, so the app was dark even on a light phone. Now the default palette is light (soft grey-blue background, white cards, the same blue as the brand) and the night palette stays the navy dark one. The Material theme parents (app theme and system dialogs) are light/dark to match, so switches, dialogs, menus and system bars follow the phone, and the app redraws when the phone switches theme.
+
 ## 1.10.153
 
 - History redesigned as one simple, consistent card for every order (running, held, completed or stopped): order id and title on top, a coloured status pill (blue Running, amber Held, green Completed, grey Stopped), a progress bar with "N of M pages opened", one quiet line with time (and skipped / duration for finished orders), and the actions at the bottom.
