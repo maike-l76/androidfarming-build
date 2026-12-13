@@ -39,11 +39,13 @@ public final class RunStore {
 
     /** A run that has just finished: every item was handled and no window of it is still open. */
     static final class Finished {
+        final String linkId;
         final String title;
         final int opened;
         final int failed;
 
-        Finished(String title, int opened, int failed) {
+        Finished(String linkId, String title, int opened, int failed) {
+            this.linkId = linkId;
             this.title = title;
             this.opened = opened;
             this.failed = failed;
@@ -527,7 +529,7 @@ public final class RunStore {
                         continue;
                     }
                     run.notified = true;
-                    done.add(new Finished(run.title, opened, run.skipped));
+                    done.add(new Finished(run.linkId, run.title, opened, run.skipped));
                     changed = true;
                 }
                 return changed;
@@ -552,6 +554,24 @@ public final class RunStore {
                     }
                 }
                 return false;
+            }
+        });
+    }
+
+    /**
+     * Drops a run's pages that have not opened yet, so they are never claimed again, but keeps the run
+     * itself (with what it already opened) so it still shows correctly in History.
+     */
+    public static void dropPending(Context context, final String linkId) {
+        edit(context, new Edit() {
+            @Override
+            public boolean apply(List<Run> list) {
+                for (Run run : list) {
+                    if (run.linkId.equals(linkId)) {
+                        run.ids.retainAll(run.opened);
+                    }
+                }
+                return true;
             }
         });
     }

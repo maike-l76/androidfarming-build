@@ -46,7 +46,8 @@ final class RestoreSnapshot {
                 .put("workPlaces", Backup.workPlacesJson(c))
                 .put("links", Backup.linksJson(c))
                 .put("history", LinkHistory.toJsonArray(c))
-                .put("ownServices", OwnServices.toBackupJson(c));
+                .put("ownServices", OwnServices.toBackupJson(c))
+                .put("orders", OrderHistory.toJsonArray(c));
         String sealed = SecureStore.protect(root.toString());
 
         File dir = new File(c.getFilesDir(), DIR);
@@ -122,6 +123,10 @@ final class RestoreSnapshot {
             JSONArray ownServices = root.optJSONArray("ownServices");
             if (ownServices != null) {
                 OwnServices.replaceAll(c, ownServices); // copies made before own services were backed up leave this phone's list as it is
+            }
+            JSONArray orders = root.optJSONArray("orders");
+            if (orders != null) {
+                OrderHistory.mergeFrom(c, orders); // copies made before orders were backed up leave this phone's history as it is
             }
             JSONArray marks = root.optJSONArray("marked");
             List<String> ids = new ArrayList<>();

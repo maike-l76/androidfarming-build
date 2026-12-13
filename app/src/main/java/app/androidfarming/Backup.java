@@ -63,6 +63,8 @@ final class Backup {
         JSONArray history;
         /** Own services (name, min, max, price), or null for backups made before they existed. */
         JSONArray ownServices;
+        /** Permanent order records (order id, counts, WhatsApp number), or null for older backups. */
+        JSONArray orders;
     }
 
     private Backup() {
@@ -278,6 +280,7 @@ final class Backup {
         data.authenticator = root.optJSONArray("authenticator");
         data.history = root.optJSONArray("history");
         data.ownServices = root.optJSONArray("ownServices");
+        data.orders = root.optJSONArray("orders");
         return data;
     }
 

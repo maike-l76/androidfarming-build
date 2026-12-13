@@ -2,6 +2,14 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.147
+
+- Fixed: completed orders were disappearing from History. Starting a new link no longer deletes other links' run records; it only drops their still-pending (not yet opened) pages, so a finished order's history is never erased.
+- Every order now gets its own order id (AF-1, AF-2, ...), shown as a chip in History. Order records are permanent: once an order is gone from the live queue (finished, or replaced by a new run of the same link), it still shows in History from a separate permanent log, with its final opened/requested count and time.
+- New Order has an optional WhatsApp number field. When given, a WhatsApp message (prefilled, not sent automatically) opens when the order starts and again when it completes, with the order id.
+- History cards redesigned: order id chip, clear status (Running / Held / Completed / Stopped), link title truncates instead of wrapping.
+- A window that starts a link already starting for the same account within the last 20 seconds is skipped, closing one more path to a link opening in two windows at once.
+
 ## 1.10.146
 
 - Control menu redesigned: square panel with a header showing the open window count, aligned rows, and the link actions in clear colours.

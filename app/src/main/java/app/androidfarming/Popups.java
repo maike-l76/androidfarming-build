@@ -482,6 +482,10 @@ final class Popups {
             }
             for (RunStore.Finished done : RunStore.markFinished(context, floating)) {
                 Notifier.runDone(context, done.title, done.opened, done.failed);
+                OrderHistory.Entry order = OrderHistory.markFinished(context, done.linkId, done.opened, done.failed);
+                if (order != null && WhatsAppNotify.has(order.whatsapp)) {
+                    WhatsAppNotify.completed(context, order.whatsapp, order.orderId, order.title, done.opened);
+                }
             }
         } catch (Throwable th) {
             Log.e("Popups", "run completion check failed", th);
@@ -525,12 +529,13 @@ final class Popups {
             // The run file lock and fsync happen off the UI thread; the counts below are known now.
             BgWork.run(() -> {
                 if (batch == null) {
-                    // A new link starts on its own: queued pages of other links that are not open now are
-                    // dropped, so an old link does not come back by itself. Restart on its history still works.
+                    // A new link starts on its own: the still-pending pages of other links (not open right
+                    // now) are dropped so they are never claimed into this link's windows. The runs stay in
+                    // History with whatever they already opened; Restart can still queue the rest by hand.
                     Set<String> busyNow = busyLinks(app);
                     for (RunStore.Run old : RunStore.all(app)) {
-                        if (!str.equals(old.linkId) && !busyNow.contains(old.linkId)) {
-                            RunStore.remove(app, old.linkId);
+                        if (!str.equals(old.linkId) && old.waiting() > 0 && !busyNow.contains(old.linkId)) {
+                            RunStore.dropPending(app, old.linkId);
                         }
                     }
                 }

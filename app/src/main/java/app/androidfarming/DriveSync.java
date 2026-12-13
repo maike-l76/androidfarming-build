@@ -274,6 +274,9 @@ final class DriveSync {
         if (remote.ownServices != null) {
             OwnServices.mergeFrom(c, remote.ownServices); // own services the other phone has
         }
+        if (remote.orders != null) {
+            OrderHistory.mergeFrom(c, remote.orders); // orders the other phone has started
+        }
         // The merged result is what Drive will hold after this upload, so it becomes the baseline.
         prefs(c).edit().putString(KEY_MD5, md5Hex(file)).apply();
     }
@@ -487,6 +490,9 @@ final class DriveSync {
                 OwnServices.forgetDeleted(c); // a restore is explicit: the backup's services come back
                 OwnServices.mergeFrom(c, data.ownServices); // own services come back with the backup
             }
+            if (data.orders != null) {
+                OrderHistory.mergeFrom(c, data.orders); // order history (order ids) comes back with the backup
+            }
         } catch (Exception e) {
             RestoreSnapshot.restoreLatest(c);
             throw e;
@@ -530,7 +536,8 @@ final class DriveSync {
                 .put("links", Backup.linksJson(c))
                 .put("authenticator", AuthStore.toBackupJson(c))
                 .put("history", LinkHistory.toJsonArray(c))
-                .put("ownServices", OwnServices.toBackupJson(c));
+                .put("ownServices", OwnServices.toBackupJson(c))
+                .put("orders", OrderHistory.toJsonArray(c));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */
