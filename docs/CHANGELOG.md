@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.155
+
+- Order details: one tidy screen for every order (live or past). Header with order id, title and status; then Order (ID, service, started, finished, duration, WhatsApp number), Link (full link, Copy and Open), Progress (opened of total, not opened yet, skipped, open at once, progress bar) and the opened pages numbered. Actions at the bottom: Restart, Reset link, Remove followers, Close. Finished orders whose live run is gone open the same screen, read-only.
+- New Order page: title and short instruction, numbered steps (1 Service, 2 Link, 3 WhatsApp), a hint under Link, more spacing, and a flat colour on the selected tab.
+
 ## 1.10.154
 
 - The app now follows the phone's theme. Before, both palettes were dark, so the app was dark even on a light phone. Now the default palette is light (soft grey-blue background, white cards, the same blue as the brand) and the night palette stays the navy dark one. The Material theme parents (app theme and system dialogs) are light/dark to match, so switches, dialogs, menus and system bars follow the phone, and the app redraws when the phone switches theme.

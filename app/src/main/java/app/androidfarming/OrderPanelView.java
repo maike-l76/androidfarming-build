@@ -290,7 +290,7 @@ final class OrderPanelView extends ScrollView {
     private void style(TextView t, boolean on) {
         t.setTextColor(on ? Color.WHITE : Ui.color(host, R.color.muted));
         t.setBackground(on
-                ? gradient(Ui.color(host, R.color.primary), blend(VIOLET, Ui.color(host, R.color.primary), 0.6f), 12.0f)
+                ? Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 12.0f))
                 : Ui.shape(0, Ui.dp(host, 12.0f)));
     }
 
@@ -306,7 +306,10 @@ final class OrderPanelView extends ScrollView {
         int pad = Ui.dp(host, 16.0f);
         card.setPadding(pad, pad, pad, pad);
 
-        card.addView(fieldLabel("Service"), lp(-1, -2, 0, 0, 0, 6));
+        card.addView(CardUi.label(host, "New order", 20.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
+        card.addView(CardUi.label(host, "Choose a service, paste the link, then press Start.", 13.0f, R.color.muted, false),
+                lp(-1, -2, 0, 4, 0, 14));
+        card.addView(fieldLabel("1.  Service"), lp(-1, -2, 0, 0, 0, 6));
         serviceDd = new Dropdown(this::buildServiceList);
         card.addView(serviceDd.root, lp(-1, -2, 0, 0, 0, 0));
 
@@ -318,7 +321,8 @@ final class OrderPanelView extends ScrollView {
         formRest.setOrientation(LinearLayout.VERTICAL);
         formRest.setVisibility(GONE);
 
-        formRest.addView(fieldLabel("Link"), lp(-1, -2, 0, 14, 0, 6));
+        formRest.addView(fieldLabel("2.  Link"), lp(-1, -2, 0, 18, 0, 2));
+        formRest.addView(CardUi.label(host, "One link per order. Pages already opened for it are skipped.", 12.0f, R.color.muted, false), lp(-1, -2, 0, 0, 0, 6));
         // Holds the text of all link boxes (one link per line). The boxes below are what the user edits.
         linksField = field("https://");
         linksField.setSingleLine(false);
@@ -335,7 +339,7 @@ final class OrderPanelView extends ScrollView {
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
 
-        formRest.addView(fieldLabel("WhatsApp number (optional)"), lp(-1, -2, 0, 14, 0, 6));
+        formRest.addView(fieldLabel("3.  WhatsApp number (optional)"), lp(-1, -2, 0, 18, 0, 6));
         whatsappField = field("e.g. 8801XXXXXXXXX");
         whatsappField.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         formRest.addView(whatsappField, lp(-1, -2, 0, 0, 0, 0));
@@ -347,7 +351,7 @@ final class OrderPanelView extends ScrollView {
         placeBtn.setTextColor(Color.WHITE);
         placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)), 16.0f));
         placeBtn.setOnClickListener(v -> startSelected());
-        formRest.addView(placeBtn, lp(-1, -2, 0, 18, 0, 0));
+        formRest.addView(placeBtn, lp(-1, -2, 0, 22, 0, 0));
 
         card.addView(formRest);
         pane.addView(card);
@@ -1026,55 +1030,178 @@ final class OrderPanelView extends ScrollView {
         if (WhatsAppNotify.has(e.whatsapp)) {
             actions = new LinearLayout(host);
             actions.setGravity(Gravity.END);
-            actions.addView(whatsappButton(e, e.title, e.finished(), e.opened));
+            actions.addView(whatsappButton(e, e.title, e.finished(), e.opened), lp(-2, -2, 0, 0, 16, 0));
         }
-        return historyCard(e.orderId, e.title, e.finished() ? STATUS_DONE : STATUS_STOPPED, e.opened, e.total, line, actions);
+        if (actions == null) {
+            actions = new LinearLayout(host);
+            actions.setGravity(Gravity.END);
+        }
+        TextView more = Ui.textButton(host, "Details", R.color.primary);
+        more.setOnClickListener(v -> showOrderDetails(e));
+        actions.addView(more);
+        View card = historyCard(e.orderId, e.title, e.finished() ? STATUS_DONE : STATUS_STOPPED, e.opened, e.total, line, actions);
+        card.setOnClickListener(v -> showOrderDetails(e));
+        return card;
     }
 
     /** Details of a run: which pages are already opened, how many are left, and a Restart. */
-    private void showRunDetails(final RunStore.Run r) {
-        LinearLayout box = new LinearLayout(host);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 22.0f);
-        box.setPadding(pad, pad, pad, Ui.dp(host, 22.0f));
-        box.setBackground(Ui.card(host, 22.0f));
-        box.addView(CardUi.label(host, r.title == null ? "Own service run" : r.title, 19.0f, R.color.text, true));
-        TextView linkText = CardUi.label(host, r.url == null ? "" : r.url, 12.0f, R.color.muted, false);
-        linkText.setSingleLine(true);
-        linkText.setEllipsize(TextUtils.TruncateAt.END);
-        box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
+    /** The permanent order record created together with this run, or null for an older run. */
+    private OrderHistory.Entry orderFor(RunStore.Run r) {
+        for (OrderHistory.Entry e : OrderHistory.all(host)) {
+            if (e.linkId != null && e.linkId.equals(r.linkId) && Math.abs(e.startedAt - r.started) < 5000L) {
+                return e;
+            }
+        }
+        return null;
+    }
 
+    private void showRunDetails(final RunStore.Run r) {
+        OrderHistory.Entry order = orderFor(r);
         java.util.Set<String> openedIds = OpenedStore.opened(host, r.linkId);
         List<Account> left = OpenedStore.pending(host, r.linkId);
-        box.addView(summaryRow("Opened", String.valueOf(openedIds.size())), lp(-1, -2, 0, 16, 0, 0));
-        box.addView(summaryRow("Not opened yet", String.valueOf(left.size())), lp(-1, -2, 0, 8, 0, 0));
+        boolean done = r.waiting() == 0;
+        boolean held = Prefs.isLinkHeld(host, r.linkId);
+        int kind = held ? STATUS_HELD : done ? STATUS_DONE : STATUS_RUNNING;
+        long finishedAt = order != null && order.finished() ? order.finishedAt : 0L;
+        showDetails(r, order == null ? null : order.orderId, r.title, r.url, kind, openedIds, left.size(),
+                r.skipped, r.started, finishedAt, order == null ? null : order.whatsapp, r.atOnce);
+    }
 
-        // "List" opens every page of this link with its status, and the link can be opened from there.
-        LinearLayout pagesHead = new LinearLayout(host);
-        pagesHead.setOrientation(LinearLayout.HORIZONTAL);
-        pagesHead.setGravity(Gravity.CENTER_VERTICAL);
-        pagesHead.addView(CardUi.label(host, "Opened pages", 13.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView listBtn = Ui.textButton(host, "List", R.color.primary);
-        listBtn.setOnClickListener(v -> showRunPages(r, openedIds));
-        pagesHead.addView(listBtn, new LinearLayout.LayoutParams(-2, -2));
-        box.addView(pagesHead, lp(-1, -2, 0, 18, 0, 0));
+    /** Read-only details of a permanent order whose live run is gone. */
+    private void showOrderDetails(OrderHistory.Entry e) {
+        showDetails(null, e.orderId, e.title, e.url, e.finished() ? STATUS_DONE : STATUS_STOPPED,
+                null, Math.max(0, e.total - e.opened), e.failed, e.startedAt, e.finishedAt, e.whatsapp, 0, e.opened);
+    }
 
-        java.util.Map<String, String> names = new java.util.HashMap<>();
-        for (Account a : AccountStore.get(host).all()) {
-            names.put(a.id, a.name == null || a.name.isEmpty() ? a.id : a.name);
+    private void showDetails(RunStore.Run r, String orderId, String title, String url, int kind,
+                             java.util.Set<String> openedIds, int left, int skipped, long startedAt, long finishedAt,
+                             String whatsapp, int atOnce) {
+        showDetails(r, orderId, title, url, kind, openedIds, left, skipped, startedAt, finishedAt, whatsapp, atOnce,
+                openedIds == null ? 0 : openedIds.size());
+    }
+
+    /** Everything about one order in one tidy screen: order, link, progress, pages and the actions. */
+    private void showDetails(final RunStore.Run r, String orderId, String title, final String url, int kind,
+                             final java.util.Set<String> openedIds, int left, int skipped, long startedAt,
+                             long finishedAt, String whatsapp, int atOnce, int opened) {
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(host, 20.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(host, 18.0f));
+
+        // Header: order id, title, status
+        LinearLayout head = new LinearLayout(host);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        if (orderId != null) {
+            head.addView(orderIdChip(orderId), lp(-2, -2, 0, 0, 8, 0));
         }
-        LinearLayout list = new LinearLayout(host);
-        list.setOrientation(LinearLayout.VERTICAL);
-        if (openedIds.isEmpty()) {
-            list.addView(CardUi.label(host, "No page opened yet.", 14.0f, R.color.muted, false));
+        TextView titleText = CardUi.label(host, title == null || title.isEmpty() ? "Own service" : title, 18.0f, R.color.text, true);
+        titleText.setSingleLine(true);
+        titleText.setEllipsize(TextUtils.TruncateAt.END);
+        head.addView(titleText, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        box.addView(head);
+        box.addView(statusPill(kind), lp(-2, -2, 0, 10, 0, 0));
+
+        // Scrolling body
+        LinearLayout body = new LinearLayout(host);
+        body.setOrientation(LinearLayout.VERTICAL);
+
+        body.addView(sectionTitle("Order"), lp(-1, -2, 0, 16, 0, 6));
+        LinearLayout order = detailCard();
+        if (orderId != null) {
+            order.addView(detailRow("Order ID", orderId));
         }
-        for (String id : openedIds) {
-            list.addView(CardUi.label(host, names.containsKey(id) ? names.get(id) : id, 14.0f, R.color.text, false),
-                    lp(-1, -2, 0, 6, 0, 0));
+        order.addView(detailRow("Service", title == null || title.isEmpty() ? "Own service" : title));
+        order.addView(detailRow("Started", dateTime(startedAt)));
+        if (finishedAt > startedAt) {
+            order.addView(detailRow("Finished", dateTime(finishedAt)));
+            order.addView(detailRow("Duration", durationText(finishedAt - startedAt)));
         }
+        if (WhatsAppNotify.has(whatsapp)) {
+            order.addView(detailRow("WhatsApp", whatsapp));
+        }
+        body.addView(order);
+
+        body.addView(sectionTitle("Link"), lp(-1, -2, 0, 16, 0, 6));
+        LinearLayout linkCard = detailCard();
+        TextView linkText = CardUi.label(host, url == null || url.isEmpty() ? "No link" : url, 13.0f, R.color.text, false);
+        linkText.setTextIsSelectable(true);
+        linkText.setMaxLines(4);
+        linkText.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        linkCard.addView(linkText);
+        if (url != null && !url.isEmpty()) {
+            LinearLayout linkActions = new LinearLayout(host);
+            linkActions.setGravity(Gravity.END);
+            TextView copy = Ui.textButton(host, "Copy", R.color.primary);
+            copy.setOnClickListener(v -> {
+                ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("link", url));
+                    Toast.makeText(host, "Link copied.", Toast.LENGTH_SHORT).show();
+                }
+            });
+            TextView open = Ui.textButton(host, "Open", R.color.primary);
+            open.setOnClickListener(v -> {
+                try {
+                    host.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Throwable t) {
+                    Toast.makeText(host, "Could not open the link.", Toast.LENGTH_SHORT).show();
+                }
+            });
+            linkActions.addView(copy, lp(-2, -2, 0, 0, 16, 0));
+            linkActions.addView(open);
+            linkCard.addView(linkActions, lp(-1, -2, 0, 6, 0, 0));
+        }
+        body.addView(linkCard);
+
+        body.addView(sectionTitle("Progress"), lp(-1, -2, 0, 16, 0, 6));
+        LinearLayout progress = detailCard();
+        int total = opened + left;
+        progress.addView(detailRow("Pages opened", opened + " of " + total));
+        progress.addView(detailRow("Not opened yet", String.valueOf(left)));
+        if (skipped > 0) {
+            progress.addView(detailRow("Skipped", String.valueOf(skipped)));
+        }
+        if (atOnce > 0) {
+            progress.addView(detailRow("Open at once", String.valueOf(atOnce)));
+        }
+        if (total > 0) {
+            progress.addView(progressBar(opened / (float) total, kind), lp(-1, Ui.dp(host, 6.0f), 0, 10, 0, 0));
+        }
+        body.addView(progress);
+
+        if (openedIds != null) {
+            LinearLayout pagesHead = new LinearLayout(host);
+            pagesHead.setOrientation(LinearLayout.HORIZONTAL);
+            pagesHead.setGravity(Gravity.CENTER_VERTICAL);
+            pagesHead.addView(sectionTitle("Opened pages"), new LinearLayout.LayoutParams(0, -2, 1.0f));
+            TextView listBtn = Ui.textButton(host, "All pages", R.color.primary);
+            listBtn.setOnClickListener(v -> showRunPages(r, openedIds));
+            pagesHead.addView(listBtn, new LinearLayout.LayoutParams(-2, -2));
+            body.addView(pagesHead, lp(-1, -2, 0, 16, 0, 0));
+            java.util.Map<String, String> names = new java.util.HashMap<>();
+            for (Account a : AccountStore.get(host).all()) {
+                names.put(a.id, a.name == null || a.name.isEmpty() ? a.id : a.name);
+            }
+            LinearLayout pages = detailCard();
+            if (openedIds.isEmpty()) {
+                pages.addView(CardUi.label(host, "No page opened yet.", 13.0f, R.color.muted, false));
+            }
+            int n = 0;
+            for (String id : openedIds) {
+                n++;
+                pages.addView(CardUi.label(host, n + ".  " + (names.containsKey(id) ? names.get(id) : id), 13.0f, R.color.text, false),
+                        lp(-1, -2, 0, n == 1 ? 0 : 6, 0, 0));
+            }
+            body.addView(pages, lp(-1, -2, 0, 6, 0, 0));
+        }
+
         ScrollView scroll = new ScrollView(host);
-        scroll.addView(list);
-        box.addView(scroll, lp(-1, Ui.dp(host, 220.0f), 0, 6, 0, 0));
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(body);
+        int maxH = Math.round(host.getResources().getDisplayMetrics().heightPixels * 0.55f);
+        box.addView(scroll, new LinearLayout.LayoutParams(-1, maxH));
 
         final Dialog modal = Ui.modal(host, box);
         LinearLayout buttons = new LinearLayout(host);
@@ -1082,24 +1209,7 @@ final class OrderPanelView extends ScrollView {
         TextView close = Ui.tonalButton(host, "Close");
         close.setOnClickListener(v -> modal.dismiss());
         buttons.addView(close, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        box.addView(buttons, lp(-1, -2, 0, 20, 0, 0));
-        if (!openedIds.isEmpty()) {
-            TextView reset = Ui.tonalButton(host, "Reset link");
-            reset.setOnClickListener(v -> {
-                modal.dismiss();
-                resetLink(r);
-            });
-            box.addView(reset, lp(-1, -2, 0, 10, 0, 0));
-        }
-        if (!openedIds.isEmpty()) {
-            TextView unfollow = Ui.primaryButton(host, "Remove all followers", R.color.primary);
-            unfollow.setOnClickListener(v -> {
-                modal.dismiss();
-                removeFollowers(r, openedIds);
-            });
-            box.addView(unfollow, lp(-1, -2, 0, 10, 0, 0));
-        }
-        if (!left.isEmpty()) {
+        if (r != null && left > 0) {
             TextView restart = Ui.primaryButton(host, "Restart", R.color.primary);
             restart.setOnClickListener(v -> {
                 modal.dismiss();
@@ -1109,7 +1219,87 @@ final class OrderPanelView extends ScrollView {
             rLp.leftMargin = Ui.dp(host, 10.0f);
             buttons.addView(restart, rLp);
         }
+        box.addView(buttons, lp(-1, -2, 0, 16, 0, 0));
+        if (r != null && openedIds != null && !openedIds.isEmpty()) {
+            LinearLayout more = new LinearLayout(host);
+            more.setOrientation(LinearLayout.HORIZONTAL);
+            TextView reset = Ui.tonalButton(host, "Reset link");
+            reset.setOnClickListener(v -> {
+                modal.dismiss();
+                resetLink(r);
+            });
+            more.addView(reset, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            TextView unfollow = Ui.tonalButton(host, "Remove followers");
+            unfollow.setOnClickListener(v -> {
+                modal.dismiss();
+                removeFollowers(r, openedIds);
+            });
+            LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            uLp.leftMargin = Ui.dp(host, 10.0f);
+            more.addView(unfollow, uLp);
+            box.addView(more, lp(-1, -2, 0, 10, 0, 0));
+        }
         modal.show();
+    }
+
+    private TextView sectionTitle(String text) {
+        TextView t = CardUi.label(host, text.toUpperCase(Locale.ROOT), 11.0f, R.color.muted, true);
+        t.setLetterSpacing(0.08f);
+        return t;
+    }
+
+    private LinearLayout detailCard() {
+        LinearLayout c = new LinearLayout(host);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 14.0f)));
+        int p = Ui.dp(host, 14.0f);
+        c.setPadding(p, Ui.dp(host, 12.0f), p, Ui.dp(host, 12.0f));
+        return c;
+    }
+
+    private View detailRow(String label, String value) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(CardUi.label(host, label, 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 0.42f));
+        TextView v = CardUi.label(host, value == null ? "" : value, 13.0f, R.color.text, true);
+        v.setGravity(Gravity.END);
+        row.addView(v, new LinearLayout.LayoutParams(0, -2, 0.58f));
+        row.setLayoutParams(lp(-1, -2, 0, 0, 0, 8));
+        return row;
+    }
+
+    private View statusPill(int kind) {
+        int accent = kind == STATUS_HELD ? R.color.warn : kind == STATUS_DONE ? R.color.success
+                : kind == STATUS_STOPPED ? R.color.muted : R.color.primary;
+        int soft = kind == STATUS_HELD ? R.color.warn_soft : kind == STATUS_DONE ? R.color.success_soft
+                : kind == STATUS_STOPPED ? R.color.chip : R.color.primary_soft;
+        String text = kind == STATUS_HELD ? "Held" : kind == STATUS_DONE ? "Completed" : kind == STATUS_STOPPED ? "Stopped" : "Running";
+        TextView pill = CardUi.label(host, text, 12.0f, accent, true);
+        pill.setBackground(Ui.shape(Ui.color(host, soft), Ui.dp(host, 10.0f)));
+        pill.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 3.0f), Ui.dp(host, 10.0f), Ui.dp(host, 3.0f));
+        return pill;
+    }
+
+    private View progressBar(float fraction, int kind) {
+        int accent = kind == STATUS_HELD ? R.color.warn : kind == STATUS_DONE ? R.color.success
+                : kind == STATUS_STOPPED ? R.color.outline_strong : R.color.primary;
+        LinearLayout track = new LinearLayout(host);
+        track.setBackground(Ui.shape(Ui.color(host, R.color.outline), Ui.dp(host, 3.0f)));
+        float f = Math.max(0f, Math.min(1f, fraction));
+        View fill = new View(host);
+        fill.setBackground(Ui.shape(Ui.color(host, accent), Ui.dp(host, 3.0f)));
+        track.addView(fill, new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, f)));
+        track.addView(new View(host), new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, 1f - f)));
+        return track;
+    }
+
+    private static String dateTime(long ms) {
+        return ms <= 0 ? "-" : new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(new Date(ms));
+    }
+
+    private static String durationText(long ms) {
+        long mins = Math.max(1L, ms / 60000L);
+        return mins >= 60 ? (mins / 60) + " h " + (mins % 60) + " min" : mins + " min";
     }
 
     /** Every page of this link with its status, and the link itself, which can be opened from here. */
