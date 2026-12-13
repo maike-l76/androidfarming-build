@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.143
+
+- Several windows sit side by side in a grid (two windows: left and right), not one above the other.
+- The control button stays fully visible on top of every window and stays on screen until "Hide button" is chosen. It comes back when a window opens.
+- The control menu uses English labels with fixed actions: "Shrink windows" / "Expand windows", "Stop all" / "Resume all", and per link "Stop" / "Resume". It stays open until the button is tapped again.
+
 ## 1.10.142
 
 - A window keeps the link it was opened for. A start for another link never loads into an open window; that link gets its own window.

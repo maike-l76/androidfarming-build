@@ -7,25 +7,29 @@ import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.util.DisplayMetrics;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * The single floating button. Tap: opens a small menu beside it with two actions: make the windows small
- * (or big again), and close every open window or open the closed ones again. Drag to move it anywhere on
- * the screen; the place is kept.
+ * The control button. It stays on top of every floating window and is always fully visible.
+ * Tap: opens a menu (English labels) with the window actions and each open link's Stop / Resume.
+ * Drag to move it anywhere on the screen; the place is kept. It stays until "Hide button" is chosen,
+ * and comes back when a window opens again.
  */
 public class FloatPanelService extends Service {
     private static final long POLL_MS = 1500L;
-    /** Polls with no window and no pause before the button goes away (a window may still be starting). */
-    private static final int IDLE_POLLS_TO_STOP = 3;
+    private static final long IDLE_POLL_MS = 5000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable poll = this::refresh;
@@ -36,9 +40,8 @@ public class FloatPanelService extends Service {
     private boolean attached;
     private int x = -1;
     private int y = -1;
-    private int idlePolls;
     private View menu;
-    private final Runnable hideMenuLater = this::hideMenu;
+    private WindowManager.LayoutParams menuParams;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -51,7 +54,6 @@ public class FloatPanelService extends Service {
             build();
         }
         raise();
-        idlePolls = 0;
         refresh();
         return START_NOT_STICKY;
     }
@@ -59,13 +61,13 @@ public class FloatPanelService extends Service {
     @Override
     public void onDestroy() {
         this.handler.removeCallbacksAndMessages(null);
+        hideMenu();
         try {
             if (this.wm != null && this.fab != null && this.attached) {
                 this.wm.removeView(this.fab);
             }
         } catch (Throwable ignored) {
         }
-        hideMenu();
         this.attached = false;
         this.fab = null;
         super.onDestroy();
@@ -81,7 +83,7 @@ public class FloatPanelService extends Service {
         this.fab.setBackground(Ui.card(this.ui, size / 2.0f));
         this.fab.setClipToOutline(true);
         this.fab.setElevation(Ui.dp(this.ui, 8.0f));
-        this.fab.setContentDescription("Close all windows / open them again");
+        this.fab.setContentDescription("Window controls");
         this.fab.setOnTouchListener(touch());
 
         DisplayMetrics dm = getResources().getDisplayMetrics();
@@ -98,7 +100,7 @@ public class FloatPanelService extends Service {
         place();
     }
 
-    /** Tap toggles; a drag moves the button and does not count as a tap. */
+    /** Tap opens or closes the menu; a drag moves the button and does not count as a tap. */
     private View.OnTouchListener touch() {
         return new View.OnTouchListener() {
             private float downX;
@@ -127,6 +129,7 @@ public class FloatPanelService extends Service {
                         if (this.moved) {
                             FloatPanelService.this.x = this.startX + dx;
                             FloatPanelService.this.y = this.startY + dy;
+                            hideMenu();
                             place();
                         }
                         return true;
@@ -143,6 +146,134 @@ public class FloatPanelService extends Service {
                 }
             }
         };
+    }
+
+    private void toggleMenu() {
+        if (this.menu != null) {
+            hideMenu();
+        } else {
+            showMenu();
+        }
+    }
+
+    private void showMenu() {
+        if (this.wm == null || this.fab == null) {
+            return;
+        }
+        final Context app = getApplicationContext();
+        final boolean small = Prefs.compact(app);
+        final boolean paused = WindowToggle.paused(app);
+        LinearLayout column = new LinearLayout(this.ui);
+        column.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this.ui, 6.0f);
+        column.setPadding(pad, pad, pad, pad);
+        column.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 18.0f)));
+        column.setElevation(Ui.dp(this.ui, 8.0f));
+
+        column.addView(menuItem(small ? "Expand windows" : "Shrink windows",
+                () -> BgWork.run(() -> Popups.shrinkAll(app, !small))));
+        column.addView(menuItem(paused ? "Resume all" : "Stop all",
+                () -> BgWork.run(() -> WindowToggle.toggle(app))));
+
+        // Each link that is open or waiting: Stop holds it and closes its windows; Resume starts it again.
+        Map<String, String> titles = new HashMap<>();
+        for (RunStore.Run run : RunStore.all(app)) {
+            titles.put(run.linkId, run.title != null ? run.title : run.url);
+        }
+        for (final String linkId : Popups.activeLinks(app)) {
+            final boolean held = Prefs.isLinkHeld(app, linkId);
+            LinearLayout row = new LinearLayout(this.ui);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            String title = titles.get(linkId);
+            TextView name = Ui.text(this.ui, title == null ? "Link" : title, 13.0f, R.color.text, false);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            name.setMaxWidth(Ui.dp(this.ui, 180.0f));
+            row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+            row.addView(menuItem(held ? "Resume" : "Stop", () -> BgWork.run(() -> {
+                if (held) {
+                    Prefs.setLinkHeld(app, linkId, false);
+                    Popups.restartLink(app, linkId, true);
+                } else {
+                    Prefs.setLinkHeld(app, linkId, true);
+                    Popups.stopLink(app, linkId);
+                }
+            })));
+            column.addView(row);
+        }
+        column.addView(menuItem("Hide button", () -> stopSelf()));
+
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int size = this.params.width;
+        int gap = Ui.dp(this.ui, 10.0f);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = Math.max(Ui.dp(this.ui, 8.0f), Math.min(this.x - Ui.dp(this.ui, 120.0f), dm.widthPixels - Ui.dp(this.ui, 320.0f)));
+        int height = Ui.dp(this.ui, 52.0f) * (column.getChildCount() + 1);
+        lp.y = this.y - height - gap;
+        if (lp.y < 0) {
+            lp.y = this.y + size + gap;
+        }
+        this.menuParams = lp;
+        try {
+            this.wm.addView(column, lp);
+            this.menu = column;
+        } catch (Throwable ignored) {
+            // the screen may be changing; the menu is simply not shown
+        }
+    }
+
+    private View menuItem(String label, final Runnable action) {
+        TextView item = Ui.text(this.ui, label, 14.0f, R.color.text, true);
+        int h = Ui.dp(this.ui, 12.0f);
+        int v = Ui.dp(this.ui, 10.0f);
+        item.setPadding(h, v, h, v);
+        item.setOnClickListener(view -> {
+            hideMenu();
+            action.run();
+        });
+        return item;
+    }
+
+    private void hideMenu() {
+        if (this.menu != null && this.wm != null) {
+            try {
+                this.wm.removeView(this.menu);
+            } catch (Throwable ignored) {
+                // already gone
+            }
+        }
+        this.menu = null;
+        this.menuParams = null;
+    }
+
+    /**
+     * Puts the button, and the menu if it is open, on top of every window. Called whenever a window opens
+     * or is raised, so no window ever covers the control button.
+     */
+    private void raise() {
+        if (this.attached && this.wm != null && this.fab != null) {
+            try {
+                this.wm.removeView(this.fab);
+            } catch (Throwable ignored) {
+            }
+            this.attached = false;
+        }
+        place();
+        if (this.menu != null && this.wm != null && this.menuParams != null) {
+            try {
+                this.wm.removeView(this.menu);
+            } catch (Throwable ignored) {
+            }
+            try {
+                this.wm.addView(this.menu, this.menuParams);
+            } catch (Throwable ignored) {
+                hideMenu();
+            }
+        }
     }
 
     /** Keeps the button inside the screen and puts it at its place. */
@@ -168,157 +299,21 @@ public class FloatPanelService extends Service {
         }
     }
 
-    /** Tap on the button: opens or closes the small menu beside it. */
-    private void toggleMenu() {
-        if (this.menu != null) {
-            hideMenu();
-        } else {
-            showMenu();
-        }
-    }
-
-    private void showMenu() {
-        if (this.wm == null || this.fab == null) {
-            return;
-        }
-        final Context app = getApplicationContext();
-        final boolean small = Prefs.compact(app);
-        final boolean paused = WindowToggle.paused(app);
-        LinearLayout column = new LinearLayout(this.ui);
-        column.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this.ui, 6.0f);
-        column.setPadding(pad, pad, pad, pad);
-        column.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 18.0f)));
-        column.setElevation(Ui.dp(this.ui, 8.0f));
-
-        // Whole-screen actions.
-        LinearLayout top = new LinearLayout(this.ui);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.addView(menuItem(small ? "\u09ac\u09a1\u09bc \u0995\u09b0\u09c1\u09a8" : "\u099b\u09cb\u099f \u0995\u09b0\u09c1\u09a8",
-                () -> BgWork.run(() -> Popups.shrinkAll(app, !small))));
-        top.addView(menuItem("\u09b8\u09cd\u099f\u09aa \u0985\u09b2", () -> BgWork.run(() -> Popups.stopAll(app))));
-        if (paused) {
-            top.addView(menuItem("\u0986\u09ac\u09be\u09b0 \u0996\u09c1\u09b2\u09c1\u09a8", () -> BgWork.run(() -> WindowToggle.toggle(app))));
-        }
-        column.addView(top);
-
-        // The links that are open or waiting: each one can be stopped (held) or resumed from here.
-        java.util.Map<String, String> titles = new java.util.HashMap<>();
-        for (RunStore.Run run : RunStore.all(app)) {
-            titles.put(run.linkId, run.title != null ? run.title : run.url);
-        }
-        int links = 0;
-        for (final String linkId : Popups.activeLinks(app)) {
-            links++;
-            final boolean held = Prefs.isLinkHeld(app, linkId);
-            LinearLayout row = new LinearLayout(this.ui);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            String title = titles.get(linkId);
-            TextView name = Ui.text(this.ui, title == null ? "\u09b2\u09bf\u0982\u0995" : title, 13.0f, R.color.text, false);
-            name.setSingleLine(true);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            name.setMaxWidth(Ui.dp(this.ui, 180.0f));
-            row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-            if (held) {
-                row.addView(menuItem("\u099a\u09be\u09b2\u09c1", () -> BgWork.run(() -> {
-                    Prefs.setLinkHeld(app, linkId, false);
-                    Popups.restartLink(app, linkId, true);
-                })));
-            } else {
-                row.addView(menuItem("\u09ac\u09a8\u09cd\u09a7", () -> BgWork.run(() -> {
-                    Prefs.setLinkHeld(app, linkId, true);
-                    Popups.stopLink(app, linkId);
-                })));
-            }
-            column.addView(row);
-        }
-
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        int size = this.params.width;
-        int gap = Ui.dp(this.ui, 10.0f);
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
-                Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = Math.max(Ui.dp(this.ui, 8.0f), Math.min(this.x - Ui.dp(this.ui, 120.0f), dm.widthPixels - Ui.dp(this.ui, 320.0f)));
-        int height = Ui.dp(this.ui, 60.0f) + Ui.dp(this.ui, 46.0f) * links;
-        lp.y = this.y - height - gap;
-        if (lp.y < 0) {
-            lp.y = this.y + size + gap;
-        }
-        try {
-            this.wm.addView(column, lp);
-            this.menu = column;
-            this.handler.removeCallbacks(this.hideMenuLater);
-            this.handler.postDelayed(this.hideMenuLater, 12000L);
-        } catch (Throwable ignored) {
-            // the screen may be changing; the menu is simply not shown
-        }
-    }
-
-    private View menuItem(String label, final Runnable action) {
-        TextView item = Ui.text(this.ui, label, 14.0f, R.color.text, true);
-        int h = Ui.dp(this.ui, 12.0f);
-        int v = Ui.dp(this.ui, 10.0f);
-        item.setPadding(h, v, h, v);
-        item.setOnClickListener(view -> {
-            hideMenu();
-            action.run();
-        });
-        return item;
-    }
-
-    private void hideMenu() {
-        this.handler.removeCallbacks(this.hideMenuLater);
-        if (this.menu != null && this.wm != null) {
-            try {
-                this.wm.removeView(this.menu);
-            } catch (Throwable ignored) {
-                // already gone
-            }
-        }
-        this.menu = null;
-    }
-
-    /** Puts the button back on top of the windows, so no window ever covers it. */
-    private void raise() {
-        hideMenu();
-        if (this.attached && this.wm != null && this.fab != null) {
-            try {
-                this.wm.removeView(this.fab);
-            } catch (Throwable ignored) {
-            }
-            this.attached = false;
-        }
-        place();
-    }
-
-    /** Shows the paused state, and stops the service once there is nothing left to show. */
+    /** Keeps the button fully visible and refreshes it. It stays until it is hidden from its menu. */
     private void refresh() {
         if (this.fab == null) {
             return;
         }
         final Context app = getApplicationContext();
         BgWork.run(() -> {
-            boolean paused = WindowToggle.paused(app);
-            boolean any = !Popups.openWindows(app).isEmpty();
+            boolean any = !Popups.openWindows(app).isEmpty() || WindowToggle.paused(app);
             handler.post(() -> {
                 if (this.fab == null) {
                     return;
                 }
-                if (paused || any) {
-                    idlePolls = 0;
-                } else {
-                    idlePolls++;
-                }
-                if (idlePolls >= IDLE_POLLS_TO_STOP) {
-                    stopSelf();
-                    return;
-                }
-                this.fab.setAlpha(paused ? 0.45f : 1.0f);
+                this.fab.setAlpha(1.0f);
                 this.handler.removeCallbacks(this.poll);
-                this.handler.postDelayed(this.poll, POLL_MS);
+                this.handler.postDelayed(this.poll, any ? POLL_MS : IDLE_POLL_MS);
             });
         });
     }

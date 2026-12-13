@@ -83,8 +83,9 @@ final class Popups {
             float byWidth = (width - gap * (cols + 1)) / (float) (cols * width);
             float byHeight = (height - gap * (rows + 1)) / (float) (rows * height);
             float fit = Math.min(byWidth, byHeight);
-            if (fit > best) {
-                best = fit;
+            // Ties go to more columns: two windows sit side by side, not one above the other.
+            if (fit > best || (best > 0 && fit >= best * 0.98f && cols > bestCols)) {
+                best = Math.max(best, fit);
                 bestCols = cols;
             }
         }
