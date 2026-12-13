@@ -154,6 +154,32 @@ public final class LinkStore {
         return out;
     }
 
+    /**
+     * When a Work Place is full, makes room by dropping its single oldest link that has no window
+     * open right now. A link that is actively running is never touched. Returns true when a slot
+     * was freed. Without a context (an older code path, or during a merge) nothing is evicted, since
+     * "busy" cannot be checked, and the caller falls back to reporting the place as full.
+     */
+    private static boolean evictOldestIdle(Context context, List<SavedLink> list, String place) {
+        if (context == null) {
+            return false;
+        }
+        java.util.Set<String> busy = Popups.busyLinks(context);
+        SavedLink oldest = null;
+        for (SavedLink link : list) {
+            if (place.equals(link.workPlace) && !busy.contains(link.id)) {
+                if (oldest == null || link.created < oldest.created) {
+                    oldest = link;
+                }
+            }
+        }
+        if (oldest == null) {
+            return false;
+        }
+        list.remove(oldest);
+        return true;
+    }
+
     static int countIn(List<SavedLink> all, String place) {
         int n = 0;
         for (SavedLink link : all) {
@@ -274,7 +300,7 @@ public final class LinkStore {
                         return false;
                     }
                 }
-                if (countIn(list, place) >= LinkStore.MAX) {
+                if (countIn(list, place) >= LinkStore.MAX && !evictOldestIdle(context, list, place)) {
                     iArr[0] = LinkStore.FULL;
                     return false;
                 }
@@ -307,7 +333,7 @@ public final class LinkStore {
                         return false;
                     }
                 }
-                if (countIn(list, place) >= LinkStore.MAX) {
+                if (countIn(list, place) >= LinkStore.MAX && !evictOldestIdle(LinkStore.this.app, list, place)) {
                     iArr[0] = LinkStore.FULL;
                     return false;
                 }

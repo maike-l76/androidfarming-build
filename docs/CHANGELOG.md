@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.149
+
+- Fixed: "This work place is full" could permanently block Start once a work place reached 100 saved links, since nothing was ever freed. Starting a link now makes room by dropping that work place's single oldest link that has no window open right now (a link actively running is never touched); only if nothing can be freed does it still say the work place is full.
+- Removed two unused fields left over from the old customer-order system (a phone number and an order id stored on the saved link itself) now that WhatsApp number and order id live in OrderHistory.
+
 ## 1.10.148
 
 - WhatsApp is never sent automatically. The number given on an order is kept, and a "WhatsApp" button appears on its History card (live or permanent); tapping it opens WhatsApp with the message prefilled, to send by hand.
