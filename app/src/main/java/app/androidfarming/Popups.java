@@ -72,40 +72,9 @@ final class Popups {
      */
     static int[] grid(Context context, int n) {
         int count = Math.max(1, n);
-        android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
-        int gap = Math.round(6.0f * dm.density);
-        int width = dm.widthPixels;
-        int height = usableHeight(context, dm);
-        int bestCols = 1;
-        float best = -1.0f;
-        for (int cols = 1; cols <= count; cols++) {
-            int rows = (count + cols - 1) / cols;
-            float byWidth = (width - gap * (cols + 1)) / (float) (cols * width);
-            float byHeight = (height - gap * (rows + 1)) / (float) (rows * height);
-            float fit = Math.min(byWidth, byHeight);
-            // Ties go to more columns: two windows sit side by side, not one above the other.
-            if (fit > best || (best > 0 && fit >= best * 0.98f && cols > bestCols)) {
-                best = Math.max(best, fit);
-                bestCols = cols;
-            }
-        }
-        return new int[]{bestCols, (count + bestCols - 1) / bestCols};
-    }
-
-    /** The screen height without the status bar and the navigation bar. */
-    static int usableHeight(Context context, android.util.DisplayMetrics dm) {
-        android.content.res.Resources r = context.getResources();
-        int top = 0;
-        int bottom = 0;
-        int id = r.getIdentifier("status_bar_height", "dimen", "android");
-        if (id > 0) {
-            top = r.getDimensionPixelSize(id);
-        }
-        id = r.getIdentifier("navigation_bar_height", "dimen", "android");
-        if (id > 0) {
-            bottom = r.getDimensionPixelSize(id);
-        }
-        return Math.max(1, dm.heightPixels - top - bottom);
+        // Square-ish grid, columns first: 2 windows side by side, 3-4 in a 2x2, 5-6 in 3 columns, and so on.
+        int cols = (int) Math.ceil(Math.sqrt(count));
+        return new int[]{cols, (count + cols - 1) / cols};
     }
 
     /** Puts the windows back in their places on the screen. */

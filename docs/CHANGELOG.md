@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.144
+
+- Window grid is columns-first and square-ish: 2 windows side by side, 3–4 in 2×2, 5–6 in 3 columns, 7–9 in 3×3. Replaces the area-fit choice that stacked two windows on a phone.
+
 ## 1.10.143
 
 - Several windows sit side by side in a grid (two windows: left and right), not one above the other.
