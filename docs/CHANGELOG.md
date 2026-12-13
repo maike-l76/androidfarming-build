@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.152
+
+- The PIN is now typed on the phone's own keyboard (numeric, no suggestions or personalised learning), as requested, instead of the app's own on-screen keypad. The dots still show how many digits are in, tapping them brings the keyboard back, and the fingerprint/face button stays. Length (4 or 6), lockout and set/confirm/change flows are unchanged.
+
 ## 1.10.151
 
 - History: a search box (order id, title or link), a summary line (orders and pages opened in total) and an Export button that shares every order as CSV text.

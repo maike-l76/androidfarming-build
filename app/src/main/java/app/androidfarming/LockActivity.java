@@ -6,6 +6,13 @@ import android.content.Intent;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -39,6 +46,9 @@ public class LockActivity extends Activity {
     private int stage = S_VERIFY;
     private final StringBuilder entry = new StringBuilder();
     private int pinLen = AppLock.PIN_LEN;
+    /** The PIN is typed on the phone's own keyboard into this field; the dots only show how many digits are in. */
+    private EditText input;
+    private boolean syncing;
     /** How many dots were filled on the last draw, so only a newly typed digit animates. */
     private int shownFilled;
     /** Redraws once a second while the PIN is locked out, so the countdown and keys stay current. */
@@ -61,6 +71,8 @@ public class LockActivity extends Activity {
         this.stage = SETUP.equals(this.mode) ? S_NEW : S_VERIFY;
         // New PIN (setup/change) uses the length the user picked; checking uses the saved PIN's length
         this.pinLen = AppLock.clampLength(getIntent().getIntExtra("len", AppLock.pinLength(this)));
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         Ui.styleBars(this);
         setContentView(build());
         render();
@@ -117,24 +129,42 @@ public class LockActivity extends Activity {
         dotsParams.bottomMargin = Ui.dp(this, 20.0f);
         column.addView(this.dots, dotsParams);
 
-        // Pushes the keypad to the bottom of the screen
+        this.dots.setOnClickListener(v -> showKeyboard());
+
+        // Fingerprint / face key, shown only while biometrics may be used. The PIN itself is typed on the phone's keyboard.
+        LinearLayout.LayoutParams bioParams = new LinearLayout.LayoutParams(Ui.dp(this, 64.0f), Ui.dp(this, 64.0f));
+        bioParams.topMargin = Ui.dp(this, 8.0f);
+        column.addView(key("bio"), bioParams);
+
+        // Pushes everything to the top so the keyboard never covers the dots
         column.addView(new View(this), new LinearLayout.LayoutParams(Ui.MATCH, 0, 1.0f));
 
-        String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"bio", "0", "del"}};
-        for (String[] row : rows) {
-            LinearLayout line = new LinearLayout(this);
-            line.setOrientation(LinearLayout.HORIZONTAL);
-            line.setGravity(Gravity.CENTER);
-            for (String key : row) {
-                LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(Ui.dp(this, 72.0f), Ui.dp(this, 72.0f));
-                keyParams.leftMargin = Ui.dp(this, 10.0f);
-                keyParams.rightMargin = Ui.dp(this, 10.0f);
-                keyParams.topMargin = Ui.dp(this, 4.0f);
-                keyParams.bottomMargin = Ui.dp(this, 4.0f);
-                line.addView(key(key), keyParams);
+        this.input = new EditText(this);
+        this.input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        this.input.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_ACTION_DONE);
+        this.input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(this.pinLen)});
+        this.input.setCursorVisible(false);
+        this.input.setBackground(null);
+        this.input.setTextColor(0);
+        this.input.setLongClickable(false);
+        this.input.setTextIsSelectable(false);
+        this.input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence cs, int a, int b, int c) {
             }
-            column.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        }
+
+            @Override
+            public void onTextChanged(CharSequence cs, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable e) {
+                if (!LockActivity.this.syncing) {
+                    LockActivity.this.typed(e.toString());
+                }
+            }
+        });
+        frame.addView(this.input, new FrameLayout.LayoutParams(Ui.dp(this, 1.0f), Ui.dp(this, 1.0f), Gravity.BOTTOM));
         frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
         return frame;
     }
@@ -245,6 +275,50 @@ public class LockActivity extends Activity {
         this.hint.setTextColor(Ui.color(this, R.color.danger));
     }
 
+    private void showKeyboard() {
+        try {
+            this.input.requestFocus();
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            imm.showSoftInput(this.input, InputMethodManager.SHOW_IMPLICIT);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void clearInput() {
+        this.syncing = true;
+        this.input.setText("");
+        this.syncing = false;
+    }
+
+    /** Digits typed on the phone's keyboard: updates the dots and submits when the PIN is complete. */
+    private void typed(String text) {
+        StringBuilder digits = new StringBuilder();
+        for (int i = 0; i < text.length() && digits.length() < this.pinLen; i++) {
+            if (Character.isDigit(text.charAt(i))) {
+                digits.append(text.charAt(i));
+            }
+        }
+        if (this.stage == S_VERIFY && AppLock.lockedForMs(this) > 0) {
+            clearInput();
+            this.entry.setLength(0);
+            render();
+            return;
+        }
+        this.entry.setLength(0);
+        this.entry.append(digits);
+        render();
+        if (this.entry.length() == this.pinLen) {
+            final String sb = this.entry.toString();
+            getWindow().getDecorView().postDelayed(() -> submit(sb), 120L);
+        }
+    }
+
+    @Override // android.app.Activity
+    protected void onResume() {
+        super.onResume();
+        getWindow().getDecorView().postDelayed(this::showKeyboard, 200L);
+    }
+
     public void press(String str) {
         if ("del".equals(str)) {
             if (this.entry.length() > 0) {
@@ -274,6 +348,7 @@ public class LockActivity extends Activity {
 
     public void submit(String str) {
         this.entry.setLength(S_VERIFY);
+        clearInput();
         if (this.stage == S_VERIFY) {
             if (ENTER.equals(this.mode)) {
                 done(str);
