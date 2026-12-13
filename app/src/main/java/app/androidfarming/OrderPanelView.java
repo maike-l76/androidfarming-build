@@ -196,7 +196,6 @@ final class OrderPanelView extends ScrollView {
     private LinearLayout formRest;
     private TextView segNew;
     private TextView segHistory;
-    private TextView pagesRow;
     private TextView linkCount;
     private EditText linksField;
     /** One box per link: the boxes are what the user edits; linksField keeps their text, one link per line. */
@@ -313,15 +312,6 @@ final class OrderPanelView extends ScrollView {
         formRest = new LinearLayout(host);
         formRest.setOrientation(LinearLayout.VERTICAL);
         formRest.setVisibility(GONE);
-
-        pagesRow = CardUi.label(host, "", 14.0f, R.color.text, true);
-        pagesRow.setPadding(Ui.dp(host, 16.0f), Ui.dp(host, 16.0f), Ui.dp(host, 16.0f), Ui.dp(host, 16.0f));
-        // A visible border makes this a clearly separate, tappable box rather than plain text on the card.
-        android.graphics.drawable.GradientDrawable pagesShape = Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f));
-        pagesShape.setStroke(Ui.dp(host, 1.5f), Ui.color(host, R.color.outline_strong));
-        pagesRow.setBackground(pagesShape);
-        pagesRow.setOnClickListener(v -> pickAtOnce());
-        formRest.addView(pagesRow, lp(-1, -2, 0, 14, 0, 0));
 
         formRest.addView(fieldLabel("Link"), lp(-1, -2, 0, 14, 0, 6));
         // Holds the text of all link boxes (one link per line). The boxes below are what the user edits.
@@ -498,12 +488,8 @@ final class OrderPanelView extends ScrollView {
         formRest.setVisibility(picked ? VISIBLE : GONE);
         List<Account> ownPages = ownAccounts();
         int pages = ownPages.size();
-        int maxAt = Math.min(pages, 16);
-        if (ownAtOnce < 1 || ownAtOnce > maxAt) {
-            ownAtOnce = Math.max(1, Math.min(maxAt, Prefs.floatMax(host)));
-        }
-        // A short, clean line here; the counts and the signed-in breakdown live in the dialog this opens.
-        pagesRow.setText(pages == 0 ? "No pages found. Add a Facebook profile or page first." : "Pages & speed  ›");
+        // No manual speed picker: every page that is signed in opens at once.
+        ownAtOnce = Math.max(1, Math.min(pages, 16));
 
         int count = parseLinks(linksField.getText().toString()).size();
         if (count > 1) {
@@ -538,24 +524,6 @@ final class OrderPanelView extends ScrollView {
             p = WorkPlaceStore.all(host).get(0);
         }
         return p;
-    }
-
-    /** Lets the user choose 1 to N: how many pages open at the same time. */
-    private void pickAtOnce() {
-        List<Account> ownPages = ownAccounts();
-        int max = Math.min(ownPages.size(), 16);
-        if (max < 1) {
-            return;
-        }
-        List<String> labels = new ArrayList<>();
-        for (int i = 1; i <= max; i++) {
-            labels.add(String.valueOf(i));
-        }
-        String sub = ownPages.size() + " pages, " + OwnPages.signedInCount(ownPages) + " signed in";
-        openPicker("Open at once", sub, labels, Math.max(0, ownAtOnce - 1), index -> {
-            ownAtOnce = index + 1;
-            refresh();
-        });
     }
 
     private void openPicker(String title, List<String> labels, int selectedIndex, final Pick pick) {
