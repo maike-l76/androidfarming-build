@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.153
+
+- History redesigned as one simple, consistent card for every order (running, held, completed or stopped): order id and title on top, a coloured status pill (blue Running, amber Held, green Completed, grey Stopped), a progress bar with "N of M pages opened", one quiet line with time (and skipped / duration for finished orders), and the actions at the bottom.
+- Start button is a plain flat colour. The WhatsApp hint now says what really happens: a button in History, nothing sent automatically.
+
 ## 1.10.152
 
 - The PIN is now typed on the phone's own keyboard (numeric, no suggestions or personalised learning), as requested, instead of the app's own on-screen keypad. The dots still show how many digits are in, tapping them brings the keyboard back, and the fingerprint/face button stays. Length (4 or 6), lockout and set/confirm/change flows are unchanged.

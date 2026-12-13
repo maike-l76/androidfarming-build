@@ -340,13 +340,12 @@ final class OrderPanelView extends ScrollView {
         whatsappField.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         formRest.addView(whatsappField, lp(-1, -2, 0, 0, 0, 0));
         formRest.addView(CardUi.label(host,
-                "Sends a WhatsApp message when this order starts and when it completes.",
+                "Adds a WhatsApp button to this order in History. Nothing is sent automatically.",
                 12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
 
         placeBtn = Ui.primaryButton(host, "Start", R.color.primary);
         placeBtn.setTextColor(Color.WHITE);
-        placeBtn.setBackground(Ui.ripple(host,
-                gradient(Ui.color(host, R.color.primary), blend(VIOLET, Ui.color(host, R.color.primary), 0.6f), 16.0f), 16.0f));
+        placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)), 16.0f));
         placeBtn.setOnClickListener(v -> startSelected());
         formRest.addView(placeBtn, lp(-1, -2, 0, 18, 0, 0));
 
@@ -895,48 +894,101 @@ final class OrderPanelView extends ScrollView {
         java.util.Set<String> openedIds = OpenedStore.opened(host, r.linkId, runs);
         int opened = openedIds.size();
         int left = OpenedStore.pending(r.linkId, openedIds, pages).size();
-        LinearLayout card = new LinearLayout(host);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.card(host, 14.0f));
-        int padX = Ui.dp(host, 14.0f);
-        int padY = Ui.dp(host, 12.0f);
-        card.setPadding(padX, padY, padX, padY);
-        card.setOnClickListener(v -> showRunDetails(r));
-
-        LinearLayout titleRow = new LinearLayout(host);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        if (order != null) {
-            titleRow.addView(orderIdChip(order.orderId), lp(-2, -2, 0, 0, 8, 0));
-        }
-        TextView titleText = CardUi.label(host, r.title == null ? "Own service" : r.title, 14.0f, R.color.text, true);
-        titleText.setSingleLine(true);
-        titleText.setEllipsize(TextUtils.TruncateAt.END);
-        titleRow.addView(titleText, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        card.addView(titleRow);
-
-        LinearLayout top = new LinearLayout(host);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(new android.view.View(host), new LinearLayout.LayoutParams(0, 0, 1.0f));
-        String status = held ? "Held" : done ? "Completed" : "Running";
-        int statusColor = held ? R.color.warn : done ? R.color.muted : R.color.primary_text;
-        top.addView(CardUi.label(host, status, 12.0f, statusColor, true));
-        card.addView(top, lp(-1, -2, 0, 2, 0, 0));
-
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(r.started));
-        card.addView(CardUi.label(host, opened + " opened  \u00b7  " + left + " left  \u00b7  " + when,
-                12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
 
         LinearLayout actions = new LinearLayout(host);
-        actions.setGravity(Gravity.END);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         if (order != null && WhatsAppNotify.has(order.whatsapp)) {
             actions.addView(whatsappButton(order, r.title, done, opened), lp(-2, -2, 0, 0, 16, 0));
         }
         TextView details = Ui.textButton(host, "Details", R.color.primary);
         details.setOnClickListener(v -> showRunDetails(r));
         actions.addView(details);
-        card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
+
+        int kind = held ? STATUS_HELD : done ? STATUS_DONE : STATUS_RUNNING;
+        String line = left > 0 && !done ? left + " left  \u00b7  " + when : when;
+        View card = historyCard(order == null ? null : order.orderId, r.title == null ? "Own service" : r.title,
+                kind, opened, opened + left, line, actions);
+        card.setOnClickListener(v -> showRunDetails(r));
+        return card;
+    }
+
+    private static final int STATUS_RUNNING = 0;
+    private static final int STATUS_HELD = 1;
+    private static final int STATUS_DONE = 2;
+    private static final int STATUS_STOPPED = 3;
+
+    /**
+     * One simple card for every order, live or past: order id and title on top, a coloured status pill, a
+     * progress bar with "opened of total", one quiet line with the time, and the actions at the bottom.
+     */
+    private View historyCard(String orderId, String title, int kind, int opened, int total, String line, View actions) {
+        int accent;
+        int soft;
+        String status;
+        switch (kind) {
+            case STATUS_HELD:
+                accent = R.color.warn;
+                soft = R.color.warn_soft;
+                status = "Held";
+                break;
+            case STATUS_DONE:
+                accent = R.color.success;
+                soft = R.color.success_soft;
+                status = "Completed";
+                break;
+            case STATUS_STOPPED:
+                accent = R.color.muted;
+                soft = R.color.chip;
+                status = "Stopped";
+                break;
+            default:
+                accent = R.color.primary;
+                soft = R.color.primary_soft;
+                status = "Running";
+                break;
+        }
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.card(host, 16.0f));
+        int padX = Ui.dp(host, 16.0f);
+        int padY = Ui.dp(host, 14.0f);
+        card.setPadding(padX, padY, padX, padY);
+
+        LinearLayout head = new LinearLayout(host);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        if (orderId != null) {
+            head.addView(orderIdChip(orderId), lp(-2, -2, 0, 0, 8, 0));
+        }
+        TextView titleText = CardUi.label(host, title == null || title.length() == 0 ? "Own service" : title,
+                15.0f, R.color.text, true);
+        titleText.setSingleLine(true);
+        titleText.setEllipsize(TextUtils.TruncateAt.END);
+        head.addView(titleText, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView pill = CardUi.label(host, status, 12.0f, accent, true);
+        pill.setBackground(Ui.shape(Ui.color(host, soft), Ui.dp(host, 10.0f)));
+        pill.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 3.0f), Ui.dp(host, 10.0f), Ui.dp(host, 3.0f));
+        head.addView(pill, lp(-2, -2, 8, 0, 0, 0));
+        card.addView(head);
+
+        int shown = Math.max(total, opened);
+        TextView count = CardUi.label(host, opened + " of " + shown + " pages opened", 13.0f, R.color.text, false);
+        card.addView(count, lp(-1, -2, 0, 12, 0, 0));
+
+        LinearLayout track = new LinearLayout(host);
+        track.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 3.0f)));
+        float fraction = shown <= 0 ? 0f : Math.min(1f, opened / (float) shown);
+        View fill = new View(host);
+        fill.setBackground(Ui.shape(Ui.color(host, kind == STATUS_STOPPED ? R.color.outline_strong : accent), Ui.dp(host, 3.0f)));
+        track.addView(fill, new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, fraction)));
+        track.addView(new View(host), new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, 1f - fraction)));
+        card.addView(track, lp(-1, Ui.dp(host, 6.0f), 0, 6, 0, 0));
+
+        card.addView(CardUi.label(host, line, 12.0f, R.color.muted, false), lp(-1, -2, 0, 8, 0, 0));
+        if (actions != null) {
+            card.addView(actions, lp(-1, -2, 0, 6, 0, 0));
+        }
         return card;
     }
 
@@ -961,48 +1013,22 @@ final class OrderPanelView extends ScrollView {
      * shows what the order was and how it ended, so it never silently disappears from History.
      */
     private View orderCard(final OrderHistory.Entry e) {
-        LinearLayout card = new LinearLayout(host);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.card(host, 14.0f));
-        int padX = Ui.dp(host, 14.0f);
-        int padY = Ui.dp(host, 12.0f);
-        card.setPadding(padX, padY, padX, padY);
-
-        LinearLayout titleRow = new LinearLayout(host);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.addView(orderIdChip(e.orderId), lp(-2, -2, 0, 0, 8, 0));
-        TextView titleText = CardUi.label(host, e.title == null || e.title.length() == 0 ? "Own service" : e.title,
-                14.0f, R.color.text, true);
-        titleText.setSingleLine(true);
-        titleText.setEllipsize(TextUtils.TruncateAt.END);
-        titleRow.addView(titleText, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        card.addView(titleRow);
-
-        LinearLayout top = new LinearLayout(host);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.addView(new android.view.View(host), new LinearLayout.LayoutParams(0, 0, 1.0f));
-        top.addView(CardUi.label(host, e.finished() ? "Completed" : "Stopped", 12.0f, R.color.muted, true));
-        card.addView(top, lp(-1, -2, 0, 2, 0, 0));
-
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(e.startedAt));
-        String detail = e.opened + " opened  \u00b7  " + e.total + " requested";
+        String line = when;
         if (e.failed > 0) {
-            detail += "  \u00b7  " + e.failed + " skipped";
+            line = e.failed + " skipped  \u00b7  " + line;
         }
         if (e.finished() && e.finishedAt > e.startedAt) {
             long mins = Math.max(1L, (e.finishedAt - e.startedAt) / 60000L);
-            detail += "  \u00b7  " + (mins >= 60 ? (mins / 60) + " h " + (mins % 60) + " min" : mins + " min");
+            line += "  \u00b7  took " + (mins >= 60 ? (mins / 60) + " h " + (mins % 60) + " min" : mins + " min");
         }
-        card.addView(CardUi.label(host, detail + "  \u00b7  " + when,
-                12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+        LinearLayout actions = null;
         if (WhatsAppNotify.has(e.whatsapp)) {
-            LinearLayout actions = new LinearLayout(host);
+            actions = new LinearLayout(host);
             actions.setGravity(Gravity.END);
             actions.addView(whatsappButton(e, e.title, e.finished(), e.opened));
-            card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
         }
-        return card;
+        return historyCard(e.orderId, e.title, e.finished() ? STATUS_DONE : STATUS_STOPPED, e.opened, e.total, line, actions);
     }
 
     /** Details of a run: which pages are already opened, how many are left, and a Restart. */
