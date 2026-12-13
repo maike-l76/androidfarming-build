@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.151
+
+- History: a search box (order id, title or link), a summary line (orders and pages opened in total) and an Export button that shares every order as CSV text.
+- History cards of finished orders show skipped pages and how long the order took.
+- Pressing Start with an empty or invalid link now says why (paste a link, or it must start with http:// or https://) instead of doing nothing.
+
 ## 1.10.150
 
 - Each link's floating window now keeps one fixed place in the grid until the link is complete. Closing one window, or a window closing and the next page of the same link opening, no longer moves the other windows. The place is held while the link still has pages to open; it is freed when the link completes or is stopped, and the lowest free place goes to the next new link.

@@ -206,6 +206,8 @@ final class OrderPanelView extends ScrollView {
     private TextView placeBtn;
     private LinearLayout historyList;
     private TextView historyEmpty;
+    private TextView historySummary;
+    private EditText historySearch;
 
     OrderPanelView(Activity host) {
         super(host);
@@ -361,6 +363,19 @@ final class OrderPanelView extends ScrollView {
         LinearLayout pane = new LinearLayout(host);
         pane.setOrientation(LinearLayout.VERTICAL);
         pane.setVisibility(GONE);
+
+        LinearLayout bar = new LinearLayout(host);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        historySearch = field("Search order id, title or link");
+        historySearch.addTextChangedListener(watcher(this::renderHistory));
+        bar.addView(historySearch, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView export = Ui.textButton(host, "Export", R.color.primary);
+        export.setOnClickListener(v -> exportHistory());
+        bar.addView(export, lp(-2, -2, 10, 0, 0, 0));
+        pane.addView(bar, lp(-1, -2, 0, 0, 0, 8));
+        historySummary = CardUi.label(host, "", 12.0f, R.color.muted, false);
+        pane.addView(historySummary, lp(-1, -2, 2, 0, 0, 10));
 
         historyList = new LinearLayout(host);
         historyList.setOrientation(LinearLayout.VERTICAL);
@@ -551,6 +566,8 @@ final class OrderPanelView extends ScrollView {
     private void startOwnWork(String title) {
         List<String> links = parseLinks(linksField.getText().toString());
         if (links.isEmpty()) {
+            Toast.makeText(host, linksField.getText().toString().trim().isEmpty()
+                    ? "Paste a link first." : "The link must start with http:// or https://", Toast.LENGTH_SHORT).show();
             return;
         }
         if (!Popups.supported()) {
@@ -804,24 +821,61 @@ final class OrderPanelView extends ScrollView {
             if (match != null) {
                 matched.add(match.orderId);
             }
-            items.add(new Object[]{r.started, runCard(r, runs, pages, match)});
+            items.add(new Object[]{r.started, runCard(r, runs, pages, match),
+                    searchText(match == null ? null : match.orderId, r.title, r.url)});
         }
         // Orders whose run is no longer in RunStore (replaced by a later run, or its queue was trimmed)
         // still show here: the order record is permanent, so a finished order never disappears.
         for (OrderHistory.Entry e : orders) {
             if (!matched.contains(e.orderId)) {
-                items.add(new Object[]{e.startedAt, orderCard(e)});
+                items.add(new Object[]{e.startedAt, orderCard(e), searchText(e.orderId, e.title, e.url)});
             }
         }
         java.util.Collections.sort(items, (x, y) -> Long.compare((Long) y[0], (Long) x[0]));
+        String query = historySearch == null ? "" : historySearch.getText().toString().trim().toLowerCase(Locale.ROOT);
         int shown = 0;
+        int matches = 0;
         for (Object[] item : items) {
-            if (shown++ >= MAX_HISTORY) {
-                break;
+            if (!query.isEmpty() && !((String) item[2]).contains(query)) {
+                continue;
             }
+            matches++;
+            if (shown >= MAX_HISTORY) {
+                continue;
+            }
+            shown++;
             historyList.addView((View) item[1], lp(-1, -2, 0, 0, 0, 10));
         }
+        historyEmpty.setText(query.isEmpty() ? "No runs yet." : "No order matches your search.");
         historyEmpty.setVisibility(shown == 0 ? VISIBLE : GONE);
+        if (historySummary != null) {
+            int totalOpened = 0;
+            for (OrderHistory.Entry e : orders) {
+                totalOpened += e.opened;
+            }
+            historySummary.setText(query.isEmpty()
+                    ? orders.size() + " orders  \u00b7  " + totalOpened + " pages opened in total"
+                    : matches + " of " + items.size() + " shown");
+        }
+    }
+
+    private static String searchText(String orderId, String title, String url) {
+        return ((orderId == null ? "" : orderId) + " " + (title == null ? "" : title) + " " + (url == null ? "" : url))
+                .toLowerCase(Locale.ROOT);
+    }
+
+    /** Shares every order as CSV text (order id, title, link, status, counts, times). */
+    private void exportHistory() {
+        try {
+            String csv = OrderHistory.toCsv(host);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, "Android Farming order history");
+            send.putExtra(Intent.EXTRA_TEXT, csv);
+            host.startActivity(Intent.createChooser(send, "Export order history"));
+        } catch (Throwable th) {
+            Toast.makeText(host, "Could not export the history.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     /** A chip showing the order id, or nothing when the order could not be matched. */
@@ -932,7 +986,15 @@ final class OrderPanelView extends ScrollView {
         card.addView(top, lp(-1, -2, 0, 2, 0, 0));
 
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(e.startedAt));
-        card.addView(CardUi.label(host, e.opened + " opened  \u00b7  " + e.total + " requested  \u00b7  " + when,
+        String detail = e.opened + " opened  \u00b7  " + e.total + " requested";
+        if (e.failed > 0) {
+            detail += "  \u00b7  " + e.failed + " skipped";
+        }
+        if (e.finished() && e.finishedAt > e.startedAt) {
+            long mins = Math.max(1L, (e.finishedAt - e.startedAt) / 60000L);
+            detail += "  \u00b7  " + (mins >= 60 ? (mins / 60) + " h " + (mins % 60) + " min" : mins + " min");
+        }
+        card.addView(CardUi.label(host, detail + "  \u00b7  " + when,
                 12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
         if (WhatsAppNotify.has(e.whatsapp)) {
             LinearLayout actions = new LinearLayout(host);
