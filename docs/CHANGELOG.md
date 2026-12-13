@@ -2,6 +2,13 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.156
+
+- Service list: the category heading ("Followers") is gone; only the services show.
+- New Order link row: the link box, the Qty box and the Paste button now share one height (56 dp) and one corner radius, with matching colours and text size.
+- The status "Held" is now called "Waiting" on History cards and in order details.
+- History cards: a thin divider separates the actions from the order info and the empty space under the buttons is removed.
+
 ## 1.10.155
 
 - Order details: one tidy screen for every order (live or past). Header with order id, title and status; then Order (ID, service, started, finished, duration, WhatsApp number), Link (full link, Copy and Open), Progress (opened of total, not opened yet, skipped, open at once, progress bar) and the opened pages numbered. Actions at the bottom: Restart, Reset link, Remove followers, Close. Finished orders whose live run is gone open the same screen, read-only.

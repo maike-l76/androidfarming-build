@@ -434,7 +434,6 @@ final class OrderPanelView extends ScrollView {
                 if (lastCategory != null) {
                     serviceDd.list.addView(Ui.divider(host));
                 }
-                serviceDd.list.addView(CardUi.label(host, category, 12.0f, R.color.muted, false), lp(-1, -2, 12, 12, 12, 6));
                 lastCategory = category;
             } else {
                 serviceDd.list.addView(Ui.divider(host));
@@ -934,7 +933,7 @@ final class OrderPanelView extends ScrollView {
             case STATUS_HELD:
                 accent = R.color.warn;
                 soft = R.color.warn_soft;
-                status = "Held";
+                status = "Waiting";
                 break;
             case STATUS_DONE:
                 accent = R.color.success;
@@ -991,7 +990,9 @@ final class OrderPanelView extends ScrollView {
 
         card.addView(CardUi.label(host, line, 12.0f, R.color.muted, false), lp(-1, -2, 0, 8, 0, 0));
         if (actions != null) {
-            card.addView(actions, lp(-1, -2, 0, 6, 0, 0));
+            card.addView(Ui.divider(host), lp(-1, Math.max(1, Ui.dp(host, 1.0f)), 0, 10, 0, 0));
+            card.addView(actions, lp(-1, -2, 0, 0, 0, 0));
+            card.setPadding(padX, padY, padX, Ui.dp(host, 2.0f));
         }
         return card;
     }
@@ -1273,7 +1274,7 @@ final class OrderPanelView extends ScrollView {
                 : kind == STATUS_STOPPED ? R.color.muted : R.color.primary;
         int soft = kind == STATUS_HELD ? R.color.warn_soft : kind == STATUS_DONE ? R.color.success_soft
                 : kind == STATUS_STOPPED ? R.color.chip : R.color.primary_soft;
-        String text = kind == STATUS_HELD ? "Held" : kind == STATUS_DONE ? "Completed" : kind == STATUS_STOPPED ? "Stopped" : "Running";
+        String text = kind == STATUS_HELD ? "Waiting" : kind == STATUS_DONE ? "Completed" : kind == STATUS_STOPPED ? "Stopped" : "Running";
         TextView pill = CardUi.label(host, text, 12.0f, accent, true);
         pill.setBackground(Ui.shape(Ui.color(host, soft), Ui.dp(host, 10.0f)));
         pill.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 3.0f), Ui.dp(host, 10.0f), Ui.dp(host, 3.0f));
@@ -1447,29 +1448,37 @@ final class OrderPanelView extends ScrollView {
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        final int h = Ui.dp(host, 56.0f);
+        final int radius = Ui.dp(host, 14.0f);
         final EditText box = field("https://");
         box.setSingleLine(true);
         box.setText(text);
-        box.setTextSize(16.0f);
-        box.setMinHeight(Ui.dp(host, 56.0f));
-        box.setPadding(Ui.dp(host, 14.0f), Ui.dp(host, 10.0f), Ui.dp(host, 14.0f), Ui.dp(host, 10.0f));
+        box.setTextSize(15.0f);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setBackground(Ui.shape(Ui.color(host, R.color.chip), radius));
+        box.setPadding(Ui.dp(host, 14.0f), 0, Ui.dp(host, 14.0f), 0);
         box.addTextChangedListener(watcher(this::syncFromBoxes));
-        row.addView(box, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        row.addView(box, new LinearLayout.LayoutParams(0, h, 1.0f));
         // Quantity of this link only: its own pages, separate from every other link.
         final EditText qty = new EditText(host);
         qty.setHint("Qty");
+        qty.setHintTextColor(Ui.color(host, R.color.muted));
+        qty.setTextColor(Ui.color(host, R.color.text));
         qty.setSingleLine(true);
         qty.setInputType(InputType.TYPE_CLASS_NUMBER);
         qty.setGravity(Gravity.CENTER);
-        qty.setTextSize(14.0f);
-        qty.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 8.0f)));
-        qty.setPadding(Ui.dp(host, 4.0f), Ui.dp(host, 6.0f), Ui.dp(host, 4.0f), Ui.dp(host, 6.0f));
-        LinearLayout.LayoutParams qtyLp = new LinearLayout.LayoutParams(Ui.dp(host, 64.0f), -2);
-        qtyLp.leftMargin = Ui.dp(host, 6.0f);
+        qty.setTextSize(15.0f);
+        qty.setBackground(Ui.shape(Ui.color(host, R.color.chip), radius));
+        qty.setPadding(Ui.dp(host, 4.0f), 0, Ui.dp(host, 4.0f), 0);
+        LinearLayout.LayoutParams qtyLp = new LinearLayout.LayoutParams(Ui.dp(host, 64.0f), h);
+        qtyLp.leftMargin = Ui.dp(host, 8.0f);
         row.addView(qty, qtyLp);
         row.setTag(qty);
         // Paste the link from the clipboard straight into this box.
         TextView paste = Ui.tonalButton(host, "Paste");
+        paste.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary_light), radius), 14.0f));
+        paste.setGravity(Gravity.CENTER);
+        paste.setPadding(Ui.dp(host, 16.0f), 0, Ui.dp(host, 16.0f), 0);
         paste.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
@@ -1478,8 +1487,8 @@ final class OrderPanelView extends ScrollView {
                 box.setSelection(box.getText().length());
             }
         });
-        LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, -2);
-        pasteLp.leftMargin = Ui.dp(host, 6.0f);
+        LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, h);
+        pasteLp.leftMargin = Ui.dp(host, 8.0f);
         row.addView(paste, pasteLp);
         linkBoxes.addView(row, lp(-1, -2, 0, 0, 0, 6));
     }
