@@ -8,6 +8,8 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.DisplayMetrics;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -16,8 +18,9 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 
 /**
- * The single floating button. Tap: close every open window. Tap again: open the closed ones again.
- * Drag to move it anywhere on the screen; the place is kept.
+ * The single floating button. Tap: opens a small menu beside it with two actions: make the windows small
+ * (or big again), and close every open window or open the closed ones again. Drag to move it anywhere on
+ * the screen; the place is kept.
  */
 public class FloatPanelService extends Service {
     private static final long POLL_MS = 1500L;
@@ -34,6 +37,8 @@ public class FloatPanelService extends Service {
     private int x = -1;
     private int y = -1;
     private int idlePolls;
+    private View menu;
+    private final Runnable hideMenuLater = this::hideMenu;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -60,6 +65,7 @@ public class FloatPanelService extends Service {
             }
         } catch (Throwable ignored) {
         }
+        hideMenu();
         this.attached = false;
         this.fab = null;
         super.onDestroy();
@@ -128,8 +134,7 @@ public class FloatPanelService extends Service {
                         if (this.moved) {
                             Prefs.setPanelPos(getApplicationContext(), FloatPanelService.this.x, FloatPanelService.this.y);
                         } else {
-                            final Context app = getApplicationContext();
-                            BgWork.run(() -> WindowToggle.toggle(app));
+                            toggleMenu();
                             handler.postDelayed(poll, 300L);
                         }
                         return true;
@@ -163,8 +168,81 @@ public class FloatPanelService extends Service {
         }
     }
 
+    /** Tap on the button: opens or closes the small menu beside it. */
+    private void toggleMenu() {
+        if (this.menu != null) {
+            hideMenu();
+        } else {
+            showMenu();
+        }
+    }
+
+    private void showMenu() {
+        if (this.wm == null || this.fab == null) {
+            return;
+        }
+        final Context app = getApplicationContext();
+        final boolean small = Prefs.compact(app);
+        LinearLayout row = new LinearLayout(this.ui);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = Ui.dp(this.ui, 4.0f);
+        row.setPadding(pad, pad, pad, pad);
+        row.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 24.0f)));
+        row.setElevation(Ui.dp(this.ui, 8.0f));
+        row.addView(menuItem(small ? "\u09ac\u09a1\u09bc \u0995\u09b0\u09c1\u09a8" : "\u099b\u09cb\u099f \u0995\u09b0\u09c1\u09a8",
+                () -> BgWork.run(() -> Popups.shrinkAll(app, !small))));
+        row.addView(menuItem(WindowToggle.paused(app) ? "\u0986\u09ac\u09be\u09b0 \u0996\u09c1\u09b2\u09c1\u09a8" : "\u09b8\u09ac \u09ac\u09a8\u09cd\u09a7 \u0995\u09b0\u09c1\u09a8",
+                () -> BgWork.run(() -> WindowToggle.toggle(app))));
+
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int size = this.params.width;
+        int gap = Ui.dp(this.ui, 10.0f);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = Math.max(Ui.dp(this.ui, 8.0f), Math.min(this.x - Ui.dp(this.ui, 60.0f), dm.widthPixels - Ui.dp(this.ui, 300.0f)));
+        lp.y = this.y - Ui.dp(this.ui, 56.0f) - gap;
+        if (lp.y < 0) {
+            lp.y = this.y + size + gap;
+        }
+        try {
+            this.wm.addView(row, lp);
+            this.menu = row;
+            this.handler.postDelayed(this.hideMenuLater, 5000L);
+        } catch (Throwable ignored) {
+            // the screen may be changing; the menu is simply not shown
+        }
+    }
+
+    private View menuItem(String label, final Runnable action) {
+        TextView item = Ui.text(this.ui, label, 14.0f, R.color.text, true);
+        int h = Ui.dp(this.ui, 12.0f);
+        int v = Ui.dp(this.ui, 10.0f);
+        item.setPadding(h, v, h, v);
+        item.setOnClickListener(view -> {
+            hideMenu();
+            action.run();
+        });
+        return item;
+    }
+
+    private void hideMenu() {
+        this.handler.removeCallbacks(this.hideMenuLater);
+        if (this.menu != null && this.wm != null) {
+            try {
+                this.wm.removeView(this.menu);
+            } catch (Throwable ignored) {
+                // already gone
+            }
+        }
+        this.menu = null;
+    }
+
     /** Puts the button back on top of the windows, so no window ever covers it. */
     private void raise() {
+        hideMenu();
         if (this.attached && this.wm != null && this.fab != null) {
             try {
                 this.wm.removeView(this.fab);

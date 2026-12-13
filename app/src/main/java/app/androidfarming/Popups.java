@@ -414,6 +414,21 @@ final class Popups {
      * links running fill the screen as two large windows, not as two of a grid built for five.
      */
     private static void relayout(Context context, int closingSlot) {
+        relayout(context, closingSlot, false);
+    }
+
+    /** Compact mode lays the windows out as if there were at least two, so a lone window is a small card. */
+    static int[] layoutFor(Context context, int n) {
+        return grid(context, Prefs.compact(context) ? Math.max(2, n) : n);
+    }
+
+    /** Turns compact mode on or off from the floating panel and moves every open window to its place. */
+    static void shrinkAll(Context context, boolean on) {
+        Prefs.setCompact(context, on);
+        relayout(context, 0, true);
+    }
+
+    private static void relayout(Context context, int closingSlot, boolean reset) {
         try {
             boolean[] busy = running(context);
             if (closingSlot > 0) {
@@ -425,7 +440,7 @@ final class Popups {
                     openCount++;
                 }
             }
-            int[] g = grid(context, Math.max(1, openCount));
+            int[] g = layoutFor(context, Math.max(1, openCount));
             Set<Integer> live = liveSlots(context);
             int rank = 0;
             for (int s = 1; s <= SLOTS; s++) {
@@ -439,6 +454,7 @@ final class Popups {
                     it.putExtra("rows", g[1]);
                     it.putExtra("cell", rank);
                     it.putExtra("num", rank + 1);
+                    it.putExtra("reset", reset);
                     start(context, it);
                 }
                 rank++;
@@ -886,11 +902,12 @@ final class Popups {
                         busy++;
                     }
                 }
-                int[] g = grid(context, busy + 1);
+                int[] g = layoutFor(context, busy + 1);
                 intent.putExtra("cols", g[0]);
                 intent.putExtra("rows", g[1]);
                 intent.putExtra("cell", Math.min(busy, g[0] * g[1] - 1));
                 intent.putExtra("num", busy + 1);
+                intent.putExtra("compact", Prefs.compact(context));
             }
             intent.putExtra("id", next.id);
             intent.putExtra("name", next.name);

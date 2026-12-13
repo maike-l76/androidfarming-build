@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.140
+
+- Floating panel: a tap opens a small menu with two actions. "ছোট করুন" makes every window a small card in the grid, even when it is the only one. "বড় করুন" returns to the full-screen layout. "সব বন্ধ করুন" / "আবার খুলুন" closes or reopens the windows as before.
+- A new link started while the windows are small opens its window in the same small layout.
+
 ## 1.10.139
 
 - Minimise: a minimised window stays a small bubble. Minimising also returns an enlarged window to its grid size and removes the dim layer. Relayout, configuration change and touches never re-add a minimised window. Restoring from the bubble returns to the grid size.

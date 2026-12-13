@@ -188,6 +188,12 @@ public abstract class PopupService extends Service {
             readGrid(intent);
             this.windowNum = intent.getIntExtra("num", this.windowNum);
             updateStats();
+            if (intent.getBooleanExtra("reset", false)) {
+                // Shrink or enlarge from the panel: the window goes back to its grid place and size.
+                this.expanded = false;
+                this.customSize = false;
+                this.customPos = false;
+            }
             // A relayout only moves a window that is on screen; it never stops one that is still starting.
             if (this.window != null && !this.minimized) {
                 centerWindow();

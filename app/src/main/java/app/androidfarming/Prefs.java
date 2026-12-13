@@ -91,6 +91,15 @@ final class Prefs {
     }
 
     /** True after the user closed the control panel; it comes back when the next window opens. */
+    /** Compact: every window is a small card in the grid, even when it is the only one on screen. */
+    public static void setCompact(Context context, boolean on) {
+        sp(context).edit().putBoolean("windows_compact", on).apply();
+    }
+
+    public static boolean compact(Context context) {
+        return sp(context).getBoolean("windows_compact", false);
+    }
+
     public static void setPanelClosed(Context context, boolean closed) {
         FloatState.setPanelClosed(context, closed);
     }
