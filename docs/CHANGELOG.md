@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.142
+
+- A window keeps the link it was opened for. A start for another link never loads into an open window; that link gets its own window.
+
 ## 1.10.141
 
 - One window per link: the signed-in pages of a link open one after another, not all at once. "Open at once" keeps the value the user sets and is capped by the number of pages.

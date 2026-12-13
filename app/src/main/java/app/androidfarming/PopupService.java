@@ -207,7 +207,14 @@ public abstract class PopupService extends Service {
             stopWith("L181");
         } else {
             String safe = Links.safe(intent.getStringExtra(EXTRA_URL));
-            this.runId = intent.getStringExtra("run");
+            String incomingRun = intent.getStringExtra("run");
+            // A window keeps the link it was opened for: a start for another link never loads into it.
+            boolean otherLink = this.runId != null && incomingRun != null && !incomingRun.equals(this.runId);
+            if (otherLink && stringExtra.equals(this.accountId) && this.web != null) {
+                CrashLog.trace(getApplicationContext(), "link lock: slot " + slot() + " keeps its own link");
+                return 2;
+            }
+            this.runId = incomingRun;
             boolean booleanExtra = intent.getBooleanExtra("hold", false);
             if (stringExtra.equals(this.accountId) && this.web != null) {
                 // A minimised window is not brought back by another window's start or a relayout.
