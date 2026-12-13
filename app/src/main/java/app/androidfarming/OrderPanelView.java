@@ -639,10 +639,9 @@ final class OrderPanelView extends ScrollView {
         }
         String finalTitle = title == null ? url : title;
         String wa = whatsapp == null || whatsapp.length() == 0 ? null : whatsapp;
+        // No message is sent here: the WhatsApp button in History lets the user send it themselves,
+        // whenever they choose to, with the order id already filled in.
         OrderHistory.Entry order = OrderHistory.create(host, linkId, finalTitle, url, wa, run[0]);
-        if (order != null && WhatsAppNotify.has(wa)) {
-            WhatsAppNotify.started(host, wa, order.orderId, finalTitle);
-        }
         String orderTag = order == null ? "" : " (" + order.orderId + ")";
         Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(atOnce, run[0])) + orderTag, Toast.LENGTH_SHORT).show();
         refresh();
@@ -877,11 +876,30 @@ final class OrderPanelView extends ScrollView {
 
         LinearLayout actions = new LinearLayout(host);
         actions.setGravity(Gravity.END);
+        if (order != null && WhatsAppNotify.has(order.whatsapp)) {
+            actions.addView(whatsappButton(order, r.title, done, opened), lp(-2, -2, 0, 0, 16, 0));
+        }
         TextView details = Ui.textButton(host, "Details", R.color.primary);
         details.setOnClickListener(v -> showRunDetails(r));
         actions.addView(details);
         card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
         return card;
+    }
+
+    /** Opens WhatsApp with the order's update message, prefilled; the user sends it themselves. */
+    private View whatsappButton(final OrderHistory.Entry order, String title, boolean finished, int opened) {
+        TextView button = Ui.textButton(host, "WhatsApp", R.color.success);
+        button.setOnClickListener(v -> {
+            String message = finished
+                    ? "Hi, your order " + order.orderId + " (" + safeTitle(title) + ") is complete. " + opened + " delivered."
+                    : "Hi, your order " + order.orderId + " (" + safeTitle(title) + ") has started.";
+            WhatsAppNotify.open(host, order.whatsapp, message);
+        });
+        return button;
+    }
+
+    private static String safeTitle(String title) {
+        return title == null || title.length() == 0 ? "your order" : title;
     }
 
     /**
@@ -916,6 +934,12 @@ final class OrderPanelView extends ScrollView {
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(e.startedAt));
         card.addView(CardUi.label(host, e.opened + " opened  \u00b7  " + e.total + " requested  \u00b7  " + when,
                 12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+        if (WhatsAppNotify.has(e.whatsapp)) {
+            LinearLayout actions = new LinearLayout(host);
+            actions.setGravity(Gravity.END);
+            actions.addView(whatsappButton(e, e.title, e.finished(), e.opened));
+            card.addView(actions, lp(-1, -2, 0, 4, 0, 0));
+        }
         return card;
     }
 

@@ -482,10 +482,9 @@ final class Popups {
             }
             for (RunStore.Finished done : RunStore.markFinished(context, floating)) {
                 Notifier.runDone(context, done.title, done.opened, done.failed);
-                OrderHistory.Entry order = OrderHistory.markFinished(context, done.linkId, done.opened, done.failed);
-                if (order != null && WhatsAppNotify.has(order.whatsapp)) {
-                    WhatsAppNotify.completed(context, order.whatsapp, order.orderId, order.title, done.opened);
-                }
+                // The WhatsApp message is never sent on its own: the user sends it themselves from the
+                // WhatsApp button in History, once the order's final count is in (OrderHistory.markFinished).
+                OrderHistory.markFinished(context, done.linkId, done.opened, done.failed);
             }
         } catch (Throwable th) {
             Log.e("Popups", "run completion check failed", th);

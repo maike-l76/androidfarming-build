@@ -54,6 +54,10 @@ public class SettingsActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        // This screen holds the Drive backup passphrase and the account list: no screenshot or
+        // screen recording of it, the same protection the PIN lock screen already has.
+        getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                android.view.WindowManager.LayoutParams.FLAG_SECURE);
         setContentView(buildUi());
     }
 

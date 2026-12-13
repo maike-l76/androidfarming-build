@@ -14,6 +14,11 @@ final class WhatsAppNotify {
     private WhatsAppNotify() {
     }
 
+    /** Opens WhatsApp with a message built for this order, picked by the caller (started or completed). */
+    static void open(Context context, String number, String message) {
+        send(context, number, message);
+    }
+
     static boolean has(String number) {
         return number != null && number.trim().length() >= 6;
     }

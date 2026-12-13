@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.148
+
+- WhatsApp is never sent automatically. The number given on an order is kept, and a "WhatsApp" button appears on its History card (live or permanent); tapping it opens WhatsApp with the message prefilled, to send by hand.
+- Control panel menu redesigned as a fixed bottom sheet: centered, equal margins on both sides, a grab handle and rounded panel, always in the same place regardless of where the control button itself was dragged.
+- Settings (Drive passphrase, accounts) is now protected from screenshots and screen recording, the same as the PIN lock screen.
+
 ## 1.10.147
 
 - Fixed: completed orders were disappearing from History. Starting a new link no longer deletes other links' run records; it only drops their still-pending (not yet opened) pages, so a finished order's history is never erased.

@@ -169,15 +169,24 @@ public class FloatPanelService extends Service {
 
         LinearLayout panel = new LinearLayout(this.ui);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(Ui.shape(Ui.color(this.ui, R.color.surface), Ui.dp(this.ui, 4.0f)));
-        panel.setElevation(Ui.dp(this.ui, 6.0f));
-        panel.setMinimumWidth(Ui.dp(this.ui, 240.0f));
+        panel.setBackground(Ui.shape(Ui.color(this.ui, R.color.surface), Ui.dp(this.ui, 18.0f)));
+        panel.setElevation(Ui.dp(this.ui, 12.0f));
+
+        // A small grab handle, like a bottom sheet, so the panel reads as one fixed, professional block.
+        View handle = new View(this.ui);
+        handle.setBackground(Ui.shape(Ui.color(this.ui, R.color.outline), Ui.dp(this.ui, 3.0f)));
+        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(Ui.dp(this.ui, 36.0f), Ui.dp(this.ui, 4.0f));
+        handleLp.gravity = Gravity.CENTER_HORIZONTAL;
+        handleLp.topMargin = Ui.dp(this.ui, 10.0f);
+        handleLp.bottomMargin = Ui.dp(this.ui, 8.0f);
+        panel.addView(handle, handleLp);
 
         // Header: what the panel controls and how many windows are open.
         TextView header = Ui.text(this.ui, "WINDOWS  \u00b7  " + open, 11.0f, R.color.muted, true);
         header.setLetterSpacing(0.08f);
-        header.setPadding(Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 12.0f), Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 8.0f));
-        panel.addView(header);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        header.setPadding(Ui.dp(this.ui, 16.0f), 0, Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 10.0f));
+        panel.addView(header, new LinearLayout.LayoutParams(-1, -2));
         panel.addView(Ui.divider(this.ui));
 
         panel.addView(menuItem(small ? "Expand windows" : "Shrink windows", R.color.text,
@@ -212,19 +221,16 @@ public class FloatPanelService extends Service {
         panel.addView(Ui.divider(this.ui));
         panel.addView(menuItem("Hide button", R.color.muted, () -> stopSelf()));
 
+        // Fixed at the bottom, centered, with equal margins on both sides: not tied to the button's
+        // position, so it always reads the same way, however the button was dragged.
         DisplayMetrics dm = getResources().getDisplayMetrics();
-        int size = this.params.width;
-        int gap = Ui.dp(this.ui, 10.0f);
+        int sideMargin = Ui.dp(this.ui, 20.0f);
+        int panelWidth = Math.min(dm.widthPixels - sideMargin * 2, Ui.dp(this.ui, 420.0f));
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                panelWidth, WindowManager.LayoutParams.WRAP_CONTENT,
                 Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = Math.max(Ui.dp(this.ui, 8.0f), Math.min(this.x - Ui.dp(this.ui, 150.0f), dm.widthPixels - Ui.dp(this.ui, 260.0f)));
-        int height = Ui.dp(this.ui, 44.0f) * (panel.getChildCount() + 2);
-        lp.y = this.y - height - gap;
-        if (lp.y < 0) {
-            lp.y = this.y + size + gap;
-        }
+        lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        lp.y = Ui.dp(this.ui, 36.0f);
         this.menuParams = lp;
         try {
             this.wm.addView(panel, lp);
