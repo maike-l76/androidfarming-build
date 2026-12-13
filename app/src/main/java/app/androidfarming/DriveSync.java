@@ -484,6 +484,7 @@ final class DriveSync {
                 LinkHistory.mergeFrom(c, remapHistory(c, data.history));
             }
             if (data.ownServices != null) {
+                OwnServices.forgetDeleted(c); // a restore is explicit: the backup's services come back
                 OwnServices.mergeFrom(c, data.ownServices); // own services come back with the backup
             }
         } catch (Exception e) {

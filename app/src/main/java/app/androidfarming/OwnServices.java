@@ -3,8 +3,10 @@ package app.androidfarming;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -17,6 +19,8 @@ import org.json.JSONObject;
 final class OwnServices {
     private static final String PREFS = "own_services";
     private static final String K_LIST = "list";
+    /** Ids deleted on this phone. A backup or another phone that still has them must not bring them back. */
+    private static final String K_DELETED = "deleted";
     static final String CATEGORY_FOLLOWERS = "Followers";
     /** Categories a service can be sold under. Followers starts the auto-follow on each link. More are added here. */
     static final String[] CATEGORIES = {CATEGORY_FOLLOWERS};
@@ -106,15 +110,28 @@ final class OwnServices {
                 kept.add(s);
             }
         }
+        Set<String> deleted = deletedIds(c);
+        deleted.add(id);
+        prefs(c).edit().putStringSet(K_DELETED, deleted).commit();
         write(c, kept);
+    }
+
+    private static Set<String> deletedIds(Context c) {
+        return new HashSet<>(prefs(c).getStringSet(K_DELETED, new HashSet<String>()));
+    }
+
+    /** A restore from backup is an explicit request: deleted services may come back then. */
+    static synchronized void forgetDeleted(Context c) {
+        prefs(c).edit().remove(K_DELETED).commit();
     }
 
     /** Adds the services of a backup that this phone does not have yet. */
     static synchronized void mergeFrom(Context c, JSONArray arr) {
         List<Service> list = all(c);
+        Set<String> deleted = deletedIds(c);
         for (int i = 0; i < arr.length(); i++) {
             Service s = fromJson(arr.optJSONObject(i));
-            if (s == null) {
+            if (s == null || deleted.contains(s.id)) {
                 continue;
             }
             boolean has = false;

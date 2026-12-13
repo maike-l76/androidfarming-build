@@ -1078,8 +1078,9 @@ final class OrderPanelView extends ScrollView {
         final EditText box = field("https://");
         box.setSingleLine(true);
         box.setText(text);
-        box.setTextSize(14.0f);
-        box.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 6.0f), Ui.dp(host, 10.0f), Ui.dp(host, 6.0f));
+        box.setTextSize(16.0f);
+        box.setMinHeight(Ui.dp(host, 56.0f));
+        box.setPadding(Ui.dp(host, 14.0f), Ui.dp(host, 10.0f), Ui.dp(host, 14.0f), Ui.dp(host, 10.0f));
         box.addTextChangedListener(watcher(this::syncFromBoxes));
         row.addView(box, new LinearLayout.LayoutParams(0, -2, 1.0f));
         // Quantity of this link only: its own pages, separate from every other link.

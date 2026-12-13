@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.136
+
+- Own services: delete works. A deleted service no longer comes back from a sync or another phone's backup; a restore still brings back the backup's services.
+- New Order: the link box is larger (56dp, 16sp text) and stays full width.
+
 ## 1.10.132
 
 - Control panel removed. The floating button now toggles: one tap closes every open window, the next tap opens the closed ones again. It can be dragged anywhere.
