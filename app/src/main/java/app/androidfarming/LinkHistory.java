@@ -109,6 +109,7 @@ final class LinkHistory {
     }
 
     private static void write(Context context, List<Entry> list) throws Exception {
+        DriveSync.onChanged(context); // order history is part of the Drive backup
         JSONArray arr = new JSONArray();
         for (Entry e : list) {
             JSONObject o = new JSONObject();

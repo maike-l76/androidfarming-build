@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.146
+
+- Control menu redesigned: square panel with a header showing the open window count, aligned rows, and the link actions in clear colours.
+- The same account and link cannot start twice within a few seconds (fixes a link opening in two windows).
+- Order history and own services are uploaded to Google Drive when they change, not only accounts and links.
+
 ## 1.10.145
 
 - A new link starts on its own: queued pages of older links that have no open window are dropped, so an old link does not reopen by itself.

@@ -272,6 +272,23 @@ final class Popups {
         return out;
     }
 
+    private static final long LAUNCH_GUARD_MS = 20000L;
+
+    private static String launchKey(String account, String link) {
+        return account + "|" + link;
+    }
+
+    /** True when this account and link were started within the last few seconds. */
+    static boolean launchedRecently(Context context, String account, String link) {
+        long at = context.getSharedPreferences("launch_guard", 0).getLong(launchKey(account, link), 0L);
+        return at > 0 && System.currentTimeMillis() - at < LAUNCH_GUARD_MS;
+    }
+
+    static void markLaunch(Context context, String account, String link) {
+        context.getSharedPreferences("launch_guard", 0).edit()
+                .putLong(launchKey(account, link), System.currentTimeMillis()).apply();
+    }
+
     static void ensurePanel(Context context) {
         try {
             if (!openWindows(context).isEmpty() || WindowToggle.paused(context)) {
@@ -835,6 +852,11 @@ final class Popups {
                 gapWait = true;
                 continue;
             }
+            // The same account and link must not start twice: a start that went out a moment ago counts.
+            if (str2 != null && launchedRecently(context, next.id, str2)) {
+                CrashLog.trace(context, "skip: this account and link are already starting");
+                continue;
+            }
             int slot = 0;
             for (int s = 1; s <= SLOTS && slot == 0; s++) {
                 // The same account may have one window per link: a window for another link is not reused.
@@ -861,6 +883,9 @@ final class Popups {
                 continue;
             }
             zArr[slot] = true;
+            if (str2 != null) {
+                markLaunch(context, next.id, str2);
+            }
             final long delay = stagger * STAGGER_MS;
             setPending(context, slot, next.id, System.currentTimeMillis() + delay);
             if (str2 != null) {

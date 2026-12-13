@@ -20,6 +20,7 @@ import android.widget.TextView;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The control button: a square dashboard button. It stays on top of every floating window and is always fully visible.
@@ -164,16 +165,24 @@ public class FloatPanelService extends Service {
         final Context app = getApplicationContext();
         final boolean small = Prefs.compact(app);
         final boolean paused = WindowToggle.paused(app);
-        LinearLayout column = new LinearLayout(this.ui);
-        column.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this.ui, 6.0f);
-        column.setPadding(pad, pad, pad, pad);
-        column.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 18.0f)));
-        column.setElevation(Ui.dp(this.ui, 8.0f));
+        final int open = Popups.openWindows(app).size();
 
-        column.addView(menuItem(small ? "Expand windows" : "Shrink windows",
+        LinearLayout panel = new LinearLayout(this.ui);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackground(Ui.shape(Ui.color(this.ui, R.color.surface), Ui.dp(this.ui, 4.0f)));
+        panel.setElevation(Ui.dp(this.ui, 6.0f));
+        panel.setMinimumWidth(Ui.dp(this.ui, 240.0f));
+
+        // Header: what the panel controls and how many windows are open.
+        TextView header = Ui.text(this.ui, "WINDOWS  \u00b7  " + open, 11.0f, R.color.muted, true);
+        header.setLetterSpacing(0.08f);
+        header.setPadding(Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 12.0f), Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 8.0f));
+        panel.addView(header);
+        panel.addView(Ui.divider(this.ui));
+
+        panel.addView(menuItem(small ? "Expand windows" : "Shrink windows", R.color.text,
                 () -> BgWork.run(() -> Popups.shrinkAll(app, !small))));
-        column.addView(menuItem(paused ? "Resume all" : "Stop all",
+        panel.addView(menuItem(paused ? "Resume all" : "Stop all", R.color.text,
                 () -> BgWork.run(() -> WindowToggle.toggle(app))));
 
         // Each link that is open or waiting: Stop holds it and closes its windows; Resume starts it again.
@@ -181,29 +190,27 @@ public class FloatPanelService extends Service {
         for (RunStore.Run run : RunStore.all(app)) {
             titles.put(run.linkId, run.title != null ? run.title : run.url);
         }
-        for (final String linkId : Popups.activeLinks(app)) {
-            final boolean held = Prefs.isLinkHeld(app, linkId);
-            LinearLayout row = new LinearLayout(this.ui);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            String title = titles.get(linkId);
-            TextView name = Ui.text(this.ui, title == null ? "Link" : title, 13.0f, R.color.text, false);
-            name.setSingleLine(true);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            name.setMaxWidth(Ui.dp(this.ui, 180.0f));
-            row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-            row.addView(menuItem(held ? "Resume" : "Stop", () -> BgWork.run(() -> {
-                if (held) {
-                    Prefs.setLinkHeld(app, linkId, false);
-                    Popups.restartLink(app, linkId, true);
-                } else {
-                    Prefs.setLinkHeld(app, linkId, true);
-                    Popups.stopLink(app, linkId);
-                }
-            })));
-            column.addView(row);
+        Set<String> links = Popups.activeLinks(app);
+        if (!links.isEmpty()) {
+            panel.addView(Ui.divider(this.ui));
         }
-        column.addView(menuItem("Hide button", () -> stopSelf()));
+        for (final String linkId : links) {
+            final boolean held = Prefs.isLinkHeld(app, linkId);
+            String title = titles.get(linkId);
+            panel.addView(menuItem((held ? "Resume  " : "Stop  ") + (title == null ? "link" : title),
+                    held ? R.color.primary : R.color.danger, () -> BgWork.run(() -> {
+                        if (held) {
+                            Prefs.setLinkHeld(app, linkId, false);
+                            Popups.restartLink(app, linkId, true);
+                        } else {
+                            Prefs.setLinkHeld(app, linkId, true);
+                            Popups.stopLink(app, linkId);
+                        }
+                    })));
+        }
+
+        panel.addView(Ui.divider(this.ui));
+        panel.addView(menuItem("Hide button", R.color.muted, () -> stopSelf()));
 
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int size = this.params.width;
@@ -212,26 +219,30 @@ public class FloatPanelService extends Service {
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = Math.max(Ui.dp(this.ui, 8.0f), Math.min(this.x - Ui.dp(this.ui, 120.0f), dm.widthPixels - Ui.dp(this.ui, 320.0f)));
-        int height = Ui.dp(this.ui, 52.0f) * (column.getChildCount() + 1);
+        lp.x = Math.max(Ui.dp(this.ui, 8.0f), Math.min(this.x - Ui.dp(this.ui, 150.0f), dm.widthPixels - Ui.dp(this.ui, 260.0f)));
+        int height = Ui.dp(this.ui, 44.0f) * (panel.getChildCount() + 2);
         lp.y = this.y - height - gap;
         if (lp.y < 0) {
             lp.y = this.y + size + gap;
         }
         this.menuParams = lp;
         try {
-            this.wm.addView(column, lp);
-            this.menu = column;
+            this.wm.addView(panel, lp);
+            this.menu = panel;
         } catch (Throwable ignored) {
             // the screen may be changing; the menu is simply not shown
         }
     }
 
-    private View menuItem(String label, final Runnable action) {
-        TextView item = Ui.text(this.ui, label, 14.0f, R.color.text, true);
-        int h = Ui.dp(this.ui, 12.0f);
-        int v = Ui.dp(this.ui, 10.0f);
-        item.setPadding(h, v, h, v);
+    /** One full-width row of the panel: a label in the given colour, with a press highlight. */
+    private View menuItem(String label, int colorRes, final Runnable action) {
+        TextView item = Ui.text(this.ui, label, 15.0f, colorRes, false);
+        item.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        item.setSingleLine(true);
+        item.setEllipsize(TextUtils.TruncateAt.END);
+        int h = Ui.dp(this.ui, 16.0f);
+        item.setPadding(h, Ui.dp(this.ui, 12.0f), h, Ui.dp(this.ui, 12.0f));
+        item.setBackground(Ui.ripple(this.ui, null, 0.0f));
         item.setOnClickListener(view -> {
             hideMenu();
             action.run();

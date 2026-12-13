@@ -176,6 +176,7 @@ final class OwnServices {
     }
 
     private static void write(Context c, List<Service> list) {
+        DriveSync.onChanged(c); // own services are part of the Drive backup
         JSONArray arr = new JSONArray();
         try {
             for (Service s : list) {
