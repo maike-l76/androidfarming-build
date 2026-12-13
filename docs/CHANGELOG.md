@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.139
+
+- Minimise: a minimised window stays a small bubble. Minimising also returns an enlarged window to its grid size and removes the dim layer. Relayout, configuration change and touches never re-add a minimised window. Restoring from the bubble returns to the grid size.
+
 ## 1.10.138
 
 - New Order: the service list shows only the services. Adding and removing is done in Settings → Own services.

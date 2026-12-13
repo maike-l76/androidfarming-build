@@ -189,7 +189,7 @@ public abstract class PopupService extends Service {
             this.windowNum = intent.getIntExtra("num", this.windowNum);
             updateStats();
             // A relayout only moves a window that is on screen; it never stops one that is still starting.
-            if (this.window != null) {
+            if (this.window != null && !this.minimized) {
                 centerWindow();
                 applyWindowBounds();
             }
@@ -268,7 +268,7 @@ public abstract class PopupService extends Service {
         super.onConfigurationChanged(newConfig);
         // Rotation or a screen-size change: this window resizes at once, and the grid is worked out again
         // for every window on screen (the grid depends on the screen's shape).
-        if (this.window != null) {
+        if (this.window != null && !this.minimized) {
             centerWindow();
             applyWindowBounds();
         }
@@ -717,7 +717,7 @@ public abstract class PopupService extends Service {
      * Touching a window brings it above the others. It stays in its place in the grid.
      */
     private void bringToFront() {
-        if (this.window == null || this.wm == null || this.winParams == null) {
+        if (this.minimized || this.window == null || this.wm == null || this.winParams == null) {
             return;
         }
         Context app = getApplicationContext();
@@ -730,6 +730,9 @@ public abstract class PopupService extends Service {
 
     /** Re-adds the window so it is drawn above every other window (and above the dim layer while enlarged). */
     private void raiseWindow() {
+        if (this.minimized || !this.windowShown) {
+            return;
+        }
         try {
             this.wm.removeView(this.window);
             this.wm.addView(this.window, this.winParams);
@@ -998,6 +1001,9 @@ public abstract class PopupService extends Service {
     public void restoreFromBubble() {
         this.minimized = false;
         setMinimizedFor(getApplicationContext(), slot(), false);
+        if (this.window != null && this.winParams != null) {
+            centerWindow();
+        }
         showWindow();
     }
 
@@ -1100,6 +1106,10 @@ public abstract class PopupService extends Service {
         if (this.openAnim != null) {
             this.openAnim.cancel();
         }
+        // Minimised means small: an enlarged window goes back to its grid size and the dim layer is removed.
+        this.expanded = false;
+        this.customSize = false;
+        hideDimLayer();
         if (this.web != null) {
             this.web.onPause();
         }
