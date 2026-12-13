@@ -409,8 +409,7 @@ final class OrderPanelView extends ScrollView {
                 } else {
                     serviceDd.list.addView(Ui.divider(host));
                 }
-                String sub = "Your price: " + OwnServices.priceText(s.price) + " per 1000";
-                serviceDd.list.addView(serviceRow(s, sub));
+                    serviceDd.list.addView(serviceRow(s, null));
             }
             serviceDd.list.addView(Ui.divider(host));
         }
@@ -448,7 +447,7 @@ final class OrderPanelView extends ScrollView {
                         refresh();
                     }
                     buildServiceList();
-                }));
+                }).show());
         row.addView(remove, lp(-2, -2, 0, 0, 0, 0));
         return row;
     }

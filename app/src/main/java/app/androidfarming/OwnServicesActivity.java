@@ -84,9 +84,7 @@ public class OwnServicesActivity extends BaseActivity {
         card.setPadding(pad, pad, pad, pad);
 
         card.addView(CardUi.label(this, s.name, 16.0f, R.color.text, true));
-        String range = getString(R.string.own_service_qty_range, String.valueOf(minOf(s)), s.max > 0 ? String.valueOf(s.max) : "-");
-        card.addView(CardUi.label(this, s.category + "  ·  " + getString(R.string.own_service_line, OwnServices.priceText(s.price), range),
-                13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+        card.addView(CardUi.label(this, s.category, 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -142,27 +140,6 @@ public class OwnServicesActivity extends BaseActivity {
         });
         box.addView(categoryBtn, lp(-1, Ui.dp(this, 48.0f), 0, 10, 0, 0));
 
-        final EditText min = field(getString(R.string.own_service_min));
-        min.setInputType(InputType.TYPE_CLASS_NUMBER);
-        if (existing != null && existing.min > 0) {
-            min.setText(String.valueOf(existing.min));
-        }
-        box.addView(min, lp(-1, -2, 0, 10, 0, 0));
-
-        final EditText max = field(getString(R.string.own_service_max));
-        max.setInputType(InputType.TYPE_CLASS_NUMBER);
-        if (existing != null && existing.max > 0) {
-            max.setText(String.valueOf(existing.max));
-        }
-        box.addView(max, lp(-1, -2, 0, 10, 0, 0));
-
-        final EditText price = field(getString(R.string.own_service_price));
-        price.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        if (existing != null) {
-            price.setText(OwnServices.priceText(existing.price));
-        }
-        box.addView(price, lp(-1, -2, 0, 10, 0, 0));
-
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         final Dialog[] holder = new Dialog[1];
@@ -179,23 +156,9 @@ public class OwnServicesActivity extends BaseActivity {
                 showText(getString(R.string.own_service_category_required));
                 return;
             }
-            int lo = parseInt(min.getText().toString(), 0);
-            int hi = parseInt(max.getText().toString(), 0);
-            if (lo < 0 || hi < 0 || (hi > 0 && hi < lo)) {
-                showText(getString(R.string.own_service_bad_range));
-                return;
-            }
-            double p = parseDouble(price.getText().toString());
-            if (Double.isNaN(p) || p < 0) {
-                showText(getString(R.string.own_service_bad_price));
-                return;
-            }
             OwnServices.Service s = new OwnServices.Service();
             s.id = existing == null ? OwnServices.newId() : existing.id;
             s.name = n;
-            s.min = lo;
-            s.max = hi;
-            s.price = p;
             s.category = chosenCategory[0];
             OwnServices.save(this, s);
             holder[0].dismiss();
@@ -217,12 +180,9 @@ public class OwnServicesActivity extends BaseActivity {
                 getString(R.string.own_service_delete), () -> {
                     OwnServices.delete(this, s.id);
                     render();
-                });
+                }).show();
     }
 
-    private static int minOf(OwnServices.Service s) {
-        return s.min > 0 ? s.min : 1;
-    }
 
     private static int parseInt(String text, int fallback) {
         String t = text == null ? "" : text.trim();
