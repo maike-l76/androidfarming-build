@@ -183,17 +183,56 @@ public class FloatPanelService extends Service {
         }
         final Context app = getApplicationContext();
         final boolean small = Prefs.compact(app);
-        LinearLayout row = new LinearLayout(this.ui);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = Ui.dp(this.ui, 4.0f);
-        row.setPadding(pad, pad, pad, pad);
-        row.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 24.0f)));
-        row.setElevation(Ui.dp(this.ui, 8.0f));
-        row.addView(menuItem(small ? "\u09ac\u09a1\u09bc \u0995\u09b0\u09c1\u09a8" : "\u099b\u09cb\u099f \u0995\u09b0\u09c1\u09a8",
+        final boolean paused = WindowToggle.paused(app);
+        LinearLayout column = new LinearLayout(this.ui);
+        column.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this.ui, 6.0f);
+        column.setPadding(pad, pad, pad, pad);
+        column.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 18.0f)));
+        column.setElevation(Ui.dp(this.ui, 8.0f));
+
+        // Whole-screen actions.
+        LinearLayout top = new LinearLayout(this.ui);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.addView(menuItem(small ? "\u09ac\u09a1\u09bc \u0995\u09b0\u09c1\u09a8" : "\u099b\u09cb\u099f \u0995\u09b0\u09c1\u09a8",
                 () -> BgWork.run(() -> Popups.shrinkAll(app, !small))));
-        row.addView(menuItem(WindowToggle.paused(app) ? "\u0986\u09ac\u09be\u09b0 \u0996\u09c1\u09b2\u09c1\u09a8" : "\u09b8\u09ac \u09ac\u09a8\u09cd\u09a7 \u0995\u09b0\u09c1\u09a8",
-                () -> BgWork.run(() -> WindowToggle.toggle(app))));
+        top.addView(menuItem("\u09b8\u09cd\u099f\u09aa \u0985\u09b2", () -> BgWork.run(() -> Popups.stopAll(app))));
+        if (paused) {
+            top.addView(menuItem("\u0986\u09ac\u09be\u09b0 \u0996\u09c1\u09b2\u09c1\u09a8", () -> BgWork.run(() -> WindowToggle.toggle(app))));
+        }
+        column.addView(top);
+
+        // The links that are open or waiting: each one can be stopped (held) or resumed from here.
+        java.util.Map<String, String> titles = new java.util.HashMap<>();
+        for (RunStore.Run run : RunStore.all(app)) {
+            titles.put(run.linkId, run.title != null ? run.title : run.url);
+        }
+        int links = 0;
+        for (final String linkId : Popups.activeLinks(app)) {
+            links++;
+            final boolean held = Prefs.isLinkHeld(app, linkId);
+            LinearLayout row = new LinearLayout(this.ui);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            String title = titles.get(linkId);
+            TextView name = Ui.text(this.ui, title == null ? "\u09b2\u09bf\u0982\u0995" : title, 13.0f, R.color.text, false);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            name.setMaxWidth(Ui.dp(this.ui, 180.0f));
+            row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+            if (held) {
+                row.addView(menuItem("\u099a\u09be\u09b2\u09c1", () -> BgWork.run(() -> {
+                    Prefs.setLinkHeld(app, linkId, false);
+                    Popups.restartLink(app, linkId, true);
+                })));
+            } else {
+                row.addView(menuItem("\u09ac\u09a8\u09cd\u09a7", () -> BgWork.run(() -> {
+                    Prefs.setLinkHeld(app, linkId, true);
+                    Popups.stopLink(app, linkId);
+                })));
+            }
+            column.addView(row);
+        }
 
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int size = this.params.width;
@@ -202,15 +241,17 @@ public class FloatPanelService extends Service {
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 Compat.OVERLAY_TYPE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = Math.max(Ui.dp(this.ui, 8.0f), Math.min(this.x - Ui.dp(this.ui, 60.0f), dm.widthPixels - Ui.dp(this.ui, 300.0f)));
-        lp.y = this.y - Ui.dp(this.ui, 56.0f) - gap;
+        lp.x = Math.max(Ui.dp(this.ui, 8.0f), Math.min(this.x - Ui.dp(this.ui, 120.0f), dm.widthPixels - Ui.dp(this.ui, 320.0f)));
+        int height = Ui.dp(this.ui, 60.0f) + Ui.dp(this.ui, 46.0f) * links;
+        lp.y = this.y - height - gap;
         if (lp.y < 0) {
             lp.y = this.y + size + gap;
         }
         try {
-            this.wm.addView(row, lp);
-            this.menu = row;
-            this.handler.postDelayed(this.hideMenuLater, 5000L);
+            this.wm.addView(column, lp);
+            this.menu = column;
+            this.handler.removeCallbacks(this.hideMenuLater);
+            this.handler.postDelayed(this.hideMenuLater, 12000L);
         } catch (Throwable ignored) {
             // the screen may be changing; the menu is simply not shown
         }

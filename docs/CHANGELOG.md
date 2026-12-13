@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.141
+
+- One window per link: the signed-in pages of a link open one after another, not all at once. "Open at once" keeps the value the user sets and is capped by the number of pages.
+- Floating panel menu: "স্টপ অল" stops every link. Each open link is listed with "বন্ধ" (holds it and closes its windows) or "চালু" (resumes it).
+
 ## 1.10.140
 
 - Floating panel: a tap opens a small menu with two actions. "ছোট করুন" makes every window a small card in the grid, even when it is the only one. "বড় করুন" returns to the full-screen layout. "সব বন্ধ করুন" / "আবার খুলুন" closes or reopens the windows as before.

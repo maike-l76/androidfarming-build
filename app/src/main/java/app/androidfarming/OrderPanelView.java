@@ -449,8 +449,9 @@ final class OrderPanelView extends ScrollView {
         formRest.setVisibility(picked ? VISIBLE : GONE);
         List<Account> ownPages = ownAccounts();
         int pages = ownPages.size();
-        // No manual speed picker: every page that is signed in opens at once.
-        ownAtOnce = Math.max(1, Math.min(pages, 16));
+        // One window per link by default: the signed-in pages open one after another. The "Open at once"
+        // value the user sets stays, but never more than the pages there are.
+        ownAtOnce = Math.max(1, Math.min(ownAtOnce, Math.max(1, Math.min(pages, 16))));
 
         int count = parseLinks(linksField.getText().toString()).size();
         if (count > 1) {
