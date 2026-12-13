@@ -340,6 +340,23 @@ final class FloatState {
         return read(context).optString("resume_url_" + id, null);
     }
 
+    // ---- The one floating toggle button: paused (closed by the user) and which links to bring back ----
+
+    static boolean togglePaused(Context context) {
+        return read(context).optBoolean("toggle_paused", false);
+    }
+
+    static Set<String> togglePausedLinks(Context context) {
+        return toSet(read(context), "toggle_links");
+    }
+
+    static void setTogglePaused(Context context, final boolean paused, final Set<String> links) {
+        edit(context, state -> {
+            state.put("toggle_paused", paused);
+            putSet(state, "toggle_links", links == null ? new HashSet<>() : links);
+        });
+    }
+
     // ---- Which window is on top ----
 
     static void setFrontSlot(Context context, final int slot) {

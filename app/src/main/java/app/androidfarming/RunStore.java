@@ -381,31 +381,48 @@ public final class RunStore {
                         }
                     }
                 }
-                // The current page: the first one, in pool order, that is still waiting or still has a window open.
-                String current = null;
+                // How many pages run at once: each link in the batch keeps its own "Open at once", added
+                // together. A single link with "Open at once: 5" gets 5 pages going together, as it always
+                // did; several links sharing this queue each still open as many pages as they asked for.
+                int width = 0;
+                for (Run run : batch) {
+                    width += Math.max(1, run.atOnce);
+                }
+                // The pages to work on now: the first ones, in pool order, that are already open or waiting,
+                // up to that width. Every one of them opens its window for every link in the batch that still
+                // has it pending, so a page already mid-way through the batch's links is finished before a
+                // later page is started, while several pages run side by side the way "Open at once" asks.
+                List<String> currents = new ArrayList<>();
                 for (String id : order) {
+                    if (currents.size() >= width) {
+                        break;
+                    }
                     boolean waiting = false;
                     for (Run run : batch) {
                         waiting |= isPending(run, id, set, focusLink, focusIds);
                     }
                     if (busy.contains(id) || waiting) {
-                        current = id;
-                        break;
+                        currents.add(id);
                     }
                 }
-                if (current == null) {
+                if (currents.isEmpty()) {
                     return true;
                 }
-                for (Run run : batch) {
+                for (String current : currents) {
                     if (arrayList.size() >= i) {
                         break;
                     }
-                    if (!isPending(run, current, set, focusLink, focusIds)) {
-                        continue;
+                    for (Run run : batch) {
+                        if (arrayList.size() >= i) {
+                            break;
+                        }
+                        if (!isPending(run, current, set, focusLink, focusIds)) {
+                            continue;
+                        }
+                        run.opened.add(current);
+                        busy.add(current);
+                        arrayList.add(new String[]{run.linkId, run.url, current});
                     }
-                    run.opened.add(current);
-                    busy.add(current);
-                    arrayList.add(new String[]{run.linkId, run.url, current});
                 }
                 return true;
             }

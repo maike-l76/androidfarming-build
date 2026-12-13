@@ -1,29 +1,23 @@
 package app.androidfarming;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-import android.text.TextUtils;
 import java.util.Set;
 
 /**
  * The one floating button. A tap closes every open window and remembers which links they belonged to.
  * The next tap opens the links again, so the windows that were closed run again.
+ *
+ * Backed by {@link FloatState}, not SharedPreferences: this flag is read from PopupService's own
+ * process (to decide whether the panel/button should still show after every window closes) as well
+ * as from the main screen, and SharedPreferences does not keep every process's cached copy in sync.
  */
 final class WindowToggle {
-    private static final String PREFS = "window_toggle";
-    private static final String K_PAUSED = "paused";
-    private static final String K_LINKS = "links";
-
     private WindowToggle() {
-    }
-
-    private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences(PREFS, 0);
     }
 
     /** True after a tap closed the windows and before the next tap opened them again. */
     static boolean paused(Context c) {
-        return prefs(c).getBoolean(K_PAUSED, false);
+        return FloatState.togglePaused(c);
     }
 
     static synchronized void toggle(Context c) {
@@ -39,18 +33,15 @@ final class WindowToggle {
         if (links.isEmpty()) {
             return; // nothing is open: nothing to close or to bring back
         }
-        prefs(c).edit().putString(K_LINKS, TextUtils.join(",", links)).putBoolean(K_PAUSED, true).commit();
+        FloatState.setTogglePaused(c, true, links);
         Popups.stopAll(c);
     }
 
     private static void resume(Context c) {
-        String saved = prefs(c).getString(K_LINKS, "");
-        prefs(c).edit().putBoolean(K_PAUSED, false).remove(K_LINKS).commit();
-        if (saved.isEmpty()) {
-            return;
-        }
-        for (String link : saved.split(",")) {
-            if (!link.isEmpty()) {
+        Set<String> saved = FloatState.togglePausedLinks(c);
+        FloatState.setTogglePaused(c, false, null);
+        for (String link : saved) {
+            if (link != null && !link.isEmpty()) {
                 Popups.restartLink(c, link, true);
             }
         }
