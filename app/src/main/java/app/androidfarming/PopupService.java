@@ -1251,6 +1251,25 @@ public abstract class PopupService extends Service {
     }
 
     /** Receives "a text field got focus / lost focus" from the page's script. */
+    /**
+     * The JS bridge is only answered while the window shows a Facebook page over https. A page the window was
+     * sent to from elsewhere cannot fake a finished action or send taps through it.
+     */
+    private boolean onTrustedPage() {
+        try {
+            String url = this.web == null ? null : this.web.getUrl();
+            if (url == null) {
+                return false;
+            }
+            android.net.Uri uri = android.net.Uri.parse(url);
+            String host = uri.getHost();
+            return "https".equals(uri.getScheme()) && host != null
+                    && (host.equals("facebook.com") || host.endsWith(".facebook.com"));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private final class FieldBridge {
         /** A finished action was seen on the page: the window closes by itself. */
         /** The page asks for a real tap at these page coordinates (CSS pixels): sent as a touch, like a finger. */
@@ -1259,6 +1278,9 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
+                    if (!PopupService.this.onTrustedPage()) {
+                        return;
+                    }
                     PopupService.this.touchPage(x, y);
                 }
             });
@@ -1270,6 +1292,10 @@ public abstract class PopupService extends Service {
                 @Override
                 public void run() {
                     final Context app = PopupService.this.getApplicationContext();
+                    if (!PopupService.this.onTrustedPage()) {
+                        CrashLog.trace(app, "page result ignored: not a Facebook page, slot " + PopupService.this.slot());
+                        return;
+                    }
                     // A Follow window finishes only when Following is seen; an unfollow window only on a finished Unfollow.
                     boolean ok = "follow".equals(what)
                             || (PopupService.this.unfollowMode

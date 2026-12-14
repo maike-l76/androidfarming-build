@@ -359,71 +359,74 @@ public final class RunStore {
                         }
                     }
                 }
-                // The batch to work on now: the first one, in start order, that still has pages or open windows.
-                String key = null;
+                // Every batch that still has pages or open windows gets its turn, in start order, so as many
+                // links as the user starts run side by side (each window runs in its own process with its own
+                // cookie store). An account that is open in one batch's window is never given to another batch.
+                List<String> keys = new ArrayList<>();
                 for (Run run : eligible) {
-                    if (hasPending(run, set, focusLink, focusIds) || anyBusy(run, busy)) {
-                        key = keyOf(run);
-                        break;
+                    if ((hasPending(run, set, focusLink, focusIds) || anyBusy(run, busy)) && !keys.contains(keyOf(run))) {
+                        keys.add(keyOf(run));
                     }
                 }
-                if (key == null) {
-                    return true;
-                }
-                List<Run> batch = new ArrayList<>();
-                List<String> order = new ArrayList<>();
-                for (Run run : eligible) {
-                    if (!key.equals(keyOf(run))) {
-                        continue;
-                    }
-                    batch.add(run);
-                    for (String id : run.ids) {
-                        if (!order.contains(id)) {
-                            order.add(id);
-                        }
-                    }
-                }
-                // How many pages run at once: each link in the batch keeps its own "Open at once", added
-                // together. A single link with "Open at once: 5" gets 5 pages going together, as it always
-                // did; several links sharing this queue each still open as many pages as they asked for.
-                int width = 0;
-                for (Run run : batch) {
-                    width += Math.max(1, run.atOnce);
-                }
-                // The pages to work on now: the first ones, in pool order, that are already open or waiting,
-                // up to that width. Every one of them opens its window for every link in the batch that still
-                // has it pending, so a page already mid-way through the batch's links is finished before a
-                // later page is started, while several pages run side by side the way "Open at once" asks.
-                List<String> currents = new ArrayList<>();
-                for (String id : order) {
-                    if (currents.size() >= width) {
-                        break;
-                    }
-                    boolean waiting = false;
-                    for (Run run : batch) {
-                        waiting |= isPending(run, id, set, focusLink, focusIds);
-                    }
-                    if (busy.contains(id) || waiting) {
-                        currents.add(id);
-                    }
-                }
-                if (currents.isEmpty()) {
-                    return true;
-                }
-                for (String current : currents) {
+                for (String key : keys) {
                     if (arrayList.size() >= i) {
                         break;
                     }
+                    List<Run> batch = new ArrayList<>();
+                    List<String> order = new ArrayList<>();
+                    Set<String> foreign = new HashSet<>(busy);
+                    for (Run run : eligible) {
+                        if (!key.equals(keyOf(run))) {
+                            continue;
+                        }
+                        batch.add(run);
+                        foreign.removeAll(run.opened);
+                        for (String id : run.ids) {
+                            if (!order.contains(id)) {
+                                order.add(id);
+                            }
+                        }
+                    }
+                    // How many pages run at once: each link in the batch keeps its own "Open at once", added together.
+                    int width = 0;
                     for (Run run : batch) {
+                        width += Math.max(1, run.atOnce);
+                    }
+                    // The pages to work on now: the first ones, in pool order, that are already open or waiting,
+                    // up to that width. Every one of them opens its window for every link in the batch that still
+                    // has it pending, so a page already mid-way through the batch's links is finished before a
+                    // later page is started, while several pages run side by side the way "Open at once" asks.
+                    List<String> currents = new ArrayList<>();
+                    for (String id : order) {
+                        if (currents.size() >= width) {
+                            break;
+                        }
+                        if (foreign.contains(id)) {
+                            continue; // open in another batch's window: one window per account
+                        }
+                        boolean waiting = false;
+                        for (Run run : batch) {
+                            waiting |= isPending(run, id, set, focusLink, focusIds);
+                        }
+                        if (busy.contains(id) || waiting) {
+                            currents.add(id);
+                        }
+                    }
+                    for (String current : currents) {
                         if (arrayList.size() >= i) {
                             break;
                         }
-                        if (!isPending(run, current, set, focusLink, focusIds)) {
-                            continue;
+                        for (Run run : batch) {
+                            if (arrayList.size() >= i) {
+                                break;
+                            }
+                            if (!isPending(run, current, set, focusLink, focusIds)) {
+                                continue;
+                            }
+                            run.opened.add(current);
+                            busy.add(current);
+                            arrayList.add(new String[]{run.linkId, run.url, current});
                         }
-                        run.opened.add(current);
-                        busy.add(current);
-                        arrayList.add(new String[]{run.linkId, run.url, current});
                     }
                 }
                 return true;

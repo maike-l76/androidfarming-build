@@ -65,6 +65,10 @@ public class AccountCheckService extends Service {
             web = new WebView(getApplicationContext());
             web.getSettings().setJavaScriptEnabled(true);
             web.getSettings().setDomStorageEnabled(true);
+            web.getSettings().setAllowFileAccess(false);
+            web.getSettings().setAllowContentAccess(false);
+            web.getSettings().setAllowFileAccessFromFileURLs(false);
+            web.getSettings().setAllowUniversalAccessFromFileURLs(false);
             web.setWebViewClient(new WebViewClient() {
                 @Override
                 public void onPageFinished(WebView view, String url) {

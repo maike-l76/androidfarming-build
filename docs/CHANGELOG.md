@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.159
+
+- Floating windows: every order now runs at the same time. Before, only the links started together (one batch) ran side by side, and each new order waited for the previous batch to finish. Now each order keeps its own "Open at once" and all of them open windows together, up to the 20 slots, and the grid sizes itself to exactly the windows that are open. An account is still never opened in two windows at once.
+- Security: the page-to-app bridge (used to report a finished Follow and to send taps) now answers only while the window shows a https Facebook page. A page the window was sent to from elsewhere can no longer fake a finished action or send taps.
+- Security: the background account check's WebView no longer allows file or content access, like the other WebViews.
+
 ## 1.10.158
 
 - Limited accounts: when an account is marked "limited by Facebook" it moves out of the main Accounts list into one small "Limited accounts" row at the end (closed by default, with a count; tap to open it). The account is kept with everything it has, and the mark can be cleared from its menu to bring it back. While limited, the pages of that profile are no longer opened by orders.
