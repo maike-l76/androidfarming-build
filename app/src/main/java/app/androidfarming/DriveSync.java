@@ -488,7 +488,7 @@ final class DriveSync {
             }
             if (data.ownServices != null) {
                 OwnServices.forgetDeleted(c); // a restore is explicit: the backup's services come back
-                OwnServices.mergeFrom(c, data.ownServices); // own services come back with the backup
+                OwnServices.restoreFrom(c, data.ownServices); // own services come back with the backup, edits included
             }
             if (data.orders != null) {
                 OrderHistory.mergeFrom(c, data.orders); // order history (order ids) comes back with the backup

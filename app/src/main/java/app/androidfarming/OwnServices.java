@@ -147,6 +147,33 @@ final class OwnServices {
         write(c, list);
     }
 
+    /**
+     * Explicit restore from a backup: services the phone does not have are added, and a service with the
+     * same id takes the backup's version (name, limits, price), because the phone's copy may only be the
+     * fresh default created after clearing the app data.
+     */
+    static synchronized void restoreFrom(Context c, JSONArray arr) {
+        List<Service> list = all(c);
+        for (int i = 0; i < arr.length(); i++) {
+            Service s = fromJson(arr.optJSONObject(i));
+            if (s == null) {
+                continue;
+            }
+            boolean replaced = false;
+            for (int j = 0; j < list.size(); j++) {
+                if (list.get(j).id.equals(s.id)) {
+                    list.set(j, s);
+                    replaced = true;
+                    break;
+                }
+            }
+            if (!replaced) {
+                list.add(s);
+            }
+        }
+        write(c, list);
+    }
+
     /** Replaces every own service with the ones in a backup. */
     static synchronized void replaceAll(Context c, JSONArray arr) {
         List<Service> list = new ArrayList<>();
