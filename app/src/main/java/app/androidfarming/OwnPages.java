@@ -34,7 +34,7 @@ final class OwnPages {
     }
 
     /** True when the profile that owns this page was marked as limited by Facebook: its pages are not opened. */
-    private static boolean ownerLimited(List<Account> all, Account page) {
+    static boolean ownerLimited(List<Account> all, Account page) {
         if (page.parentId == null) {
             return false;
         }
@@ -44,6 +44,18 @@ final class OwnPages {
             }
         }
         return false;
+    }
+
+    /** Pages left out of runs because the profile that owns them is marked limited. */
+    static int limitedPageCount(Context c) {
+        List<Account> all = AccountStore.get(c).all();
+        int n = 0;
+        for (Account a : all) {
+            if (a.plat() == Platform.FACEBOOK && a.isPage() && ownerLimited(all, a)) {
+                n++;
+            }
+        }
+        return n;
     }
 
     /** How many of the given pages are signed in. Pages that are not signed in are skipped when a run opens them. */

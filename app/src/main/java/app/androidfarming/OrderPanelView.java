@@ -789,6 +789,10 @@ final class OrderPanelView extends ScrollView {
     private String pageStats(String linkId) {
         List<Account> all = ownAccounts();
         String total = "Total pages: " + all.size();
+        int limited = OwnPages.limitedPageCount(host);
+        if (limited > 0) {
+            total += "   ·   skipped (limited accounts): " + limited;
+        }
         if (linkId == null) {
             return total + "   ·   signed in: " + OwnPages.signedInCount(all);
         }

@@ -689,10 +689,15 @@ public class MainActivity extends BaseActivity {
     private View buildSummary(List<Account> all) {
         int accounts = 0;
         int pages = 0;
+        int limitedPages = 0;
         int attention = 0;
         for (Account a : all) {
             if (a.isPage()) {
-                pages++;
+                if (OwnPages.ownerLimited(all, a)) {
+                    limitedPages++; // pages of a limited profile are not opened by runs
+                } else {
+                    pages++;
+                }
                 continue;
             }
             if (!AccountStore.isCountedAccount(a)) {
@@ -712,7 +717,8 @@ public class MainActivity extends BaseActivity {
         card.setPadding(pad, pad, pad, pad);
         card.addView(statCell(String.valueOf(accounts), getString(R.string.main_stat_accounts), R.color.text),
                 new LinearLayout.LayoutParams(0, -2, 1.0f));
-        card.addView(statCell(String.valueOf(pages), getString(R.string.main_stat_pages), R.color.text),
+        card.addView(statCell(String.valueOf(pages), getString(R.string.main_stat_pages)
+                        + (limitedPages > 0 ? " (+" + limitedPages + " limited)" : ""), R.color.text),
                 new LinearLayout.LayoutParams(0, -2, 1.0f));
         card.addView(statCell(String.valueOf(attention), getString(R.string.main_stat_attention),
                 attention > 0 ? R.color.danger : R.color.success), new LinearLayout.LayoutParams(0, -2, 1.0f));
