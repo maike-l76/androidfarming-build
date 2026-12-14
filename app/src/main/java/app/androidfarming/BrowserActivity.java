@@ -850,6 +850,10 @@ public abstract class BrowserActivity extends BaseActivity {
                 armLoadWatchdog();
             } else {
                 SessionManager.clearOwner(this, str2);
+                if (str == null) {
+                    // New login: nothing from an earlier account may remain in this window.
+                    this.web.clearFormData();
+                }
                 this.web.loadUrl("about:blank");
                 armLoadWatchdog();
                 SessionManager.restore(this.plat, str, new Runnable() { // from class: app.androidfarming.BrowserActivity.9

@@ -18,15 +18,19 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * The control button: a square dashboard button. It stays on top of every floating window and is always fully visible.
  * Tap: opens a menu (English labels) with the window actions and each open link's Stop / Resume.
- * Drag to move it anywhere on the screen; the place is kept. It stays until "Hide button" is chosen,
- * and comes back when a window opens again.
+ * The menu stays open until it is closed ("Close" or a second tap on the button); its actions do not close it,
+ * and its contents update in place while it is open. Drag to move the button; the place is kept.
+ * It stays until "Hide button" is chosen, and comes back when a window opens again.
  */
 public class FloatPanelService extends Service {
     private static final long POLL_MS = 1500L;
@@ -43,6 +47,18 @@ public class FloatPanelService extends Service {
     private int y = -1;
     private View menu;
     private WindowManager.LayoutParams menuParams;
+    private TextView menuHeader;
+    private LinearLayout menuBody;
+
+    /** Everything the menu shows, read once per update. */
+    private static final class MenuData {
+        boolean small;
+        boolean paused;
+        int open;
+        final Map<String, String> titles = new HashMap<>();
+        final List<String> links = new ArrayList<>();
+        final Set<String> held = new HashSet<>();
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -102,7 +118,7 @@ public class FloatPanelService extends Service {
         place();
     }
 
-    /** Tap opens or closes the menu; a drag moves the button and does not count as a tap. */
+    /** A tap opens or closes the menu; a drag moves the button and does not count as a tap. */
     private View.OnTouchListener touch() {
         return new View.OnTouchListener() {
             private float downX;
@@ -129,9 +145,9 @@ public class FloatPanelService extends Service {
                             this.moved = true;
                         }
                         if (this.moved) {
+                            // Dragging moves only the button; an open menu stays open (it has a fixed place).
                             FloatPanelService.this.x = this.startX + dx;
                             FloatPanelService.this.y = this.startY + dy;
-                            hideMenu();
                             place();
                         }
                         return true;
@@ -163,9 +179,6 @@ public class FloatPanelService extends Service {
             return;
         }
         final Context app = getApplicationContext();
-        final boolean small = Prefs.compact(app);
-        final boolean paused = WindowToggle.paused(app);
-        final int open = Popups.openWindows(app).size();
 
         LinearLayout panel = new LinearLayout(this.ui);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -181,44 +194,21 @@ public class FloatPanelService extends Service {
         handleLp.bottomMargin = Ui.dp(this.ui, 8.0f);
         panel.addView(handle, handleLp);
 
-        // Header: what the panel controls and how many windows are open.
-        TextView header = Ui.text(this.ui, "WINDOWS  \u00b7  " + open, 11.0f, R.color.muted, true);
-        header.setLetterSpacing(0.08f);
-        header.setGravity(Gravity.CENTER_HORIZONTAL);
-        header.setPadding(Ui.dp(this.ui, 16.0f), 0, Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 10.0f));
-        panel.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        // Header: what the panel controls and how many windows are open (updated in place).
+        this.menuHeader = Ui.text(this.ui, "WINDOWS", 11.0f, R.color.muted, true);
+        this.menuHeader.setLetterSpacing(0.08f);
+        this.menuHeader.setGravity(Gravity.CENTER_HORIZONTAL);
+        this.menuHeader.setPadding(Ui.dp(this.ui, 16.0f), 0, Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 10.0f));
+        panel.addView(this.menuHeader, new LinearLayout.LayoutParams(-1, -2));
         panel.addView(Ui.divider(this.ui));
 
-        panel.addView(menuItem(small ? "Expand windows" : "Shrink windows", R.color.text,
-                () -> BgWork.run(() -> Popups.shrinkAll(app, !small))));
-        panel.addView(menuItem(paused ? "Resume all" : "Stop all", R.color.text,
-                () -> BgWork.run(() -> WindowToggle.toggle(app))));
-
-        // Each link that is open or waiting: Stop holds it and closes its windows; Resume starts it again.
-        Map<String, String> titles = new HashMap<>();
-        for (RunStore.Run run : RunStore.all(app)) {
-            titles.put(run.linkId, run.title != null ? run.title : run.url);
-        }
-        Set<String> links = Popups.activeLinks(app);
-        if (!links.isEmpty()) {
-            panel.addView(Ui.divider(this.ui));
-        }
-        for (final String linkId : links) {
-            final boolean held = Prefs.isLinkHeld(app, linkId);
-            String title = titles.get(linkId);
-            panel.addView(menuItem((held ? "Resume  " : "Stop  ") + (title == null ? "link" : title),
-                    held ? R.color.primary : R.color.danger, () -> BgWork.run(() -> {
-                        if (held) {
-                            Prefs.setLinkHeld(app, linkId, false);
-                            Popups.restartLink(app, linkId, true);
-                        } else {
-                            Prefs.setLinkHeld(app, linkId, true);
-                            Popups.stopLink(app, linkId);
-                        }
-                    })));
-        }
+        // The rows; rebuilt in place on every update while the menu is open.
+        this.menuBody = new LinearLayout(this.ui);
+        this.menuBody.setOrientation(LinearLayout.VERTICAL);
+        panel.addView(this.menuBody, new LinearLayout.LayoutParams(-1, -2));
 
         panel.addView(Ui.divider(this.ui));
+        panel.addView(menuItem("Close", R.color.text, this::hideMenu));
         panel.addView(menuItem("Hide button", R.color.muted, () -> stopSelf()));
 
         // Fixed at the bottom, centered, with equal margins on both sides: not tied to the button's
@@ -235,12 +225,70 @@ public class FloatPanelService extends Service {
         try {
             this.wm.addView(panel, lp);
             this.menu = panel;
+            fillMenu(loadMenuData(app));
         } catch (Throwable ignored) {
             // the screen may be changing; the menu is simply not shown
+            hideMenu();
         }
     }
 
-    /** One full-width row of the panel: a label in the given colour, with a press highlight. */
+    /** Reads everything the menu shows. Safe to call off the UI thread. */
+    private static MenuData loadMenuData(Context app) {
+        MenuData d = new MenuData();
+        d.small = Prefs.compact(app);
+        d.paused = WindowToggle.paused(app);
+        d.open = Popups.openWindows(app).size();
+        for (RunStore.Run run : RunStore.all(app)) {
+            d.titles.put(run.linkId, run.title != null ? run.title : run.url);
+        }
+        d.links.addAll(Popups.activeLinks(app));
+        for (String linkId : d.links) {
+            if (Prefs.isLinkHeld(app, linkId)) {
+                d.held.add(linkId);
+            }
+        }
+        return d;
+    }
+
+    /** Rebuilds the menu rows from the data, on the UI thread. The panel itself stays on screen. */
+    private void fillMenu(MenuData d) {
+        if (this.menu == null || this.menuBody == null || this.menuHeader == null) {
+            return;
+        }
+        final Context app = getApplicationContext();
+        this.menuHeader.setText("WINDOWS  ·  " + d.open);
+        this.menuBody.removeAllViews();
+
+        this.menuBody.addView(menuItem(d.small ? "Expand windows" : "Shrink windows", R.color.text,
+                () -> BgWork.run(() -> Popups.shrinkAll(app, !d.small))));
+        this.menuBody.addView(menuItem(d.paused ? "Resume all" : "Stop all", R.color.text,
+                () -> BgWork.run(() -> WindowToggle.toggle(app))));
+
+        // Each link that is open or waiting: Stop holds it and closes its windows; Resume starts it again.
+        if (d.links.isEmpty()) {
+            TextView none = Ui.text(this.ui, "No links running", 13.0f, R.color.muted, false);
+            none.setPadding(Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 8.0f), Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 12.0f));
+            this.menuBody.addView(none, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            this.menuBody.addView(Ui.divider(this.ui));
+            for (final String linkId : d.links) {
+                final boolean held = d.held.contains(linkId);
+                String title = d.titles.get(linkId);
+                this.menuBody.addView(menuItem((held ? "Resume  " : "Stop  ") + (title == null ? "link" : title),
+                        held ? R.color.primary : R.color.danger, () -> BgWork.run(() -> {
+                            if (held) {
+                                Prefs.setLinkHeld(app, linkId, false);
+                                Popups.restartLink(app, linkId, true);
+                            } else {
+                                Prefs.setLinkHeld(app, linkId, true);
+                                Popups.stopLink(app, linkId);
+                            }
+                        })));
+            }
+        }
+    }
+
+    /** One full-width row of the panel: a label in the given colour, with a press highlight. The menu stays open. */
     private View menuItem(String label, int colorRes, final Runnable action) {
         TextView item = Ui.text(this.ui, label, 15.0f, colorRes, false);
         item.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
@@ -249,10 +297,7 @@ public class FloatPanelService extends Service {
         int h = Ui.dp(this.ui, 16.0f);
         item.setPadding(h, Ui.dp(this.ui, 12.0f), h, Ui.dp(this.ui, 12.0f));
         item.setBackground(Ui.ripple(this.ui, null, 0.0f));
-        item.setOnClickListener(view -> {
-            hideMenu();
-            action.run();
-        });
+        item.setOnClickListener(view -> action.run());
         return item;
     }
 
@@ -266,6 +311,8 @@ public class FloatPanelService extends Service {
         }
         this.menu = null;
         this.menuParams = null;
+        this.menuHeader = null;
+        this.menuBody = null;
     }
 
     /**
@@ -317,19 +364,27 @@ public class FloatPanelService extends Service {
         }
     }
 
-    /** Keeps the button fully visible and refreshes it. It stays until it is hidden from its menu. */
+    /**
+     * Keeps the button fully visible and refreshes it. While the menu is open its rows are refreshed in place
+     * (window counts, Stop / Resume) without closing it. It stays until it is hidden from its menu.
+     */
     private void refresh() {
         if (this.fab == null) {
             return;
         }
         final Context app = getApplicationContext();
+        final boolean menuOpen = this.menu != null; // read on the UI thread
         BgWork.run(() -> {
             boolean any = !Popups.openWindows(app).isEmpty() || WindowToggle.paused(app);
+            final MenuData data = menuOpen ? loadMenuData(app) : null;
             handler.post(() -> {
                 if (this.fab == null) {
                     return;
                 }
                 this.fab.setAlpha(1.0f);
+                if (data != null) {
+                    fillMenu(data);
+                }
                 this.handler.removeCallbacks(this.poll);
                 this.handler.postDelayed(this.poll, any ? POLL_MS : IDLE_POLL_MS);
             });

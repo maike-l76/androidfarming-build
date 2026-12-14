@@ -1300,7 +1300,20 @@ public class MainActivity extends BaseActivity {
     public void open(Account account) {
         if (!this.opening) {
             this.opening = true;
-            Browsers.open(this, account);
+            // The guard only stops a double tap. It is released by itself shortly after, so the
+            // Add / open buttons can never stay disabled if the browser does not bring this screen back.
+            getWindow().getDecorView().postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    MainActivity.this.opening = false;
+                }
+            }, 1500L);
+            try {
+                Browsers.open(this, account);
+            } catch (RuntimeException e) {
+                this.opening = false;
+                Ui.toast(this, R.string.no_browser);
+            }
         }
     }
 }

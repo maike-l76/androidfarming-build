@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.169
+
+- Control button menu: once opened it stays open until you tap "Close" or the button again. Its actions (Stop, Resume, Shrink, Stop all) no longer close it, its window and link counts update in place while it is open, and moving the button no longer closes it. This ends the menu opening and closing on its own.
+- Adding an account: the Add button can no longer stay disabled after one or two accounts. The short guard against a double tap releases itself after 1.5 seconds.
+- Adding a new account starts its browser window with no leftover form data from an earlier account, in addition to the cleared cookies and storage.
+
 ## 1.10.168
 
 - "Mark as limited by Facebook" is now "Emergency safe" (and "Clear Emergency safe" to undo). An Emergency safe profile still moves to its own small group at the end of the Accounts list, but the pages under it now keep working: runs open them as normal. What the mark does is stop new pages being added under that profile (adding or saving a page there shows "This account is Emergency safe: no new pages can be added under it"). Pages already saved are not affected.
