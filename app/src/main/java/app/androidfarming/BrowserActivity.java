@@ -463,7 +463,9 @@ public abstract class BrowserActivity extends BaseActivity {
         settings.setDatabaseEnabled(true);
         settings.setCacheMode(-1);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        // A picture chosen for an upload comes back as a content:// address; some WebView versions refuse to read
+        // it for the page while content access is off. A https page cannot load content:// itself, so this is safe.
+        settings.setAllowContentAccess(true);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setGeolocationEnabled(false);
