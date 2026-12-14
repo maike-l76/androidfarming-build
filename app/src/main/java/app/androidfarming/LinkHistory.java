@@ -26,7 +26,7 @@ import org.json.JSONObject;
  * processes), so every change goes through a file lock.
  */
 final class LinkHistory {
-    private static final int MAX_PER_LINK = 500;
+    private static final int MAX_PER_LINK = 5000; // permanent history per link
     private static final Object MONITOR = new Object();
 
     /** One "page X opened link Y at time T" record. */

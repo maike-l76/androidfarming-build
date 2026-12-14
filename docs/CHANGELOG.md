@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.170
+
+- Order history is permanent: the limit on stored orders is raised from 2,000 to 20,000 and the limit per link in link history from 500 to 5,000. Before, the oldest orders and link records were dropped silently once a limit was reached.
+- History shows 100 cards at a time; a "Show more" button at the end reveals older ones, so no card is hidden without a way to see it.
+- Order and link history were already part of the Google Drive backup (uploaded whenever they change); this release only removes the silent drop limits above.
+
 ## 1.10.169
 
 - Control button menu: once opened it stays open until you tap "Close" or the button again. Its actions (Stop, Resume, Shrink, Stop all) no longer close it, its window and link counts update in place while it is open, and moving the button no longer closes it. This ends the menu opening and closing on its own.

@@ -25,7 +25,7 @@ import org.json.JSONObject;
  * change goes through a file lock, the same way LinkHistory does.
  */
 final class OrderHistory {
-    private static final int MAX_ENTRIES = 2000;
+    private static final int MAX_ENTRIES = 20000; // orders are permanent; only very old ones beyond this are dropped
     private static final Object MONITOR = new Object();
 
     static final class Entry {

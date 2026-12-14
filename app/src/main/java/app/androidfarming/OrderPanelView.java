@@ -40,6 +40,8 @@ import java.util.Set;
 final class OrderPanelView extends ScrollView {
     private static final int VIOLET = Color.parseColor("#8B5CF6");
     private static final int MAX_HISTORY = 100;
+    /** How many history cards are shown now; "Show more" raises it by MAX_HISTORY. */
+    private int historyLimit = MAX_HISTORY;
     private static final String SEC_NEW = "new";
     private static final String SEC_HISTORY = "history";
     private static final String NOT_READY = "The steps for this option are not set up yet. Start is off until they are.";
@@ -846,11 +848,21 @@ final class OrderPanelView extends ScrollView {
                 continue;
             }
             matches++;
-            if (shown >= MAX_HISTORY) {
+            if (shown >= historyLimit) {
                 continue;
             }
             shown++;
             historyList.addView((View) item[1], lp(-1, -2, 0, 0, 0, 10));
+        }
+        // Nothing is hidden silently: older orders stay one tap away.
+        if (matches > shown) {
+            TextView more = Ui.textButton(host, "Show more (" + (matches - shown) + " older)", R.color.primary);
+            more.setGravity(Gravity.CENTER);
+            more.setOnClickListener(v -> {
+                historyLimit += MAX_HISTORY;
+                renderHistory();
+            });
+            historyList.addView(more, lp(-1, -2, 0, 4, 0, 10));
         }
         historyEmpty.setText(query.isEmpty() ? "No runs yet." : "No order matches your search.");
         historyEmpty.setVisibility(shown == 0 ? VISIBLE : GONE);
