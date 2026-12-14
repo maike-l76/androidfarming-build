@@ -790,19 +790,21 @@ public abstract class PopupService extends Service {
         int cols = Math.max(1, this.gridCols);
         int rows = Math.max(1, this.gridRows);
         int cell = Math.max(0, this.gridCell);
-        // Every window is the same phone-shaped card, scaled so that the whole grid fits on the screen.
-        float fit = Math.min((fullW - gap * (cols + 1)) / (float) (cols * fullW),
-                (fullH - gap * (rows + 1)) / (float) (rows * fullH));
-        float scale;
+        // Grid: every window is a real, full-size window that fills its cell (stacked one below another, no
+        // shrinking or empty space). Enlarged or resized windows keep their own scaled size.
+        int w;
+        int h;
         if (this.expanded) {
-            scale = 0.96f;
+            w = Math.round(fullW * 0.96f);
+            h = Math.round(fullH * 0.96f);
         } else if (this.customSize) {
-            scale = this.winParams.width / (float) fullW;
+            float scale = this.winParams.width / (float) fullW;
+            w = Math.round(fullW * scale);
+            h = Math.round(fullH * scale);
         } else {
-            scale = Math.max(0.05f, fit);
+            w = Math.max(1, Math.round((fullW - gap * (cols + 1)) / (float) cols));
+            h = Math.max(1, Math.round((fullH - gap * (rows + 1)) / (float) rows));
         }
-        int w = Math.round(fullW * scale);
-        int h = Math.round(fullH * scale);
         this.winParams.width = w;
         this.winParams.height = h;
         if (this.expanded) {
@@ -846,6 +848,15 @@ public abstract class PopupService extends Service {
      */
     private void applyScale() {
         if (this.winParams == null || this.stage == null) {
+            return;
+        }
+        if (!this.expanded && !this.customSize) {
+            // Grid window: the page is laid out at the window's real size, so it reads normally (no shrinking).
+            this.stage.setLayoutParams(new FrameLayout.LayoutParams(this.winParams.width, this.winParams.height));
+            this.stage.setPivotX(0.0f);
+            this.stage.setPivotY(0.0f);
+            this.stage.setScaleX(1.0f);
+            this.stage.setScaleY(1.0f);
             return;
         }
         DisplayMetrics s = screen();

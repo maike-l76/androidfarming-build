@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.175
+
+- Floating windows are real, full-size windows stacked one directly below another, each filling the screen width and an even share of the height. Before, they were scaled-down phone-shaped cards in the middle of the screen with empty space around them.
+- Enlarged and resized windows keep their previous behaviour.
+
 ## 1.10.174
 
 - No page is lost. A window that closes before its Follow is confirmed now puts its page back in the queue and tries again. A page is set aside (and counted as skipped) only after 3 failed tries. Before, the first early close set the page aside, which is why some pages went missing when many windows ran at once.
