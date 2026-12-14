@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.158
+
+- Limited accounts: when an account is marked "limited by Facebook" it moves out of the main Accounts list into one small "Limited accounts" row at the end (closed by default, with a count; tap to open it). The account is kept with everything it has, and the mark can be cleared from its menu to bring it back. While limited, the pages of that profile are no longer opened by orders.
+- Buttons: slightly larger, rounder (14 dp) and with a touch more letter spacing, the same on every screen.
+
 ## 1.10.157
 
 - Main tabs (Dashboard, Accounts, Pages): the selected tab was the same colour as the bar, so it was nearly invisible. The bar is now a soft grey track and the selected tab is a solid brand-blue pill with white text, the same as New Order / History.

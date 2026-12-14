@@ -19,18 +19,31 @@ final class OwnPages {
         for (Account a : all) {
             if (a.plat() == Platform.FACEBOOK && !a.isPage()) {
                 for (Account p : all) {
-                    if (p.plat() == Platform.FACEBOOK && p.isPage() && a.id.equals(p.parentId) && !out.contains(p)) {
+                    if (a.limitedSince <= 0 && p.plat() == Platform.FACEBOOK && p.isPage() && a.id.equals(p.parentId) && !out.contains(p)) {
                         out.add(p);
                     }
                 }
             }
         }
         for (Account a : all) {
-            if (a.plat() == Platform.FACEBOOK && a.isPage() && !out.contains(a)) {
+            if (a.plat() == Platform.FACEBOOK && a.isPage() && !out.contains(a) && !ownerLimited(all, a)) {
                 out.add(a);
             }
         }
         return out;
+    }
+
+    /** True when the profile that owns this page was marked as limited by Facebook: its pages are not opened. */
+    private static boolean ownerLimited(List<Account> all, Account page) {
+        if (page.parentId == null) {
+            return false;
+        }
+        for (Account a : all) {
+            if (page.parentId.equals(a.id)) {
+                return a.limitedSince > 0;
+            }
+        }
+        return false;
     }
 
     /** How many of the given pages are signed in. Pages that are not signed in are skipped when a run opens them. */

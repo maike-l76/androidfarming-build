@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -56,6 +57,8 @@ public class MainActivity extends BaseActivity {
     private LinearLayout selectBar;
     private TextView selectCount;
     private boolean selecting;
+    /** Whether the "Limited accounts" group at the end of the Accounts list is open. */
+    private boolean limitedOpen;
     private AccountStore store;
     private TextView subtitleView;
     private LinearLayout tabBar;
@@ -438,6 +441,34 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    /** The one small row that holds every limited account: closed by default, count on the right. */
+    private View buildLimitedGroup(int count) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClickable(true);
+        row.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f));
+        row.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 14.0f)), 14.0f));
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.addView(CardUi.label(this, getString(R.string.limited_section), 14.0f, R.color.text, true));
+        text.addView(CardUi.label(this, getString(R.string.limited_hint), 12.0f, R.color.muted, false));
+        row.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView pill = CardUi.label(this, String.valueOf(count), 12.0f, R.color.danger, true);
+        pill.setBackground(Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 10.0f)));
+        pill.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 3.0f), Ui.dp(this, 10.0f), Ui.dp(this, 3.0f));
+        row.addView(pill, new LinearLayout.LayoutParams(-2, -2));
+        TextView chevron = CardUi.label(this, this.limitedOpen ? "\u25B4" : "\u25BE", 16.0f, R.color.muted, true);
+        chevron.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 6.0f), 0);
+        row.addView(chevron, new LinearLayout.LayoutParams(-2, -2));
+        row.setOnClickListener(v -> {
+            this.limitedOpen = !this.limitedOpen;
+            this.animateTiles = false;
+            refresh();
+        });
+        return row;
+    }
+
     private View buildSection(final Account account, int i) {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(0);
@@ -610,9 +641,24 @@ public class MainActivity extends BaseActivity {
             arrayList2.addAll(buildGrouped(ordered, ordered));
             this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
         } else {
+            // Accounts Facebook limited are kept, but tucked into one group at the end: they open no pages.
+            List<Account> limitedAccounts = new ArrayList<>();
             Iterator it = arrayList.iterator();
             while (it.hasNext()) {
-                arrayList2.add(buildCard((Account) it.next(), ordered));
+                Account next = (Account) it.next();
+                if (byId == null && next.limitedSince > 0) {
+                    limitedAccounts.add(next);
+                } else {
+                    arrayList2.add(buildCard(next, ordered));
+                }
+            }
+            if (!limitedAccounts.isEmpty()) {
+                arrayList2.add(buildLimitedGroup(limitedAccounts.size()));
+                if (this.limitedOpen) {
+                    for (Account limited : limitedAccounts) {
+                        arrayList2.add(buildCard(limited, ordered));
+                    }
+                }
             }
         }
         if (arrayList2.isEmpty()) {
@@ -1056,7 +1102,9 @@ public class MainActivity extends BaseActivity {
                         }
                     });
                 } else if (menuItem.getItemId() == 9) {
-                    MainActivity.this.store.setLimited(account.id, account.limitedSince > 0 ? 0L : System.currentTimeMillis());
+                    boolean wasLimited = account.limitedSince > 0;
+                    MainActivity.this.store.setLimited(account.id, wasLimited ? 0L : System.currentTimeMillis());
+                    Ui.toast(MainActivity.this, wasLimited ? R.string.limited_restored : R.string.limited_moved);
                     MainActivity.this.refresh();
                 } else if (menuItem.getItemId() == 6) {
                     MainActivity.this.store.setFlagged(account.id, !account.flagged);

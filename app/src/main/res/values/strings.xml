@@ -51,6 +51,10 @@
     <string name="menu_save_page">Save this page</string>
     <string name="page_already_added">This page is already added. Open its saved session?</string>
     <string name="open_existing_page">Open</string>
+    <string name="limited_section">Limited accounts</string>
+    <string name="limited_hint">Not used to open pages right now</string>
+    <string name="limited_moved">Moved to Limited accounts</string>
+    <string name="limited_restored">Back in your accounts</string>
     <string name="card_limited">Limited for %s</string>
     <string name="menu_mark_limited">Mark as limited by Facebook</string>
     <string name="menu_clear_limit">Clear limited mark</string>
