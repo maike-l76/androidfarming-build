@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.174
+
+- No page is lost. A window that closes before its Follow is confirmed now puts its page back in the queue and tries again. A page is set aside (and counted as skipped) only after 3 failed tries. Before, the first early close set the page aside, which is why some pages went missing when many windows ran at once.
+- Floating windows are stacked one below another, up to 4 in a column; more windows start a new column beside it.
+- New Order: the helper texts are removed. Speed is Fast by default and is not chosen on this page.
+
 ## 1.10.173
 
 - Speed modes for Follow, closing and opening windows: Fast, Normal (the default, as before) and Slow. The choice is above the Start button in New Order and is saved on the phone.

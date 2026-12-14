@@ -146,6 +146,8 @@ public abstract class PopupService extends Service {
     private boolean customPos;
     /** True when the page kept redirecting to itself: the page goes back to the queue, and the link is paused. */
     private boolean setAside;
+    /** How many times a page may close without its Follow before it is set aside for good. */
+    private static final int MAX_TRIES = 3;
     /** Place in the grid of windows that run side by side. */
     private int gridCols = 1;
     private int gridRows = 1;
@@ -306,12 +308,18 @@ public abstract class PopupService extends Service {
             final String account = this.accountId;
             final boolean loop = this.setAside;
             BgWork.run(() -> {
+                // The page goes back into the queue, so no page is lost when a window closes early.
                 RunStore.unclaim(app, run, account);
-                // Any window that closes without a Follow (redirect loop, Follow never found, closed by the system)
-                // sets its page aside for this run, so the same page does not come straight back in a loop.
                 RunStore.Run found = RunStore.find(app, run);
                 if (found != null) {
-                    Prefs.addAside(app, found.linkId, account);
+                    int tries = Prefs.bumpTry(app, found.linkId, account);
+                    if (tries >= MAX_TRIES) {
+                        // Failed again and again: only now is the page set aside (and counted as skipped).
+                        Prefs.addAside(app, found.linkId, account);
+                        CrashLog.trace(app, "page set aside after " + tries + " tries");
+                    } else {
+                        CrashLog.trace(app, "page back in the queue (try " + tries + " of " + MAX_TRIES + ")");
+                    }
                     int streak = Prefs.asideStreak(app, found.linkId) + 1;
                     Prefs.setAsideStreak(app, found.linkId, streak);
                     if (streak >= 5) {

@@ -127,6 +127,14 @@ final class Prefs {
     }
 
     /** How many pages in a row of this link hit the redirect loop. */
+    /** Counts one more failed try of a page (link + account) and returns the number of tries so far. */
+    public static int bumpTry(Context context, String linkId, String accountId) {
+        String key = "try|" + linkId + "|" + accountId;
+        int n = sp(context).getInt(key, 0) + 1;
+        sp(context).edit().putInt(key, n).commit();
+        return n;
+    }
+
     public static int asideStreak(Context context, String linkId) {
         return FloatState.asideStreak(context, linkId);
     }
@@ -321,9 +329,9 @@ final class Prefs {
         sp(context).edit().putInt(PRELOAD_MAX, Math.max(0, Math.min(15, i))).commit();
     }
 
-    /** The Follow / close speed: 0 Fast, 1 Normal (default), 2 Slow. */
+    /** The Follow / close speed: 0 Fast (default), 1 Normal, 2 Slow. */
     public static int followMode(Context context) {
-        return Math.max(0, Math.min(2, sp(context).getInt(FOLLOW_MODE, 1)));
+        return Math.max(0, Math.min(2, sp(context).getInt(FOLLOW_MODE, 0)));
     }
 
     public static void setFollowMode(Context context, int mode) {

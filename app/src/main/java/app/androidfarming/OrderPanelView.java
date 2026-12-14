@@ -262,29 +262,6 @@ final class OrderPanelView extends ScrollView {
         return seg;
     }
 
-    /** Fast / Normal / Slow: the Follow and close speed of the next run. Saved on the phone. */
-    private LinearLayout buildSpeedRow() {
-        LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 16.0f)));
-        row.setPadding(Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f));
-        final TextView[] tabs = new TextView[FollowSpeed.LABELS.length];
-        final int current = Prefs.followMode(host);
-        for (int m = 0; m < tabs.length; m++) {
-            final int mode = m;
-            tabs[m] = segment(FollowSpeed.label(m));
-            tabs[m].setOnClickListener(v -> {
-                Prefs.setFollowMode(host, mode);
-                for (int k = 0; k < tabs.length; k++) {
-                    style(tabs[k], k == mode);
-                }
-            });
-            style(tabs[m], m == current);
-            row.addView(tabs[m], weight(0, 4));
-        }
-        return row;
-    }
-
     private TextView segment(String text) {
         TextView t = Ui.text(host, text, 13.0f, R.color.muted, true);
         t.setGravity(Gravity.CENTER);
@@ -332,8 +309,6 @@ final class OrderPanelView extends ScrollView {
         card.setPadding(pad, pad, pad, pad);
 
         card.addView(CardUi.label(host, "New order", 20.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
-        card.addView(CardUi.label(host, "Choose a service, paste the link, then press Start.", 13.0f, R.color.muted, false),
-                lp(-1, -2, 0, 4, 0, 14));
         card.addView(fieldLabel("1.  Service"), lp(-1, -2, 0, 0, 0, 6));
         serviceDd = new Dropdown(this::buildServiceList);
         card.addView(serviceDd.root, lp(-1, -2, 0, 0, 0, 0));
@@ -347,7 +322,6 @@ final class OrderPanelView extends ScrollView {
         formRest.setVisibility(GONE);
 
         formRest.addView(fieldLabel("2.  Link"), lp(-1, -2, 0, 18, 0, 2));
-        formRest.addView(CardUi.label(host, "One link per order. Pages already opened for it are skipped.", 12.0f, R.color.muted, false), lp(-1, -2, 0, 0, 0, 6));
         // Holds the text of all link boxes (one link per line). The boxes below are what the user edits.
         linksField = field("https://");
         linksField.setSingleLine(false);
@@ -368,15 +342,6 @@ final class OrderPanelView extends ScrollView {
         whatsappField = field("e.g. 8801XXXXXXXXX");
         whatsappField.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         formRest.addView(whatsappField, lp(-1, -2, 0, 0, 0, 0));
-        formRest.addView(CardUi.label(host,
-                "Adds a WhatsApp button to this order in History. Nothing is sent automatically.",
-                12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
-
-        formRest.addView(fieldLabel("Speed"), lp(-1, -2, 0, 18, 0, 6));
-        formRest.addView(buildSpeedRow(), lp(-1, -2, 0, 0, 0, 0));
-        formRest.addView(CardUi.label(host,
-                "Fast: quickest, may miss a slow page. Normal: the default. Slow: most reliable on a slow phone or network.",
-                12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
 
         placeBtn = Ui.primaryButton(host, "Start", R.color.primary);
         placeBtn.setTextColor(Color.WHITE);
