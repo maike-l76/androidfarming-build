@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.157
+
+- Main tabs (Dashboard, Accounts, Pages): the selected tab was the same colour as the bar, so it was nearly invisible. The bar is now a soft grey track and the selected tab is a solid brand-blue pill with white text, the same as New Order / History.
+- Account cards: the sign-in status is a small pill, green when signed in and red when the account needs to sign in.
+
 ## 1.10.156
 
 - Service list: the category heading ("Followers") is gone; only the services show.

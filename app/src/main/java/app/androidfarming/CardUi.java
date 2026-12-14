@@ -109,6 +109,10 @@ final class CardUi {
         linearLayout4.setGravity(16);
         TextView statusLabel = label(context, str4, Ui.TEXT_SMALL, z ? R.color.success : R.color.warn, true);
         statusLabel.setEllipsize(null);
+        // Status as a small pill: green when signed in, red when the account needs to sign in.
+        statusLabel.setTextColor(Ui.color(context, z ? R.color.success : R.color.danger));
+        statusLabel.setBackground(Ui.shape(Ui.color(context, z ? R.color.success_soft : R.color.danger_soft), Ui.dp(context, 10.0f)));
+        statusLabel.setPadding(Ui.dp(context, 8.0f), Ui.dp(context, 2.0f), Ui.dp(context, 8.0f), Ui.dp(context, 2.0f));
         if (z3) {
             linearLayout4.addView(label(context, str2 + str3, Ui.TEXT_SMALL, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
             LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, -2);
@@ -117,7 +121,7 @@ final class CardUi {
         } else {
             linearLayout4.addView(statusLabel);
             // ID first so it is never the part cut off when the line is long; last-used follows it
-            linearLayout4.addView(label(context, "  ·  " + str2 + str3 + (str5 != null ? "  ·  " + str5 : ""), Ui.TEXT_SMALL, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
+            linearLayout4.addView(label(context, "   " + str2 + str3 + (str5 != null ? "  ·  " + str5 : ""), Ui.TEXT_SMALL, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
         }
         LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams4.topMargin = Ui.dp(context, 3.0f);
