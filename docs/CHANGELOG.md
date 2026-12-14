@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.160
+
+- The run trace (Settings, the log you can share) keeps the last 300 lines instead of 60, and writes each line with one append, so windows running in different processes no longer drop or tear each other's lines. With many floating windows open this makes it possible to see exactly why one of them closed.
+
 ## 1.10.159
 
 - Floating windows: every order now runs at the same time. Before, only the links started together (one batch) ran side by side, and each new order waited for the previous batch to finish. Now each order keeps its own "Open at once" and all of them open windows together, up to the 20 slots, and the grid sizes itself to exactly the windows that are open. An account is still never opened in two windows at once.

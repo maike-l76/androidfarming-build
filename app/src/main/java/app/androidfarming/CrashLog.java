@@ -19,7 +19,8 @@ import java.util.Locale;
 final class CrashLog {
     private static final String FILE = "last_error.txt";
     private static final String TRACE = "run_trace.txt";
-    private static final int TRACE_LINES = 60;
+    private static final int TRACE_LINES = 300;
+    private static final long TRACE_MAX_BYTES = 48 * 1024;
     private static Context appContext;
 
     private CrashLog() {
@@ -98,15 +99,19 @@ final class CrashLog {
     static synchronized void trace(Context context, String text) {
         try {
             File file = new File(context.getApplicationContext().getFilesDir(), TRACE);
-            List<String> lines = new ArrayList<>();
-            if (file.exists()) {
-                lines.addAll(Files.readAllLines(file.toPath(), java.nio.charset.StandardCharsets.UTF_8));
+            String line = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + "  " + redact(text) + "\n";
+            // Every floating window is its own process and writes here too. A single append is not lost when two
+            // processes write at once (the old read-modify-write could drop lines or tear the file).
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(file, true)) {
+                out.write(line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
-            lines.add(new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + "  " + redact(text));
-            while (lines.size() > TRACE_LINES) {
-                lines.remove(0);
+            if (file.length() > TRACE_MAX_BYTES) {
+                List<String> lines = new ArrayList<>(Files.readAllLines(file.toPath(), java.nio.charset.StandardCharsets.UTF_8));
+                while (lines.size() > TRACE_LINES) {
+                    lines.remove(0);
+                }
+                Files.write(file.toPath(), lines, java.nio.charset.StandardCharsets.UTF_8);
             }
-            Files.write(file.toPath(), lines, java.nio.charset.StandardCharsets.UTF_8);
         } catch (Throwable ignored) {
             // tracing must never cause a crash
         }
