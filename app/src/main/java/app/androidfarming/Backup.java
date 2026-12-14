@@ -113,6 +113,10 @@ final class Backup {
         if (own != null && own.length() > 0) {
             return true; // an own service is worth keeping, even with no accounts
         }
+        JSONArray orders = extras.optJSONArray("orders");
+        if (orders != null && orders.length() > 0) {
+            return true; // order history is worth keeping, even with no accounts
+        }
         for (int i = 0; places != null && i < places.length(); i++) {
             JSONObject place = places.optJSONObject(i);
             if (place != null && !WorkPlaceStore.DEFAULT_ID.equals(place.optString("id"))) {
@@ -159,6 +163,7 @@ final class Backup {
             inner.put("authenticator", extras.optJSONArray("authenticator") != null ? extras.getJSONArray("authenticator") : new JSONArray());
             inner.put("history", extras.optJSONArray("history") != null ? extras.getJSONArray("history") : new JSONArray());
             inner.put("ownServices", extras.optJSONArray("ownServices") != null ? extras.getJSONArray("ownServices") : new JSONArray());
+            inner.put("orders", extras.optJSONArray("orders") != null ? extras.getJSONArray("orders") : new JSONArray());
         }
         String payload = inner.toString();
         JSONObject envelope = new JSONObject();

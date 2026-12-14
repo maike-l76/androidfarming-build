@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.165
+
+- Fixed bug: order history was never included in the Google Drive backup, so a restore (after clearing app data or on a new phone) always came back with an empty history and "0 orders, 0 pages opened", even though accounts, pages and own services restored correctly. The backup writer built every other section (own services, Work Places, links, authenticator, history) into the file but skipped order history by mistake. Order history now travels with the backup and comes back on restore, same as everything else.
+
 ## 1.10.164
 
 - Browser: the "Desktop" badge at the top of the page is now a button. Tapping it switches that window to the mobile site (the badge then reads "Mobile"); tapping it again switches back to desktop. Every window still opens in desktop mode by default, as before — this only lets you drop to mobile for a page that needs it, in the window where you tap it.
