@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.172
+
+- Many windows at once no longer freeze the app. The number of windows now follows the phone's RAM (about one per 170 MB; a low-RAM phone gets at most 4), and the 20-window limit is the upper bound.
+- When the phone is short of memory, no new window opens; the app checks again after 3 seconds instead of adding more web engines.
+- Opening the floating control menu reads its data in the background, so the screen does not stall while many windows run.
+
 ## 1.10.171
 
 - One link at a time, with its own windows. The multi-link parallel work is removed: a link runs by itself, and "Open at once" is exactly how many of its pages open together (for example 10 or 15, up to 20). The next link waits until the current one has no pages left.

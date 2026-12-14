@@ -64,9 +64,39 @@ final class Popups {
         return Math.max(1, Math.min(capacity(context), wanted));
     }
 
-    /** Most windows the app runs at once: as many as the links the user adds (up to the slot count). */
+    /** Rough memory one floating window needs (its own process and web engine). */
+    private static final long WINDOW_MB = 170L;
+
+    /**
+     * Most windows this phone can hold, from its total RAM, so a small phone is never pushed to 20 web engines
+     * (that is what makes an app freeze). The slot count is still the upper limit.
+     */
     static int capacity(Context context) {
-        return SLOTS;
+        try {
+            ActivityManager am = (ActivityManager) context.getSystemService("activity");
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(info);
+            long totalMb = info.totalMem / (1024L * 1024L);
+            int byRam = (int) Math.max(2L, totalMb / WINDOW_MB);
+            if (am.isLowRamDevice()) {
+                byRam = Math.min(byRam, 4);
+            }
+            return Math.max(2, Math.min(SLOTS, byRam));
+        } catch (Throwable th) {
+            return SLOTS;
+        }
+    }
+
+    /** True when the phone is short of memory right now. No new window opens until it recovers. */
+    static boolean memoryLow(Context context) {
+        try {
+            ActivityManager am = (ActivityManager) context.getSystemService("activity");
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(info);
+            return info.lowMemory || info.availMem < 300L * 1024L * 1024L;
+        } catch (Throwable th) {
+            return false;
+        }
     }
 
     /**
@@ -343,6 +373,12 @@ final class Popups {
             // Live windows only: no hidden preloaded windows run in the background.
             int min = Math.min(Math.max(0, 0 - i2) + max, SLOTS - (i3 + i2));
             CrashLog.trace(context, "pump: floating=" + i3 + " preloaded=" + i2 + " limit=" + maxFloats + " free=" + min);
+            if (min > 0 && memoryLow(context)) {
+                // Short of memory: open nothing now (the phone would freeze), and look again in a few seconds.
+                min = 0;
+                final Context app = context.getApplicationContext();
+                HANDLER.postDelayed(() -> BgWork.run(() -> pump(app, 0)), 3000L);
+            }
             if (min > 0) {
                 HashMap<String, Account> hashMap = new HashMap<>();
                 for (Account account : AccountStore.get(context).all()) {

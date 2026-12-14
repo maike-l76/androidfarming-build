@@ -225,7 +225,14 @@ public class FloatPanelService extends Service {
         try {
             this.wm.addView(panel, lp);
             this.menu = panel;
-            fillMenu(loadMenuData(app));
+            BgWork.run(() -> {
+                MenuData data = loadMenuData(app);
+                handler.post(() -> {
+                    if (this.menu != null) {
+                        fillMenu(data);
+                    }
+                });
+            });
         } catch (Throwable ignored) {
             // the screen may be changing; the menu is simply not shown
             hideMenu();
