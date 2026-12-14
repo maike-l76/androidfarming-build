@@ -262,6 +262,29 @@ final class OrderPanelView extends ScrollView {
         return seg;
     }
 
+    /** Fast / Normal / Slow: the Follow and close speed of the next run. Saved on the phone. */
+    private LinearLayout buildSpeedRow() {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 16.0f)));
+        row.setPadding(Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f));
+        final TextView[] tabs = new TextView[FollowSpeed.LABELS.length];
+        final int current = Prefs.followMode(host);
+        for (int m = 0; m < tabs.length; m++) {
+            final int mode = m;
+            tabs[m] = segment(FollowSpeed.label(m));
+            tabs[m].setOnClickListener(v -> {
+                Prefs.setFollowMode(host, mode);
+                for (int k = 0; k < tabs.length; k++) {
+                    style(tabs[k], k == mode);
+                }
+            });
+            style(tabs[m], m == current);
+            row.addView(tabs[m], weight(0, 4));
+        }
+        return row;
+    }
+
     private TextView segment(String text) {
         TextView t = Ui.text(host, text, 13.0f, R.color.muted, true);
         t.setGravity(Gravity.CENTER);
@@ -347,6 +370,12 @@ final class OrderPanelView extends ScrollView {
         formRest.addView(whatsappField, lp(-1, -2, 0, 0, 0, 0));
         formRest.addView(CardUi.label(host,
                 "Adds a WhatsApp button to this order in History. Nothing is sent automatically.",
+                12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
+
+        formRest.addView(fieldLabel("Speed"), lp(-1, -2, 0, 18, 0, 6));
+        formRest.addView(buildSpeedRow(), lp(-1, -2, 0, 0, 0, 0));
+        formRest.addView(CardUi.label(host,
+                "Fast: quickest, may miss a slow page. Normal: the default. Slow: most reliable on a slow phone or network.",
                 12.0f, R.color.muted, false), lp(-1, -2, 0, 6, 0, 0));
 
         placeBtn = Ui.primaryButton(host, "Start", R.color.primary);

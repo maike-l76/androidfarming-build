@@ -985,7 +985,7 @@ final class Popups {
             if (str2 != null) {
                 markLaunch(context, next.id, str2);
             }
-            final long delay = stagger * STAGGER_MS;
+            final long delay = stagger * FollowSpeed.stagger(Prefs.followMode(context));
             setPending(context, slot, next.id, System.currentTimeMillis() + delay);
             if (str2 != null) {
                 // A window that starts a different link is a new window: it is not minimised any more.
@@ -1061,7 +1061,7 @@ final class Popups {
             launchedNow = true;
             // The line is held only briefly, so the next window starts in turn. Windows run side by side;
             // a window that is stuck on a page never blocks the others.
-            Prefs.setGate(context, next.id, System.currentTimeMillis() + STAGGER_MS * 2);
+            Prefs.setGate(context, next.id, System.currentTimeMillis() + FollowSpeed.stagger(Prefs.followMode(context)) * 2);
             CrashLog.trace(context, "opened: slot " + slot + " account " + next.id + " url " + safe);
             stagger++;
             opened++;
@@ -1069,7 +1069,7 @@ final class Popups {
         if (gapWait) {
             // Nothing else would wake the queue when the start gap ends, so it is checked again then.
             final Context wake = applicationContext;
-            HANDLER.postDelayed(() -> BgWork.run(() -> pump(wake, 0)), STAGGER_MS * 2 + 100);
+            HANDLER.postDelayed(() -> BgWork.run(() -> pump(wake, 0)), FollowSpeed.stagger(Prefs.followMode(wake)) * 2 + 100);
         }
         if (!waiting.isEmpty()) {
             java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();

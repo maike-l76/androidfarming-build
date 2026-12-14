@@ -14,6 +14,7 @@ final class Prefs {
     private static final String DESKTOP_MODE = "desktop_mode";
     private static final String FILE = "settings";
     private static final String FLOAT_MAX = "float_max";
+    private static final String FOLLOW_MODE = "follow_mode";
     private static final String LANG = "lang";
     private static final String MARKED = "marked_pages";
     private static final String POP_H = "popup_h_dp";
@@ -318,6 +319,15 @@ final class Prefs {
 
     public static void setPreloadMax(Context context, int i) {
         sp(context).edit().putInt(PRELOAD_MAX, Math.max(0, Math.min(15, i))).commit();
+    }
+
+    /** The Follow / close speed: 0 Fast, 1 Normal (default), 2 Slow. */
+    public static int followMode(Context context) {
+        return Math.max(0, Math.min(2, sp(context).getInt(FOLLOW_MODE, 1)));
+    }
+
+    public static void setFollowMode(Context context, int mode) {
+        sp(context).edit().putInt(FOLLOW_MODE, Math.max(0, Math.min(2, mode))).commit();
     }
 
     public static void setFloatMax(Context context, int i) {

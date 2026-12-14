@@ -1368,10 +1368,33 @@ public abstract class PopupService extends Service {
             + "document.addEventListener('focusout',function(){if(t)clearTimeout(t);"
             + "t=setTimeout(function(){t=null;if(!isField(document.activeElement)&&window.AFField)AFField.field(false);},250);},true);})();";
 
+    /** The Follow script with the timing of the chosen speed (Fast, Normal or Slow). */
+    static String actionScriptFor(Context context) {
+        return withSpeed(ACTION_SCRIPT, Prefs.followMode(context));
+    }
+
+    /** The Unfollow script with the timing of the chosen speed. */
+    static String unfollowScriptFor(Context context) {
+        return withSpeed(UNFOLLOW_SCRIPT, Prefs.followMode(context));
+    }
+
+    private static String withSpeed(String script, int mode) {
+        return script
+                .replace("@ARM@", String.valueOf(FollowSpeed.pick(mode, 300L, 1200L, 2000L)))
+                .replace("@CHECK@", String.valueOf(FollowSpeed.pick(mode, 900L, 2000L, 3000L)))
+                .replace("@CLICK1@", String.valueOf(FollowSpeed.pick(mode, 80L, 260L, 500L)))
+                .replace("@CLICKN@", String.valueOf(FollowSpeed.pick(mode, 40L, 120L, 250L)))
+                .replace("@VERIFY@", String.valueOf(FollowSpeed.pick(mode, 900L, 2000L, 3500L)))
+                .replace("@AUTO@", String.valueOf(FollowSpeed.pick(mode, 120L, 400L, 800L)))
+                .replace("@NAVARM@", String.valueOf(FollowSpeed.pick(mode, 800L, 2000L, 3000L)))
+                .replace("@NAVWAIT@", String.valueOf(FollowSpeed.pick(mode, 15000L, 25000L, 35000L)))
+                .replace("@TAP@", String.valueOf(FollowSpeed.pick(mode, 80L, 260L, 500L)));
+    }
+
     /** Follow window: opens the page, marks and presses Follow by itself, retries until the button reads Following, then closes. Stops itself after 3 minutes. */
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
-            "var done=false,armedAt=Date.now()+1200,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now();\n" +
+            "var done=false,armedAt=Date.now()+@ARM@,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now();\n" +
             "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function find(list){var els=document.querySelectorAll('[role=button],button,a');\n" +
@@ -1394,21 +1417,21 @@ public abstract class PopupService extends Service {
 "if(done)return;\n" +
 "if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
 "try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
-"},n===1?260:120);\n" +
+"},n===1?@CLICK1@:@CLICKN@);\n" +
 "setTimeout(function(){\n" +
 "if(done)return;\n" +
 "if(find(FOLLOWING)){fire();return;}\n" +
 "var again=find(FOLLOW);\n" +
-"if(again&&n<5)attempt(again,n+1);},2000);}\n" +
+"if(again&&n<5)attempt(again,n+1);},@VERIFY@);}\n" +
 "function check(){\n" +
             "if(done)return;\n" +
             "if(Date.now()-startedAt>180000){stop();return;}\n" +
-            "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+2000;lastNav=Date.now();return;}\n" +
+            "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+@NAVARM@;lastNav=Date.now();return;}\n" +
             "if(Date.now()<armedAt)return;\n" +
             "if(find(FOLLOWING)){fire();return;}\n" +
-            "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},400);}\n" +
-"else if(Date.now()-lastNav>25000){stop();try{if(window.AFField)AFField.done('notfound');}catch(e){}}}}\n" +
-            "timer=setInterval(check,2000);\n" +
+            "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},@AUTO@);}\n" +
+"else if(Date.now()-lastNav>@NAVWAIT@){stop();try{if(window.AFField)AFField.done('notfound');}catch(e){}}}}\n" +
+            "timer=setInterval(check,@CHECK@);\n" +
             "})();\n";
 
     /** Unfollow window: presses Following on the page button, picks Unfollow in the settings sheet, presses Update, then reports. */
@@ -1429,7 +1452,7 @@ public abstract class PopupService extends Service {
             "var r=el.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
             "try{if(window.AFField)AFField.pointer(x,y);}catch(e){}\n" +
             "lastTap=Date.now();\n" +
-            "setTimeout(function(){try{if(window.AFField){AFField.tap(x,y);AFField.clickPointer();return;}}catch(e){}try{el.click();}catch(e){}},260);}\n" +
+            "setTimeout(function(){try{if(window.AFField){AFField.tap(x,y);AFField.clickPointer();return;}}catch(e){}try{el.click();}catch(e){}},@TAP@);}\n" +
             "function tick(){\n" +
             "if(done)return;\n" +
             "var now=Date.now();\n" +
@@ -1538,14 +1561,14 @@ public abstract class PopupService extends Service {
         this.handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                card.animate().alpha(0f).setDuration(220L).withEndAction(new Runnable() {
+                card.animate().alpha(0f).setDuration(FollowSpeed.pick(Prefs.followMode(getApplicationContext()), 120L, 220L, 300L)).withEndAction(new Runnable() {
                     @Override
                     public void run() {
                         PopupService.this.stopWith("L1428");
                     }
                 }).start();
             }
-        }, 1200L);
+        }, FollowSpeed.pick(Prefs.followMode(getApplicationContext()), 400L, 1200L, 2000L));
     }
 
     private void createWeb() {
@@ -1657,7 +1680,7 @@ public abstract class PopupService extends Service {
                 }
                 PopupService.this.netRetries = 0;
                 webView.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
-                webView.evaluateJavascript(PopupService.this.unfollowMode ? PopupService.UNFOLLOW_SCRIPT : PopupService.ACTION_SCRIPT, null);
+                webView.evaluateJavascript(PopupService.this.unfollowMode ? PopupService.unfollowScriptFor(PopupService.this.getApplicationContext()) : PopupService.actionScriptFor(PopupService.this.getApplicationContext()), null);
                 PopupService.this.showUrl(str);
                 PopupService.this.progress.setProgress(0);
                 PopupService.this.loader.hide();

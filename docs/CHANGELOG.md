@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.173
+
+- Speed modes for Follow, closing and opening windows: Fast, Normal (the default, as before) and Slow. The choice is above the Start button in New Order and is saved on the phone.
+- Fast shortens the waits before and between the Follow click, the check that Following appeared, the window opening pace and the close; Slow lengthens them for slow phones or networks.
+- The Remove followers (Unfollow) clicks use the same speed.
+
 ## 1.10.172
 
 - Many windows at once no longer freeze the app. The number of windows now follows the phone's RAM (about one per 170 MB; a low-RAM phone gets at most 4), and the 20-window limit is the upper bound.
