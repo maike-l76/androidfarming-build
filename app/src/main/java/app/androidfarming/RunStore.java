@@ -363,8 +363,10 @@ public final class RunStore {
                 // links as the user starts run side by side (each window runs in its own process with its own
                 // cookie store). An account that is open in one batch's window is never given to another batch.
                 List<String> keys = new ArrayList<>();
+                // One link at a time: only the first link (in start order) that still has pages or open windows
+                // runs. Its "Open at once" is the number of windows; the other links wait their turn.
                 for (Run run : eligible) {
-                    if ((hasPending(run, set, focusLink, focusIds) || anyBusy(run, busy)) && !keys.contains(keyOf(run))) {
+                    if (keys.isEmpty() && (hasPending(run, set, focusLink, focusIds) || anyBusy(run, busy))) {
                         keys.add(keyOf(run));
                     }
                 }
@@ -467,7 +469,7 @@ public final class RunStore {
      * one after another run side by side on the same page, and the next page waits for all of them.
      */
     private static String keyOf(Run run) {
-        return "all";
+        return run.linkId; // one batch per link: a link's own windows run together
     }
 
     /** Links that still have pages to open and are not held. Decides how many windows run at once. */

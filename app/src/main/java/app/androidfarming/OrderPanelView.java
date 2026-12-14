@@ -481,11 +481,11 @@ final class OrderPanelView extends ScrollView {
         int pages = ownPages.size();
         // One window per link by default: the signed-in pages open one after another. The "Open at once"
         // value the user sets stays, but never more than the pages there are.
-        ownAtOnce = Math.max(1, Math.min(ownAtOnce, Math.max(1, Math.min(pages, 16))));
+        ownAtOnce = Math.max(1, Math.min(ownAtOnce, Math.max(1, Math.min(pages, Popups.SLOTS))));
 
         int count = parseLinks(linksField.getText().toString()).size();
         if (count > 1) {
-            linkCount.setText(count + " links will open together, side by side");
+            linkCount.setText("Only one link at a time: remove the extra links");
         } else {
             linkCount.setText("");
         }
@@ -572,6 +572,10 @@ final class OrderPanelView extends ScrollView {
         if (links.isEmpty()) {
             Toast.makeText(host, linksField.getText().toString().trim().isEmpty()
                     ? "Paste a link first." : "The link must start with http:// or https://", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (links.size() > 1) {
+            Toast.makeText(host, "Only one link at a time. Paste one link, then choose how many pages to open at once.", Toast.LENGTH_LONG).show();
             return;
         }
         if (!Popups.supported()) {
@@ -720,7 +724,7 @@ final class OrderPanelView extends ScrollView {
 
     private void showRunDialog(String heading, String linkLine, final List<Account> pool, String stats, final RunAction action) {
         final int total = pool.size();
-        final int cap = Math.min(total, 16);
+        final int cap = Math.min(total, Popups.SLOTS);
         final int startWith = wantedPages > 0 ? Math.min(wantedPages, total) : total;
         wantedPages = 0;
 

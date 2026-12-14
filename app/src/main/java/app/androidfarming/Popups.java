@@ -52,7 +52,9 @@ final class Popups {
             if (Prefs.isLinkHeld(context, run.linkId) || run.waiting() <= 0) {
                 continue;
             }
-            wanted += Math.max(1, run.atOnce);
+            // One link runs at a time: its own "Open at once" is the number of windows.
+            wanted = Math.max(1, run.atOnce);
+            break;
         }
         if (wanted == 0) {
             // No link run is waiting on anything (a manual open outside a link run): fall back to the

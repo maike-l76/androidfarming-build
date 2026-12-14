@@ -2,6 +2,13 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.171
+
+- One link at a time, with its own windows. The multi-link parallel work is removed: a link runs by itself, and "Open at once" is exactly how many of its pages open together (for example 10 or 15, up to 20). The next link waits until the current one has no pages left.
+- Start accepts one link only. If several links are pasted, the app asks for one and does not start.
+- The window count shown in the floating panel is the active link's "Open at once", not a sum over several links.
+- The "Open at once" limit follows the 20-window capacity (it was 16).
+
 ## 1.10.170
 
 - Order history is permanent: the limit on stored orders is raised from 2,000 to 20,000 and the limit per link in link history from 500 to 5,000. Before, the oldest orders and link records were dropped silently once a limit was reached.
