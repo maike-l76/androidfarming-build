@@ -131,7 +131,7 @@ public abstract class BrowserActivity extends BaseActivity {
         this.accountId = find.id;
         this.plat = find.plat();
         this.accountName = find.name;
-        this.desktop = true; // always desktop
+        this.desktop = true; // every window opens in desktop mode by default; the badge can switch it to mobile
         this.savedCookies = find.cookies;
         this.startUrl = Links.safe(getIntent().getStringExtra("url"));
         if (this.plat == Platform.FACEBOOK) {
@@ -349,11 +349,19 @@ public abstract class BrowserActivity extends BaseActivity {
         linearLayout2.addView(linearLayout3);
         this.desktopBadge = Ui.text(this, getString(R.string.desktop_badge), 11.0f, R.color.primary_text, true);
         this.desktopBadge.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 3.0f), Ui.dp(this, 8.0f), Ui.dp(this, 3.0f));
-        this.desktopBadge.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 10.0f)));
-        this.desktopBadge.setVisibility(this.desktop ? 0 : 8);
+        this.desktopBadge.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 10.0f)), 10.0f));
+        this.desktopBadge.setClickable(true);
+        this.desktopBadge.setFocusable(true);
+        this.desktopBadge.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.BrowserActivity.2b
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view) {
+                BrowserActivity.this.toggleDesktop();
+            }
+        });
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
         layoutParams2.leftMargin = Ui.dp(this, 8.0f);
         linearLayout2.addView(this.desktopBadge, layoutParams2);
+        updateDesktopBadge();
         updateChipWidth();
         linearLayout2.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1.0f));
         ImageButton iconButton2 = Ui.iconButton(this, R.drawable.ic_refresh, R.string.refresh, R.color.text);
@@ -416,11 +424,21 @@ public abstract class BrowserActivity extends BaseActivity {
     private void updateChipWidth() {
         if (this.chipName != null) {
             DisplayMetrics displayMetrics = getResources().getDisplayMetrics();
-            boolean z = this.desktop && ((float) displayMetrics.widthPixels) / displayMetrics.density >= 400.0f;
+            // The badge is shown in both modes now (tapping it switches between them), so only
+            // the screen width decides whether there is room for it.
+            boolean z = ((float) displayMetrics.widthPixels) / displayMetrics.density >= 400.0f;
             if (this.desktopBadge != null) {
                 this.desktopBadge.setVisibility(z ? 0 : 8);
             }
             this.chipName.setMaxWidth(Math.max(Ui.dp(this, 48.0f), displayMetrics.widthPixels - Ui.dp(this, (z ? 76 : 0) + 223)));
+        }
+    }
+
+    /** Keeps the badge's label matching the current mode: "Desktop" or "Mobile". Tapping it toggles the mode. */
+    private void updateDesktopBadge() {
+        if (this.desktopBadge != null) {
+            this.desktopBadge.setText(this.desktop ? R.string.desktop_badge : R.string.mobile_badge);
+            this.desktopBadge.setContentDescription(getString(this.desktop ? R.string.desktop_badge_hint : R.string.mobile_badge_hint));
         }
     }
 
@@ -1325,8 +1343,22 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
+    /**
+     * Switches between the desktop and mobile site. Every window still opens in desktop mode by
+     * default (see onCreate); this only changes the mode for the window it is tapped in, for as
+     * long as that window stays open.
+     */
     public void toggleDesktop() {
-        // Always desktop: there is no mobile version to switch to.
+        if (this.web == null) {
+            return;
+        }
+        this.desktop = !this.desktop;
+        applyUserAgent();
+        updateDesktopBadge();
+        updateChipWidth();
+        hideError();
+        String target = Links.forMode(currentUrl(), this.desktop);
+        this.web.loadUrl(target != null ? target : homeUrl());
     }
 
     public void copyLink() {

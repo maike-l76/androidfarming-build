@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.164
+
+- Browser: the "Desktop" badge at the top of the page is now a button. Tapping it switches that window to the mobile site (the badge then reads "Mobile"); tapping it again switches back to desktop. Every window still opens in desktop mode by default, as before — this only lets you drop to mobile for a page that needs it, in the window where you tap it.
+
 ## 1.10.163
 
 - Browser: content access is on for the page view, so a picture chosen for a profile or cover upload can be read by the page in every WebView version. File access, file-URL access and debugging stay off.

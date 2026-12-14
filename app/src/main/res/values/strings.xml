@@ -16,6 +16,9 @@
     <string name="data_saver">Data saver</string>
     <string name="data_saver_desc">Do not load images to use less data</string>
     <string name="desktop_badge">Desktop</string>
+    <string name="mobile_badge">Mobile</string>
+    <string name="desktop_badge_hint">Desktop site. Tap to switch to mobile.</string>
+    <string name="mobile_badge_hint">Mobile site. Tap to switch to desktop.</string>
     <string name="download_permission">Allow storage access to download files</string>
     <string name="download_saved">Saved to Downloads</string>
     <string name="save_image">Save image</string>
