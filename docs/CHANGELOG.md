@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.161
+
+- Floating windows now sit in one row along the top of the screen, side by side. Each new window goes next to the previous one, and all of them shrink to fit as more open. They never drop to a second row.
+
 ## 1.10.160
 
 - The run trace (Settings, the log you can share) keeps the last 300 lines instead of 60, and writes each line with one append, so windows running in different processes no longer drop or tear each other's lines. With many floating windows open this makes it possible to see exactly why one of them closed.

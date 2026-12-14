@@ -73,9 +73,9 @@ final class Popups {
      */
     static int[] grid(Context context, int n) {
         int count = Math.max(1, n);
-        // Square-ish grid, columns first: 2 windows side by side, 3-4 in a 2x2, 5-6 in 3 columns, and so on.
-        int cols = (int) Math.ceil(Math.sqrt(count));
-        return new int[]{cols, (count + cols - 1) / cols};
+        // One row along the top of the screen: every new window sits next to the last one, and all of them
+        // get narrower as more open. They never wrap onto a second row.
+        return new int[]{count, 1};
     }
 
     /** Puts the windows back in their places on the screen. */
