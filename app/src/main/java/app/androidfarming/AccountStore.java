@@ -113,7 +113,16 @@ public final class AccountStore {
         });
     }
 
-    /** Marks an account as limited by Facebook from this time (0 clears the mark). */
+    /** True when new pages must not be added under this account's login (the profile is marked Emergency safe). */
+    public boolean pagesBlocked(Account account) {
+        if (account == null) {
+            return false;
+        }
+        Account root = (account.isPage() && account.parentId != null) ? find(account.parentId) : account;
+        return root != null && root.limitedSince > 0;
+    }
+
+    /** Marks an account as Emergency safe from this time (0 clears the mark). */
     public void setLimited(final String str, final long since) {
         edit(new Edit() {
             @Override
@@ -602,6 +611,18 @@ public final class AccountStore {
         final Account[] accountArr = new Account[1];
         final String str3 = (!account.isPage() || account.parentId == null) ? account.id : account.parentId;
         final boolean[] added = new boolean[1];
+        if (pagesBlocked(account)) {
+            Account existingPage = null;
+            for (Account a : all()) {
+                if (a.isPage() && str.equals(a.pageId) && str3.equals(a.parentId)) {
+                    existingPage = a;
+                    break;
+                }
+            }
+            if (existingPage == null) {
+                return null; // Emergency safe profile: no new pages under it
+            }
+        }
         boolean saved = edit(new Edit() { // from class: app.androidfarming.AccountStore.2
             @Override // app.androidfarming.AccountStore.Edit
             public boolean apply(List<Account> list) {

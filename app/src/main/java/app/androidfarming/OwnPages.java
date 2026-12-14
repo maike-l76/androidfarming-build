@@ -19,30 +19,25 @@ final class OwnPages {
         for (Account a : all) {
             if (a.plat() == Platform.FACEBOOK && !a.isPage()) {
                 for (Account p : all) {
-                    if (a.limitedSince <= 0 && p.plat() == Platform.FACEBOOK && p.isPage() && a.id.equals(p.parentId) && !out.contains(p)) {
+                    if (p.plat() == Platform.FACEBOOK && p.isPage() && a.id.equals(p.parentId) && !out.contains(p)) {
                         out.add(p);
                     }
                 }
             }
         }
         for (Account a : all) {
-            if (a.plat() == Platform.FACEBOOK && a.isPage() && !out.contains(a) && !ownerLimited(all, a)) {
+            if (a.plat() == Platform.FACEBOOK && a.isPage() && !out.contains(a)) {
                 out.add(a);
             }
         }
         return out;
     }
 
-    /** True when the profile that owns this page was marked as limited by Facebook: its pages are not opened. */
+    /**
+     * Kept for callers that count skipped pages. Emergency safe only stops new pages being added under a
+     * profile: its existing pages keep working and are opened by runs as normal, so nothing is skipped.
+     */
     static boolean ownerLimited(List<Account> all, Account page) {
-        if (page.parentId == null) {
-            return false;
-        }
-        for (Account a : all) {
-            if (page.parentId.equals(a.id)) {
-                return a.limitedSince > 0;
-            }
-        }
         return false;
     }
 

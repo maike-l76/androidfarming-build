@@ -121,7 +121,7 @@ public class MainActivity extends BaseActivity {
         if (find != null && (str = find.userId) != null) {
             Account createPage = this.store.createPage(find, str, getString(R.string.main_new_page));
             if (createPage == null) {
-                Ui.toast(this, R.string.account_limit);
+                Ui.toast(this, this.store.pagesBlocked(find) ? R.string.emergency_no_pages : R.string.account_limit);
             } else {
                 open(createPage);
             }

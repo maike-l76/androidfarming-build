@@ -1135,7 +1135,7 @@ public abstract class BrowserActivity extends BaseActivity {
             return;
         }
         if (this.store.createPage(current, pageId, "Page " + pageId) == null) {
-            Ui.toast(this, R.string.account_limit);
+            Ui.toast(this, this.store.pagesBlocked(current) ? R.string.emergency_no_pages : R.string.account_limit);
         } else {
             Ui.toast(this, R.string.save_page_done);
         }
@@ -1327,7 +1327,7 @@ public abstract class BrowserActivity extends BaseActivity {
         }
         Account createPage = this.store.createPage(find, str, str2);
         if (createPage == null) {
-            Ui.toast(this, R.string.account_limit);
+            Ui.toast(this, this.store.pagesBlocked(find) ? R.string.emergency_no_pages : R.string.account_limit);
         } else {
             Browsers.open(this, createPage);
         }

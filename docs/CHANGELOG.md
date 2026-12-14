@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.168
+
+- "Mark as limited by Facebook" is now "Emergency safe" (and "Clear Emergency safe" to undo). An Emergency safe profile still moves to its own small group at the end of the Accounts list, but the pages under it now keep working: runs open them as normal. What the mark does is stop new pages being added under that profile (adding or saving a page there shows "This account is Emergency safe: no new pages can be added under it"). Pages already saved are not affected.
+
 ## 1.10.165
 
 - Fixed bug: order history was never included in the Google Drive backup, so a restore (after clearing app data or on a new phone) always came back with an empty history and "0 orders, 0 pages opened", even though accounts, pages and own services restored correctly. The backup writer built every other section (own services, Work Places, links, authenticator, history) into the file but skipped order history by mistake. Order history now travels with the backup and comes back on restore, same as everything else.
