@@ -595,8 +595,31 @@ public abstract class BrowserActivity extends BaseActivity {
                 try {
                     BrowserActivity.this.startActivityForResult(fileChooserParams.createIntent(), BrowserActivity.REQ_FILE);
                 } catch (Exception e) {
-                    BrowserActivity.this.fileCallback = null;
-                    valueCallback.onReceiveValue(null);
+                    // The default picker is missing: the system document picker takes its place.
+                    try {
+                        Intent alt = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        alt.addCategory(Intent.CATEGORY_OPENABLE);
+                        alt.setType("*/*");
+                        java.util.List<String> types = new ArrayList<>();
+                        if (fileChooserParams.getAcceptTypes() != null) {
+                            for (String t : fileChooserParams.getAcceptTypes()) {
+                                if (t != null && t.contains("/")) {
+                                    types.add(t);
+                                }
+                            }
+                        }
+                        if (!types.isEmpty()) {
+                            alt.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
+                        }
+                        if (fileChooserParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                            alt.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        }
+                        BrowserActivity.this.startActivityForResult(alt, BrowserActivity.REQ_FILE);
+                    } catch (Exception e2) {
+                        BrowserActivity.this.fileCallback = null;
+                        valueCallback.onReceiveValue(null);
+                        Ui.toast(BrowserActivity.this, R.string.upload_unavailable);
+                    }
                 }
                 return true;
             }
@@ -654,6 +677,25 @@ public abstract class BrowserActivity extends BaseActivity {
             public void onDownloadStart(String str, String str2, String str3, String str4, long j) {
                 BrowserActivity.this.startDownload(str, str2, str3, str4);
             }
+        });
+        this.web.addJavascriptInterface(new BlobBridge(), "AFBlob");
+        // Long-press on a picture offers to save it.
+        this.web.setOnLongClickListener(v -> {
+            try {
+                WebView.HitTestResult hit = this.web.getHitTestResult();
+                int type = hit.getType();
+                final String src = hit.getExtra();
+                if ((type == WebView.HitTestResult.IMAGE_TYPE || type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)
+                        && src != null && (src.startsWith("https://") || src.startsWith("data:") || src.startsWith("blob:"))) {
+                    new android.app.AlertDialog.Builder(this)
+                            .setItems(new CharSequence[]{getString(R.string.save_image)},
+                                    (d, which) -> startDownload(src, this.web.getSettings().getUserAgentString(), null, "image/jpeg"))
+                            .show();
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+            return false;
         });
     }
 
@@ -1551,7 +1593,109 @@ public abstract class BrowserActivity extends BaseActivity {
         super.onActivityResult(i, i2, intent);
     }
 
+    /** True while the view shows a https Facebook page: only then may its script hand a file to the app. */
+    private boolean onFacebookPage() {
+        try {
+            String url = this.web == null ? null : this.web.getUrl();
+            Uri uri = url == null ? null : Uri.parse(url);
+            String host = uri == null ? null : uri.getHost();
+            return uri != null && "https".equals(uri.getScheme()) && host != null
+                    && (host.equals("facebook.com") || host.endsWith(".facebook.com"));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Receives a file the page built in memory (a blob: link), and saves it into Downloads. */
+    private final class BlobBridge {
+        @android.webkit.JavascriptInterface
+        public void save(final String dataUrl, final String name) {
+            runOnUiThread(() -> {
+                if (onFacebookPage()) {
+                    saveDataUrl(dataUrl, name);
+                }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void fail() {
+            runOnUiThread(() -> Ui.toast(BrowserActivity.this, R.string.download_unsupported));
+        }
+    }
+
+    private void saveDataUrl(String dataUrl, String name) {
+        try {
+            int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
+            if (comma < 0 || !dataUrl.startsWith("data:")) {
+                Ui.toast(this, R.string.download_unsupported);
+                return;
+            }
+            String head = dataUrl.substring(5, comma);
+            String mime = head.contains(";") ? head.substring(0, head.indexOf(';')) : head;
+            if (mime.isEmpty()) {
+                mime = "application/octet-stream";
+            }
+            String payload = dataUrl.substring(comma + 1);
+            byte[] bytes = head.contains(";base64")
+                    ? android.util.Base64.decode(payload, android.util.Base64.DEFAULT)
+                    : Uri.decode(payload).getBytes("UTF-8");
+            String safe = name == null || name.isEmpty() ? "file" : name.replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!safe.contains(".")) {
+                String ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
+                safe += ext == null ? "" : "." + ext;
+            }
+            saveBytes(safe, mime, bytes);
+        } catch (Throwable t) {
+            Ui.toast(this, R.string.download_unsupported);
+        }
+    }
+
+    private void saveBytes(final String name, final String mime, final byte[] data) {
+        if (Build.VERSION.SDK_INT <= 28 && checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") != 0) {
+            Ui.toast(this, R.string.download_permission);
+            return;
+        }
+        BgWork.run(() -> {
+            boolean ok = false;
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
+                    v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        out.write(data);
+                    }
+                } else {
+                    java.io.File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    dir.mkdirs();
+                    try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, name))) {
+                        out.write(data);
+                    }
+                }
+                ok = true;
+            } catch (Throwable ignored) {
+            }
+            final boolean saved = ok;
+            runOnUiThread(() -> Ui.toast(this, saved ? R.string.download_saved : R.string.download_unsupported));
+        });
+    }
+
     public void startDownload(String str, String str2, String str3, String str4) {
+        if (str != null && str.startsWith("data:")) {
+            saveDataUrl(str, "download");
+            return;
+        }
+        if (str != null && str.startsWith("blob:") && this.web != null && onFacebookPage()) {
+            // The file only exists inside the page: the page hands it over as data.
+            String js = "(function(u){fetch(u).then(function(r){return r.blob()}).then(function(b){var f=new FileReader();"
+                    + "f.onloadend=function(){AFBlob.save(f.result,'facebook-'+Date.now())};f.readAsDataURL(b)})"
+                    + ".catch(function(){AFBlob.fail()})})(" + org.json.JSONObject.quote(str) + ");";
+            this.web.evaluateJavascript(js, null);
+            Ui.toast(this, R.string.download_started);
+            return;
+        }
         if (str == null || !str.startsWith("https://")) {
             Ui.toast(this, R.string.download_unsupported);
             return;

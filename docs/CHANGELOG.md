@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.162
+
+- Browser downloads: files the page builds in memory (blob: links, which Facebook uses for videos and many photos) and data: links are now saved into Downloads, with a "Saved to Downloads" message. Before they were refused as "cannot be downloaded". The page can hand a file over only while it is a https Facebook page.
+- Browser: pressing and holding a picture now offers "Save image".
+- Browser uploads: if the default file picker is missing, the system document picker is used (with the page's accepted types and multiple selection), and a message appears when the phone has no picker at all, instead of nothing happening.
+
 ## 1.10.161
 
 - Floating windows now sit in one row along the top of the screen, side by side. Each new window goes next to the previous one, and all of them shrink to fit as more open. They never drop to a second row.

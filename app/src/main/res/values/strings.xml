@@ -17,6 +17,9 @@
     <string name="data_saver_desc">Do not load images to use less data</string>
     <string name="desktop_badge">Desktop</string>
     <string name="download_permission">Allow storage access to download files</string>
+    <string name="download_saved">Saved to Downloads</string>
+    <string name="save_image">Save image</string>
+    <string name="upload_unavailable">No file picker is available on this phone</string>
     <string name="download_started">Download started</string>
     <string name="download_unsupported">This file cannot be downloaded</string>
     <string name="downloads_none">No downloads app found</string>
