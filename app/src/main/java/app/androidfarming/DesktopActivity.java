@@ -614,48 +614,99 @@ public class DesktopActivity extends BaseActivity {
      * Lays the open windows out side by side, in the order they were opened. Each one is a phone-shaped
      * card. The row is centred; when the cards would not all fit, every card shrinks by the same amount.
      */
+    /** Landscape proportion of a main screen window (New order, Accounts, Settings, ...). */
+    private static final float BIG_RATIO = 1.6f;
+
+    /**
+     * Lays the open windows out. Main screens (New order, Accounts, Settings, ...) are large landscape
+     * windows on the left. Account windows are phone-shaped cards in a row on the right, in the order
+     * they were opened. When there are many, the cards shrink so that all of them stay visible.
+     */
     private void tile() {
         int deskW = this.desk.getWidth();
         int deskH = this.desk.getHeight();
         if (deskW <= 0 || deskH <= 0) {
             return;
         }
-        List<DeskWindow> shown = new ArrayList<>();
+        List<DeskWindow> apps = new ArrayList<>();
+        List<DeskWindow> runs = new ArrayList<>();
         for (DeskWindow win : this.windows) {
             if (!win.minimized) {
-                shown.add(win);
+                (win.run ? runs : apps).add(win);
             }
         }
-        Collections.sort(shown, (a, b) -> a.slot - b.slot);
-        int n = shown.size();
-        if (n == 0) {
-            return;
-        }
+        Collections.sort(apps, (a, b) -> a.slot - b.slot);
+        Collections.sort(runs, (a, b) -> a.slot - b.slot);
 
         int margin = Ui.dp(this, 12.0f);
         int gap = Ui.dp(this, 12.0f);
         int availW = Math.max(1, deskW - 2 * margin);
         int availH = Math.max(1, deskH - 2 * margin);
+        boolean both = !apps.isEmpty() && !runs.isEmpty();
+        int runsW = runs.isEmpty() ? 0 : (both ? (int) (availW * 0.38f) : availW);
+        int appsW = availW - (both ? runsW + gap : runsW);
+        int runsX = margin + (both ? appsW + gap : 0);
 
-        int cardH = availH;
+        tileMain(apps, margin, margin, Math.max(1, appsW), availH, gap);
+        tileCards(runs, runsX, margin, Math.max(1, runsW), availH, gap);
+    }
+
+    /** Main screens: one fills the area; several share it in a grid, each kept landscape. */
+    private void tileMain(List<DeskWindow> list, int x0, int y0, int w, int h, int gap) {
+        int n = list.size();
+        if (n == 0) {
+            return;
+        }
+        if (n == 1) {
+            place(list.get(0), x0, y0, w, h);
+            return;
+        }
+        int cols = n <= 4 ? 2 : 3;
+        int rows = (n + cols - 1) / cols;
+        int cellW = Math.max(1, (w - (cols - 1) * gap) / cols);
+        int cellH = Math.max(1, (h - (rows - 1) * gap) / rows);
+        for (int i = 0; i < n; i++) {
+            int r = i / cols;
+            int c = i % cols;
+            int fw = cellW;
+            int fh = Math.round(fw / BIG_RATIO);
+            if (fh > cellH) {
+                fh = cellH;
+                fw = Math.round(fh * BIG_RATIO);
+            }
+            int x = x0 + c * (cellW + gap) + (cellW - fw) / 2;
+            int y = y0 + r * (cellH + gap) + (cellH - fh) / 2;
+            place(list.get(i), x, y, fw, fh);
+        }
+    }
+
+    /** Account windows: phone-shaped cards in one row, shrinking together when there are many. */
+    private void tileCards(List<DeskWindow> list, int x0, int y0, int w, int h, int gap) {
+        int n = list.size();
+        if (n == 0) {
+            return;
+        }
+        int cardH = h;
         int cardW = Math.round(cardH * CARD_W_RATIO / CARD_H_RATIO);
         int rowW = n * cardW + (n - 1) * gap;
-        if (rowW > availW) {
-            cardW = Math.max(1, (availW - (n - 1) * gap) / n);
-            cardH = Math.min(availH, Math.round(cardW * CARD_H_RATIO / CARD_W_RATIO));
+        if (rowW > w) {
+            cardW = Math.max(1, (w - (n - 1) * gap) / n);
+            cardH = Math.min(h, Math.round(cardW * CARD_H_RATIO / CARD_W_RATIO));
             rowW = n * cardW + (n - 1) * gap;
         }
-
-        int startX = margin + Math.max(0, (availW - rowW) / 2);
-        int top = margin + Math.max(0, (availH - cardH) / 2);
+        int startX = x0 + Math.max(0, (w - rowW) / 2);
+        int top = y0 + Math.max(0, (h - cardH) / 2);
         for (int i = 0; i < n; i++) {
-            DeskWindow win = shown.get(i);
-            win.x = startX + i * (cardW + gap);
-            win.y = top;
-            win.w = cardW;
-            win.h = cardH;
-            applyBounds(win);
+            place(list.get(i), startX + i * (cardW + gap), top, cardW, cardH);
         }
+    }
+
+    private void place(DeskWindow win, int x, int y, int w, int h) {
+        win.x = x;
+        win.y = y;
+        win.w = w;
+        win.h = h;
+        applyBounds(win);
     }
 
     /** Brings a window to the front of the focus order and to the top of the stack. */
