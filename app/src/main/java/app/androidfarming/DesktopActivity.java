@@ -30,6 +30,11 @@ import java.util.Locale;
  * screen (a phone held upright) every window fills the screen.
  */
 public class DesktopActivity extends BaseActivity {
+    @Override
+    protected int readableMaxDp() {
+        return 0;
+    }
+
     /** One screen the desktop can open. */
     private static final class App {
         final Class<?> type;
@@ -168,7 +173,10 @@ public class DesktopActivity extends BaseActivity {
                 new int[] {Ui.color(this, R.color.bg), Ui.color(this, R.color.surface)});
         root.setBackground(wallpaper);
 
-        root.addView(buildSidebar(), new LinearLayout.LayoutParams(Ui.dp(this, 210.0f), -1));
+        // The sidebar is about a fifth of the screen width, between 168 and 240 dp.
+        DisplayMetrics metrics = getResources().getDisplayMetrics();
+        int sideWidth = Math.max(Ui.dp(this, 168.0f), Math.min(Ui.dp(this, 240.0f), Math.round(metrics.widthPixels * 0.22f)));
+        root.addView(buildSidebar(), new LinearLayout.LayoutParams(sideWidth, -1));
         this.desk = new FrameLayout(this);
         root.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
         return root;
@@ -178,42 +186,47 @@ public class DesktopActivity extends BaseActivity {
     private View buildSidebar() {
         LinearLayout side = new LinearLayout(this);
         side.setOrientation(LinearLayout.VERTICAL);
-        side.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 12.0f), Ui.dp(this, 10.0f), Ui.dp(this, 12.0f));
+        side.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
         GradientDrawable background = Ui.shape(Ui.color(this, R.color.surface), 0.0f);
         background.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
         side.setBackground(background);
 
+        LinearLayout items = new LinearLayout(this);
+        items.setOrientation(LinearLayout.VERTICAL);
         this.taskbarApps = new LinearLayout(this);
         this.taskbarApps.setOrientation(LinearLayout.VERTICAL);
         for (App app : APPS) {
             this.taskbarApps.addView(launcher(app), pillParams());
         }
-        side.addView(this.taskbarApps, new LinearLayout.LayoutParams(-1, -2));
+        items.addView(this.taskbarApps, new LinearLayout.LayoutParams(-1, -2));
 
         View divider = new View(this);
         divider.setBackgroundColor(Ui.color(this, R.color.outline));
         LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 1.0f));
-        dividerParams.topMargin = Ui.dp(this, 8.0f);
-        dividerParams.bottomMargin = Ui.dp(this, 8.0f);
-        side.addView(divider, dividerParams);
+        dividerParams.topMargin = Ui.dp(this, 6.0f);
+        dividerParams.bottomMargin = Ui.dp(this, 6.0f);
+        items.addView(divider, dividerParams);
 
-        ScrollView scroll = new ScrollView(this);
         this.taskbarWindows = new LinearLayout(this);
         this.taskbarWindows.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(this.taskbarWindows, new LinearLayout.LayoutParams(-1, -2));
+        items.addView(this.taskbarWindows, new LinearLayout.LayoutParams(-1, -2));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(items, new LinearLayout.LayoutParams(-1, -2));
         side.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
         this.clock = new TextView(this);
         this.clock.setTextColor(Ui.color(this, R.color.muted));
         this.clock.setTextSize(14.0f);
         this.clock.setTypeface(null, android.graphics.Typeface.BOLD);
-        this.clock.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), 0, 0);
-        side.addView(this.clock, new LinearLayout.LayoutParams(-2, -2));
+        this.clock.setGravity(Gravity.CENTER);
+        side.addView(this.clock, new LinearLayout.LayoutParams(-1, -2));
         return side;
     }
 
     private LinearLayout.LayoutParams pillParams() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, Ui.dp(this, 42.0f));
         params.bottomMargin = Ui.dp(this, 6.0f);
         return params;
     }

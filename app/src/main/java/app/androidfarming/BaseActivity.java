@@ -25,17 +25,32 @@ abstract class BaseActivity extends Activity {
         return true;
     }
 
+    /** The widest a screen's content may be (dp). 0 means no limit: the screen uses the whole window. */
+    protected int readableMaxDp() {
+        return 760;
+    }
+
+    private View readable(View view) {
+        int max = readableMaxDp();
+        if (max <= 0) {
+            return view;
+        }
+        ReadableWidthFrame column = new ReadableWidthFrame(this, Ui.dp(this, max));
+        column.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        return column;
+    }
+
     @Override // android.app.Activity
     public void setContentView(View view) {
         if (!useLoader()) {
-            super.setContentView(view);
+            super.setContentView(readable(view));
             if (animateEntrance()) {
                 Motion.stagger(view);
             }
             return;
         }
         FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        frameLayout.addView(readable(view), new FrameLayout.LayoutParams(-1, -1));
         final LoadingView loadingView = new LoadingView(this);
         this.loading = loadingView;
         frameLayout.addView(loadingView, new FrameLayout.LayoutParams(-1, -1));

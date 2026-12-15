@@ -885,7 +885,11 @@ public class MainActivity extends BaseActivity {
      */
     private int gridColumns() {
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        float dpWidth = dm.widthPixels / dm.density;
+        int widthPx = getWindow().getDecorView().getWidth();
+        if (widthPx <= 0) {
+            widthPx = Math.round(dm.widthPixels * 0.78f);
+        }
+        float dpWidth = Math.min(widthPx, Ui.dp(this, 760.0f)) / dm.density;
         if (dpWidth >= 1000.0f) {
             return 3;
         }

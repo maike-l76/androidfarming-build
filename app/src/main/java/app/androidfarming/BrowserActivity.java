@@ -50,6 +50,11 @@ import org.json.JSONTokener;
 
 /* loaded from: classes.dex */
 public abstract class BrowserActivity extends BaseActivity {
+    @Override
+    protected int readableMaxDp() {
+        return 0;
+    }
+
     private static final String[] APP_HOSTS = {"facebook.com", "fb.com", "fb.me", "fb.watch", "fbcdn.net", "fbsbx.com", "messenger.com", "facebook.net"};
     static final String EXTRA_ID = "id";
     private static final String HOME_DESKTOP = "https://www.facebook.com/";
