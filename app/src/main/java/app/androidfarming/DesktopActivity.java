@@ -16,6 +16,7 @@ import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -29,9 +30,6 @@ import java.util.Locale;
  * screen (a phone held upright) every window fills the screen.
  */
 public class DesktopActivity extends BaseActivity {
-    /** Below this width (dp) windows are always full screen. */
-    private static final float SMALL_SCREEN_DP = 600.0f;
-
     /** One screen the desktop can open. */
     private static final class App {
         final Class<?> type;
@@ -165,63 +163,58 @@ public class DesktopActivity extends BaseActivity {
 
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        root.setOrientation(LinearLayout.HORIZONTAL);
         GradientDrawable wallpaper = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {Ui.color(this, R.color.bg), Ui.color(this, R.color.surface)});
         root.setBackground(wallpaper);
 
+        root.addView(buildSidebar(), new LinearLayout.LayoutParams(Ui.dp(this, 210.0f), -1));
         this.desk = new FrameLayout(this);
-        root.addView(this.desk, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        root.addView(buildTaskbar(), new LinearLayout.LayoutParams(-1, Ui.dp(this, 60.0f)));
+        root.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
         return root;
     }
 
-    private View buildTaskbar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(Ui.dp(this, 8.0f), 0, Ui.dp(this, 12.0f), 0);
+    /** The permanent side panel: the screens to open, the open windows, and the clock. */
+    private View buildSidebar() {
+        LinearLayout side = new LinearLayout(this);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 12.0f), Ui.dp(this, 10.0f), Ui.dp(this, 12.0f));
         GradientDrawable background = Ui.shape(Ui.color(this, R.color.surface), 0.0f);
         background.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
-        bar.setBackground(background);
+        side.setBackground(background);
 
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout strip = new LinearLayout(this);
-        strip.setOrientation(LinearLayout.HORIZONTAL);
-        strip.setGravity(Gravity.CENTER_VERTICAL);
         this.taskbarApps = new LinearLayout(this);
-        this.taskbarApps.setOrientation(LinearLayout.HORIZONTAL);
-        this.taskbarApps.setGravity(Gravity.CENTER_VERTICAL);
-        strip.addView(this.taskbarApps);
+        this.taskbarApps.setOrientation(LinearLayout.VERTICAL);
+        for (App app : APPS) {
+            this.taskbarApps.addView(launcher(app), pillParams());
+        }
+        side.addView(this.taskbarApps, new LinearLayout.LayoutParams(-1, -2));
+
         View divider = new View(this);
         divider.setBackgroundColor(Ui.color(this, R.color.outline));
-        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(Ui.dp(this, 1.0f), Ui.dp(this, 30.0f));
-        dividerParams.leftMargin = Ui.dp(this, 8.0f);
-        dividerParams.rightMargin = Ui.dp(this, 8.0f);
-        strip.addView(divider, dividerParams);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 1.0f));
+        dividerParams.topMargin = Ui.dp(this, 8.0f);
+        dividerParams.bottomMargin = Ui.dp(this, 8.0f);
+        side.addView(divider, dividerParams);
+
+        ScrollView scroll = new ScrollView(this);
         this.taskbarWindows = new LinearLayout(this);
-        this.taskbarWindows.setOrientation(LinearLayout.HORIZONTAL);
-        this.taskbarWindows.setGravity(Gravity.CENTER_VERTICAL);
-        strip.addView(this.taskbarWindows);
-        scroll.addView(strip);
-        bar.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        this.taskbarWindows.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(this.taskbarWindows, new LinearLayout.LayoutParams(-1, -2));
+        side.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
         this.clock = new TextView(this);
         this.clock.setTextColor(Ui.color(this, R.color.muted));
         this.clock.setTextSize(14.0f);
         this.clock.setTypeface(null, android.graphics.Typeface.BOLD);
-        bar.addView(this.clock, new LinearLayout.LayoutParams(-2, -2));
-
-        for (App app : APPS) {
-            this.taskbarApps.addView(launcher(app), pillParams());
-        }
-        return bar;
+        this.clock.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), 0, 0);
+        side.addView(this.clock, new LinearLayout.LayoutParams(-2, -2));
+        return side;
     }
 
     private LinearLayout.LayoutParams pillParams() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, Ui.dp(this, 40.0f));
-        params.rightMargin = Ui.dp(this, 6.0f);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
+        params.bottomMargin = Ui.dp(this, 6.0f);
         return params;
     }
 
@@ -474,9 +467,9 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
+    /** The screen is always a single full-size area beside the sidebar, so windows never float. */
     private boolean isSmallScreen() {
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        return dm.widthPixels / dm.density < SMALL_SCREEN_DP;
+        return true;
     }
 
     private void applyBounds(DeskWindow win) {
