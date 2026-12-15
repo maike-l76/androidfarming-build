@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Colours come from tokens, so the light and night palettes apply automatically. -->
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <!-- Colours come from the dark tool palette in colors.xml. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/muted</item>
         <item name="android:textColorHint">@color/muted</item>
@@ -13,7 +13,7 @@
         <item name="android:colorControlNormal">@color/muted</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowAnimationStyle">@style/ScreenAnimation</item>
         <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
         <!-- Popup menus (⋮) and dropdown lists: the system default is a white box, which made the
@@ -22,15 +22,15 @@
         <item name="android:listPopupWindowStyle">@style/AppPopupMenu</item>
         <item name="android:dropDownListViewStyle">@style/AppDropDownList</item>
     </style>
-    <style name="AppPopupMenu" parent="@android:style/Widget.Material.Light.PopupMenu">
+    <style name="AppPopupMenu" parent="@android:style/Widget.Material.PopupMenu">
         <item name="android:popupBackground">@drawable/popup_bg</item>
         <item name="android:popupElevation">8dp</item>
     </style>
-    <style name="AppDropDownList" parent="@android:style/Widget.Material.Light.ListView.DropDown">
+    <style name="AppDropDownList" parent="@android:style/Widget.Material.ListView.DropDown">
         <item name="android:divider">@null</item>
     </style>
     <!-- Every system dialog (AlertDialog) uses the app's colour tokens, so text and background always match. -->
-    <style name="AppDialogTheme" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+    <style name="AppDialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
         <item name="android:windowBackground">@color/surface</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/muted</item>

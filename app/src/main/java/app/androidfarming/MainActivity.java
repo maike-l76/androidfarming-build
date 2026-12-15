@@ -59,6 +59,8 @@ public class MainActivity extends BaseActivity {
     private boolean selecting;
     /** Whether the "Limited accounts" group at the end of the Accounts list is open. */
     private boolean limitedOpen;
+    /** Items that span the full width of the list (not placed in a grid cell). Rebuilt on every refresh. */
+    private final java.util.Set<View> wideViews = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<View, Boolean>());
     private AccountStore store;
     private TextView subtitleView;
     private LinearLayout tabBar;
@@ -469,6 +471,7 @@ public class MainActivity extends BaseActivity {
             cardParams.topMargin = Ui.dp(this, 10.0f);
             box.addView(buildCard(account, ordered), cardParams);
         }
+        this.wideViews.add(box);
         return box;
     }
 
@@ -515,6 +518,7 @@ public class MainActivity extends BaseActivity {
             this.animateTiles = false;
             refresh();
         });
+        this.wideViews.add(row);
         return row;
     }
 
@@ -578,6 +582,7 @@ public class MainActivity extends BaseActivity {
     }
 
     public void refresh() {
+        this.wideViews.clear();
         boolean smm = "order".equals(this.tab);
         this.listScroll.setVisibility(smm ? 8 : 0);
         this.orderView.setVisibility(smm ? 0 : 8);
@@ -870,13 +875,48 @@ public class MainActivity extends BaseActivity {
         return out;
     }
 
+    /**
+     * Account cards: one column on a phone held upright, two on a landscape phone or a small tablet,
+     * three on a large screen (DeX, tablets). Wide items (the Emergency safe group and its box) always span the width.
+     */
+    private int gridColumns() {
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        float dpWidth = dm.widthPixels / dm.density;
+        if (dpWidth >= 1000.0f) {
+            return 3;
+        }
+        return dpWidth >= 640.0f ? 2 : 1;
+    }
+
     private void placeTiles(List<View> list) {
+        int columns = gridColumns();
+        int gap = Ui.dp(this, 6.0f);
+        LinearLayout row = null;
         int i = 0;
         for (View view : list) {
             float floatValue = view.getTag() instanceof Float ? ((Float) view.getTag()).floatValue() : 1.0f;
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-            layoutParams.bottomMargin = Ui.dp(this, 12.0f);
-            this.list.addView(view, layoutParams);
+            if (columns == 1 || this.wideViews.contains(view)) {
+                padRow(row, columns);
+                row = null;
+                LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+                layoutParams.bottomMargin = Ui.dp(this, 12.0f);
+                this.list.addView(view, layoutParams);
+            } else {
+                if (row == null || row.getChildCount() >= columns) {
+                    row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+                    rowParams.bottomMargin = Ui.dp(this, 12.0f);
+                    this.list.addView(row, rowParams);
+                }
+                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+                cellParams.leftMargin = gap;
+                cellParams.rightMargin = gap;
+                row.addView(view, cellParams);
+                if (row.getChildCount() == columns) {
+                    padRow(row, columns);
+                }
+            }
             Ui.pressFeedback(view);
             if (this.animateTiles) {
                 Ui.enterTo(view, i, floatValue);
@@ -885,7 +925,18 @@ public class MainActivity extends BaseActivity {
             }
             i++;
         }
+        padRow(row, columns);
         this.animateTiles = false;
+    }
+
+    /** Keeps every card the same width when a row is not full: empty weighted cells fill the rest. */
+    private void padRow(LinearLayout row, int columns) {
+        if (row == null) {
+            return;
+        }
+        for (int spacer = row.getChildCount(); spacer < columns; spacer++) {
+            row.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1.0f));
+        }
     }
 
     public int pageCount(Account account) {

@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.182
+
+- Design: one dark tool theme for the whole app (deep navy surfaces, electric blue accent). The light palette and the system-theme switch are removed.
+- Accounts: account cards sit in one column on a phone held upright, in two on a landscape phone or small tablet, and in three on a large screen (DeX, tablets). The Emergency safe group spans the full width.
+
 ## 1.10.181
 
 - Accounts: "Needs verification" accounts are treated like suspended ones: they sit in the box inside Emergency safe, marked with their status, and get the Open button.
