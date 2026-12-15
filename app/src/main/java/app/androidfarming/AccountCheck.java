@@ -96,6 +96,11 @@ final class AccountCheck {
         return bar > 0 ? raw.substring(0, bar) : null;
     }
 
+    /** Forgets the saved check result of an account, so it shows as not checked yet. */
+    static void clear(Context context, String accountId) {
+        sp(context).edit().remove(PREFIX + accountId).commit();
+    }
+
     /** When the account was last checked, in millis, or 0. */
     static long time(Context context, String accountId) {
         String raw = sp(context).getString(PREFIX + accountId, null);

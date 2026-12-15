@@ -456,6 +456,8 @@ public class FloatPanelService extends Service {
         BgWork.run(() -> {
             boolean open = !Popups.openWindows(app).isEmpty();
             boolean any = open || WindowToggle.paused(app);
+            // A single window opens full screen: the group frame is shown only for several windows.
+            boolean frame = open && Popups.groupFrame(app);
             int followed = 0;
             for (RunStore.Run run : RunStore.all(app)) {
                 followed += OpenedStore.finishedFor(app, run.linkId).size();
@@ -466,7 +468,7 @@ public class FloatPanelService extends Service {
                 if (this.fab == null) {
                     return;
                 }
-                updateFrame(total, open);
+                updateFrame(total, frame);
                 this.fab.setAlpha(1.0f);
                 if (data != null) {
                     fillMenu(data);

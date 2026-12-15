@@ -113,27 +113,6 @@ public final class AccountStore {
         });
     }
 
-    /** Puts a broken login under repair (kept, but not used in Follow runs), or takes it out of repair. */
-    public void setRepairing(final String str, final boolean z) {
-        edit(new Edit() {
-            @Override
-            public boolean apply(List<Account> list) {
-                Account byId = AccountStore.byId(list, str);
-                if (byId == null || byId.repairing == z) {
-                    return false;
-                }
-                byId.repairing = z;
-                // Follow runs use the pages of a login, so its pages follow the same state.
-                for (Account other : list) {
-                    if (other.isPage() && str.equals(other.parentId)) {
-                        other.repairing = z;
-                    }
-                }
-                return true;
-            }
-        });
-    }
-
     /** True when new pages must not be added under this account's login (the profile is marked Emergency safe). */
     public boolean pagesBlocked(Account account) {
         if (account == null) {

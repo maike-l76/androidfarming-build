@@ -74,12 +74,21 @@ final class Popups {
         int nav = dimen(context, "navigation_bar_height");
         int h = Math.max(1, dm.heightPixels - status - nav);
         int w = dm.widthPixels;
+        if (!groupFrame(context)) {
+            // One window at a time: it takes the whole screen, with no centre card.
+            return new int[]{0, status, w, h};
+        }
         int x = Math.round(w * 0.04f);
         int y = status + Math.round(h * 0.10f);
         int cardW = Math.round(w * 0.92f);
         int cardH = Math.round(h * 0.86f);
         int titleH = Math.round(h * 0.09f);
         return new int[]{x + Math.round(w * 0.02f), y + titleH, cardW - Math.round(w * 0.04f), cardH - titleH - Math.round(h * 0.02f)};
+    }
+
+    /** True when the group frame (centre card) is used: more than one window open at once. */
+    static boolean groupFrame(Context context) {
+        return maxFloats(context) > 1;
     }
 
     private static int dimen(Context context, String name) {
@@ -408,7 +417,7 @@ final class Popups {
             if (min > 0) {
                 HashMap<String, Account> hashMap = new HashMap<>();
                 for (Account account : AccountStore.get(context).all()) {
-                    if (account.plat() == Platform.FACEBOOK && account.isPage() && account.signedIn() && !account.repairing) {
+                    if (account.plat() == Platform.FACEBOOK && account.isPage() && account.signedIn()) {
                         hashMap.put(account.id, account);
                     }
                 }
@@ -982,10 +991,6 @@ final class Popups {
             if (!next.signedIn()) {
                 notSignedIn++;
                 CrashLog.trace(context, "skip: account not signed in");
-                continue;
-            }
-            if (next.repairing) {
-                CrashLog.trace(context, "skip: account is under repair");
                 continue;
             }
             if (finished.contains(next.id)) {

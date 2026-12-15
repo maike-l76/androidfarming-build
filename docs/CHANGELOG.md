@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.178
+
+- Account check: a broken account shows Repair and Remove beside it. Repair restores its last working login (when one is saved), clears the problem result, and puts the account back to normal. The "under repair" list of 1.10.177 is removed.
+- Floating: when "Open at once" is 1, the single window opens full screen. The group frame (centre card) is shown only for two or more windows.
+
 ## 1.10.177
 
 - Account check: a problem account now has two buttons, Repair and Remove. Repair keeps the account and its pages, takes them out of Follow runs, and keeps them in the check. They are listed under "Under repair" with Restore and Remove.

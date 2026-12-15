@@ -210,9 +210,6 @@
     <string name="account_check_counts">Active: %1$d · Problems: %2$d</string>
     <string name="account_check_problem_list">Accounts with problems (%1$d)</string>
     <string name="account_check_repair">Repair</string>
-    <string name="account_check_restore">Restore</string>
-    <string name="account_check_repair_list">Under repair (%1$d)</string>
-    <string name="account_check_repair_hint">Kept and checked, but not used in Follow runs until you restore it.</string>
     <string name="link_save_failed">Could not save this link. Try again.</string>
     <string name="menu_save_link">Save as target link</string>
     <string name="pin_save_failed">Could not save the PIN. Try again.</string>
