@@ -1432,7 +1432,7 @@ public abstract class PopupService extends Service {
     }
 
     // Reports text fields to FieldBridge. Waits briefly on focus loss so moving between fields does not flicker.
-    private static final String FIELD_SCRIPT = "(function(){if(window.__afField)return;window.__afField=true;"
+    static final String FIELD_SCRIPT = "(function(){if(window.__afField)return;window.__afField=true;"
             + "var t=null;function isField(el){if(!el)return false;var n=(el.tagName||'').toLowerCase();"
             + "if(n==='textarea'||el.isContentEditable)return true;"
             + "return n==='input'&&!/^(button|submit|checkbox|radio|range|file|color|image|reset|hidden)$/i.test(el.type||'text');}"

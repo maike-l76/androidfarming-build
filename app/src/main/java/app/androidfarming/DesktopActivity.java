@@ -430,6 +430,7 @@ public class DesktopActivity extends BaseActivity {
 
     private DeskWindow openWindowWith(App app, Intent intent, CharSequence windowTitle) {
         String id = "win" + (++this.sequence);
+        intent.putExtra("winId", id);
         Window window = this.manager.startActivity(id, intent);
         View content = window.getDecorView();
         ViewGroup oldParent = (ViewGroup) content.getParent();
@@ -581,6 +582,25 @@ public class DesktopActivity extends BaseActivity {
         intent.putExtra("cookies", a.cookies);
         intent.putExtra("url", Platform.FACEBOOK.homeMobile);
         openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
+    }
+
+    /** Called by a run window when its page is done: the window closes and the next account opens. */
+    static void finishRunWindow(final String winId, final String result) {
+        final DesktopActivity desk = current;
+        if (desk == null) {
+            return;
+        }
+        desk.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                for (DeskWindow win : new ArrayList<>(desk.windows)) {
+                    if (win.id.equals(winId)) {
+                        desk.removeWindow(win);
+                        return;
+                    }
+                }
+            }
+        });
     }
 
     private void applyBounds(DeskWindow win) {
