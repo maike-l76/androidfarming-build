@@ -334,5 +334,9 @@
             android:windowSoftInputMode="adjustResize"
             android:screenOrientation="sensorLandscape"/>
         <service android:name="app.androidfarming.FloatPanelService" android:exported="false"/>
+            <activity
+            android:name="app.androidfarming.AccountWebActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
     </application>
 </manifest>

@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -70,6 +71,7 @@ public class DesktopActivity extends BaseActivity {
         final FrameLayout root;
         final FrameLayout frame;
         final View titleBar;
+        CharSequence title;
         boolean minimized;
         int x;
         int y;
@@ -228,6 +230,7 @@ public class DesktopActivity extends BaseActivity {
         }
         items.addView(this.taskbarApps, new LinearLayout.LayoutParams(-1, -2));
 
+        this.taskbarApps.addView(testLauncher(), pillParams());
         View divider = new View(this);
         divider.setBackgroundColor(Ui.color(this, R.color.outline));
         LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 1.0f));
@@ -300,7 +303,7 @@ public class DesktopActivity extends BaseActivity {
         DeskWindow focused = topVisible();
         for (final DeskWindow win : this.windows) {
             TextView chip = new TextView(this);
-            chip.setText(win.app.titleRes);
+            chip.setText(win.title);
             chip.setSingleLine(true);
             chip.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 12.0f), 0);
             chip.setGravity(Gravity.CENTER);
@@ -351,11 +354,15 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void openWindow(App app) {
-        String id = "win" + (++this.sequence);
         Intent intent = new Intent(this, app.type);
         if (app.tab != null) {
             intent.putExtra("tab", app.tab);
         }
+        openWindowWith(app, intent, getString(app.titleRes));
+    }
+
+    private void openWindowWith(App app, Intent intent, CharSequence windowTitle) {
+        String id = "win" + (++this.sequence);
         Window window = this.manager.startActivity(id, intent);
         View content = window.getDecorView();
         ViewGroup oldParent = (ViewGroup) content.getParent();
@@ -372,7 +379,7 @@ public class DesktopActivity extends BaseActivity {
         column.setClipToOutline(true);
 
         final TextView title = new TextView(this);
-        title.setText(app.titleRes);
+        title.setText(windowTitle);
         title.setTextColor(Ui.color(this, R.color.text));
         title.setTextSize(14.0f);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -422,6 +429,7 @@ public class DesktopActivity extends BaseActivity {
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
 
         DeskWindow win = new DeskWindow(app, id, ++this.slotSeq, root, frame, bar);
+        win.title = windowTitle;
         this.windows.add(win);
         this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
         focus(win);
@@ -461,6 +469,50 @@ public class DesktopActivity extends BaseActivity {
                 focus(win);
             }
         }
+    }
+
+    /** Temporary test: opens the first two signed-in Facebook accounts as in-app windows, each in its own WebView profile. */
+    private View testLauncher() {
+        TextView pill = new TextView(this);
+        pill.setText("Test: 2 accounts");
+        pill.setGravity(Gravity.CENTER);
+        pill.setTextColor(Ui.color(this, R.color.text));
+        pill.setTextSize(13.0f);
+        pill.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
+        pill.setClickable(true);
+        pill.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openTestAccounts();
+            }
+        });
+        return pill;
+    }
+
+    private void openTestAccounts() {
+        int opened = 0;
+        for (Account a : AccountStore.get(this).all()) {
+            if (a.plat() == Platform.FACEBOOK && !a.isPage() && a.signedIn()) {
+                openAccountWindow(a);
+                opened++;
+                if (opened == 2) {
+                    break;
+                }
+            }
+        }
+        if (opened == 0) {
+            Toast.makeText(this, "No signed-in Facebook account", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static final App ACCOUNT_APP = new App(AccountWebActivity.class, 0, null, "A");
+
+    private void openAccountWindow(Account a) {
+        Intent intent = new Intent(this, AccountWebActivity.class);
+        intent.putExtra("accountId", a.id);
+        intent.putExtra("cookies", a.cookies);
+        intent.putExtra("url", Platform.FACEBOOK.homeMobile);
+        openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
     }
 
     private void applyBounds(DeskWindow win) {

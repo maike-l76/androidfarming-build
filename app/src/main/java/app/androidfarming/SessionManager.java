@@ -155,6 +155,15 @@ public final class SessionManager {
     }
 
     /** Writes every allowed cookie of a saved session into the browser's cookie store. */
+    /** Writes an account's saved cookies into the given cookie store (a WebView profile's store). */
+    public static void restoreTo(CookieManager cookieManager, Platform platform, String str, final Runnable done) {
+        if (str == null || str.isEmpty()) {
+            done.run();
+            return;
+        }
+        writeCookies(cookieManager, platform, str, done);
+    }
+
     private static void writeCookies(CookieManager cookieManager, Platform platform, String str, final Runnable done) {
         final java.util.List<String> lines = new java.util.ArrayList<>();
         for (String str2 : str.split(";")) {
