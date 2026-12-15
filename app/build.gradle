@@ -10,8 +10,8 @@ android {
         applicationId 'app.androidfarming'
         minSdk 28
         targetSdk 34
-        versionCode 223
-        versionName '1.10.185'
+        versionCode 224
+        versionName '1.10.186'
     }
 
     // Fixed signing keys (same SHA-1 on every build), so new builds install over the old app
@@ -51,4 +51,6 @@ android {
 dependencies {
     // Google sign-in for the team Drive backup. The only third-party library.
     implementation 'com.google.android.gms:play-services-auth:21.2.0'
+    // Separate WebView profiles (cookies) per account.
+    implementation 'androidx.webkit:webkit:1.18.0'
 }
