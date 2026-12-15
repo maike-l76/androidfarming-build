@@ -14,6 +14,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -49,6 +50,9 @@ public class FloatPanelService extends Service {
     private WindowManager.LayoutParams menuParams;
     private TextView menuHeader;
     private LinearLayout menuBody;
+    /** The group frame: a full-screen panel with a centre card. The windows of a run sit inside the card. */
+    private View frame;
+    private TextView frameCount;
 
     /** Everything the menu shows, read once per update. */
     private static final class MenuData {
@@ -85,6 +89,14 @@ public class FloatPanelService extends Service {
             }
         } catch (Throwable ignored) {
         }
+        try {
+            if (this.wm != null && this.frame != null) {
+                this.wm.removeView(this.frame);
+            }
+        } catch (Throwable ignored) {
+        }
+        this.frame = null;
+        this.frameCount = null;
         this.attached = false;
         this.fab = null;
         super.onDestroy();
@@ -93,6 +105,7 @@ public class FloatPanelService extends Service {
     private void build() {
         this.ui = new ContextThemeWrapper(this, R.style.AppTheme);
         this.wm = (WindowManager) getSystemService("window");
+        buildFrame();
         int size = Ui.dp(this.ui, 56.0f);
         this.fab = new ImageView(this.ui);
         this.fab.setImageResource(R.mipmap.ic_launcher);
@@ -116,6 +129,65 @@ public class FloatPanelService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         this.params.gravity = Gravity.TOP | Gravity.START;
         place();
+    }
+
+    /**
+     * The group frame: a dark full-screen panel with a centre card and the running count of followed pages.
+     * It is added before the windows, so they sit on top of it; it shows only while windows are open.
+     */
+    private void buildFrame() {
+        if (this.frame != null || this.wm == null) {
+            return;
+        }
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int status = systemBar("status_bar_height");
+        int nav = systemBar("navigation_bar_height");
+        int h = Math.max(1, dm.heightPixels - status - nav);
+        int w = dm.widthPixels;
+        FrameLayout root = new FrameLayout(this.ui);
+        root.setBackgroundColor(0xE60B1220);
+        LinearLayout card = new LinearLayout(this.ui);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.shape(Ui.color(this.ui, R.color.surface), Ui.dp(this.ui, 18.0f)));
+        this.frameCount = Ui.text(this.ui, "Followed: 0", 20.0f, R.color.text, true);
+        this.frameCount.setGravity(Gravity.CENTER);
+        card.addView(this.frameCount, new LinearLayout.LayoutParams(-1, Math.round(h * 0.09f)));
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(Math.round(w * 0.92f), Math.round(h * 0.86f));
+        cardLp.leftMargin = Math.round(w * 0.04f);
+        cardLp.topMargin = status + Math.round(h * 0.10f);
+        root.addView(card, cardLp);
+        this.frame = root;
+        root.setVisibility(View.GONE);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-1, -1, Compat.OVERLAY_TYPE,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        try {
+            this.wm.addView(root, lp);
+        } catch (Throwable ignored) {
+            this.frame = null;
+            return;
+        }
+        // Windows opened before the frame existed must sit on top of it: place them again.
+        if (!Popups.openWindows(getApplicationContext()).isEmpty()) {
+            Popups.arrange(getApplicationContext());
+        }
+    }
+
+    private int systemBar(String name) {
+        int id = getResources().getIdentifier(name, "dimen", "android");
+        return id > 0 ? getResources().getDimensionPixelSize(id) : 0;
+    }
+
+    /** Shows the frame while windows are open, and the number of followed pages across all batches. */
+    private void updateFrame(int followed, boolean open) {
+        if (this.frame == null) {
+            return;
+        }
+        this.frame.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (this.frameCount != null) {
+            this.frameCount.setText("Followed: " + followed);
+        }
     }
 
     /** A tap opens or closes the menu; a drag moves the button and does not count as a tap. */
@@ -382,12 +454,19 @@ public class FloatPanelService extends Service {
         final Context app = getApplicationContext();
         final boolean menuOpen = this.menu != null; // read on the UI thread
         BgWork.run(() -> {
-            boolean any = !Popups.openWindows(app).isEmpty() || WindowToggle.paused(app);
+            boolean open = !Popups.openWindows(app).isEmpty();
+            boolean any = open || WindowToggle.paused(app);
+            int followed = 0;
+            for (RunStore.Run run : RunStore.all(app)) {
+                followed += OpenedStore.finishedFor(app, run.linkId).size();
+            }
+            final int total = followed;
             final MenuData data = menuOpen ? loadMenuData(app) : null;
             handler.post(() -> {
                 if (this.fab == null) {
                     return;
                 }
+                updateFrame(total, open);
                 this.fab.setAlpha(1.0f);
                 if (data != null) {
                     fillMenu(data);

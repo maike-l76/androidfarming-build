@@ -64,6 +64,29 @@ final class Popups {
         return Math.max(1, Math.min(capacity(context), wanted));
     }
 
+    /**
+     * The centre card of the group frame, in screen pixels: {x, y, width, height}. The windows of a run sit inside it.
+     * The card leaves a strip at its top for the counter.
+     */
+    static int[] areaPx(Context context) {
+        android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
+        int status = dimen(context, "status_bar_height");
+        int nav = dimen(context, "navigation_bar_height");
+        int h = Math.max(1, dm.heightPixels - status - nav);
+        int w = dm.widthPixels;
+        int x = Math.round(w * 0.04f);
+        int y = status + Math.round(h * 0.10f);
+        int cardW = Math.round(w * 0.92f);
+        int cardH = Math.round(h * 0.86f);
+        int titleH = Math.round(h * 0.09f);
+        return new int[]{x + Math.round(w * 0.02f), y + titleH, cardW - Math.round(w * 0.04f), cardH - titleH - Math.round(h * 0.02f)};
+    }
+
+    private static int dimen(Context context, String name) {
+        int id = context.getResources().getIdentifier(name, "dimen", "android");
+        return id > 0 ? context.getResources().getDimensionPixelSize(id) : 0;
+    }
+
     /** Rough memory one floating window needs (its own process and web engine). */
     private static final long WINDOW_MB = 170L;
 
@@ -405,6 +428,7 @@ final class Popups {
                             + " busyLinks=" + busyLinks(context).size() + " gate=" + Prefs.gateActive(context));
                 }
                 if (!claim.isEmpty()) {
+                    BatchGate.expect(context, claim.get(0)[0], claim.size());
                     forceFree = i;
                     try {
                         int i6 = 0;
@@ -477,6 +501,11 @@ final class Popups {
                 it.putExtra("cell", place.cell[s]);
                 it.putExtra("num", place.num[s]);
                 it.putExtra("reset", reset);
+                int[] area = areaPx(context);
+                it.putExtra("ax", area[0]);
+                it.putExtra("ay", area[1]);
+                it.putExtra("aw", area[2]);
+                it.putExtra("ah", area[3]);
                 start(context, it);
             }
         } catch (Throwable th) {
@@ -1013,6 +1042,11 @@ final class Popups {
                 intent.putExtra("rows", g[1]);
                 intent.putExtra("cell", Math.min(place.cell[slot], g[0] * g[1] - 1));
                 intent.putExtra("num", place.num[slot]);
+                int[] area = areaPx(context);
+                intent.putExtra("ax", area[0]);
+                intent.putExtra("ay", area[1]);
+                intent.putExtra("aw", area[2]);
+                intent.putExtra("ah", area[3]);
                 intent.putExtra("compact", Prefs.compact(context));
             }
             intent.putExtra("id", next.id);

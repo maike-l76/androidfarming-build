@@ -188,6 +188,11 @@ public abstract class PopupService extends Service {
 
     @Override // android.app.Service
     public int onStartCommand(Intent intent, int i, int i2) {
+        // This window belongs to a batch of its link: Follow waits until the whole batch has loaded.
+        final Context gateCtx = getApplicationContext();
+        final int gateSlot = slot();
+        final String gateLink = Prefs.slotLink(gateCtx, gateSlot);
+        BgWork.run(() -> BatchGate.join(gateCtx, gateLink, gateSlot));
         if (intent != null && intent.getBooleanExtra("relayout", false)) {
             readGrid(intent);
             this.windowNum = intent.getIntExtra("num", this.windowNum);
@@ -294,6 +299,10 @@ public abstract class PopupService extends Service {
     }
 
     public void onDestroy() {
+        final Context gateCtx = getApplicationContext();
+        final int gateSlot = slot();
+        final String gateLink = Prefs.slotLink(gateCtx, gateSlot);
+        BgWork.run(() -> BatchGate.leave(gateCtx, gateLink, gateSlot));
         CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " account " + this.accountId
                 + (this.followDone ? " follow-done" : this.closedByUser ? " closed-by-user" : " other"));
         removeStopCard();
@@ -696,7 +705,19 @@ public abstract class PopupService extends Service {
         this.gridCols = Math.max(1, intent.getIntExtra("cols", 1));
         this.gridRows = Math.max(1, intent.getIntExtra("rows", 1));
         this.gridCell = Math.max(0, intent.getIntExtra("cell", 0));
+        this.hasArea = intent.hasExtra("ax");
+        this.areaX = intent.getIntExtra("ax", 0);
+        this.areaY = intent.getIntExtra("ay", 0);
+        this.areaW = intent.getIntExtra("aw", 0);
+        this.areaH = intent.getIntExtra("ah", 0);
     }
+
+    /** True when the windows sit inside the centre card of the group frame. */
+    private boolean hasArea;
+    private int areaX;
+    private int areaY;
+    private int areaW;
+    private int areaH;
 
     /** Pushes the grid position to the window that is already on screen. */
     private void applyWindowBounds() {
@@ -790,6 +811,19 @@ public abstract class PopupService extends Service {
         int cols = Math.max(1, this.gridCols);
         int rows = Math.max(1, this.gridRows);
         int cell = Math.max(0, this.gridCell);
+        // Inside the centre card of the group frame, when it is on.
+        int baseX = 0;
+        int baseY = top;
+        int areaW = fullW;
+        int areaH = fullH;
+        if (this.hasArea && !this.expanded && !this.customSize) {
+            baseX = this.areaX;
+            baseY = this.areaY;
+            areaW = this.areaW;
+            areaH = this.areaH;
+            fullW = areaW;
+            fullH = areaH;
+        }
         // Grid: every window is a real, full-size window that fills its cell (stacked one below another, no
         // shrinking or empty space). Enlarged or resized windows keep their own scaled size.
         int w;
@@ -818,12 +852,10 @@ public abstract class PopupService extends Service {
             int row = cell / cols;
             int col = cell % cols;
             int gridW = cols * w + (cols - 1) * gap;
-            int gridH = rows * h + (rows - 1) * gap;
             int offX = Math.max(0, (fullW - gridW) / 2);
-            // Windows start at the top of the screen and fill it row by row, never from the middle.
-            int offY = 0;
-            this.winParams.x = offX + col * (w + gap);
-            this.winParams.y = top + offY + row * (h + gap);
+            // Windows start at the top of the area and fill it row by row, never from the middle.
+            this.winParams.x = baseX + offX + col * (w + gap);
+            this.winParams.y = baseY + row * (h + gap);
         }
         updateBadge();
         applyScale();
@@ -1290,6 +1322,13 @@ public abstract class PopupService extends Service {
     }
 
     private final class FieldBridge {
+        /** True when this window may press Follow: its batch has loaded (or the wait ran out). */
+        @JavascriptInterface
+        public boolean gate() {
+            Context app = PopupService.this.getApplicationContext();
+            return BatchGate.isOpen(app, Prefs.slotLink(app, PopupService.this.slot()), PopupService.this.slot());
+        }
+
         /** A finished action was seen on the page: the window closes by itself. */
         /** The page asks for a real tap at these page coordinates (CSS pixels): sent as a touch, like a finger. */
         @JavascriptInterface
@@ -1447,6 +1486,7 @@ public abstract class PopupService extends Service {
             "if(Date.now()-startedAt>180000){stop();return;}\n" +
             "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+@NAVARM@;lastNav=Date.now();return;}\n" +
             "if(Date.now()<armedAt)return;\n" +
+            "if(window.AFField&&!AFField.gate())return;\n" +
             "if(find(FOLLOWING)){fire();return;}\n" +
             "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},@AUTO@);}\n" +
 "else if(Date.now()-lastNav>@NAVWAIT@){stop();try{if(window.AFField)AFField.done('notfound');}catch(e){}}}}\n" +
@@ -1696,6 +1736,12 @@ public abstract class PopupService extends Service {
                 CrashLog.trace(PopupService.this.getApplicationContext(), "page finished: slot " + PopupService.this.slot() + " url " + str);
                 if (PopupService.this.redirectLoop(str)) {
                     return;
+                }
+                if (str != null && !str.startsWith("about:")) {
+                    final Context gateCtx = PopupService.this.getApplicationContext();
+                    final int gateSlot = PopupService.this.slot();
+                    final String gateLink = Prefs.slotLink(gateCtx, gateSlot);
+                    BgWork.run(() -> BatchGate.loaded(gateCtx, gateLink, gateSlot));
                 }
                 PopupService.this.netRetries = 0;
                 webView.evaluateJavascript(PopupService.FIELD_SCRIPT, null);

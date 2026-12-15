@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.176
+
+- Group frame: while windows run, a full-screen dark panel shows a centre card. The windows of a run sit inside that card.
+- Batch: the windows opened together load their pages first. Follow starts only when all of them have loaded (or after 30 seconds, so one slow page does not hold the rest).
+- Counter: the centre card shows the number of followed pages across all batches (4, then 8, and so on).
+
 ## 1.10.175
 
 - Floating windows are real, full-size windows stacked one directly below another, each filling the screen width and an even share of the height. Before, they were scaled-down phone-shaped cards in the middle of the screen with empty space around them.
