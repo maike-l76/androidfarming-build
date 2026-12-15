@@ -234,7 +234,8 @@ public class AccountCheckActivity extends BaseActivity {
             }
         });
         List<View> buttons = new ArrayList<>();
-        if (AccountCheck.SUSPENDED.equals(AccountCheck.status(this, account.id))) {
+        String problem = AccountCheck.status(this, account.id);
+        if (AccountCheck.SUSPENDED.equals(problem) || AccountCheck.CHECKPOINT.equals(problem)) {
             TextView openButton = Ui.tonalButton(this, getString(R.string.open_account));
             openButton.setOnClickListener(new View.OnClickListener() {
                 @Override

@@ -212,7 +212,7 @@
     <string name="account_check_repair">Repair</string>
     <string name="open_account">Open</string>
     <string name="card_suspended">Suspended / disabled</string>
-    <string name="suspended_section">Suspended / disabled (%1$d)</string>
+    <string name="suspended_section">Suspended / needs verification (%1$d)</string>
     <string name="suspended_hint">Kept apart here. Open to see the account, or Repair after you fix it.</string>
     <string name="account_check_progress">Checking %1$d of %2$d…</string>
     <string name="account_check_summary">Accounts: %1$d · Active: %2$d · Need attention: %3$d · Not checked: %4$d</string>

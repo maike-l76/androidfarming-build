@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.181
+
+- Accounts: "Needs verification" accounts are treated like suspended ones: they sit in the box inside Emergency safe, marked with their status, and get the Open button.
+- Account check: "Needs verification" accounts show Open, Repair and Remove side by side.
+
 ## 1.10.180
 
 - Accounts: suspended or disabled accounts (from the account check) are marked "Suspended / disabled" and kept in one box inside the Emergency safe group.

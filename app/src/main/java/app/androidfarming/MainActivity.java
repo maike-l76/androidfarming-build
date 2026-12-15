@@ -442,9 +442,13 @@ public class MainActivity extends BaseActivity {
     }
 
     /** The one small row that holds every limited account: closed by default, count on the right. */
-    /** True when the last account check found this account suspended or disabled. */
+    /** True when the last account check found this account suspended, disabled or waiting for verification. */
     private boolean isSuspended(Account account) {
-        return !account.isPage() && AccountCheck.SUSPENDED.equals(AccountCheck.status(this, account.id));
+        if (account.isPage()) {
+            return false;
+        }
+        String status = AccountCheck.status(this, account.id);
+        return AccountCheck.SUSPENDED.equals(status) || AccountCheck.CHECKPOINT.equals(status);
     }
 
     /** The box inside the Emergency safe group that holds the suspended and disabled accounts, marked as such. */
@@ -1085,7 +1089,7 @@ public class MainActivity extends BaseActivity {
             CardUi.addFooter(this, build, getString(R.string.card_flagged), R.color.danger);
         }
         if (!account.isPage() && isSuspended(account)) {
-            CardUi.addFooter(this, build, getString(R.string.card_suspended), R.color.danger);
+            CardUi.addFooter(this, build, AccountCheck.label(this, AccountCheck.status(this, account.id)), R.color.danger);
             if (!this.selecting) {
                 build.addView(openRow(account));
             }
