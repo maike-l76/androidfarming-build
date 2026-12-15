@@ -685,24 +685,42 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    /** Account windows: phone-shaped cards in one row, shrinking together when there are many. */
+    /**
+     * Account windows: phone-shaped cards in a grid that fills the area. The number of columns is chosen
+     * so that the cards are as large as possible; rows fill from the top, each row centred.
+     */
     private void tileCards(List<DeskWindow> list, int x0, int y0, int w, int h, int gap) {
         int n = list.size();
         if (n == 0) {
             return;
         }
-        int cardH = h;
-        int cardW = Math.round(cardH * CARD_W_RATIO / CARD_H_RATIO);
-        int rowW = n * cardW + (n - 1) * gap;
-        if (rowW > w) {
-            cardW = Math.max(1, (w - (n - 1) * gap) / n);
-            cardH = Math.min(h, Math.round(cardW * CARD_H_RATIO / CARD_W_RATIO));
-            rowW = n * cardW + (n - 1) * gap;
+        int bestCols = 1;
+        double bestArea = -1;
+        for (int cols = 1; cols <= n; cols++) {
+            int rows = (n + cols - 1) / cols;
+            double cellW = (w - (cols - 1) * gap) / (double) cols;
+            double cellH = (h - (rows - 1) * gap) / (double) rows;
+            double cardH = Math.min(cellH, cellW * CARD_H_RATIO / CARD_W_RATIO);
+            double cardW = cardH * CARD_W_RATIO / CARD_H_RATIO;
+            if (cardW * cardH > bestArea) {
+                bestArea = cardW * cardH;
+                bestCols = cols;
+            }
         }
-        int startX = x0 + Math.max(0, (w - rowW) / 2);
-        int top = y0 + Math.max(0, (h - cardH) / 2);
-        for (int i = 0; i < n; i++) {
-            place(list.get(i), startX + i * (cardW + gap), top, cardW, cardH);
+        int cols = bestCols;
+        int rows = (n + cols - 1) / cols;
+        double cellW = (w - (cols - 1) * gap) / (double) cols;
+        double cellH = (h - (rows - 1) * gap) / (double) rows;
+        int cardH = (int) Math.max(1, Math.min(cellH, cellW * CARD_H_RATIO / CARD_W_RATIO));
+        int cardW = Math.max(1, Math.round(cardH * CARD_W_RATIO / CARD_H_RATIO));
+        for (int r = 0; r < rows; r++) {
+            int inRow = Math.min(cols, n - r * cols);
+            int rowW = inRow * cardW + (inRow - 1) * gap;
+            int startX = x0 + Math.max(0, (w - rowW) / 2);
+            int y = y0 + r * (cardH + gap);
+            for (int c = 0; c < inRow; c++) {
+                place(list.get(r * cols + c), startX + c * (cardW + gap), y, cardW, cardH);
+            }
         }
     }
 

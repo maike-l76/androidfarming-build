@@ -33,7 +33,7 @@ public class AccountWebActivity extends Activity {
         super.onCreate(bundle);
         final String accountId = getIntent().getStringExtra("accountId");
         final String cookies = getIntent().getStringExtra("cookies");
-        final String url = getIntent().getStringExtra("url");
+        final String url = getIntent().getStringExtra("url").replace("://m.facebook.com", "://www.facebook.com");
         this.winId = getIntent().getStringExtra("winId");
         this.run = this.winId != null;
 
@@ -41,6 +41,11 @@ public class AccountWebActivity extends Activity {
         WebSettings settings = this.web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        // Run windows show the desktop Facebook site, the same as the floating windows did.
+        String ua = settings.getUserAgentString();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([0-9.]+)").matcher(ua);
+        settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
+                + (m.find() ? m.group(1) : "124.0.0.0") + " Safari/537.36");
         if (this.run) {
             this.web.addJavascriptInterface(new Bridge(), "AFField");
         }
