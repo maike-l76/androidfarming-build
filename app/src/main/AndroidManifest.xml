@@ -42,7 +42,8 @@
             android:theme="@style/SplashTheme"
             android:name="app.androidfarming.SplashActivity"
             android:exported="true"
-            android:noHistory="true">
+            android:noHistory="true"
+            android:screenOrientation="sensorLandscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -50,14 +51,17 @@
         </activity>
         <activity
             android:name="app.androidfarming.OnboardingActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.LockActivity"
             android:exported="false"
-            android:launchMode="singleTop"/>
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.AccountCheckActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"/>
         <receiver
             android:name="app.androidfarming.AccountCheckReceiver"
             android:exported="false">
@@ -77,7 +81,8 @@
         <activity
             android:name="app.androidfarming.MainActivity"
             android:exported="false"
-            android:launchMode="singleTop"/>
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity1"
             android:exported="false"
@@ -85,7 +90,8 @@
             android:taskAffinity="app.androidfarming.acc1"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity2"
             android:exported="false"
@@ -93,7 +99,8 @@
             android:taskAffinity="app.androidfarming.acc2"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity3"
             android:exported="false"
@@ -101,7 +108,8 @@
             android:taskAffinity="app.androidfarming.acc3"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity4"
             android:exported="false"
@@ -109,7 +117,8 @@
             android:taskAffinity="app.androidfarming.acc4"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity5"
             android:exported="false"
@@ -117,7 +126,8 @@
             android:taskAffinity="app.androidfarming.acc5"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity6"
             android:exported="false"
@@ -125,7 +135,8 @@
             android:taskAffinity="app.androidfarming.acc6"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity7"
             android:exported="false"
@@ -133,7 +144,8 @@
             android:taskAffinity="app.androidfarming.acc7"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity8"
             android:exported="false"
@@ -141,27 +153,34 @@
             android:taskAffinity="app.androidfarming.acc8"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.AuthenticatorActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.SettingsActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.OwnServicesActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"/>
 
         <activity
             android:name="app.androidfarming.LinksActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.WorkPlaceActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.PageControlActivity"
             android:enabled="false"
-            android:exported="false"/>
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"/>
         <service
             android:name="app.androidfarming.PopupService1"
             android:exported="false"
@@ -249,7 +268,8 @@
             android:taskAffinity="app.androidfarming.acc9"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity10"
             android:exported="false"
@@ -257,7 +277,8 @@
             android:taskAffinity="app.androidfarming.acc10"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity11"
             android:exported="false"
@@ -265,7 +286,8 @@
             android:taskAffinity="app.androidfarming.acc11"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity12"
             android:exported="false"
@@ -273,7 +295,8 @@
             android:taskAffinity="app.androidfarming.acc12"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity13"
             android:exported="false"
@@ -281,7 +304,8 @@
             android:taskAffinity="app.androidfarming.acc13"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity14"
             android:exported="false"
@@ -289,7 +313,8 @@
             android:taskAffinity="app.androidfarming.acc14"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity15"
             android:exported="false"
@@ -297,7 +322,8 @@
             android:taskAffinity="app.androidfarming.acc15"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.BrowserActivity16"
             android:exported="false"
@@ -305,7 +331,8 @@
             android:taskAffinity="app.androidfarming.acc16"
             android:launchMode="singleTask"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:windowSoftInputMode="adjustResize"/>
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="sensorLandscape"/>
         <service android:name="app.androidfarming.FloatPanelService" android:exported="false"/>
     </application>
 </manifest>
