@@ -83,8 +83,9 @@ final class Ui {
     }
 
     /** True when the system is in its dark theme. The colour tokens already switch; this is for system bar icons. */
+    /** The app always uses the dark tool palette, so it is always the dark style (light icons, light text). */
     static boolean isNight(Context context) {
-        return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        return true;
     }
 
     /** False when the user turned animations off in system settings (or the device is in a test harness). */
