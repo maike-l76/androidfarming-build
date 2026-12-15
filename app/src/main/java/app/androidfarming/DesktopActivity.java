@@ -7,29 +7,32 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * The desktop of the app. Every screen opens as a window on it: a window can be moved, resized,
- * minimised, maximised and closed, and the taskbar at the bottom switches between them. On a small
- * screen (a phone held upright) every window fills the screen.
+ * The desktop of the app. Every screen opens as a window on it. Each window is a phone-shaped card
+ * (9:19.5), and the open windows sit side by side in a row inside the desktop area, in the order they
+ * were opened. When there are many, the cards shrink so that all of them stay visible.
  */
 public class DesktopActivity extends BaseActivity {
+    /** Phone proportions for one window card: width : height. */
+    private static final float CARD_W_RATIO = 9f;
+    private static final float CARD_H_RATIO = 19.5f;
+
     @Override
     protected int readableMaxDp() {
         return 0;
@@ -59,27 +62,24 @@ public class DesktopActivity extends BaseActivity {
         new App(SettingsActivity.class, R.string.desk_settings, null, "S"),
     };
 
-    /** One open window. The top of the list is the focused one. */
+    /** One open window. The list is in focus order: the last item is the focused one. */
     private final class DeskWindow {
         final App app;
         final String id;
+        final int slot;
         final FrameLayout root;
         final FrameLayout frame;
         final View titleBar;
         boolean minimized;
-        boolean maximized;
         int x;
         int y;
         int w;
         int h;
-        int savedX;
-        int savedY;
-        int savedW;
-        int savedH;
 
-        DeskWindow(App app, String id, FrameLayout root, FrameLayout frame, View titleBar) {
+        DeskWindow(App app, String id, int slot, FrameLayout root, FrameLayout frame, View titleBar) {
             this.app = app;
             this.id = id;
+            this.slot = slot;
             this.root = root;
             this.frame = frame;
             this.titleBar = titleBar;
@@ -101,7 +101,7 @@ public class DesktopActivity extends BaseActivity {
         }
     };
     private int sequence;
-    private int cascade;
+    private int slotSeq;
 
     @Override
     public void onCreate(Bundle bundle) {
@@ -119,7 +119,7 @@ public class DesktopActivity extends BaseActivity {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
                 if ((r - l) != (or - ol) || (b - t) != (ob - ot)) {
-                    fitAll();
+                    tile();
                 }
             }
         });
@@ -379,7 +379,7 @@ public class DesktopActivity extends BaseActivity {
         title.setSingleLine(true);
         title.setGravity(Gravity.CENTER_VERTICAL);
         title.setBackground(Ui.shape(Ui.color(this, R.color.chip), 0.0f));
-        title.setPadding(Ui.dp(this, 14.0f), 0, Ui.dp(this, 6.0f), 0);
+        title.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 6.0f), 0);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -405,16 +405,7 @@ public class DesktopActivity extends BaseActivity {
                     minimize(win);
                 }
             }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), -1));
-        bar.addView(windowButton("□", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                DeskWindow win = findById(root);
-                if (win != null) {
-                    toggleMaximize(win);
-                }
-            }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), -1));
+        }), new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), -1));
         bar.addView(windowButton("×", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -423,23 +414,18 @@ public class DesktopActivity extends BaseActivity {
                     removeWindow(win);
                 }
             }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), -1));
-        bar.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f)));
+        }), new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), -1));
+        bar.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(this, 36.0f)));
 
-        column.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f)));
+        column.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 36.0f)));
         column.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
 
-        View grip = new View(this);
-        grip.setBackground(Ui.shape(Ui.color(this, R.color.outline_strong), Ui.dp(this, 3.0f)));
-        FrameLayout.LayoutParams gripParams = new FrameLayout.LayoutParams(Ui.dp(this, 14.0f), Ui.dp(this, 14.0f), Gravity.BOTTOM | Gravity.END);
-        root.addView(grip, gripParams);
-
-        DeskWindow win = new DeskWindow(app, id, root, frame, bar);
+        DeskWindow win = new DeskWindow(app, id, ++this.slotSeq, root, frame, bar);
         this.windows.add(win);
         this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
-        placeNew(win, grip);
         focus(win);
+        tile();
     }
 
     private View windowButton(String glyph, View.OnClickListener listener) {
@@ -477,42 +463,6 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    private void placeNew(DeskWindow win, View grip) {
-        int deskW = this.desk.getWidth();
-        int deskH = this.desk.getHeight();
-        if (deskW <= 0 || deskH <= 0) {
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            deskW = dm.widthPixels;
-            deskH = dm.heightPixels - Ui.dp(this, 60.0f);
-        }
-        boolean small = isSmallScreen();
-        int offset = Ui.dp(this, 28.0f) * (this.cascade % 6);
-        this.cascade++;
-        if (small) {
-            win.maximized = true;
-            win.x = 0;
-            win.y = 0;
-            win.w = deskW;
-            win.h = deskH;
-        } else {
-            win.w = Math.min(deskW - Ui.dp(this, 24.0f), Math.max(Ui.dp(this, 460.0f), (int) (deskW * 0.72f)));
-            win.h = Math.min(deskH - Ui.dp(this, 24.0f), Math.max(Ui.dp(this, 380.0f), (int) (deskH * 0.86f)));
-            win.x = Math.min(Ui.dp(this, 12.0f) + offset, Math.max(0, deskW - win.w));
-            win.y = Math.min(Ui.dp(this, 12.0f) + offset, Math.max(0, deskH - win.h));
-        }
-        applyBounds(win);
-        grip.setVisibility(small ? View.GONE : View.VISIBLE);
-        if (!small) {
-            attachDrag(win);
-            attachResize(win, grip);
-        }
-    }
-
-    /** The screen is always a single full-size area beside the sidebar, so windows never float. */
-    private boolean isSmallScreen() {
-        return true;
-    }
-
     private void applyBounds(DeskWindow win) {
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(win.w, win.h);
         params.leftMargin = win.x;
@@ -520,82 +470,60 @@ public class DesktopActivity extends BaseActivity {
         win.root.setLayoutParams(params);
     }
 
-    /** Drag by the title bar. */
-    private void attachDrag(final DeskWindow win) {
-        win.titleBar.setOnTouchListener(new View.OnTouchListener() {
-            private float startX;
-            private float startY;
-            private int originX;
-            private int originY;
-
-            @Override
-            public boolean onTouch(View view, MotionEvent ev) {
-                switch (ev.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        this.startX = ev.getRawX();
-                        this.startY = ev.getRawY();
-                        this.originX = win.x;
-                        this.originY = win.y;
-                        focus(win);
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        if (win.maximized) {
-                            return true;
-                        }
-                        win.x = clamp((int) (this.originX + ev.getRawX() - this.startX), 0, desk.getWidth() - win.w);
-                        win.y = clamp((int) (this.originY + ev.getRawY() - this.startY), 0, desk.getHeight() - Ui.dp(DesktopActivity.this, 40.0f));
-                        applyBounds(win);
-                        return true;
-                    default:
-                        return true;
-                }
+    /**
+     * Lays the open windows out side by side, in the order they were opened. Each one is a phone-shaped
+     * card. The row is centred; when the cards would not all fit, every card shrinks by the same amount.
+     */
+    private void tile() {
+        int deskW = this.desk.getWidth();
+        int deskH = this.desk.getHeight();
+        if (deskW <= 0 || deskH <= 0) {
+            return;
+        }
+        List<DeskWindow> shown = new ArrayList<>();
+        for (DeskWindow win : this.windows) {
+            if (!win.minimized) {
+                shown.add(win);
             }
-        });
+        }
+        Collections.sort(shown, (a, b) -> a.slot - b.slot);
+        int n = shown.size();
+        if (n == 0) {
+            return;
+        }
+
+        int margin = Ui.dp(this, 12.0f);
+        int gap = Ui.dp(this, 12.0f);
+        int availW = Math.max(1, deskW - 2 * margin);
+        int availH = Math.max(1, deskH - 2 * margin);
+
+        int cardH = availH;
+        int cardW = Math.round(cardH * CARD_W_RATIO / CARD_H_RATIO);
+        int rowW = n * cardW + (n - 1) * gap;
+        if (rowW > availW) {
+            cardW = Math.max(1, (availW - (n - 1) * gap) / n);
+            cardH = Math.min(availH, Math.round(cardW * CARD_H_RATIO / CARD_W_RATIO));
+            rowW = n * cardW + (n - 1) * gap;
+        }
+
+        int startX = margin + Math.max(0, (availW - rowW) / 2);
+        int top = margin + Math.max(0, (availH - cardH) / 2);
+        for (int i = 0; i < n; i++) {
+            DeskWindow win = shown.get(i);
+            win.x = startX + i * (cardW + gap);
+            win.y = top;
+            win.w = cardW;
+            win.h = cardH;
+            applyBounds(win);
+        }
     }
 
-    /** Resize from the corner grip. */
-    private void attachResize(final DeskWindow win, View grip) {
-        grip.setOnTouchListener(new View.OnTouchListener() {
-            private float startX;
-            private float startY;
-            private int originW;
-            private int originH;
-
-            @Override
-            public boolean onTouch(View view, MotionEvent ev) {
-                switch (ev.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        this.startX = ev.getRawX();
-                        this.startY = ev.getRawY();
-                        this.originW = win.w;
-                        this.originH = win.h;
-                        focus(win);
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        if (win.maximized) {
-                            return true;
-                        }
-                        int minW = Ui.dp(DesktopActivity.this, 320.0f);
-                        int minH = Ui.dp(DesktopActivity.this, 260.0f);
-                        win.w = clamp((int) (this.originW + ev.getRawX() - this.startX), minW, desk.getWidth() - win.x);
-                        win.h = clamp((int) (this.originH + ev.getRawY() - this.startY), minH, desk.getHeight() - win.y);
-                        applyBounds(win);
-                        return true;
-                    default:
-                        return true;
-                }
-            }
-        });
-    }
-
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(value, Math.max(min, max)));
-    }
-
+    /** Brings a window to the front of the focus order and to the top of the stack. */
     private void focus(DeskWindow win) {
         if (win.minimized) {
             win.minimized = false;
             win.root.setVisibility(View.VISIBLE);
+            tile();
         }
         this.windows.remove(win);
         this.windows.add(win);
@@ -607,35 +535,15 @@ public class DesktopActivity extends BaseActivity {
     private void minimize(DeskWindow win) {
         win.minimized = true;
         win.root.setVisibility(View.GONE);
+        tile();
         refreshTaskbar();
-    }
-
-    private void toggleMaximize(DeskWindow win) {
-        if (win.maximized) {
-            win.maximized = false;
-            win.x = win.savedX;
-            win.y = win.savedY;
-            win.w = win.savedW;
-            win.h = win.savedH;
-        } else {
-            win.savedX = win.x;
-            win.savedY = win.y;
-            win.savedW = win.w;
-            win.savedH = win.h;
-            win.maximized = true;
-            win.x = 0;
-            win.y = 0;
-            win.w = desk.getWidth();
-            win.h = desk.getHeight();
-        }
-        applyBounds(win);
-        focus(win);
     }
 
     private void removeWindow(DeskWindow win) {
         this.manager.destroyActivity(win.id, true);
         this.desk.removeView(win.root);
         this.windows.remove(win);
+        tile();
         refreshTaskbar();
     }
 
@@ -648,29 +556,5 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         return null;
-    }
-
-    /** After the desktop changes size (rotation, split screen) every window is brought back inside it. */
-    private void fitAll() {
-        boolean small = isSmallScreen();
-        int deskW = this.desk.getWidth();
-        int deskH = this.desk.getHeight();
-        for (DeskWindow win : this.windows) {
-            if (small) {
-                win.maximized = true;
-            }
-            if (win.maximized) {
-                win.x = 0;
-                win.y = 0;
-                win.w = deskW;
-                win.h = deskH;
-            } else {
-                win.w = Math.min(win.w, deskW);
-                win.h = Math.min(win.h, deskH);
-                win.x = clamp(win.x, 0, deskW - win.w);
-                win.y = clamp(win.y, 0, deskH - win.h);
-            }
-            applyBounds(win);
-        }
     }
 }
