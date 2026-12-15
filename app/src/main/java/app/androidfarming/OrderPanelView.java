@@ -15,6 +15,7 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -224,12 +225,48 @@ final class OrderPanelView extends ScrollView {
         content.setPadding(side, Ui.dp(host, 12.0f), side, Ui.dp(host, 32.0f));
         addView(content, new ScrollView.LayoutParams(-1, -2));
 
-        content.addView(buildSegments(), lp(-1, -2, 0, 0, 0, 12));
+        LinearLayout segments = buildSegments();
+        content.addView(segments, lp(-1, -2, 0, 0, 0, 12));
         orderPane = buildOrderPane();
         content.addView(orderPane, lp(-1, -2, 0, 0, 0, 0));
         historyPane = buildHistoryPane();
         content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
+        if (DesktopActivity.isOpen()) {
+            // Desktop: the form and the history sit side by side, so the tabs are not needed.
+            segments.setVisibility(GONE);
+            content.setOrientation(LinearLayout.HORIZONTAL);
+            content.removeAllViews();
+            LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            left.rightMargin = Ui.dp(host, 16.0f);
+            content.addView(orderPane, left);
+            content.addView(historyPane, new LinearLayout.LayoutParams(0, -2, 1.4f));
+            orderPane.setVisibility(VISIBLE);
+            historyPane.setVisibility(VISIBLE);
+        }
         select(SEC_NEW);
+    }
+
+    /** On the desktop the text is made larger, so it can be read in a big window. */
+    private void enlargeForDesktop() {
+        if (DesktopActivity.isOpen()) {
+            enlarge(content);
+        }
+    }
+
+    private void enlarge(View view) {
+        if (view instanceof TextView) {
+            TextView t = (TextView) view;
+            if (!"big".equals(t.getTag())) {
+                t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * 1.25f);
+                t.setTag("big");
+            }
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                enlarge(group.getChildAt(i));
+            }
+        }
     }
 
     /** Called each time the Order section is shown: reloads the services and the run history. */
@@ -244,6 +281,7 @@ final class OrderPanelView extends ScrollView {
         bindHeader();
         refresh();
         renderHistory();
+        enlargeForDesktop();
     }
 
     // ---------- tabs ----------
@@ -276,6 +314,13 @@ final class OrderPanelView extends ScrollView {
         boolean history = SEC_HISTORY.equals(which);
         style(segNew, SEC_NEW.equals(which));
         style(segHistory, history);
+        if (DesktopActivity.isOpen()) {
+            // Desktop shows both columns at once.
+            refresh();
+            renderHistory();
+            enlargeForDesktop();
+            return;
+        }
         if (orderPane != null) {
             orderPane.setVisibility(history ? GONE : VISIBLE);
         }

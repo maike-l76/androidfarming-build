@@ -112,6 +112,11 @@ public class DesktopActivity extends BaseActivity {
     private String runUrl;
     private int runAtOnce = 1;
 
+    /** True while the desktop is open, so screens can lay themselves out for a large window. */
+    static boolean isOpen() {
+        return current != null;
+    }
+
     /**
      * Starts a run inside the desktop: one window per account, all opening the same link, up to atOnce
      * at a time. A new window opens when one of them is closed. Returns false when no desktop is open.
