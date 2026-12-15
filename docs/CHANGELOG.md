@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.183
+
+- Desktop: the app opens on a desktop. Every screen (New order, Accounts, Pages, Account check, Links, Settings) opens as a window on it.
+- Windows: move by the title bar, resize from the corner, minimise, maximise, close. The taskbar at the bottom opens screens and switches between open windows.
+- On a phone held upright every window fills the screen; on a landscape phone, DeX or a tablet the windows float and can be arranged.
+
 ## 1.10.182
 
 - Design: one dark tool theme for the whole app (deep navy surfaces, electric blue accent). The light palette and the system-theme switch are removed.

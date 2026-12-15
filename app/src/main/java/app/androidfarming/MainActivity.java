@@ -159,6 +159,10 @@ public class MainActivity extends BaseActivity {
         }
         DriveSync.startPeriodic(this);
         this.tab = "order";
+        String startTab = getIntent() == null ? null : getIntent().getStringExtra("tab");
+        if ("accounts".equals(startTab) || "pages".equals(startTab) || "order".equals(startTab)) {
+            this.tab = startTab;
+        }
         setContentView(buildUi());
         if (bundle == null) {
             getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.MainActivity.1

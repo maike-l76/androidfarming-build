@@ -102,7 +102,7 @@ public class SplashActivity extends BaseActivity {
 
     public void next() {
         if (!isFinishing()) {
-            Intent intent = new Intent(this, (Class<?>) MainActivity.class);
+            Intent intent = new Intent(this, (Class<?>) DesktopActivity.class);
             intent.putExtra("first_run", true);
             startActivity(intent);
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
