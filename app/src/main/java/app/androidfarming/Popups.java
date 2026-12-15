@@ -645,7 +645,9 @@ final class Popups {
                 OpenedStore.add(context, str, old.opened);
             }
         }
+        // Every unfinished page of this link gets a fresh start: earlier skips and failed tries do not hold it back.
         Prefs.clearAside(context, str);
+        Prefs.clearTries(context, str);
         final ArrayList<String> ids = new ArrayList<>();
         int skipped = 0;
         for (Account account : list) {
@@ -1282,6 +1284,9 @@ final class Popups {
     public static void restartLink(Context context, String linkId, boolean onlyStopped) {
         Set<String> stopped = Prefs.stoppedIds(context, linkId);
         Prefs.setStoppedIds(context, linkId, new HashSet<String>());
+        // A restart gives the unfinished pages of the link a fresh start, as a new Start does.
+        Prefs.clearAside(context, linkId);
+        Prefs.clearTries(context, linkId);
         if (onlyStopped) {
             Prefs.setFocus(context, linkId, stopped);
             Prefs.addResumeIds(context, stopped);

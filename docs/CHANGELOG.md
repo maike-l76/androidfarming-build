@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.179
+
+- Pages: every unfinished page of a link gets a fresh start when the link is started or restarted. Earlier skips and failed tries no longer hold back the rest. Pages already followed stay done.
+- Account check: a summary line shows the total, active, need-attention and not-checked counts. While a check runs it shows "Checking X of Y".
+- Account check: the list is split into "Needs attention" (with Repair and Remove) and "All accounts", with active accounts first.
+
 ## 1.10.178
 
 - Account check: a broken account shows Repair and Remove beside it. Repair restores its last working login (when one is saved), clears the problem result, and puts the account back to normal. The "under repair" list of 1.10.177 is removed.

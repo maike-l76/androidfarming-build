@@ -126,6 +126,19 @@ final class Prefs {
         FloatState.clearAside(context, linkId);
     }
 
+    /** Forgets the failed tries of every page of a link, so each unfinished page gets a fresh start. */
+    public static void clearTries(Context context, String linkId) {
+        String prefix = "try|" + linkId + "|";
+        SharedPreferences prefs = sp(context);
+        SharedPreferences.Editor editor = prefs.edit();
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith(prefix)) {
+                editor.remove(key);
+            }
+        }
+        editor.commit();
+    }
+
     /** How many pages in a row of this link hit the redirect loop. */
     /** Counts one more failed try of a page (link + account) and returns the number of tries so far. */
     public static int bumpTry(Context context, String linkId, String accountId) {

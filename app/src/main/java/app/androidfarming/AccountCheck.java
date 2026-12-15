@@ -96,6 +96,19 @@ final class AccountCheck {
         return bar > 0 ? raw.substring(0, bar) : null;
     }
 
+    /** Records how far the running check is: accounts finished out of the total. */
+    static void setProgress(Context context, int done, int total) {
+        sp(context).edit().putInt("progress_done", done).putInt("progress_total", total).commit();
+    }
+
+    static int progressDone(Context context) {
+        return sp(context).getInt("progress_done", 0);
+    }
+
+    static int progressTotal(Context context) {
+        return sp(context).getInt("progress_total", 0);
+    }
+
     /** Forgets the saved check result of an account, so it shows as not checked yet. */
     static void clear(Context context, String accountId) {
         sp(context).edit().remove(PREFIX + accountId).commit();

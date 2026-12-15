@@ -11,6 +11,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /** Lists every saved login with its last check result, and starts a new check in the background. */
@@ -120,7 +122,11 @@ public class AccountCheckActivity extends BaseActivity {
         button.setEnabled(!running);
         button.setAlpha(running ? 0.5f : 1.0f);
         button.setText(running ? R.string.account_check_running : R.string.account_check_start);
-        hint.setText(running ? R.string.account_check_running : R.string.account_check_hint);
+        if (running && AccountCheck.progressTotal(this) > 0) {
+            hint.setText(getString(R.string.account_check_progress, AccountCheck.progressDone(this), AccountCheck.progressTotal(this)));
+        } else {
+            hint.setText(running ? R.string.account_check_running : R.string.account_check_hint);
+        }
 
         list.removeAllViews();
         List<Account> accounts = new ArrayList<>();
@@ -135,22 +141,59 @@ public class AccountCheckActivity extends BaseActivity {
         }
         // Broken accounts come first: Repair brings the login back to normal, Remove deletes the account.
         List<Account> problems = new ArrayList<>();
+        int active = 0;
+        int unchecked = 0;
         for (Account account : accounts) {
-            if (isProblem(AccountCheck.status(this, account.id))) {
+            String status = AccountCheck.status(this, account.id);
+            if (isProblem(status)) {
                 problems.add(account);
+            } else if (AccountCheck.ACTIVE.equals(status)) {
+                active++;
+            } else if (status == null) {
+                unchecked++;
             }
         }
+        list.addView(Ui.text(this, getString(R.string.account_check_summary, accounts.size(), active, problems.size(), unchecked),
+                13.0f, R.color.muted, false), summaryParams());
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        titleParams.bottomMargin = Ui.dp(this, 8.0f);
         if (!problems.isEmpty()) {
-            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-            titleParams.bottomMargin = Ui.dp(this, 8.0f);
             list.addView(Ui.sectionTitle(this, getString(R.string.account_check_problem_list, problems.size())), titleParams);
             for (Account account : problems) {
                 list.addView(problemCard(account));
             }
         }
+        // Everything else: active accounts first, then the ones not checked yet.
+        List<Account> rest = new ArrayList<>();
         for (Account account : accounts) {
+            if (!problems.contains(account)) {
+                rest.add(account);
+            }
+        }
+        Collections.sort(rest, new Comparator<Account>() {
+            @Override
+            public int compare(Account x, Account y) {
+                return rank(AccountCheck.status(AccountCheckActivity.this, x.id)) - rank(AccountCheck.status(AccountCheckActivity.this, y.id));
+            }
+        });
+        list.addView(Ui.sectionTitle(this, getString(R.string.account_check_all_title, rest.size())), titleParams);
+        for (Account account : rest) {
             list.addView(card(account));
         }
+    }
+
+    private LinearLayout.LayoutParams summaryParams() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = Ui.dp(this, 12.0f);
+        return params;
+    }
+
+    /** Sort order in the list: active first, then accounts not checked yet, then the rest. */
+    private static int rank(String status) {
+        if (AccountCheck.ACTIVE.equals(status)) {
+            return 0;
+        }
+        return status == null ? 1 : 2;
     }
 
     private static boolean isProblem(String status) {

@@ -36,6 +36,7 @@ public class AccountCheckService extends Service {
     private int token;
     private int activeCount;
     private int problemCount;
+    private int total;
     private boolean started;
     /** Accounts already retried once with their last good login in this run. */
     private final java.util.Set<String> retried = new java.util.HashSet<>();
@@ -61,6 +62,8 @@ public class AccountCheckService extends Service {
             finishAll();
             return START_NOT_STICKY;
         }
+        total = queue.size();
+        AccountCheck.setProgress(this, 0, total);
         try {
             web = new WebView(getApplicationContext());
             web.getSettings().setJavaScriptEnabled(true);
@@ -188,6 +191,7 @@ public class AccountCheckService extends Service {
             problemCount++;
             summary.add((current.name == null ? "Account" : current.name) + ": " + AccountCheck.label(this, status));
         }
+        AccountCheck.setProgress(this, activeCount + problemCount, total);
         next();
     }
 
