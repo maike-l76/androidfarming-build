@@ -166,20 +166,48 @@ public class DesktopActivity extends BaseActivity {
 
     // ---- Layout -----------------------------------------------------------
 
+    /** The desktop is laid out at this fixed size (dp) and scaled to fit the phone screen, so every size and font stays in proportion. */
+    private static final int CANVAS_W_DP = 1280;
+    private static final int CANVAS_H_DP = 720;
+    private static final int SIDEBAR_DP = 220;
+
     private View buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.HORIZONTAL);
+        final LinearLayout canvas = new LinearLayout(this);
+        canvas.setOrientation(LinearLayout.HORIZONTAL);
         GradientDrawable wallpaper = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {Ui.color(this, R.color.bg), Ui.color(this, R.color.surface)});
-        root.setBackground(wallpaper);
+        canvas.setBackground(wallpaper);
 
-        // The sidebar is about a fifth of the screen width, between 168 and 240 dp.
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
-        int sideWidth = Math.max(Ui.dp(this, 168.0f), Math.min(Ui.dp(this, 240.0f), Math.round(metrics.widthPixels * 0.22f)));
-        root.addView(buildSidebar(), new LinearLayout.LayoutParams(sideWidth, -1));
+        canvas.addView(buildSidebar(), new LinearLayout.LayoutParams(Ui.dp(this, SIDEBAR_DP), -1));
         this.desk = new FrameLayout(this);
-        root.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        return root;
+        canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
+
+        FrameLayout stage = new FrameLayout(this) {
+            @Override
+            protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                super.onLayout(changed, left, top, right, bottom);
+                fitCanvas(this, canvas);
+            }
+        };
+        stage.setBackgroundColor(Ui.color(this, R.color.bg));
+        stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, CANVAS_W_DP), Ui.dp(this, CANVAS_H_DP)));
+        return stage;
+    }
+
+    /** Scales the fixed-size desktop uniformly so it fills the screen, centred, without changing its proportions. */
+    private static void fitCanvas(FrameLayout stage, View canvas) {
+        int w = canvas.getWidth();
+        int h = canvas.getHeight();
+        if (w <= 0 || h <= 0 || stage.getWidth() <= 0 || stage.getHeight() <= 0) {
+            return;
+        }
+        float scale = Math.min((float) stage.getWidth() / w, (float) stage.getHeight() / h);
+        canvas.setPivotX(0f);
+        canvas.setPivotY(0f);
+        canvas.setScaleX(scale);
+        canvas.setScaleY(scale);
+        canvas.setTranslationX((stage.getWidth() - w * scale) / 2f);
+        canvas.setTranslationY((stage.getHeight() - h * scale) / 2f);
     }
 
     /** The permanent side panel: the screens to open, the open windows, and the clock. */
