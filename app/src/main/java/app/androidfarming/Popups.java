@@ -408,7 +408,7 @@ final class Popups {
             if (min > 0) {
                 HashMap<String, Account> hashMap = new HashMap<>();
                 for (Account account : AccountStore.get(context).all()) {
-                    if (account.plat() == Platform.FACEBOOK && account.isPage() && account.signedIn()) {
+                    if (account.plat() == Platform.FACEBOOK && account.isPage() && account.signedIn() && !account.repairing) {
                         hashMap.put(account.id, account);
                     }
                 }
@@ -887,8 +887,20 @@ final class Popups {
     }
 
     /** Opens the next waiting account, once no window is holding the line. */
-    static void advance(Context context) {
+    static void advance(Context context, int leavingSlot) {
         if (Prefs.gateActive(context)) {
+            return;
+        }
+        // The queue must respect "Open at once" too: a window that is closing gives up its place, nothing more.
+        int live = 0;
+        boolean[] running = running(context);
+        for (int s = 1; s <= SLOTS; s++) {
+            if (running[s] && s != leavingSlot) {
+                live++;
+            }
+        }
+        if (live >= maxFloats(context)) {
+            CrashLog.trace(context, "queue: waits, window limit reached (" + live + " open)");
             return;
         }
         String ids = Prefs.queueIds(context);
@@ -914,7 +926,7 @@ final class Popups {
         if (account != null) {
             openInternal(context, java.util.Collections.singletonList(account), Prefs.queueUrl(context), 0, Prefs.queueRun(context), Prefs.queueHold(context));
         } else {
-            advance(context);
+            advance(context, leavingSlot);
         }
     }
 
@@ -970,6 +982,10 @@ final class Popups {
             if (!next.signedIn()) {
                 notSignedIn++;
                 CrashLog.trace(context, "skip: account not signed in");
+                continue;
+            }
+            if (next.repairing) {
+                CrashLog.trace(context, "skip: account is under repair");
                 continue;
             }
             if (finished.contains(next.id)) {

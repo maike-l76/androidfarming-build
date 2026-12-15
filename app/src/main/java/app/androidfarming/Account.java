@@ -18,6 +18,11 @@ public final class Account {
     boolean draft;
     /** Marked by the user for fixing later (shown in the Pages list, found by search). */
     boolean flagged;
+    /**
+     * Set when the login is broken and the user is fixing it: the account and its pages are kept,
+     * they take no part in Follow runs, and account checks still look at them.
+     */
+    boolean repairing;
     /** When Facebook limited this account (0 = not marked). Saved with the account. */
     long limitedSince;
     /** Password the user chose to save for this login. Lives only inside the encrypted accounts file. */
@@ -46,6 +51,7 @@ public final class Account {
         account.named = this.named;
         account.draft = this.draft;
         account.flagged = this.flagged;
+        account.repairing = this.repairing;
         account.limitedSince = this.limitedSince;
         account.password = this.password;
         account.phone = this.phone;
@@ -87,6 +93,7 @@ public final class Account {
         jSONObject.put("named", this.named);
         jSONObject.put("draft", this.draft);
         jSONObject.put("flagged", this.flagged);
+        jSONObject.put("repairing", this.repairing);
         jSONObject.put("limitedSince", this.limitedSince);
         jSONObject.put("slot", this.slot);
         jSONObject.put("desktop", this.desktop);
@@ -121,6 +128,7 @@ public final class Account {
         account.named = jSONObject.optBoolean("named", true);
         account.draft = jSONObject.optBoolean("draft", false);
         account.flagged = jSONObject.optBoolean("flagged", false);
+        account.repairing = jSONObject.optBoolean("repairing", false);
         account.limitedSince = jSONObject.optLong("limitedSince", 0L);
         account.slot = jSONObject.optInt("slot", 0);
         account.desktop = jSONObject.optBoolean("desktop", false);

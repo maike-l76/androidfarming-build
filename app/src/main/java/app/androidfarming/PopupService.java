@@ -309,35 +309,48 @@ public abstract class PopupService extends Service {
         CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " followed=" + this.followDone + " setAside=" + this.setAside);
         // Only a page whose Follow was done counts as finished (and as started); a window that goes away
         // before that goes back to the queue, so the counts always match the real Follow clicks.
-        if (this.followDone || this.closedByUser) {
+        if (this.followDone) {
             markFinished(getApplicationContext(), this.runId, this.accountId);
         } else if (this.runId != null && this.accountId != null) {
             final Context app = getApplicationContext();
             final String run = this.runId;
             final String account = this.accountId;
             final boolean loop = this.setAside;
+            final boolean skipped = this.closedByUser;
             BgWork.run(() -> {
                 // The page goes back into the queue, so no page is lost when a window closes early.
                 RunStore.unclaim(app, run, account);
                 RunStore.Run found = RunStore.find(app, run);
-                if (found != null) {
-                    int tries = Prefs.bumpTry(app, found.linkId, account);
-                    if (tries >= MAX_TRIES) {
-                        // Failed again and again: only now is the page set aside (and counted as skipped).
-                        Prefs.addAside(app, found.linkId, account);
-                        CrashLog.trace(app, "page set aside after " + tries + " tries");
-                    } else {
-                        CrashLog.trace(app, "page back in the queue (try " + tries + " of " + MAX_TRIES + ")");
-                    }
-                    int streak = Prefs.asideStreak(app, found.linkId) + 1;
-                    Prefs.setAsideStreak(app, found.linkId, streak);
-                    if (streak >= 5) {
-                        // Pages keep failing in a row: stop the link, do not open every page one by one.
-                        Prefs.setLinkHeld(app, found.linkId, true);
-                        CrashLog.trace(app, "link paused: 5 pages in a row closed without Follow; check the accounts' login, then Restart");
-                    } else {
-                        CrashLog.trace(app, "page set aside: closed without Follow (" + streak + " in a row, loop=" + loop + ")");
-                    }
+                if (found == null) {
+                    return;
+                }
+                if (skipped) {
+                    // Closed by the user before Follow: skipped for this link, and never counted as followed.
+                    Prefs.addAside(app, found.linkId, account);
+                    CrashLog.trace(app, "page skipped: closed by you before Follow");
+                    return;
+                }
+                if (Prefs.isLinkHeld(app, found.linkId)) {
+                    // Stopped or paused on purpose: the page waits in the queue and no try is used up.
+                    CrashLog.trace(app, "page back in the queue: link stopped or paused");
+                    return;
+                }
+                int tries = Prefs.bumpTry(app, found.linkId, account);
+                if (tries >= MAX_TRIES) {
+                    // Failed again and again: only now is the page set aside (and counted as skipped).
+                    Prefs.addAside(app, found.linkId, account);
+                    CrashLog.trace(app, "page set aside after " + tries + " tries");
+                } else {
+                    CrashLog.trace(app, "page back in the queue (try " + tries + " of " + MAX_TRIES + ")");
+                }
+                int streak = Prefs.asideStreak(app, found.linkId) + 1;
+                Prefs.setAsideStreak(app, found.linkId, streak);
+                if (streak >= 5) {
+                    // Pages keep failing in a row: stop the link, do not open every page one by one.
+                    Prefs.setLinkHeld(app, found.linkId, true);
+                    CrashLog.trace(app, "link paused: 5 pages in a row closed without Follow; check the accounts' login, then Restart");
+                } else {
+                    CrashLog.trace(app, "page back in the queue: closed without Follow (" + streak + " in a row, loop=" + loop + ")");
                 }
             });
         }
@@ -379,7 +392,8 @@ public abstract class PopupService extends Service {
         // A second queue check a moment later: a queue waiting on the start gap is never left stuck.
         this.handler.postDelayed(() -> BgWork.run(() -> Popups.pump(app, 0)), 2000L);
         Prefs.clearGate(this, this.accountId);
-        BgWork.run(() -> Popups.advance(app));
+        final int leavingSlot = slot();
+        BgWork.run(() -> Popups.advance(app, leavingSlot));
         super.onDestroy();
     }
 
@@ -1379,7 +1393,8 @@ public abstract class PopupService extends Service {
                         });
                     }
                     Prefs.clearGate(PopupService.this, PopupService.this.accountId);
-                    BgWork.run(() -> Popups.advance(app));
+                    final int leavingSlot = PopupService.this.slot();
+                    BgWork.run(() -> Popups.advance(app, leavingSlot));
                     PopupService.this.closeWithPointer();
                 }
             });

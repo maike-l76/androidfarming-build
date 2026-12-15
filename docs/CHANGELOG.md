@@ -2,6 +2,14 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.177
+
+- Account check: a problem account now has two buttons, Repair and Remove. Repair keeps the account and its pages, takes them out of Follow runs, and keeps them in the check. They are listed under "Under repair" with Restore and Remove.
+- Account check: accounts under repair are checked together with the others on every check.
+- Windows: the queue no longer opens windows past the "Open at once" limit when a window closes (a closing window gives up its place only).
+- Stop or pause: windows closed by Stop or by the toggle put their page back in the queue without using up a try, so a pause no longer sets pages aside.
+- Close by you: a page closed by you before Follow is skipped for that link and is no longer counted as followed.
+
 ## 1.10.176
 
 - Group frame: while windows run, a full-screen dark panel shows a centre card. The windows of a run sit inside that card.

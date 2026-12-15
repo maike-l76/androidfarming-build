@@ -133,16 +133,30 @@ public class AccountCheckActivity extends BaseActivity {
             list.addView(Ui.text(this, getString(R.string.account_check_none), 14.0f, R.color.muted, false));
             return;
         }
-        // Accounts with a problem come first, each with a Remove button, so they can be cleared from here.
+        // Accounts under repair come first: they are kept and still checked, but take no part in Follow runs until restored.
+        List<Account> repairs = new ArrayList<>();
         List<Account> problems = new ArrayList<>();
         for (Account account : accounts) {
-            if (isProblem(AccountCheck.status(this, account.id))) {
+            if (account.repairing) {
+                repairs.add(account);
+            } else if (isProblem(AccountCheck.status(this, account.id))) {
                 problems.add(account);
             }
         }
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        titleParams.bottomMargin = Ui.dp(this, 8.0f);
+        if (!repairs.isEmpty()) {
+            list.addView(Ui.sectionTitle(this, getString(R.string.account_check_repair_list, repairs.size())), titleParams);
+            TextView note = Ui.text(this, getString(R.string.account_check_repair_hint), 13.0f, R.color.muted, false);
+            LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
+            noteParams.bottomMargin = Ui.dp(this, 10.0f);
+            list.addView(note, noteParams);
+            for (Account account : repairs) {
+                list.addView(repairCard(account));
+            }
+        }
+        // Accounts with a problem: Repair moves them under repair, Remove deletes them.
         if (!problems.isEmpty()) {
-            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-            titleParams.bottomMargin = Ui.dp(this, 8.0f);
             list.addView(Ui.sectionTitle(this, getString(R.string.account_check_problem_list, problems.size())), titleParams);
             for (Account account : problems) {
                 list.addView(problemCard(account));
@@ -176,6 +190,14 @@ public class AccountCheckActivity extends BaseActivity {
         statusParams.topMargin = Ui.dp(this, 4.0f);
         row.addView(statusText, statusParams);
 
+        TextView repair = Ui.primaryButton(this, getString(R.string.account_check_repair), R.color.primary);
+        repair.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                AccountStore.get(AccountCheckActivity.this).setRepairing(account.id, true);
+                render();
+            }
+        });
         TextView remove = Ui.primaryButton(this, getString(R.string.remove), R.color.danger);
         remove.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -183,13 +205,71 @@ public class AccountCheckActivity extends BaseActivity {
                 confirmRemove(account);
             }
         });
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
-        buttonParams.topMargin = Ui.dp(this, 10.0f);
-        row.addView(remove, buttonParams);
+        row.addView(actionRow(repair, remove));
 
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(-1, -2);
         outer.bottomMargin = Ui.dp(this, 10.0f);
         row.setLayoutParams(outer);
+        return row;
+    }
+
+    /** An account under repair: Restore puts it back into Follow runs, Remove deletes it. */
+    private View repairCard(final Account account) {
+        String status = AccountCheck.status(this, account.id);
+        long when = AccountCheck.time(this, account.id);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 14.0f);
+        row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
+        row.setBackground(Ui.card(this, Ui.RADIUS_M));
+
+        String name = account.name == null || account.name.isEmpty() ? getString(R.string.account_check_unnamed) : account.name;
+        row.addView(Ui.text(this, name, 15.0f, R.color.text, true));
+
+        String line = status == null ? getString(R.string.acc_status_none) : AccountCheck.label(this, status);
+        if (when > 0) {
+            line = line + "  ·  " + android.text.format.DateFormat.format("dd MMM yyyy, HH:mm", when);
+        }
+        TextView statusText = Ui.text(this, line, 13.0f, colorOf(status), false);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
+        statusParams.topMargin = Ui.dp(this, 4.0f);
+        row.addView(statusText, statusParams);
+
+        TextView restore = Ui.primaryButton(this, getString(R.string.account_check_restore), R.color.success);
+        restore.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                AccountStore.get(AccountCheckActivity.this).setRepairing(account.id, false);
+                render();
+            }
+        });
+        TextView remove = Ui.primaryButton(this, getString(R.string.remove), R.color.danger);
+        remove.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                confirmRemove(account);
+            }
+        });
+        row.addView(actionRow(restore, remove));
+
+        LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(-1, -2);
+        outer.bottomMargin = Ui.dp(this, 10.0f);
+        row.setLayoutParams(outer);
+        return row;
+    }
+
+    /** Two buttons side by side, each taking half of the row. */
+    private View actionRow(View first, View second) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams firstParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 44.0f), 1.0f);
+        firstParams.topMargin = Ui.dp(this, 10.0f);
+        row.addView(first, firstParams);
+        LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 44.0f), 1.0f);
+        secondParams.topMargin = Ui.dp(this, 10.0f);
+        secondParams.leftMargin = Ui.dp(this, 10.0f);
+        row.addView(second, secondParams);
         return row;
     }
 
