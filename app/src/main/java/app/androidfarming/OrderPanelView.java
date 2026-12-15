@@ -748,7 +748,14 @@ final class OrderPanelView extends ScrollView {
         final TextView summary = CardUi.label(host, "", 13.0f, R.color.muted, false);
         box.addView(summary, lp(-1, -2, 0, 14, 0, 0));
 
-        final Dialog modal = Ui.modal(host, box);
+        // The body scrolls and the buttons stay pinned at the bottom, so Start / Restart is always reachable.
+        ScrollView body = new ScrollView(host);
+        body.setVerticalScrollBarEnabled(false);
+        body.addView(box, new android.view.ViewGroup.LayoutParams(-1, -2));
+        LinearLayout outer = new LinearLayout(host);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.addView(body, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        final Dialog modal = Ui.modal(host, outer);
         final TextView cancel = Ui.tonalButton(host, "Cancel");
         final TextView go = Ui.primaryButton(host, "Start run", R.color.primary);
         cancel.setOnClickListener(v -> modal.dismiss());
@@ -781,7 +788,12 @@ final class OrderPanelView extends ScrollView {
         LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         goLp.leftMargin = Ui.dp(host, 10.0f);
         buttons.addView(go, goLp);
-        box.addView(buttons, lp(-1, -2, 0, 22, 0, 0));
+        int footPad = Ui.dp(host, 22.0f);
+        buttons.setPadding(footPad, Ui.dp(host, 8.0f), footPad, footPad);
+        outer.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
+        // Tall enough for the content, but never taller than the screen: the body scrolls beyond that.
+        int dialogH = Math.min(host.getResources().getDisplayMetrics().heightPixels - Ui.dp(host, 40.0f), Ui.dp(host, 640.0f));
+        modal.getWindow().setLayout(modal.getWindow().getAttributes().width, dialogH);
         modal.show();
     }
 
