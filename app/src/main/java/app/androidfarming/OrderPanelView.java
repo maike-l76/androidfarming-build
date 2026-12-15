@@ -651,7 +651,9 @@ final class OrderPanelView extends ScrollView {
                 .putInt("count_" + linkId, chosen.size())
                 .putLong("last_" + linkId, System.currentTimeMillis())
                 .commit();
-        int[] run = Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen, atOnce, batch);
+        // Inside the desktop the pages open as windows there; otherwise the old floating windows are used.
+        boolean inDesktop = DesktopActivity.startRun(chosen, url, atOnce);
+        int[] run = inDesktop ? new int[] {chosen.size()} : Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen, atOnce, batch);
         if (run[0] == 0) {
             Ui.toast(host, R.string.popup_signin_first);
             return;

@@ -72,6 +72,7 @@ public class DesktopActivity extends BaseActivity {
         final FrameLayout frame;
         final View titleBar;
         CharSequence title;
+        boolean run;
         boolean minimized;
         int x;
         int y;
@@ -104,10 +105,73 @@ public class DesktopActivity extends BaseActivity {
     };
     private int sequence;
     private int slotSeq;
+    /** The desktop that is open now, so the New order screen can start runs on it. */
+    private static DesktopActivity current;
+    /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
+    private final List<Account> runQueue = new ArrayList<>();
+    private String runUrl;
+    private int runAtOnce = 1;
+
+    /**
+     * Starts a run inside the desktop: one window per account, all opening the same link, up to atOnce
+     * at a time. A new window opens when one of them is closed. Returns false when no desktop is open.
+     */
+    public static boolean startRun(final List<Account> accounts, final String url, final int atOnce) {
+        final DesktopActivity desk = current;
+        if (desk == null) {
+            return false;
+        }
+        desk.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                desk.beginRun(accounts, url, atOnce);
+            }
+        });
+        return true;
+    }
+
+    private void beginRun(List<Account> accounts, String url, int atOnce) {
+        this.runQueue.clear();
+        for (Account a : accounts) {
+            if (a.signedIn()) {
+                this.runQueue.add(a);
+            }
+        }
+        this.runUrl = url;
+        this.runAtOnce = Math.max(1, atOnce);
+        fillRunWindows();
+    }
+
+    /** Opens queued accounts until atOnce run windows are open. */
+    private void fillRunWindows() {
+        while (!this.runQueue.isEmpty() && runWindowCount() < this.runAtOnce) {
+            openRunWindow(this.runQueue.remove(0));
+        }
+    }
+
+    private int runWindowCount() {
+        int n = 0;
+        for (DeskWindow win : this.windows) {
+            if (win.run) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private void openRunWindow(Account a) {
+        Intent intent = new Intent(this, AccountWebActivity.class);
+        intent.putExtra("accountId", a.id);
+        intent.putExtra("cookies", a.cookies);
+        intent.putExtra("url", this.runUrl);
+        DeskWindow win = openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
+        win.run = true;
+    }
 
     @Override
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        current = this;
         this.manager = new LocalActivityManager(this, false);
         this.manager.dispatchCreate(null);
         setContentView(buildUi());
@@ -150,6 +214,9 @@ public class DesktopActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        if (current == this) {
+            current = null;
+        }
         this.handler.removeCallbacks(this.tick);
         this.manager.dispatchDestroy(isFinishing());
         super.onDestroy();
@@ -361,7 +428,7 @@ public class DesktopActivity extends BaseActivity {
         openWindowWith(app, intent, getString(app.titleRes));
     }
 
-    private void openWindowWith(App app, Intent intent, CharSequence windowTitle) {
+    private DeskWindow openWindowWith(App app, Intent intent, CharSequence windowTitle) {
         String id = "win" + (++this.sequence);
         Window window = this.manager.startActivity(id, intent);
         View content = window.getDecorView();
@@ -434,6 +501,7 @@ public class DesktopActivity extends BaseActivity {
         this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
         focus(win);
         tile();
+        return win;
     }
 
     private View windowButton(String glyph, View.OnClickListener listener) {
@@ -597,6 +665,10 @@ public class DesktopActivity extends BaseActivity {
         this.windows.remove(win);
         tile();
         refreshTaskbar();
+        if (win.run) {
+            // A run window closed: the next queued account opens in its place.
+            fillRunWindows();
+        }
     }
 
     /** The focused window that is not minimised, or null. */
