@@ -442,6 +442,51 @@ public class MainActivity extends BaseActivity {
     }
 
     /** The one small row that holds every limited account: closed by default, count on the right. */
+    /** True when the last account check found this account suspended or disabled. */
+    private boolean isSuspended(Account account) {
+        return !account.isPage() && AccountCheck.SUSPENDED.equals(AccountCheck.status(this, account.id));
+    }
+
+    /** The box inside the Emergency safe group that holds the suspended and disabled accounts, marked as such. */
+    private View buildSuspendedBox(List<Account> suspended, List<Account> ordered) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 12.0f);
+        box.setPadding(pad, pad, pad, pad);
+        GradientDrawable background = Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 14.0f));
+        background.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.danger));
+        box.setBackground(background);
+        LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(-1, -2);
+        boxParams.bottomMargin = Ui.dp(this, 10.0f);
+        box.addView(CardUi.label(this, getString(R.string.suspended_section, suspended.size()), 14.0f, R.color.danger, true));
+        box.addView(CardUi.label(this, getString(R.string.suspended_hint), 12.0f, R.color.muted, false));
+        for (Account account : suspended) {
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+            cardParams.topMargin = Ui.dp(this, 10.0f);
+            box.addView(buildCard(account, ordered), cardParams);
+        }
+        return box;
+    }
+
+    /** A small Open button: enters the main ID of the account in its browser. */
+    private View openRow(final Account account) {
+        TextView chip = CardUi.label(this, getString(R.string.open_account), 13.0f, R.color.primary, true);
+        chip.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 6.0f), Ui.dp(this, 14.0f), Ui.dp(this, 6.0f));
+        chip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10.0f)));
+        chip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                open(account);
+            }
+        });
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.END);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.topMargin = Ui.dp(this, 8.0f);
+        row.addView(chip, params);
+        return row;
+    }
+
     private View buildLimitedGroup(int count) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -642,19 +687,26 @@ public class MainActivity extends BaseActivity {
             this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
         } else {
             // Accounts Facebook limited are kept, but tucked into one group at the end: they open no pages.
+            // Suspended or disabled accounts (from the last check) are kept in the same group, in their own box.
             List<Account> limitedAccounts = new ArrayList<>();
+            List<Account> suspendedAccounts = new ArrayList<>();
             Iterator it = arrayList.iterator();
             while (it.hasNext()) {
                 Account next = (Account) it.next();
-                if (byId == null && next.limitedSince > 0) {
+                if (byId == null && isSuspended(next)) {
+                    suspendedAccounts.add(next);
+                } else if (byId == null && next.limitedSince > 0) {
                     limitedAccounts.add(next);
                 } else {
                     arrayList2.add(buildCard(next, ordered));
                 }
             }
-            if (!limitedAccounts.isEmpty()) {
-                arrayList2.add(buildLimitedGroup(limitedAccounts.size()));
+            if (!limitedAccounts.isEmpty() || !suspendedAccounts.isEmpty()) {
+                arrayList2.add(buildLimitedGroup(limitedAccounts.size() + suspendedAccounts.size()));
                 if (this.limitedOpen) {
+                    if (!suspendedAccounts.isEmpty()) {
+                        arrayList2.add(buildSuspendedBox(suspendedAccounts, ordered));
+                    }
                     for (Account limited : limitedAccounts) {
                         arrayList2.add(buildCard(limited, ordered));
                     }
@@ -1031,6 +1083,12 @@ public class MainActivity extends BaseActivity {
         }
         if (account.isPage() && account.flagged) {
             CardUi.addFooter(this, build, getString(R.string.card_flagged), R.color.danger);
+        }
+        if (!account.isPage() && isSuspended(account)) {
+            CardUi.addFooter(this, build, getString(R.string.card_suspended), R.color.danger);
+            if (!this.selecting) {
+                build.addView(openRow(account));
+            }
         }
         if (!account.isPage()) {
             long checked = AccountCheck.time(this, account.id);

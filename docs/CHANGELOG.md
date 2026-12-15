@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.180
+
+- Accounts: suspended or disabled accounts (from the account check) are marked "Suspended / disabled" and kept in one box inside the Emergency safe group.
+- Accounts: a small Open button on each suspended account opens its main ID.
+- Account check: a suspended account shows Open, Repair and Remove side by side.
+
 ## 1.10.179
 
 - Pages: every unfinished page of a link gets a fresh start when the link is started or restarted. Earlier skips and failed tries no longer hold back the rest. Pages already followed stay done.

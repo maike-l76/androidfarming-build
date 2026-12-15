@@ -233,7 +233,20 @@ public class AccountCheckActivity extends BaseActivity {
                 confirmRemove(account);
             }
         });
-        row.addView(actionRow(repair, remove));
+        List<View> buttons = new ArrayList<>();
+        if (AccountCheck.SUSPENDED.equals(AccountCheck.status(this, account.id))) {
+            TextView openButton = Ui.tonalButton(this, getString(R.string.open_account));
+            openButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    Browsers.open(AccountCheckActivity.this, account);
+                }
+            });
+            buttons.add(openButton);
+        }
+        buttons.add(repair);
+        buttons.add(remove);
+        row.addView(actionRow(buttons));
 
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(-1, -2);
         outer.bottomMargin = Ui.dp(this, 10.0f);
@@ -251,17 +264,18 @@ public class AccountCheckActivity extends BaseActivity {
         render();
     }
 
-    /** Two buttons side by side, each taking half of the row. */
-    private View actionRow(View first, View second) {
+    /** A row of buttons of equal width, spaced apart. */
+    private View actionRow(List<View> views) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams firstParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 44.0f), 1.0f);
-        firstParams.topMargin = Ui.dp(this, 10.0f);
-        row.addView(first, firstParams);
-        LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 44.0f), 1.0f);
-        secondParams.topMargin = Ui.dp(this, 10.0f);
-        secondParams.leftMargin = Ui.dp(this, 10.0f);
-        row.addView(second, secondParams);
+        for (int k = 0; k < views.size(); k++) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, Ui.dp(this, 44.0f), 1.0f);
+            params.topMargin = Ui.dp(this, 10.0f);
+            if (k > 0) {
+                params.leftMargin = Ui.dp(this, 8.0f);
+            }
+            row.addView(views.get(k), params);
+        }
         return row;
     }
 
