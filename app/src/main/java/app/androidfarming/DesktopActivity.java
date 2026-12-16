@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -72,6 +73,7 @@ public class DesktopActivity extends BaseActivity {
         final FrameLayout frame;
         final View titleBar;
         CharSequence title;
+        String accountId;
         boolean run;
         boolean minimized;
         int x;
@@ -171,6 +173,8 @@ public class DesktopActivity extends BaseActivity {
         intent.putExtra("url", this.runUrl);
         DeskWindow win = openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
         win.run = true;
+        win.accountId = a.id;
+        updateKeepAwake();
     }
 
     @Override
@@ -477,6 +481,22 @@ public class DesktopActivity extends BaseActivity {
         };
         frame.addView(content, new FrameLayout.LayoutParams(-1, -1));
 
+        if (intent.hasExtra("accountId")) {
+            // Account windows get the flag button: marks the page as having a problem.
+            android.widget.ImageButton flag = Ui.iconButton(this, R.drawable.ic_flag, R.string.flag_page, R.color.text);
+            int pad = Ui.dp(this, 8.0f);
+            flag.setPadding(pad, pad, pad, pad);
+            flag.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    DeskWindow win = findById(root);
+                    if (win != null && win.accountId != null) {
+                        flagAccount(win.accountId);
+                    }
+                }
+            });
+            bar.addView(flag, new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), -1));
+        }
         bar.addView(windowButton("–", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -759,9 +779,34 @@ public class DesktopActivity extends BaseActivity {
         this.windows.remove(win);
         tile();
         refreshTaskbar();
+        updateKeepAwake();
         if (win.run) {
             // A run window closed: the next queued account opens in its place.
             fillRunWindows();
+        }
+    }
+
+    /** Marks the account's page as having a problem, the same as the flag button of the floating windows did. */
+    private void flagAccount(String accountId) {
+        Account account = AccountStore.get(this).find(accountId);
+        if (account == null || !account.isPage() || account.pageId == null || account.pageId.equals(account.userId)) {
+            Toast.makeText(this, R.string.flag_need_saved, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        AccountStore.get(this).setFlagged(account.id, true);
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService("clipboard");
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Page ID", account.pageId));
+        }
+        Toast.makeText(this, getString(R.string.page_id_copied, account.pageId), Toast.LENGTH_SHORT).show();
+    }
+
+    /** While any run window is open the phone stays awake, so the run is not interrupted. */
+    private void updateKeepAwake() {
+        if (runWindowCount() > 0) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
     }
 
