@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -21,6 +22,10 @@ import android.widget.TextView;
 public class AccountWebActivity extends Activity {
     /** A run window gives up after this long, the same limit the floating windows had. */
     private static final long RUN_LIMIT_MS = 180000L;
+
+    /** The desktop page is laid out at this width (CSS px) and then scaled to fit the window. */
+    private static final double REFERENCE_WIDTH = 800.0;
+    private static final double MIN_SCALE = 0.35;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String winId;
@@ -55,6 +60,7 @@ public class AccountWebActivity extends Activity {
         this.web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String pageUrl) {
+                fitPage();
                 if (AccountWebActivity.this.run && !AccountWebActivity.this.finished) {
                     view.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
                     view.evaluateJavascript(PopupService.actionScriptFor(AccountWebActivity.this), null);
@@ -62,6 +68,15 @@ public class AccountWebActivity extends Activity {
             }
         });
         setContentView(this.web);
+        // Whenever the window changes size (windows opened or closed, or resized) the page is fitted again.
+        this.web.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if ((r - l) != (or - ol) || (b - t) != (ob - ot)) {
+                    fitPage();
+                }
+            }
+        });
 
         try {
             ProfileWebs.attach(this.web, accountId);
@@ -84,6 +99,18 @@ public class AccountWebActivity extends Activity {
                 }
             }, RUN_LIMIT_MS);
         }
+    }
+
+    /** Scales the desktop page so that its layout width matches the window. No reload is needed. */
+    private void fitPage() {
+        if (this.web == null || this.web.getWidth() <= 0) {
+            return;
+        }
+        double density = getResources().getDisplayMetrics().density;
+        double cssWidth = this.web.getWidth() / density;
+        double scale = Math.max(MIN_SCALE, Math.min(1.0, cssWidth / REFERENCE_WIDTH));
+        this.web.evaluateJavascript(
+                "(function(){document.documentElement.style.zoom='" + scale + "';})();", null);
     }
 
     @Override
