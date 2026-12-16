@@ -27,7 +27,8 @@ abstract class BaseActivity extends Activity {
 
     /** The widest a screen's content may be (dp). 0 means no limit: the screen uses the whole window. */
     protected int readableMaxDp() {
-        return 760;
+        // Inside the desktop a screen fills its window; on a phone it is kept to a readable width.
+        return DesktopActivity.isOpen() ? 0 : 760;
     }
 
     private View readable(View view) {

@@ -889,6 +889,17 @@ public class MainActivity extends BaseActivity {
         if (widthPx <= 0) {
             widthPx = Math.round(dm.widthPixels * 0.78f);
         }
+        if (DesktopActivity.isOpen()) {
+            // Desktop window: the cards use the whole window, more columns as it gets wider.
+            float wide = widthPx / dm.density;
+            if (wide >= 980.0f) {
+                return 4;
+            }
+            if (wide >= 720.0f) {
+                return 3;
+            }
+            return wide >= 460.0f ? 2 : 1;
+        }
         float dpWidth = Math.min(widthPx, Ui.dp(this, 760.0f)) / dm.density;
         if (dpWidth >= 1000.0f) {
             return 3;
