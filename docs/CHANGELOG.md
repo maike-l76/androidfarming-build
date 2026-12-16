@@ -1,6 +1,13 @@
-# Android Farming: changelog (1.10.80 to 1.10.209)
+# Android Farming: changelog (1.10.80 to 1.10.210)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.210
+
+- Order history: each live order card shows its progress as a percentage of the pages it asks for. The bar fills as pages open, and is full when all are opened.
+- Counts include earlier runs of the same link. Example: 20 opened earlier, a new run of 30 left shows "20 of 50 pages opened · 40%", "30 left".
+- A small order that is done shows "20 of 20 pages opened · 100%" and Completed, with the number of pages still available to open.
+- "Open more" on a card opens the restart dialog, so you can choose how many more pages to open. New pages added to the list are counted as available.
 
 ## 1.10.209
 

@@ -968,8 +968,12 @@ final class OrderPanelView extends ScrollView {
         boolean done = r.waiting() == 0;
         boolean held = Prefs.isLinkHeld(host, r.linkId);
         java.util.Set<String> openedIds = OpenedStore.opened(host, r.linkId, runs);
+        // Pages this link has opened so far (all its runs), and what this order still has to open.
         int opened = openedIds.size();
-        int left = OpenedStore.pending(r.linkId, openedIds, pages).size();
+        int left = r.waiting();
+        int target = opened + left;
+        // Pages of the list that this link has not opened yet: the ones "Open more" can take.
+        int available = OpenedStore.pending(r.linkId, openedIds, pages).size();
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(r.started));
 
         LinearLayout actions = new LinearLayout(host);
@@ -977,14 +981,26 @@ final class OrderPanelView extends ScrollView {
         if (order != null && WhatsAppNotify.has(order.whatsapp)) {
             actions.addView(whatsappButton(order, r.title, done, opened), lp(-2, -2, 0, 0, 16, 0));
         }
+        if (available > 0 && !held) {
+            TextView more = Ui.textButton(host, "Open more", R.color.primary);
+            more.setOnClickListener(v -> showRestartDialog(r));
+            actions.addView(more, lp(-2, -2, 0, 0, 16, 0));
+        }
         TextView details = Ui.textButton(host, "Details", R.color.primary);
         details.setOnClickListener(v -> showRunDetails(r));
         actions.addView(details);
 
         int kind = held ? STATUS_HELD : done ? STATUS_DONE : STATUS_RUNNING;
-        String line = left > 0 && !done ? left + " left  \u00b7  " + when : when;
+        StringBuilder line = new StringBuilder();
+        if (left > 0) {
+            line.append(left).append(" left  \u00b7  ");
+        }
+        if (available > 0) {
+            line.append(available).append(" available  \u00b7  ");
+        }
+        line.append(when);
         View card = historyCard(order == null ? null : order.orderId, r.title == null ? "Own service" : r.title,
-                kind, opened, opened + left, line, actions);
+                kind, opened, target, line.toString(), actions);
         card.setOnClickListener(v -> showRunDetails(r));
         return card;
     }
@@ -1049,7 +1065,9 @@ final class OrderPanelView extends ScrollView {
         card.addView(head);
 
         int shown = Math.max(total, opened);
-        TextView count = CardUi.label(host, opened + " of " + shown + " pages opened", 13.0f, R.color.text, false);
+        int percent = shown <= 0 ? 0 : Math.round(100f * opened / shown);
+        TextView count = CardUi.label(host, opened + " of " + shown + " pages opened  \u00b7  " + percent + "%",
+                13.0f, R.color.text, false);
         card.addView(count, lp(-1, -2, 0, 12, 0, 0));
 
         LinearLayout track = new LinearLayout(host);
