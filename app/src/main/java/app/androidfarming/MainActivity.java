@@ -586,6 +586,13 @@ public class MainActivity extends BaseActivity {
     }
 
     public void refresh() {
+        // Desktop: the text is made larger once the new views are built (posted, so they exist by then).
+        this.listScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                enlargeForDesktop(getWindow().getDecorView());
+            }
+        });
         this.wideViews.clear();
         boolean smm = "order".equals(this.tab);
         this.listScroll.setVisibility(smm ? 8 : 0);
@@ -1446,6 +1453,24 @@ public class MainActivity extends BaseActivity {
             } catch (RuntimeException e) {
                 this.opening = false;
                 Ui.toast(this, R.string.no_browser);
+            }
+        }
+    }
+
+    /** Desktop windows are read from further away, so the text is made 20% larger, once per view. */
+    private void enlargeForDesktop(View view) {
+        if (!DesktopActivity.isOpen() || view == null) {
+            return;
+        }
+        if (view instanceof TextView && !"big".equals(view.getTag())) {
+            TextView t = (TextView) view;
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * 1.2f);
+            t.setTag("big");
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                enlargeForDesktop(group.getChildAt(i));
             }
         }
     }
