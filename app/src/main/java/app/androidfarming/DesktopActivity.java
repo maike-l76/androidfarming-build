@@ -75,6 +75,7 @@ public class DesktopActivity extends BaseActivity {
         CharSequence title;
         String accountId;
         boolean run;
+        boolean runDone;
         boolean minimized;
         int x;
         int y;
@@ -151,10 +152,44 @@ public class DesktopActivity extends BaseActivity {
 
     /** Opens queued accounts until atOnce run windows are open. */
     private void fillRunWindows() {
-        while (!this.runQueue.isEmpty() && runWindowCount() < this.runAtOnce) {
+        // A batch: up to "Open at once" accounts open together and load together. The next batch starts
+        // only after the whole batch has finished and closed.
+        if (runWindowCount() > 0) {
+            return;
+        }
+        int n = 0;
+        while (!this.runQueue.isEmpty() && n < this.runAtOnce) {
             openRunWindow(this.runQueue.remove(0));
+            n++;
         }
     }
+
+    /** Called after a run window finished or closed: closes the batch together once every window is done. */
+    private void checkBatch() {
+        List<DeskWindow> runs = new ArrayList<>();
+        for (DeskWindow win : this.windows) {
+            if (win.run) {
+                runs.add(win);
+            }
+        }
+        if (runs.isEmpty()) {
+            fillRunWindows();
+            return;
+        }
+        for (DeskWindow win : runs) {
+            if (!win.runDone) {
+                return;
+            }
+        }
+        this.closingBatch = true;
+        for (DeskWindow win : runs) {
+            removeWindowNow(win);
+        }
+        this.closingBatch = false;
+        fillRunWindows();
+    }
+
+    private boolean closingBatch;
 
     private int runWindowCount() {
         int n = 0;
@@ -637,7 +672,9 @@ public class DesktopActivity extends BaseActivity {
             public void run() {
                 for (DeskWindow win : new ArrayList<>(desk.windows)) {
                     if (win.id.equals(winId)) {
-                        desk.removeWindow(win);
+                        // The window stays until every window of its batch is done, then the batch closes together.
+                        win.runDone = true;
+                        desk.checkBatch();
                         return;
                     }
                 }
@@ -791,16 +828,19 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void removeWindow(DeskWindow win) {
+        removeWindowNow(win);
+        if (win.run && !this.closingBatch) {
+            checkBatch();
+        }
+    }
+
+    private void removeWindowNow(DeskWindow win) {
         this.manager.destroyActivity(win.id, true);
         this.desk.removeView(win.root);
         this.windows.remove(win);
         tile();
         refreshTaskbar();
         updateKeepAwake();
-        if (win.run) {
-            // A run window closed: the next queued account opens in its place.
-            fillRunWindows();
-        }
     }
 
     /** Marks the account's page as having a problem, the same as the flag button of the floating windows did. */
