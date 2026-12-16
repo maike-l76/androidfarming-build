@@ -33,6 +33,7 @@ public class AccountWebActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle bundle) {
+        BaseActivity.followPhoneRotation(this);
         super.onCreate(bundle);
         this.accountId = getIntent().getStringExtra("accountId");
         final String accountId = this.accountId;

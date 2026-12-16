@@ -61,6 +61,7 @@ public class LockActivity extends Activity {
 
     @Override // android.app.Activity
     public void onCreate(Bundle bundle) {
+        BaseActivity.followPhoneRotation(this);
         super.onCreate(bundle);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         String stringExtra = getIntent().getStringExtra(MODE);

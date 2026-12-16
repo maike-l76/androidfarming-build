@@ -12,6 +12,23 @@ abstract class BaseActivity extends Activity {
     protected LoadingView loading;
     private int localeVersion;
 
+    /**
+     * The manifest locks most screens to landscape. In normal (phone) mode a screen that is
+     * opened on its own must follow the phone's rotation so it shows upright. Screens inside
+     * the desktop are never changed here: the desktop sets the orientation for them.
+     */
+    static void followPhoneRotation(Activity activity) {
+        if (activity.getParent() == null && !Prefs.landscape(activity)) {
+            activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+    }
+
+    @Override
+    public void onCreate(Bundle bundle) {
+        followPhoneRotation(this);
+        super.onCreate(bundle);
+    }
+
     protected boolean holdLoading() {
         return false;
     }
