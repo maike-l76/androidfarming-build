@@ -525,13 +525,30 @@ public class MainActivity extends BaseActivity {
         return row;
     }
 
-    private View buildSection(final Account account, int i) {
+    /** Facebook pages are named "Page 1, 2, 3" and profiles "Facebook 1, 2, 3", in the order of the list. */
+    private String displayName(Account account, List<Account> list) {
+        if (account.plat() != Platform.FACEBOOK) {
+            return account.name;
+        }
+        int n = 0;
+        for (Account other : list) {
+            if (other.plat() == Platform.FACEBOOK && other.isPage() == account.isPage()) {
+                n++;
+                if (other.id.equals(account.id)) {
+                    return (account.isPage() ? "Page " : "Facebook ") + n;
+                }
+            }
+        }
+        return account.name;
+    }
+
+    private View buildSection(final Account account, int i, List<Account> list) {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
         linearLayout.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), Ui.dp(this, 4.0f), Ui.dp(this, 2.0f));
-        linearLayout.addView(CardUi.label(this, account.name, 14.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        linearLayout.addView(CardUi.label(this, displayName(account, list), 14.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
         linearLayout.addView(CardUi.label(this, i + (i == 1 ? " page" : " pages"), 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(-2, -2));
         linearLayout.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.10
             @Override // android.view.View.OnClickListener
@@ -570,7 +587,7 @@ public class MainActivity extends BaseActivity {
                     }
                 }
                 if (!arrayList2.isEmpty()) {
-                    arrayList.add(buildSection(account, arrayList2.size()));
+                    arrayList.add(buildSection(account, arrayList2.size(), list2));
                     Iterator it = arrayList2.iterator();
                     int i2 = i;
                     while (it.hasNext()) {
@@ -1154,13 +1171,12 @@ public class MainActivity extends BaseActivity {
         if (str3 == null || str3.length() == 0) {
             str3 = "—";
         }
-        String str4 = account.name;
+        String str4 = displayName(account, list);
         if (!account.isPage()) {
             z = false;
         } else if (this.parentId != null || (byId = AccountStore.byId(list, account.parentId)) == null) {
             z = true;
         } else {
-            str4 = byId.name;
             z = true;
         }
         LinearLayout build = CardUi.build(this, account, str4, str2, str3, signedIn, string, str, check, z3, z, false);

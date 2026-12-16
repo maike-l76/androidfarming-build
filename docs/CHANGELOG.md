@@ -1,6 +1,13 @@
-# Android Farming: changelog (1.10.80 to 1.10.212)
+# Android Farming: changelog (1.10.80 to 1.10.213)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.213
+
+- Normal mode: Start now opens the pages in the app's own windows, stacked upright on the screen. The desktop opens by itself when it is not open yet. The floating (overlay) windows are no longer used for New order runs, so the screen no longer turns sideways on Start.
+- New order no longer asks for the "display over other apps" permission before a run.
+- Names: on the Pages list a Facebook page is shown as "Page 1, Page 2, Page 3"; on the Accounts list a profile is shown as "Facebook 1, Facebook 2, Facebook 3". Numbers follow the list order.
+- Still on the floating windows (to be removed next): "Remove followers", the Stop button of a link in the Links screen, and "Open selected accounts" from the Accounts list.
 
 ## 1.10.212
 

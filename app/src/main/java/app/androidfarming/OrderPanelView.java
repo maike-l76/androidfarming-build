@@ -617,15 +617,6 @@ final class OrderPanelView extends ScrollView {
             Toast.makeText(host, "Only one link at a time. Paste one link, then choose how many pages to open at once.", Toast.LENGTH_LONG).show();
             return;
         }
-        if (!Popups.supported()) {
-            Ui.toast(host, R.string.popup_old_android);
-            return;
-        }
-        if (!Popups.canDraw(host)) {
-            Ui.toast(host, R.string.popup_need_permission);
-            Popups.askPermission(host);
-            return;
-        }
         if (ownAccounts().isEmpty()) {
             Ui.toast(host, R.string.popup_signin_first);
             return;
@@ -697,28 +688,26 @@ final class OrderPanelView extends ScrollView {
                 .putLong("last_" + linkId, System.currentTimeMillis())
                 .commit();
         // Inside the desktop the pages open as windows there; otherwise the old floating windows are used.
-        boolean inDesktop = DesktopActivity.isOpen();
-        if (inDesktop) {
-            // The run's record: its pages, and what the link's earlier runs already opened.
-            List<String> ids = new ArrayList<>();
-            for (Account a : chosen) {
-                if (a.signedIn()) {
-                    ids.add(a.id);
-                }
+        // Every run opens its pages in the app's own windows: upright in normal mode, sideways in landscape.
+        List<String> ids = new ArrayList<>();
+        for (Account a : chosen) {
+            if (a.signedIn()) {
+                ids.add(a.id);
             }
-            for (RunStore.Run old : RunStore.all(host)) {
-                if (linkId.equals(old.linkId)) {
-                    OpenedStore.add(host, linkId, old.opened);
-                }
-            }
-            RunStore.start(host, linkId, title == null ? url : title, url, null, ids, chosen.size() - ids.size(), atOnce, batch);
-            inDesktop = DesktopActivity.startRun(linkId, chosen, url, atOnce);
         }
-        int[] run = inDesktop ? new int[] {chosen.size()} : Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen, atOnce, batch);
-        if (run[0] == 0) {
+        if (ids.isEmpty()) {
             Ui.toast(host, R.string.popup_signin_first);
             return;
         }
+        // The run's record: its pages, and what the link's earlier runs already opened.
+        for (RunStore.Run old : RunStore.all(host)) {
+            if (linkId.equals(old.linkId)) {
+                OpenedStore.add(host, linkId, old.opened);
+            }
+        }
+        RunStore.start(host, linkId, title == null ? url : title, url, null, ids, chosen.size() - ids.size(), atOnce, batch);
+        DesktopActivity.launchRun(host, linkId, chosen, url, atOnce);
+        int[] run = new int[] {chosen.size()};
         String finalTitle = title == null ? url : title;
         String wa = whatsapp == null || whatsapp.length() == 0 ? null : whatsapp;
         // No message is sent here: the WhatsApp button in History lets the user send it themselves,

@@ -112,6 +112,23 @@ public class DesktopActivity extends BaseActivity {
     private int slotSeq;
     /** The desktop that is open now, so the New order screen can start runs on it. */
     private static DesktopActivity current;
+
+    /** A run asked for by a phone screen before the desktop was open. It starts as soon as the desktop is up. */
+    private static final class PendingRun {
+        final String linkId;
+        final List<Account> accounts;
+        final String url;
+        final int atOnce;
+
+        PendingRun(String linkId, List<Account> accounts, String url, int atOnce) {
+            this.linkId = linkId;
+            this.accounts = accounts;
+            this.url = url;
+            this.atOnce = atOnce;
+        }
+    }
+
+    private static PendingRun pending;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
     private final List<Account> runQueue = new ArrayList<>();
     private String runUrl;
@@ -144,6 +161,19 @@ public class DesktopActivity extends BaseActivity {
     /** True while the desktop is open, so screens can lay themselves out for a large window. */
     static boolean isOpen() {
         return current != null;
+    }
+
+    /**
+     * Starts a run from any screen. When the desktop is not open yet it is opened first (upright in normal
+     * mode, with the windows stacked; sideways in landscape) and the run starts with it.
+     */
+    static void launchRun(android.app.Activity from, String linkId, List<Account> accounts, String url, int atOnce) {
+        if (current != null) {
+            startRun(linkId, accounts, url, atOnce);
+            return;
+        }
+        pending = new PendingRun(linkId, new ArrayList<>(accounts), url, atOnce);
+        from.startActivity(new Intent(from, DesktopActivity.class));
     }
 
     /**
@@ -281,7 +311,13 @@ public class DesktopActivity extends BaseActivity {
         this.desk.post(new Runnable() {
             @Override
             public void run() {
-                openApp(APPS[0]);
+                PendingRun waiting = pending;
+                pending = null;
+                if (waiting != null) {
+                    beginRun(waiting.linkId, waiting.accounts, waiting.url, waiting.atOnce);
+                } else {
+                    openApp(APPS[0]);
+                }
             }
         });
         this.desk.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -350,10 +386,18 @@ public class DesktopActivity extends BaseActivity {
                 new int[] {Ui.color(this, R.color.bg), Ui.color(this, R.color.surface)});
         canvas.setBackground(wallpaper);
 
-        canvas.addView(buildNav(), new LinearLayout.LayoutParams(Ui.dp(this, NAV_DP), -1));
+        // Both panels are built (the window list and clock use them); upright they are not shown.
+        boolean sideways = Prefs.landscape(this);
+        View nav = buildNav();
+        View controls = buildControls();
+        if (sideways) {
+            canvas.addView(nav, new LinearLayout.LayoutParams(Ui.dp(this, NAV_DP), -1));
+        }
         this.desk = new FrameLayout(this);
         canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        canvas.addView(buildControls(), new LinearLayout.LayoutParams(Ui.dp(this, CONTROL_DP), -1));
+        if (sideways) {
+            canvas.addView(controls, new LinearLayout.LayoutParams(Ui.dp(this, CONTROL_DP), -1));
+        }
 
         FrameLayout stage = new FrameLayout(this) {
             @Override
@@ -363,7 +407,9 @@ public class DesktopActivity extends BaseActivity {
             }
         };
         stage.setBackgroundColor(Ui.color(this, R.color.bg));
-        stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasWidthDp()), Ui.dp(this, CANVAS_H_DP)));
+        int canvasW = sideways ? canvasWidthDp() : screenDp(true);
+        int canvasH = sideways ? CANVAS_H_DP : screenDp(false);
+        stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasW), Ui.dp(this, canvasH)));
         return stage;
     }
 
@@ -392,6 +438,13 @@ public class DesktopActivity extends BaseActivity {
             return 1280;
         }
         return Math.round(CANVAS_H_DP * long_side / short_side);
+    }
+
+    /** Upright, the desktop is laid out at the screen's own size in dp, so it is not scaled. */
+    private int screenDp(boolean width) {
+        android.content.res.Configuration config = getResources().getConfiguration();
+        int dp = width ? config.screenWidthDp : config.screenHeightDp;
+        return dp > 0 ? dp : (width ? 360 : 640);
     }
 
     private GradientDrawable panelBackground() {
