@@ -687,7 +687,8 @@ public class MainActivity extends BaseActivity {
         }
         ArrayList arrayList2 = new ArrayList();
         boolean z = byId == null && this.tab.equals("pages");
-        this.tabBar.setVisibility(byId == null ? 0 : 8);
+        // On the desktop each tab is its own window, so the tab bar is not needed.
+        this.tabBar.setVisibility(byId == null && !DesktopActivity.isOpen() ? 0 : 8);
         this.searchBox.setVisibility(byId == null && this.tab.equals("pages") ? 0 : 8);
         styleTabs();
         List<Account> hits = searchHits(ordered);
