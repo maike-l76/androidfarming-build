@@ -489,4 +489,6 @@ Total opens: %4$d</string>
     <string name="own_service_category">Category</string>
     <string name="own_service_pick_category">Choose category</string>
     <string name="own_service_category_required">Choose a category first.</string>
+    <string name="st_landscape">Landscape mode</string>
+    <string name="st_landscape_desc">On: the app stays sideways, like a game. Off: normal upright mode. Applies at once.</string>
 </resources>

@@ -20,9 +20,6 @@ import android.widget.TextView;
  * and the window closes itself when the page is done.
  */
 public class AccountWebActivity extends Activity {
-    /** A run window gives up after this long, the same limit the floating windows had. */
-    private static final long RUN_LIMIT_MS = 180000L;
-
     /** The desktop page is laid out at this width (CSS px) and then scaled to fit the window. */
     private static final double REFERENCE_WIDTH = 800.0;
     private static final double MIN_SCALE = 0.35;
@@ -92,12 +89,6 @@ public class AccountWebActivity extends Activity {
             }
         });
         if (this.run) {
-            this.handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    done("timeout");
-                }
-            }, RUN_LIMIT_MS);
         }
     }
 
@@ -139,6 +130,11 @@ public class AccountWebActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface
         public void done(String result) {
+            // Only a Follow that was clicked ends the window. A page without a Follow button stays open,
+            // and the user flags it and closes it.
+            if (!"follow".equals(result)) {
+                return;
+            }
             AccountWebActivity.this.handler.post(new Runnable() {
                 @Override
                 public void run() {

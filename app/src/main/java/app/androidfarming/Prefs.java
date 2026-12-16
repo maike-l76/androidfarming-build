@@ -21,6 +21,7 @@ final class Prefs {
     private static final String POP_W = "popup_w_dp";
     private static final String PRELOAD_MAX = "preload_max";
     private static final String SECURE = "secure_screen";
+    private static final String LANDSCAPE = "landscape_mode";
     private static final String TAB = "home_tab";
     private static final String TOUR_SEEN = "tour_seen";
 
@@ -285,6 +286,15 @@ final class Prefs {
 
     public static void setTourSeen(Context context, boolean z) {
         sp(context).edit().putBoolean(TOUR_SEEN, z).apply();
+    }
+
+    /** Landscape (like a game, the default) or normal (upright) mode. */
+    public static boolean landscape(Context context) {
+        return sp(context).getBoolean(LANDSCAPE, true);
+    }
+
+    public static void setLandscape(Context context, boolean z) {
+        sp(context).edit().putBoolean(LANDSCAPE, z).apply();
     }
 
     public static boolean secureScreen(Context context) {

@@ -115,6 +115,16 @@ public class DesktopActivity extends BaseActivity {
     private String runUrl;
     private int runAtOnce = 1;
 
+    /** Sets the orientation of the desktop: landscape (game-like) or normal (upright). Windows are kept. */
+    public static void applyOrientation(android.content.Context context, boolean landscape) {
+        DesktopActivity desk = current;
+        if (desk != null) {
+            desk.setRequestedOrientation(landscape
+                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+    }
+
     /** True while the desktop is open, so screens can lay themselves out for a large window. */
     static boolean isOpen() {
         return current != null;
@@ -218,6 +228,9 @@ public class DesktopActivity extends BaseActivity {
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         current = this;
+        setRequestedOrientation(Prefs.landscape(this)
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         this.manager = new LocalActivityManager(this, false);
         this.manager.dispatchCreate(null);
         setContentView(buildUi());
@@ -531,6 +544,10 @@ public class DesktopActivity extends BaseActivity {
                     DeskWindow win = findById(root);
                     if (win != null && win.accountId != null) {
                         flagAccount(win.accountId);
+                        if (win.run) {
+                            // A problem page is flagged and closed; the batch goes on without it.
+                            removeWindow(win);
+                        }
                     }
                 }
             });
