@@ -16,17 +16,18 @@ final class OwnPages {
     static List<Account> list(Context c) {
         List<Account> all = AccountStore.get(c).all();
         List<Account> out = new ArrayList<>();
+        // Flagged pages have a problem: they are kept in the Flagged group and are not opened by runs.
         for (Account a : all) {
             if (a.plat() == Platform.FACEBOOK && !a.isPage()) {
                 for (Account p : all) {
-                    if (p.plat() == Platform.FACEBOOK && p.isPage() && a.id.equals(p.parentId) && !out.contains(p)) {
+                    if (p.plat() == Platform.FACEBOOK && p.isPage() && !p.flagged && a.id.equals(p.parentId) && !out.contains(p)) {
                         out.add(p);
                     }
                 }
             }
         }
         for (Account a : all) {
-            if (a.plat() == Platform.FACEBOOK && a.isPage() && !out.contains(a)) {
+            if (a.plat() == Platform.FACEBOOK && a.isPage() && !a.flagged && !out.contains(a)) {
                 out.add(a);
             }
         }

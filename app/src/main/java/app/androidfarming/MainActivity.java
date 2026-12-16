@@ -547,11 +547,25 @@ public class MainActivity extends BaseActivity {
     private List<View> buildGrouped(List<Account> list, List<Account> list2) {
         ArrayList arrayList = new ArrayList();
         int i = 0;
+        // Flagged pages (a problem was found) are kept together in one group at the top, not under their profile.
+        List<Account> flagged = new ArrayList<>();
+        for (Account page : list) {
+            if (page.isPage() && page.flagged) {
+                flagged.add(page);
+            }
+        }
+        if (!flagged.isEmpty()) {
+            arrayList.add(Ui.sectionTitle(this, "Flagged pages  \u00b7  " + flagged.size()));
+            for (Account page : flagged) {
+                arrayList.add(buildCard(page, list2));
+                i++;
+            }
+        }
         for (Account account : list) {
             if (!account.isPage()) {
                 ArrayList arrayList2 = new ArrayList();
                 for (Account account2 : list) {
-                    if (account2.isPage() && account.id.equals(account2.parentId)) {
+                    if (account2.isPage() && !account2.flagged && account.id.equals(account2.parentId)) {
                         arrayList2.add(account2);
                     }
                 }
@@ -569,7 +583,7 @@ public class MainActivity extends BaseActivity {
         }
         // Pages whose account was removed still appear here, so no page silently disappears.
         for (Account page : list) {
-            if (page.isPage() && AccountStore.byId(list, page.parentId) == null) {
+            if (page.isPage() && !page.flagged && AccountStore.byId(list, page.parentId) == null) {
                 arrayList.add(buildCard(page, list2));
                 i++;
             }

@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.211)
+# Android Farming: changelog (1.10.80 to 1.10.212)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.212
+
+- Pages: all flagged pages (a problem was found) are kept together in one "Flagged pages" group at the top of the Pages list, not spread under their profiles.
+- Flagged pages are not opened by runs and are left out of New order's page count, until the flag is removed from the page's menu.
 
 ## 1.10.211
 
