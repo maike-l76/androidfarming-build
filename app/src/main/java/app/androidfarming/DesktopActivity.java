@@ -129,6 +129,14 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private static PendingRun pending;
+    /** The canvas and its panels, so the side panels can be sized to the free width. */
+    private LinearLayout canvasView;
+    private View navView;
+    private View controlsView;
+    private int navWidthPx;
+    private int controlsWidthPx;
+    /** Scale of the side panels' items: 1 at the normal width, up to 1.8 when the windows leave room. */
+    private float sideScale = 1f;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
     private final List<Account> runQueue = new ArrayList<>();
     private String runUrl;
@@ -392,13 +400,18 @@ public class DesktopActivity extends BaseActivity {
         boolean sideways = Prefs.landscape(this);
         View nav = buildNav();
         View controls = buildControls();
+        this.canvasView = canvas;
+        this.navView = nav;
+        this.controlsView = controls;
+        this.navWidthPx = Ui.dp(this, NAV_DP);
+        this.controlsWidthPx = Ui.dp(this, CONTROL_DP);
         if (sideways) {
-            canvas.addView(nav, new LinearLayout.LayoutParams(Ui.dp(this, NAV_DP), -1));
+            canvas.addView(nav, new LinearLayout.LayoutParams(this.navWidthPx, -1));
         }
         this.desk = new FrameLayout(this);
         canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
         if (sideways) {
-            canvas.addView(controls, new LinearLayout.LayoutParams(Ui.dp(this, CONTROL_DP), -1));
+            canvas.addView(controls, new LinearLayout.LayoutParams(this.controlsWidthPx, -1));
         }
 
         FrameLayout stage = new FrameLayout(this) {
@@ -473,7 +486,7 @@ public class DesktopActivity extends BaseActivity {
         nav.setBackground(panelBackground());
         nav.addView(panelHeading(getString(R.string.app_name)), new LinearLayout.LayoutParams(-1, -2));
         for (App app : APPS) {
-            nav.addView(launcher(app), pillParams());
+            nav.addView(launcher(app), pillParams(this.sideScale));
         }
         return nav;
     }
@@ -538,8 +551,12 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private LinearLayout.LayoutParams pillParams() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, Ui.dp(this, 42.0f));
-        params.bottomMargin = Ui.dp(this, 6.0f);
+        return pillParams(this.sideScale);
+    }
+
+    private LinearLayout.LayoutParams pillParams(float scale) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, Ui.dp(this, 42.0f * scale));
+        params.bottomMargin = Ui.dp(this, 6.0f * scale);
         return params;
     }
 
@@ -556,13 +573,13 @@ public class DesktopActivity extends BaseActivity {
         int pad = Ui.dp(this, 6.0f);
         badge.setPadding(pad, pad, pad, pad);
         badge.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 9.0f)));
-        pill.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 30.0f), Ui.dp(this, 30.0f)));
+        pill.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 30.0f * this.sideScale), Ui.dp(this, 30.0f * this.sideScale)));
         TextView label = new TextView(this);
         label.setText(app.titleRes);
         label.setTextColor(Ui.color(this, R.color.text));
-        label.setTextSize(13.0f);
+        label.setTextSize(13.0f * this.sideScale);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
-        labelParams.leftMargin = Ui.dp(this, 8.0f);
+        labelParams.leftMargin = Ui.dp(this, 8.0f * this.sideScale);
         pill.addView(label, labelParams);
         pill.setClickable(true);
         pill.setOnClickListener(new View.OnClickListener() {
@@ -598,7 +615,7 @@ public class DesktopActivity extends BaseActivity {
             label.setSingleLine(true);
             label.setEllipsize(TextUtils.TruncateAt.END);
             label.setTextColor(textColor);
-            label.setTextSize(13.0f);
+            label.setTextSize(13.0f * this.sideScale);
             row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.0f));
 
             if (!win.minimized) {
@@ -628,7 +645,7 @@ public class DesktopActivity extends BaseActivity {
                     }
                 }
             });
-            this.taskbarWindows.addView(row, pillParams());
+            this.taskbarWindows.addView(row, pillParams(this.sideScale));
         }
     }
 
@@ -647,7 +664,7 @@ public class DesktopActivity extends BaseActivity {
         button.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int pad = Ui.dp(this, 7.0f);
         button.setPadding(pad, pad, pad, pad);
-        button.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 34.0f), Ui.dp(this, 34.0f)));
+        button.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 34.0f * this.sideScale), Ui.dp(this, 34.0f * this.sideScale)));
         button.setClickable(true);
         button.setOnClickListener(listener);
         return button;
@@ -917,8 +934,13 @@ public class DesktopActivity extends BaseActivity {
      * they were opened. When there are many, the cards shrink so that all of them stay visible.
      */
     private void tile() {
-        int deskW = this.desk.getWidth();
+        boolean sideways = Prefs.landscape(this) && this.canvasView != null && this.navView != null
+                && this.canvasView.getWidth() > 0;
+        int navMin = Ui.dp(this, NAV_DP);
+        int ctlMin = Ui.dp(this, CONTROL_DP);
         int deskH = this.desk.getHeight();
+        // Sideways, the window area can use everything the side panels do not need at their smallest.
+        int deskW = sideways ? this.canvasView.getWidth() - navMin - ctlMin : this.desk.getWidth();
         if (deskW <= 0 || deskH <= 0) {
             return;
         }
@@ -943,6 +965,66 @@ public class DesktopActivity extends BaseActivity {
 
         tileMain(apps, margin, margin, Math.max(1, appsW), availH, gap);
         tileCards(runs, runsX, margin, Math.max(1, runsW), availH, gap);
+        if (!sideways) {
+            return;
+        }
+        int used = deskW;
+        if (apps.isEmpty() && !runs.isEmpty()) {
+            // Only account windows: the window area is as wide as the cards, and the side panels get the rest.
+            int minX = Integer.MAX_VALUE;
+            int maxX = 0;
+            for (DeskWindow win : runs) {
+                minX = Math.min(minX, win.x);
+                maxX = Math.max(maxX, win.x + win.w);
+            }
+            int dx = minX - margin;
+            for (DeskWindow win : runs) {
+                place(win, win.x - dx, win.y, win.w, win.h);
+            }
+            used = (maxX - dx) + margin;
+        }
+        applySides(used, navMin, ctlMin);
+    }
+
+    /**
+     * Sets the window area to the width it uses. The free width is shared by the two side panels, which
+     * grow (and their items grow with them) when there is room, and shrink back as the windows take more.
+     */
+    private void applySides(int deskUsed, int navMin, int ctlMin) {
+        int total = this.canvasView.getWidth();
+        int free = Math.max(0, total - deskUsed - navMin - ctlMin);
+        int nav = navMin + free / 2;
+        int ctl = total - deskUsed - nav;
+        setWidth(this.desk, deskUsed);
+        setWidth(this.navView, nav);
+        setWidth(this.controlsView, ctl);
+        this.navWidthPx = nav;
+        this.controlsWidthPx = ctl;
+        float scale = Math.max(1f, Math.min(1.8f, nav / (float) navMin));
+        if (Math.abs(scale - this.sideScale) > 0.05f) {
+            this.sideScale = scale;
+            rebuildSides();
+        }
+    }
+
+    private void setWidth(View view, int width) {
+        ViewGroup.LayoutParams current = view.getLayoutParams();
+        if (current != null && current.width == width) {
+            return;
+        }
+        view.setLayoutParams(new LinearLayout.LayoutParams(width, -1));
+    }
+
+    /** Rebuilds both side panels at the current scale (their items grow or shrink with the free width). */
+    private void rebuildSides() {
+        this.canvasView.removeView(this.navView);
+        this.navView = buildNav();
+        this.canvasView.addView(this.navView, 0, new LinearLayout.LayoutParams(this.navWidthPx, -1));
+        this.canvasView.removeView(this.controlsView);
+        this.controlsView = buildControls();
+        this.canvasView.addView(this.controlsView, new LinearLayout.LayoutParams(this.controlsWidthPx, -1));
+        refreshTaskbar();
+        updateClock();
     }
 
     /** Main screens: one fills the area; several share it in a grid, each kept landscape. */

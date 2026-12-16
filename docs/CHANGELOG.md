@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.214)
+# Android Farming: changelog (1.10.80 to 1.10.215)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.215
+
+- Desktop: the window area takes the width its windows need. The empty space at the sides is given to the side panels: the menu on the left and the window list on the right grow, and their items grow with them.
+- With more windows the window area takes more width, and the side panels shrink back to their normal size. Screens that fill the desktop (New order, Accounts, etc.) keep the normal side panels.
 
 ## 1.10.214
 
