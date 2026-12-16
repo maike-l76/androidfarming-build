@@ -1,6 +1,15 @@
-# Android Farming: changelog (1.10.80 to 1.10.210)
+# Android Farming: changelog (1.10.80 to 1.10.211)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.211
+
+- Desktop runs are recorded like the old floating runs: every Follow counts toward its link and its order. Before this, desktop Follows were not counted, so orders showed 0 pages and stayed "Stopped".
+- When the run has no window left and nothing queued, the order is finished with its final count, the run is no longer "Running", and the run notice is sent. A run finished with pages left shows "Stopped".
+- Close all also finishes the run with its final count.
+- Permissions: the overlay ("display over other apps") permission is no longer asked for in the setup check or in Settings. Notification permission is asked for automatically the first time the app starts. Battery is still offered once in the check.
+- Normal mode still uses the floating windows, so the overlay permission is still asked for there when a page is started from normal mode.
+- Orders created before this version that were run on the desktop keep their old counts (they were never recorded).
 
 ## 1.10.210
 

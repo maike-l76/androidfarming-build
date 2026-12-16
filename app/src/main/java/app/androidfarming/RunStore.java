@@ -98,6 +98,40 @@ public final class RunStore {
         }
     }
 
+    /** A page's Follow was done in the desktop: it counts as opened for this link's run. */
+    static void recordFollow(final Context context, final String linkId, final String accountId) {
+        edit(context, new Edit() {
+            @Override
+            public boolean apply(List<Run> list) {
+                for (Run run : list) {
+                    if (linkId.equals(run.linkId)) {
+                        return run.opened.add(accountId);
+                    }
+                }
+                return false;
+            }
+        });
+    }
+
+    /** The desktop run of this link has no window and nothing queued: it is finished. Returns it, or null. */
+    static Run finishFromDesktop(final Context context, final String linkId) {
+        final Run[] out = new Run[1];
+        edit(context, new Edit() {
+            @Override
+            public boolean apply(List<Run> list) {
+                for (Run run : list) {
+                    if (linkId.equals(run.linkId) && !run.notified) {
+                        run.notified = true;
+                        out[0] = run;
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
+        return out[0];
+    }
+
     private RunStore() {
     }
 

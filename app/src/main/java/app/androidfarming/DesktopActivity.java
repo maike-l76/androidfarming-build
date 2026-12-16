@@ -83,6 +83,7 @@ public class DesktopActivity extends BaseActivity {
         int y;
         int w;
         int h;
+        String linkId;
 
         DeskWindow(App app, String id, int slot, FrameLayout root, FrameLayout frame, View titleBar) {
             this.app = app;
@@ -115,6 +116,8 @@ public class DesktopActivity extends BaseActivity {
     private final List<Account> runQueue = new ArrayList<>();
     private String runUrl;
     private int runAtOnce = 1;
+    /** The link whose run is going now (null when none). Its Follows are recorded and its order finished. */
+    private String activeLinkId;
 
     /** The screen the app opens on: the desktop in landscape mode, the phone screens in normal mode. */
     public static Intent homeIntent(android.content.Context context) {
@@ -147,7 +150,7 @@ public class DesktopActivity extends BaseActivity {
      * Starts a run inside the desktop: one window per account, all opening the same link, up to atOnce
      * at a time. A new window opens when one of them is closed. Returns false when no desktop is open.
      */
-    public static boolean startRun(final List<Account> accounts, final String url, final int atOnce) {
+    public static boolean startRun(final String linkId, final List<Account> accounts, final String url, final int atOnce) {
         final DesktopActivity desk = current;
         if (desk == null) {
             return false;
@@ -155,14 +158,15 @@ public class DesktopActivity extends BaseActivity {
         desk.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                desk.beginRun(accounts, url, atOnce);
+                desk.beginRun(linkId, accounts, url, atOnce);
             }
         });
         return true;
     }
 
-    private void beginRun(List<Account> accounts, String url, int atOnce) {
+    private void beginRun(String linkId, List<Account> accounts, String url, int atOnce) {
         this.runQueue.clear();
+        this.activeLinkId = linkId;
         for (Account a : accounts) {
             if (a.signedIn()) {
                 this.runQueue.add(a);
@@ -197,6 +201,7 @@ public class DesktopActivity extends BaseActivity {
         }
         if (runs.isEmpty()) {
             fillRunWindows();
+            completeIfIdle();
             return;
         }
         for (DeskWindow win : runs) {
@@ -210,6 +215,30 @@ public class DesktopActivity extends BaseActivity {
         }
         this.closingBatch = false;
         fillRunWindows();
+        completeIfIdle();
+    }
+
+    /**
+     * When the run has no window left and nothing queued, it is finished: its order gets the final count
+     * (what was opened, and what was left), the run leaves the Running state, and the run notice is sent.
+     */
+    private void completeIfIdle() {
+        if (this.activeLinkId == null || runWindowCount() > 0 || !this.runQueue.isEmpty()) {
+            return;
+        }
+        final String linkId = this.activeLinkId;
+        this.activeLinkId = null;
+        final android.content.Context app = getApplicationContext();
+        BgWork.run(() -> {
+            RunStore.Run run = RunStore.finishFromDesktop(app, linkId);
+            if (run == null) {
+                return;
+            }
+            int opened = run.openedCount();
+            int left = run.waiting();
+            OrderHistory.markFinished(app, linkId, opened, left);
+            Notifier.runDone(app, run.title, opened, left);
+        });
     }
 
     private boolean closingBatch;
@@ -232,6 +261,7 @@ public class DesktopActivity extends BaseActivity {
         DeskWindow win = openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
         win.run = true;
         win.accountId = a.id;
+        win.linkId = this.activeLinkId;
         // The window was placed before it was known to be a run window: lay the desktop out again.
         tile();
         updateKeepAwake();
@@ -247,6 +277,7 @@ public class DesktopActivity extends BaseActivity {
         this.manager = new LocalActivityManager(this, false);
         this.manager.dispatchCreate(null);
         setContentView(buildUi());
+        Perms.autoAskNotifications(this);
         this.desk.post(new Runnable() {
             @Override
             public void run() {
@@ -573,6 +604,7 @@ public class DesktopActivity extends BaseActivity {
         for (DeskWindow win : new ArrayList<>(this.windows)) {
             removeWindowNow(win);
         }
+        completeIfIdle();
         updateKeepAwake();
     }
 
@@ -793,6 +825,15 @@ public class DesktopActivity extends BaseActivity {
                     if (win.id.equals(winId)) {
                         // The window stays until every window of its batch is done, then the batch closes together.
                         win.runDone = true;
+                        if (win.linkId != null && win.accountId != null) {
+                            final android.content.Context app = desk.getApplicationContext();
+                            final String link = win.linkId;
+                            final String account = win.accountId;
+                            BgWork.run(() -> {
+                                OpenedStore.add(app, link, Collections.singletonList(account));
+                                RunStore.recordFollow(app, link, account);
+                            });
+                        }
                         desk.checkBatch();
                         return;
                     }

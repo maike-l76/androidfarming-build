@@ -38,7 +38,17 @@ public final class Perms {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static boolean allGranted(Context context) {
-        return overlay(context) && notifications(context) && battery(context);
+        // Floating windows are not used on the desktop, so the overlay permission is not asked for.
+        return notifications(context) && battery(context);
+    }
+
+    /** Asks for notification permission by itself, once, the first time the app starts. */
+    static void autoAskNotifications(Activity activity) {
+        android.content.SharedPreferences ui = activity.getSharedPreferences("ui", 0);
+        if (!ui.getBoolean("notif_asked", false) && !notifications(activity)) {
+            ui.edit().putBoolean("notif_asked", true).apply();
+            askNotifications(activity);
+        }
     }
 
     private static boolean start(Context context, Intent intent) {
@@ -87,34 +97,15 @@ public final class Perms {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static void promptIfNeeded(final Activity activity) {
-        final int i;
         String str;
         String str2;
-        if (!allGranted(activity)) {
-            if (!overlay(activity)) {
-                i = 0;
-                str = activity.getString(R.string.perm_allow_float);
-                str2 = activity.getString(R.string.perm_overlay_desc);
-            } else if (!notifications(activity)) {
-                i = 1;
-                str = activity.getString(R.string.perm_allow_notif);
-                str2 = activity.getString(R.string.perm_notif_desc);
-            } else {
-                i = 2;
-                str = activity.getString(R.string.perm_keep_running);
-                str2 = activity.getString(R.string.perm_battery_desc);
-            }
+        // Notifications are asked for automatically (autoAskNotifications). Only battery is offered here.
+        if (!battery(activity)) {
+            str = activity.getString(R.string.perm_keep_running);
+            str2 = activity.getString(R.string.perm_battery_desc);
             Prompt.actions(activity, str, str2,
                     new String[]{activity.getString(R.string.perm_not_now), activity.getString(R.string.perm_allow)},
-                    new Runnable[]{null, () -> {
-                        if (i == 0) {
-                            Perms.askOverlay(activity);
-                        } else if (i == 1) {
-                            Perms.askNotifications(activity);
-                        } else {
-                            Perms.askBattery(activity);
-                        }
-                    }}).show();
+                    new Runnable[]{null, () -> Perms.askBattery(activity)}).show();
         }
     }
 }

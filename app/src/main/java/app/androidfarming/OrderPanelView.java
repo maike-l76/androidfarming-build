@@ -697,7 +697,23 @@ final class OrderPanelView extends ScrollView {
                 .putLong("last_" + linkId, System.currentTimeMillis())
                 .commit();
         // Inside the desktop the pages open as windows there; otherwise the old floating windows are used.
-        boolean inDesktop = DesktopActivity.startRun(chosen, url, atOnce);
+        boolean inDesktop = DesktopActivity.isOpen();
+        if (inDesktop) {
+            // The run's record: its pages, and what the link's earlier runs already opened.
+            List<String> ids = new ArrayList<>();
+            for (Account a : chosen) {
+                if (a.signedIn()) {
+                    ids.add(a.id);
+                }
+            }
+            for (RunStore.Run old : RunStore.all(host)) {
+                if (linkId.equals(old.linkId)) {
+                    OpenedStore.add(host, linkId, old.opened);
+                }
+            }
+            RunStore.start(host, linkId, title == null ? url : title, url, null, ids, chosen.size() - ids.size(), atOnce, batch);
+            inDesktop = DesktopActivity.startRun(linkId, chosen, url, atOnce);
+        }
         int[] run = inDesktop ? new int[] {chosen.size()} : Popups.startRun(host, linkId, title == null ? url : title, url, null, chosen, atOnce, batch);
         if (run[0] == 0) {
             Ui.toast(host, R.string.popup_signin_first);
@@ -990,7 +1006,8 @@ final class OrderPanelView extends ScrollView {
         details.setOnClickListener(v -> showRunDetails(r));
         actions.addView(details);
 
-        int kind = held ? STATUS_HELD : done ? STATUS_DONE : STATUS_RUNNING;
+        // A run that was finished with pages left is "Stopped"; one still going is "Running".
+        int kind = held ? STATUS_HELD : done ? STATUS_DONE : r.notified ? STATUS_STOPPED : STATUS_RUNNING;
         StringBuilder line = new StringBuilder();
         if (left > 0) {
             line.append(left).append(" left  \u00b7  ");

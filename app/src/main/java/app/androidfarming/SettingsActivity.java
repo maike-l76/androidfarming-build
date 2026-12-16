@@ -92,15 +92,8 @@ public class SettingsActivity extends BaseActivity {
         linearLayout3.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 32.0f));
         scrollView.addView(linearLayout3, new FrameLayout.LayoutParams(-1, -2));
         linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        linearLayout3.addView(sectionTitleText(getString(R.string.st_floating)));
+        linearLayout3.addView(sectionTitleText(getString(R.string.st_notifications)));
         LinearLayout group = group();
-        group.addView(permRow(getString(R.string.st_overlay), getString(R.string.st_overlay_desc), Perms.overlay(this), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.2
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                Perms.askOverlay(SettingsActivity.this);
-            }
-        }));
-        group.addView(Ui.divider(this));
         group.addView(permRow(getString(R.string.st_notifications), getString(R.string.st_notifications_desc), Perms.notifications(this), new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.3
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
