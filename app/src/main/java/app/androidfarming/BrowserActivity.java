@@ -163,7 +163,7 @@ public abstract class BrowserActivity extends BaseActivity {
         String stringExtra = intent.getStringExtra(EXTRA_ID);
         if (stringExtra != null && !stringExtra.equals(this.accountId)) {
             setIntent(intent);
-            recreate();
+            refreshScreen();
         } else if (this.accountId != null) {
             this.store.touch(this.accountId);
             // The window is already open: a target link sent to it must still be opened.
@@ -576,7 +576,7 @@ public abstract class BrowserActivity extends BaseActivity {
                     BrowserActivity.this.web.destroy();
                     BrowserActivity.this.web = null;
                     BrowserActivity.this.sessionReady = false;
-                    BrowserActivity.this.recreate();
+                    BrowserActivity.this.refreshScreen();
                 }
                 return true;
             }

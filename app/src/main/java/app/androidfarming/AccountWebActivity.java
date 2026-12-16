@@ -41,6 +41,9 @@ public class AccountWebActivity extends Activity {
         WebSettings settings = this.web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        // The whole desktop page fits the small window (scaled down), instead of being cut off.
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
         // Run windows show the desktop Facebook site, the same as the floating windows did.
         String ua = settings.getUserAgentString();
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([0-9.]+)").matcher(ua);

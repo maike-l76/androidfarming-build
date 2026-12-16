@@ -114,7 +114,7 @@ abstract class BaseActivity extends Activity {
         }
         if (this.localeVersion != LocaleHelper.version) {
             this.localeVersion = LocaleHelper.version;
-            recreate();
+            refreshScreen();
         }
     }
 
@@ -124,5 +124,15 @@ abstract class BaseActivity extends Activity {
 
     public void styleSystemBars() {
         Ui.styleBars(this);
+    }
+
+    /**
+     * Rebuilds the screen after a setting changed. A screen that runs inside the desktop cannot be
+     * recreated, so there it simply keeps running; the new setting applies when the window is opened again.
+     */
+    protected void refreshScreen() {
+        if (getParent() == null) {
+            recreate();
+        }
     }
 }

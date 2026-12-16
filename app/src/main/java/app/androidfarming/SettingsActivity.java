@@ -160,7 +160,7 @@ public class SettingsActivity extends BaseActivity {
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public void onCheckedChanged(CompoundButton compoundButton, boolean z) {
                 Prefs.setSecureScreen(SettingsActivity.this, z);
-                SettingsActivity.this.recreate();
+                SettingsActivity.this.refreshScreen();
             }
         });
         group2.addView(row(getString(R.string.screen_protect), getString(R.string.screen_protect_desc), r52, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.9
@@ -214,7 +214,7 @@ public class SettingsActivity extends BaseActivity {
             public void onClick(View view) {
                 Prompt.choose(SettingsActivity.this, getString(R.string.account_check_auto_pick), names, which -> {
                             AccountCheck.setInterval(SettingsActivity.this, intervals[which]);
-                            recreate();
+                            refreshScreen();
                         }).show();
             }
         }));
@@ -585,7 +585,7 @@ public class SettingsActivity extends BaseActivity {
     private void lockDrive() {
         DriveSync.forgetPassphrase(this);
         driveToast(getString(R.string.st_drive_locked));
-        recreate();
+        refreshScreen();
     }
 
     private void driveTap() {
@@ -683,7 +683,7 @@ public class SettingsActivity extends BaseActivity {
                     public void run() {
                         dialog.dismiss();
                         driveToast(message);
-                        SettingsActivity.this.recreate();
+                        SettingsActivity.this.refreshScreen();
                     }
                 });
             }
