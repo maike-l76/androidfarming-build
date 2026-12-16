@@ -28,6 +28,8 @@ public class AccountWebActivity extends Activity {
     private String winId;
     private String accountId;
     private boolean run;
+    /** True in a Remove followers run: the window presses Unfollow instead of Follow. */
+    private boolean unfollow;
     private boolean finished;
     private WebView web;
 
@@ -41,6 +43,7 @@ public class AccountWebActivity extends Activity {
         final String url = getIntent().getStringExtra("url").replace("://m.facebook.com", "://www.facebook.com");
         this.winId = getIntent().getStringExtra("winId");
         this.run = this.winId != null;
+        this.unfollow = getIntent().getBooleanExtra("unfollow", false);
 
         this.web = new WebView(this);
         WebSettings settings = this.web.getSettings();
@@ -63,7 +66,9 @@ public class AccountWebActivity extends Activity {
                 fitPage();
                 if (AccountWebActivity.this.run && !AccountWebActivity.this.finished) {
                     view.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
-                    view.evaluateJavascript(PopupService.actionScriptFor(AccountWebActivity.this), null);
+                    view.evaluateJavascript(AccountWebActivity.this.unfollow
+                            ? PopupService.unfollowScriptFor(AccountWebActivity.this)
+                            : PopupService.actionScriptFor(AccountWebActivity.this), null);
                 }
             }
         });
@@ -147,8 +152,10 @@ public class AccountWebActivity extends Activity {
                 });
                 return;
             }
-            // Only a Follow that was clicked ends the window normally.
-            if (!"follow".equals(result)) {
+            // Only a Follow (or, in a Remove followers run, a finished Unfollow) ends the window normally.
+            boolean finishedUnfollow = AccountWebActivity.this.unfollow
+                    && ("unfollowed".equals(result) || "not-following".equals(result));
+            if (!"follow".equals(result) && !finishedUnfollow) {
                 return;
             }
             AccountWebActivity.this.handler.post(new Runnable() {

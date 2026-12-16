@@ -1489,10 +1489,18 @@ final class OrderPanelView extends ScrollView {
         String id = RunStore.UNFOLLOW_PREFIX + r.linkId;
         Prefs.setLinkHeld(host, id, false);
         Prefs.setStoppedIds(host, id, new java.util.HashSet<String>());
-        int[] run = Popups.startRun(host, id, "Remove followers: " + (r.title == null ? safe : r.title), safe, null, pages, ownAtOnce);
-        if (run[0] == 0) {
-            Ui.toast(host, R.string.popup_signin_first);
+        // The same desktop windows as Follow: each page presses Unfollow, then its window closes.
+        List<String> ids = new ArrayList<>();
+        for (Account a : pages) {
+            ids.add(a.id);
         }
+        for (RunStore.Run old : RunStore.all(host)) {
+            if (id.equals(old.linkId)) {
+                OpenedStore.add(host, id, old.opened);
+            }
+        }
+        RunStore.start(host, id, "Remove followers: " + (r.title == null ? safe : r.title), safe, null, ids, 0, ownAtOnce, null);
+        DesktopActivity.launchRun(host, id, pages, safe, ownAtOnce);
     }
 
     /** Restart: only the pages this link has not opened yet, chosen by count and speed. */

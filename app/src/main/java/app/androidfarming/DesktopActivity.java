@@ -288,6 +288,8 @@ public class DesktopActivity extends BaseActivity {
         intent.putExtra("accountId", a.id);
         intent.putExtra("cookies", a.cookies);
         intent.putExtra("url", this.runUrl);
+        // A "Remove followers" run presses Unfollow in its windows instead of Follow.
+        intent.putExtra("unfollow", this.activeLinkId != null && this.activeLinkId.startsWith(RunStore.UNFOLLOW_PREFIX));
         DeskWindow win = openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
         win.run = true;
         win.accountId = a.id;
