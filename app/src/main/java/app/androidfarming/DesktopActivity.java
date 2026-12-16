@@ -33,7 +33,7 @@ import java.util.Locale;
 public class DesktopActivity extends BaseActivity {
     /** Phone proportions for one window card: width : height. */
     private static final float CARD_W_RATIO = 9f;
-    private static final float CARD_H_RATIO = 19.5f;
+    private static final float CARD_H_RATIO = 16f;
 
     @Override
     protected int readableMaxDp() {
@@ -457,12 +457,14 @@ public class DesktopActivity extends BaseActivity {
 
         final TextView title = new TextView(this);
         title.setText(windowTitle);
-        title.setTextColor(Ui.color(this, R.color.text));
+        boolean accountWindow = intent.hasExtra("accountId");
+        title.setTextColor(Ui.color(this, accountWindow ? R.color.on_primary : R.color.text));
         title.setTextSize(14.0f);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setSingleLine(true);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        title.setBackground(Ui.shape(Ui.color(this, R.color.chip), 0.0f));
+        // Account windows get the blue Facebook-style header, like the phone cards in the reference design.
+        title.setBackground(Ui.shape(Ui.color(this, accountWindow ? R.color.primary : R.color.chip), 0.0f));
         title.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 6.0f), 0);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -664,7 +666,7 @@ public class DesktopActivity extends BaseActivity {
         Collections.sort(runs, (a, b) -> a.slot - b.slot);
 
         int margin = Ui.dp(this, 12.0f);
-        int gap = Ui.dp(this, 12.0f);
+        int gap = Ui.dp(this, 8.0f);
         int availW = Math.max(1, deskW - 2 * margin);
         int availH = Math.max(1, deskH - 2 * margin);
         boolean both = !apps.isEmpty() && !runs.isEmpty();
