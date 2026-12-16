@@ -680,6 +680,26 @@ public class DesktopActivity extends BaseActivity {
         openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
     }
 
+    /** A run window whose page has no Follow button: the page is flagged and the window closes. */
+    static void flagRunWindow(final String winId, final String accountId) {
+        final DesktopActivity desk = current;
+        if (desk == null) {
+            return;
+        }
+        desk.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                for (DeskWindow win : new ArrayList<>(desk.windows)) {
+                    if (win.id.equals(winId)) {
+                        desk.flagAccount(accountId);
+                        desk.removeWindow(win);
+                        return;
+                    }
+                }
+            }
+        });
+    }
+
     /** Called by a run window when its page is done: the window closes and the next account opens. */
     static void finishRunWindow(final String winId, final String result) {
         final DesktopActivity desk = current;

@@ -26,6 +26,7 @@ public class AccountWebActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String winId;
+    private String accountId;
     private boolean run;
     private boolean finished;
     private WebView web;
@@ -33,7 +34,8 @@ public class AccountWebActivity extends Activity {
     @Override
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        final String accountId = getIntent().getStringExtra("accountId");
+        this.accountId = getIntent().getStringExtra("accountId");
+        final String accountId = this.accountId;
         final String cookies = getIntent().getStringExtra("cookies");
         final String url = getIntent().getStringExtra("url").replace("://m.facebook.com", "://www.facebook.com");
         this.winId = getIntent().getStringExtra("winId");
@@ -130,8 +132,21 @@ public class AccountWebActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface
         public void done(String result) {
-            // Only a Follow that was clicked ends the window. A page without a Follow button stays open,
-            // and the user flags it and closes it.
+            if ("notfound".equals(result)) {
+                // No Follow button on this page: the app flags it and closes the window itself.
+                AccountWebActivity.this.handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (AccountWebActivity.this.finished || !AccountWebActivity.this.run) {
+                            return;
+                        }
+                        AccountWebActivity.this.finished = true;
+                        DesktopActivity.flagRunWindow(AccountWebActivity.this.winId, AccountWebActivity.this.accountId);
+                    }
+                });
+                return;
+            }
+            // Only a Follow that was clicked ends the window normally.
             if (!"follow".equals(result)) {
                 return;
             }
