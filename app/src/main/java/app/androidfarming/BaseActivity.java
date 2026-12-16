@@ -23,12 +23,6 @@ abstract class BaseActivity extends Activity {
         }
     }
 
-    @Override
-    public void onCreate(Bundle bundle) {
-        followPhoneRotation(this);
-        super.onCreate(bundle);
-    }
-
     protected boolean holdLoading() {
         return false;
     }
@@ -101,6 +95,7 @@ abstract class BaseActivity extends Activity {
 
     @Override // android.app.Activity
     public void onCreate(Bundle bundle) {
+        followPhoneRotation(this);
         super.onCreate(bundle);
         this.localeVersion = LocaleHelper.version;
         if (Prefs.secureScreen(this)) {
