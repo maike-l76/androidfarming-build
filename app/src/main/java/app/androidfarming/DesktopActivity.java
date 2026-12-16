@@ -17,7 +17,6 @@ import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.Toast;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -143,6 +142,8 @@ public class DesktopActivity extends BaseActivity {
     private int runAtOnce = 1;
     /** The link whose run is going now (null when none). Its Follows are recorded and its order finished. */
     private String activeLinkId;
+    /** Runs started while another was already going. Each starts in turn once the one before it finishes. */
+    private final List<PendingRun> linkQueue = new ArrayList<>();
 
     /** The screen the app opens on: the desktop in landscape mode, the phone screens in normal mode. */
     public static Intent homeIntent(android.content.Context context) {
@@ -203,6 +204,12 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void beginRun(String linkId, List<Account> accounts, String url, int atOnce) {
+        if (this.activeLinkId != null) {
+            // A run is already going: this one waits its turn instead of cutting the first one off.
+            this.linkQueue.add(new PendingRun(linkId, new ArrayList<>(accounts), url, atOnce));
+            Toast.makeText(this, "Queued. It will start once the current run finishes.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         this.runQueue.clear();
         this.activeLinkId = linkId;
         for (Account a : accounts) {
@@ -264,8 +271,17 @@ public class DesktopActivity extends BaseActivity {
         if (this.activeLinkId == null || runWindowCount() > 0 || !this.runQueue.isEmpty()) {
             return;
         }
-        final String linkId = this.activeLinkId;
+        String linkId = this.activeLinkId;
         this.activeLinkId = null;
+        finishLink(linkId);
+        if (!this.linkQueue.isEmpty()) {
+            PendingRun next = this.linkQueue.remove(0);
+            beginRun(next.linkId, next.accounts, next.url, next.atOnce);
+        }
+    }
+
+    /** Gives a link's order its final count and sends the run notice. Safe to call more than once. */
+    private void finishLink(final String linkId) {
         final android.content.Context app = getApplicationContext();
         BgWork.run(() -> {
             RunStore.Run run = RunStore.finishFromDesktop(app, linkId);
@@ -673,10 +689,16 @@ public class DesktopActivity extends BaseActivity {
     /** Closes every open window and drops any page run that is still waiting to open. */
     private void closeAllWindows() {
         this.runQueue.clear();
+        // Runs still waiting their turn are stopped too, not started the moment the screen is cleared.
+        List<PendingRun> queued = new ArrayList<>(this.linkQueue);
+        this.linkQueue.clear();
         for (DeskWindow win : new ArrayList<>(this.windows)) {
             removeWindowNow(win);
         }
         completeIfIdle();
+        for (PendingRun run : queued) {
+            finishLink(run.linkId);
+        }
         updateKeepAwake();
     }
 
@@ -761,10 +783,7 @@ public class DesktopActivity extends BaseActivity {
 
         if (intent.hasExtra("accountId")) {
             // Account windows get the flag button: marks the page as having a problem.
-            android.widget.ImageButton flag = Ui.iconButton(this, R.drawable.ic_flag, R.string.flag_page, R.color.text);
-            int pad = Ui.dp(this, 8.0f);
-            flag.setPadding(pad, pad, pad, pad);
-            flag.setOnClickListener(new View.OnClickListener() {
+            bar.addView(windowButton(R.drawable.ic_flag, false, new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     DeskWindow win = findById(root);
@@ -776,10 +795,9 @@ public class DesktopActivity extends BaseActivity {
                         }
                     }
                 }
-            });
-            bar.addView(flag, new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), -1));
+            }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
         }
-        bar.addView(windowButton("–", new View.OnClickListener() {
+        bar.addView(windowButton(R.drawable.ic_minimize, false, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 DeskWindow win = findById(root);
@@ -787,8 +805,8 @@ public class DesktopActivity extends BaseActivity {
                     minimize(win);
                 }
             }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), -1));
-        bar.addView(windowButton("×", new View.OnClickListener() {
+        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
+        bar.addView(windowButton(R.drawable.ic_close, true, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 DeskWindow win = findById(root);
@@ -796,21 +814,21 @@ public class DesktopActivity extends BaseActivity {
                     removeWindow(win);
                 }
             }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), -1));
-        bar.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(this, 36.0f)));
+        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
+        bar.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f)));
         if (accountWindow) {
             // Account windows have no title bar: the page's own header is shown in full. The three
             // buttons float as a small pill at the bottom-right corner of the card.
             title.setVisibility(View.GONE);
             bar.setBackground(Ui.shape(android.graphics.Color.argb(200, 10, 14, 22), Ui.dp(this, 14.0f)));
             bar.setPadding(Ui.dp(this, 4.0f), 0, Ui.dp(this, 4.0f), 0);
-            FrameLayout.LayoutParams pill = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 32.0f), Gravity.BOTTOM | Gravity.END);
+            FrameLayout.LayoutParams pill = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40.0f), Gravity.BOTTOM | Gravity.END);
             pill.setMargins(0, 0, Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
             bar.setLayoutParams(pill);
         }
 
         if (!accountWindow) {
-            column.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 36.0f)));
+            column.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f)));
         }
         column.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
@@ -827,15 +845,21 @@ public class DesktopActivity extends BaseActivity {
         return win;
     }
 
-    private View windowButton(String glyph, View.OnClickListener listener) {
-        TextView button = new TextView(this);
-        button.setText(glyph);
-        button.setGravity(Gravity.CENTER);
-        button.setTextSize(16.0f);
-        button.setTextColor(Ui.color(this, R.color.muted));
+    /** A visible, easy-to-hit title-bar button: an icon on its own round chip, not a bare dim glyph. */
+    private View windowButton(int iconRes, boolean danger, View.OnClickListener listener) {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f));
+        ImageView button = new ImageView(this);
+        button.setImageResource(iconRes);
+        button.setImageTintList(ColorStateList.valueOf(Ui.color(this, danger ? R.color.on_primary : R.color.text)));
+        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int pad = Ui.dp(this, 7.0f);
+        button.setPadding(pad, pad, pad, pad);
+        button.setBackground(Ui.shape(Ui.color(this, danger ? R.color.danger : R.color.chip), Ui.dp(this, 9.0f)));
         button.setClickable(true);
         button.setOnClickListener(listener);
-        return button;
+        wrap.addView(button, new FrameLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f)));
+        return wrap;
     }
 
     /** Finds the window a root view belongs to (the buttons are created before the window object exists). */

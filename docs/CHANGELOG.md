@@ -1,6 +1,14 @@
-# Android Farming: changelog (1.10.80 to 1.10.215)
+# Android Farming: changelog (1.10.80 to 1.10.216)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.216
+
+- Bug fix: starting a new run (New order, Restart, or Remove followers) while another run's windows were still open used to cut the first run off — its remaining pages were dropped, and its Follows could be recorded against the wrong order once it closed. A new run started this way now waits and starts automatically once the one in progress is done, instead of overwriting it. A short message says when a run is waiting its turn.
+- Close all now also stops any such waiting run (with its final count), instead of leaving it stuck as "Running" with nothing happening.
+- Visibility: the minimise, close and flag buttons on every window are bigger and clearer — icons on a visible chip (close in red) instead of a faint "–" / "×" / grey icon that was easy to miss.
+- Code cleanliness: a duplicate import removed.
+- Known gap, not yet moved into the desktop: the Links screen's Stop/Hold/Restart buttons, and the "Account check" / "Page control" browse screens, still open their own separate-process windows outside the desktop grid. Follow, Remove followers and New order are fully inside the desktop.
 
 ## 1.10.215
 
