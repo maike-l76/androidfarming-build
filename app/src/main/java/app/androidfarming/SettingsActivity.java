@@ -54,6 +54,9 @@ public class SettingsActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        if (getParent() == null && !Prefs.landscape(this)) {
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
         // This screen holds the Drive backup passphrase and the account list: no screenshot or
         // screen recording of it, the same protection the PIN lock screen already has.
         getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE,
@@ -194,10 +197,22 @@ public class SettingsActivity extends BaseActivity {
         final Switch landscapeSwitch = new Switch(this);
         landscapeSwitch.setChecked(Prefs.landscape(this));
         landscapeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            private boolean reverting;
+
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean z) {
+                if (this.reverting) {
+                    return;
+                }
+                if (DesktopActivity.hasRunWindows()) {
+                    android.widget.Toast.makeText(SettingsActivity.this, "Stop the running pages first, then change the mode.", android.widget.Toast.LENGTH_LONG).show();
+                    this.reverting = true;
+                    compoundButton.setChecked(!z);
+                    this.reverting = false;
+                    return;
+                }
                 Prefs.setLandscape(SettingsActivity.this, z);
-                DesktopActivity.applyOrientation(SettingsActivity.this, z);
+                DesktopActivity.restartInMode(SettingsActivity.this);
             }
         });
         group4.addView(row(getString(R.string.st_landscape), getString(R.string.st_landscape_desc), landscapeSwitch, new View.OnClickListener() {

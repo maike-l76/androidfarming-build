@@ -115,14 +115,26 @@ public class DesktopActivity extends BaseActivity {
     private String runUrl;
     private int runAtOnce = 1;
 
-    /** Sets the orientation of the desktop: landscape (game-like) or normal (upright). Windows are kept. */
-    public static void applyOrientation(android.content.Context context, boolean landscape) {
+    /** The screen the app opens on: the desktop in landscape mode, the phone screens in normal mode. */
+    public static Intent homeIntent(android.content.Context context) {
+        return new Intent(context, Prefs.landscape(context) ? DesktopActivity.class : MainActivity.class);
+    }
+
+    /** True while a run is going on in the desktop, so the mode cannot be changed now. */
+    static boolean hasRunWindows() {
+        return current != null && current.runWindowCount() > 0;
+    }
+
+    /** Restarts the app in the mode chosen in Settings. Only called when no run is going on. */
+    static void restartInMode(android.app.Activity from) {
+        Intent intent = homeIntent(from);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         DesktopActivity desk = current;
         if (desk != null) {
-            desk.setRequestedOrientation(landscape
-                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            desk.finish();
         }
+        from.startActivity(intent);
+        from.finish();
     }
 
     /** True while the desktop is open, so screens can lay themselves out for a large window. */

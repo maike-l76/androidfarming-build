@@ -137,7 +137,7 @@ public class OnboardingActivity extends BaseActivity {
     public void finishTour() {
         Prefs.setTourSeen(this, true);
         if (getIntent().getBooleanExtra(EXTRA_FIRST_RUN, false)) {
-            startActivity(new Intent(this, (Class<?>) MainActivity.class));
+            startActivity(DesktopActivity.homeIntent(this));
         }
         finish();
     }
