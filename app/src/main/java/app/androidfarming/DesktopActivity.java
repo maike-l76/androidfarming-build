@@ -518,10 +518,25 @@ public class DesktopActivity extends BaseActivity {
             }
         }), new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), -1));
         bar.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(this, 36.0f)));
+        if (accountWindow) {
+            // Account windows have no title bar: the page's own header is shown in full. The three
+            // buttons float as a small pill at the bottom-right corner of the card.
+            title.setVisibility(View.GONE);
+            bar.setBackground(Ui.shape(android.graphics.Color.argb(200, 10, 14, 22), Ui.dp(this, 14.0f)));
+            bar.setPadding(Ui.dp(this, 4.0f), 0, Ui.dp(this, 4.0f), 0);
+            FrameLayout.LayoutParams pill = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 32.0f), Gravity.BOTTOM | Gravity.END);
+            pill.setMargins(0, 0, Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
+            bar.setLayoutParams(pill);
+        }
 
-        column.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 36.0f)));
+        if (!accountWindow) {
+            column.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 36.0f)));
+        }
         column.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        if (accountWindow) {
+            root.addView(bar);
+        }
 
         DeskWindow win = new DeskWindow(app, id, ++this.slotSeq, root, frame, bar);
         win.title = windowTitle;
