@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark palette, used when the phone is in dark mode. Same names as values/colors.xml. -->
+<resources>
+    <!-- Surfaces -->
+    <color name="bg">#FF0A0F1B</color>
+    <color name="surface">#FF121A2B</color>
+    <color name="chip">#FF1A2438</color>
+    <color name="outline">#FF233149</color>
+    <color name="outline_strong">#FF34445F</color>
+    <color name="scrim">#B30A0F1B</color>
+    <!-- Text -->
+    <color name="text">#FFEAF0F9</color>
+    <color name="muted">#FF8D9BB3</color>
+    <!-- Brand -->
+    <color name="primary">#FF5B8CFF</color>
+    <color name="primary_text">#FF9DB9FF</color>
+    <color name="primary_light">#FF1E3A6E</color>
+    <color name="primary_soft">#FF16264A</color>
+    <color name="on_primary">#FFFFFFFF</color>
+    <color name="ripple">#333F6FB5</color>
+    <!-- Status -->
+    <color name="success">#FF2DD4A0</color>
+    <color name="success_soft">#FF0D2B26</color>
+    <color name="warn">#FFFBBF24</color>
+    <color name="warn_soft">#FF2F260C</color>
+    <color name="login_hint">#FFFBBF24</color>
+    <color name="danger">#FFFF6B6B</color>
+    <color name="danger_soft">#FF351A1E</color>
+</resources>

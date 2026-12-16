@@ -1,6 +1,118 @@
-# Android Farming: changelog (1.10.80 to 1.10.91)
+# Android Farming: changelog (1.10.80 to 1.10.209)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.209
+
+- Theme: the app now follows the phone. Light mode gives the light palette; dark mode gives the dark palette. Colours live in `res/values` (light) and `res/values-night` (dark).
+- Desktop: the Links screen is removed from the desktop's left panel.
+
+## 1.10.208
+
+- Desktop: the screen is used edge to edge. The left panel lists the screens with icons. The right panel lists the open windows, each with its own minimise and close buttons, plus Arrange, Close all and the clock.
+- Desktop: the test buttons and the page-ID list are removed. Page windows are named "Window 1 · running" or "Window 1 · done", never by page ID.
+- Close all stops any run still waiting to open its pages.
+
+## 1.10.207
+
+- Build fix: a second `onCreate` in `BaseActivity` broke the build. The phone-rotation check now runs inside the existing `onCreate`.
+
+## 1.10.206
+
+- Normal mode: every screen opened on its own (and the Facebook account windows and the lock screen) follows the phone's rotation, so it opens upright instead of sideways.
+
+## 1.10.205
+
+- Settings: the "Landscape mode" switch. On: the desktop, sideways like a game. Off: the phone screens, upright. Switching restarts the app in the chosen mode.
+- The switch is refused while pages are running, with a message to stop them first.
+- Normal mode opens the phone screens (MainActivity) instead of the desktop.
+
+## 1.10.204
+
+- A page with no Follow button is flagged by the app itself and its window closes.
+
+## 1.10.203
+
+- Run windows close only after their Follow is done (or after the flag button is pressed). Closing without Follow is not allowed. The 3-minute timeout is removed.
+- The flag button closes a run window.
+
+## 1.10.202
+
+- A run window that opens is placed in the desktop layout straight away, not as a full-size window.
+
+## 1.10.201
+
+- A run opens its accounts' windows together and closes them together. The next batch starts only after the whole batch is done.
+
+## 1.10.200
+
+- Account windows have no title bar. Flag, minimise and close are a small floating pill in the bottom-right corner.
+
+## 1.10.199
+
+- Account windows as phone-shaped cards in a denser grid, with the blue header. (Replaced by the no-title-bar design in 1.10.200.)
+
+## 1.10.198
+
+- The Facebook page is scaled to fit each account window, so it is not cut off.
+
+## 1.10.197
+
+- Larger text on the desktop Accounts and Pages windows.
+
+## 1.10.196
+
+- Desktop Accounts and Pages windows have no tab bar. Each shows one section at a time.
+
+## 1.10.195
+
+- Screens fill their desktop window. Account cards are shown in more columns.
+
+## 1.10.194
+
+- Crash fix: a setting that recreates the screen no longer crashes inside the desktop ("Can only be called on top-level activity"). `BaseActivity.refreshScreen()` is used instead.
+- Desktop pages are scaled to their windows.
+
+## 1.10.193
+
+- Flag button on account windows. The screen stays awake while pages are running.
+
+## 1.10.192
+
+- Account windows open the desktop Facebook site (www.facebook.com) in a grid.
+
+## 1.10.191
+
+- New order on the desktop shows the form and the history side by side.
+
+## 1.10.190
+
+- Main screens are large landscape windows; account windows are cards.
+
+## 1.10.189
+
+- Run windows press Follow by themselves and close when done.
+
+## 1.10.188
+
+- New order runs open as windows on the desktop.
+
+## 1.10.187
+
+- Test: two accounts open as in-app windows, each in its own WebView profile (separate cookies).
+
+## 1.10.186
+
+- Per-account WebView profiles (`ProfileWebs`, androidx.webkit 1.18.0).
+
+## 1.10.185
+
+- Run dialogs scroll, with Start and Restart always pinned at the bottom.
+
+## 1.10.184
+
+- Desktop windows as phone-size cards side by side.
+- Desktop: a fixed-size canvas scaled to fit the screen.
 
 ## 1.10.183
 

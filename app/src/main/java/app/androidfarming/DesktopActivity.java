@@ -63,7 +63,6 @@ public class DesktopActivity extends BaseActivity {
         new App(MainActivity.class, R.string.desk_accounts, "accounts", R.drawable.ic_s_user),
         new App(MainActivity.class, R.string.desk_pages, "pages", R.drawable.ic_s_card),
         new App(AccountCheckActivity.class, R.string.desk_account_check, null, R.drawable.ic_shield),
-        new App(LinksActivity.class, R.string.desk_links, null, R.drawable.ic_link),
         new App(SettingsActivity.class, R.string.desk_settings, null, R.drawable.ic_settings),
     };
 
