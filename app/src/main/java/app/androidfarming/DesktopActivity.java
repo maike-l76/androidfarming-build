@@ -2,17 +2,20 @@ package app.androidfarming;
 
 import android.app.Activity;
 import android.app.LocalActivityManager;
+import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 import android.widget.ScrollView;
@@ -45,23 +48,23 @@ public class DesktopActivity extends BaseActivity {
         final Class<?> type;
         final int titleRes;
         final String tab;
-        final String letter;
+        final int iconRes;
 
-        App(Class<?> type, int titleRes, String tab, String letter) {
+        App(Class<?> type, int titleRes, String tab, int iconRes) {
             this.type = type;
             this.titleRes = titleRes;
             this.tab = tab;
-            this.letter = letter;
+            this.iconRes = iconRes;
         }
     }
 
     private static final App[] APPS = {
-        new App(MainActivity.class, R.string.desk_new_order, "order", "N"),
-        new App(MainActivity.class, R.string.desk_accounts, "accounts", "A"),
-        new App(MainActivity.class, R.string.desk_pages, "pages", "P"),
-        new App(AccountCheckActivity.class, R.string.desk_account_check, null, "C"),
-        new App(LinksActivity.class, R.string.desk_links, null, "L"),
-        new App(SettingsActivity.class, R.string.desk_settings, null, "S"),
+        new App(MainActivity.class, R.string.desk_new_order, "order", R.drawable.ic_plus),
+        new App(MainActivity.class, R.string.desk_accounts, "accounts", R.drawable.ic_s_user),
+        new App(MainActivity.class, R.string.desk_pages, "pages", R.drawable.ic_s_card),
+        new App(AccountCheckActivity.class, R.string.desk_account_check, null, R.drawable.ic_shield),
+        new App(LinksActivity.class, R.string.desk_links, null, R.drawable.ic_link),
+        new App(SettingsActivity.class, R.string.desk_settings, null, R.drawable.ic_settings),
     };
 
     /** One open window. The list is in focus order: the last item is the focused one. */
@@ -94,7 +97,6 @@ public class DesktopActivity extends BaseActivity {
 
     private LocalActivityManager manager;
     private FrameLayout desk;
-    private LinearLayout taskbarApps;
     private LinearLayout taskbarWindows;
     private TextView clock;
     private final List<DeskWindow> windows = new ArrayList<>();
@@ -307,9 +309,9 @@ public class DesktopActivity extends BaseActivity {
     // ---- Layout -----------------------------------------------------------
 
     /** The desktop is laid out at this fixed size (dp) and scaled to fit the phone screen, so every size and font stays in proportion. */
-    private static final int CANVAS_W_DP = 1280;
     private static final int CANVAS_H_DP = 720;
-    private static final int SIDEBAR_DP = 220;
+    private static final int NAV_DP = 190;
+    private static final int CONTROL_DP = 230;
 
     private View buildUi() {
         final LinearLayout canvas = new LinearLayout(this);
@@ -318,9 +320,10 @@ public class DesktopActivity extends BaseActivity {
                 new int[] {Ui.color(this, R.color.bg), Ui.color(this, R.color.surface)});
         canvas.setBackground(wallpaper);
 
-        canvas.addView(buildSidebar(), new LinearLayout.LayoutParams(Ui.dp(this, SIDEBAR_DP), -1));
+        canvas.addView(buildNav(), new LinearLayout.LayoutParams(Ui.dp(this, NAV_DP), -1));
         this.desk = new FrameLayout(this);
         canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        canvas.addView(buildControls(), new LinearLayout.LayoutParams(Ui.dp(this, CONTROL_DP), -1));
 
         FrameLayout stage = new FrameLayout(this) {
             @Override
@@ -330,7 +333,7 @@ public class DesktopActivity extends BaseActivity {
             }
         };
         stage.setBackgroundColor(Ui.color(this, R.color.bg));
-        stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, CANVAS_W_DP), Ui.dp(this, CANVAS_H_DP)));
+        stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasWidthDp()), Ui.dp(this, CANVAS_H_DP)));
         return stage;
     }
 
@@ -350,48 +353,103 @@ public class DesktopActivity extends BaseActivity {
         canvas.setTranslationY((stage.getHeight() - h * scale) / 2f);
     }
 
-    /** The permanent side panel: the screens to open, the open windows, and the clock. */
-    private View buildSidebar() {
-        LinearLayout side = new LinearLayout(this);
-        side.setOrientation(LinearLayout.VERTICAL);
-        side.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
+    /** The canvas keeps its height and takes the screen's own width, so the whole screen is used. */
+    private int canvasWidthDp() {
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        float long_side = Math.max(metrics.widthPixels, metrics.heightPixels);
+        float short_side = Math.min(metrics.widthPixels, metrics.heightPixels);
+        if (short_side <= 0f) {
+            return 1280;
+        }
+        return Math.round(CANVAS_H_DP * long_side / short_side);
+    }
+
+    private GradientDrawable panelBackground() {
         GradientDrawable background = Ui.shape(Ui.color(this, R.color.surface), 0.0f);
         background.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
-        side.setBackground(background);
+        return background;
+    }
 
-        LinearLayout items = new LinearLayout(this);
-        items.setOrientation(LinearLayout.VERTICAL);
-        this.taskbarApps = new LinearLayout(this);
-        this.taskbarApps.setOrientation(LinearLayout.VERTICAL);
+    private TextView panelHeading(CharSequence text) {
+        TextView heading = new TextView(this);
+        heading.setText(text);
+        heading.setTextColor(Ui.color(this, R.color.text));
+        heading.setTextSize(15.0f);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        heading.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 6.0f), 0, Ui.dp(this, 14.0f));
+        return heading;
+    }
+
+    /** The left rail: the screens the desktop opens, each with its icon. */
+    private View buildNav() {
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.VERTICAL);
+        nav.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
+        nav.setBackground(panelBackground());
+        nav.addView(panelHeading(getString(R.string.app_name)), new LinearLayout.LayoutParams(-1, -2));
         for (App app : APPS) {
-            this.taskbarApps.addView(launcher(app), pillParams());
+            nav.addView(launcher(app), pillParams());
         }
-        items.addView(this.taskbarApps, new LinearLayout.LayoutParams(-1, -2));
+        return nav;
+    }
 
-        this.taskbarApps.addView(testLauncher(), pillParams());
-        View divider = new View(this);
-        divider.setBackgroundColor(Ui.color(this, R.color.outline));
-        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 1.0f));
-        dividerParams.topMargin = Ui.dp(this, 6.0f);
-        dividerParams.bottomMargin = Ui.dp(this, 6.0f);
-        items.addView(divider, dividerParams);
+    /** The right panel: the open windows with their own buttons, the window actions, and the clock. */
+    private View buildControls() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
+        panel.setBackground(panelBackground());
+        panel.addView(panelHeading("Windows"), new LinearLayout.LayoutParams(-1, -2));
 
         this.taskbarWindows = new LinearLayout(this);
         this.taskbarWindows.setOrientation(LinearLayout.VERTICAL);
-        items.addView(this.taskbarWindows, new LinearLayout.LayoutParams(-1, -2));
-
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(items, new LinearLayout.LayoutParams(-1, -2));
-        side.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        scroll.addView(this.taskbarWindows, new LinearLayout.LayoutParams(-1, -2));
+        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+
+        panel.addView(actionButton(R.drawable.ic_resize, "Arrange", new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                tile();
+            }
+        }), pillParams());
+        panel.addView(actionButton(R.drawable.ic_close, "Close all", new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                closeAllWindows();
+            }
+        }), pillParams());
 
         this.clock = new TextView(this);
         this.clock.setTextColor(Ui.color(this, R.color.muted));
         this.clock.setTextSize(14.0f);
         this.clock.setTypeface(null, android.graphics.Typeface.BOLD);
         this.clock.setGravity(Gravity.CENTER);
-        side.addView(this.clock, new LinearLayout.LayoutParams(-1, -2));
-        return side;
+        panel.addView(this.clock, new LinearLayout.LayoutParams(-1, -2));
+        return panel;
+    }
+
+    private View actionButton(int iconRes, CharSequence text, View.OnClickListener listener) {
+        LinearLayout pill = new LinearLayout(this);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 12.0f), 0);
+        pill.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setImageTintList(ColorStateList.valueOf(Ui.color(this, R.color.text)));
+        pill.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f)));
+        TextView label = new TextView(this);
+        label.setText(text);
+        label.setTextColor(Ui.color(this, R.color.text));
+        label.setTextSize(13.0f);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
+        labelParams.leftMargin = Ui.dp(this, 10.0f);
+        pill.addView(label, labelParams);
+        pill.setClickable(true);
+        pill.setOnClickListener(listener);
+        return pill;
     }
 
     private LinearLayout.LayoutParams pillParams() {
@@ -406,14 +464,14 @@ public class DesktopActivity extends BaseActivity {
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setPadding(Ui.dp(this, 6.0f), 0, Ui.dp(this, 14.0f), 0);
         pill.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        TextView badge = new TextView(this);
-        badge.setText(app.letter);
-        badge.setGravity(Gravity.CENTER);
-        badge.setTextColor(Ui.color(this, R.color.on_primary));
-        badge.setTextSize(13.0f);
-        badge.setTypeface(null, android.graphics.Typeface.BOLD);
+        ImageView badge = new ImageView(this);
+        badge.setImageResource(app.iconRes);
+        badge.setImageTintList(ColorStateList.valueOf(Ui.color(this, R.color.on_primary)));
+        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int pad = Ui.dp(this, 6.0f);
+        badge.setPadding(pad, pad, pad, pad);
         badge.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 9.0f)));
-        pill.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 28.0f), Ui.dp(this, 28.0f)));
+        pill.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 30.0f), Ui.dp(this, 30.0f)));
         TextView label = new TextView(this);
         label.setText(app.titleRes);
         label.setTextColor(Ui.color(this, R.color.text));
@@ -435,22 +493,45 @@ public class DesktopActivity extends BaseActivity {
         this.clock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
     }
 
-    /** Rebuilds the window buttons on the taskbar: the focused one is highlighted, minimised ones are dimmed. */
+    /** Rebuilds the window list: one row per open window, with its own minimise and close buttons. */
     private void refreshTaskbar() {
         this.taskbarWindows.removeAllViews();
         DeskWindow focused = topVisible();
+        int index = 0;
         for (final DeskWindow win : this.windows) {
-            TextView chip = new TextView(this);
-            chip.setText(win.title);
-            chip.setSingleLine(true);
-            chip.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 12.0f), 0);
-            chip.setGravity(Gravity.CENTER);
-            boolean active = win == focused;
-            chip.setTextColor(Ui.color(this, active ? R.color.on_primary : (win.minimized ? R.color.muted : R.color.text)));
-            chip.setTextSize(13.0f);
-            chip.setBackground(Ui.shape(Ui.color(this, active ? R.color.primary : R.color.chip), Ui.dp(this, 10.0f)));
-            chip.setClickable(true);
-            chip.setOnClickListener(new View.OnClickListener() {
+            index++;
+            final boolean active = win == focused;
+            int textColor = Ui.color(this, active ? R.color.on_primary : (win.minimized ? R.color.muted : R.color.text));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 4.0f), 0);
+            row.setBackground(Ui.shape(Ui.color(this, active ? R.color.primary : R.color.chip), Ui.dp(this, 10.0f)));
+
+            TextView label = new TextView(this);
+            label.setText(windowLabel(win, index));
+            label.setSingleLine(true);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+            label.setTextColor(textColor);
+            label.setTextSize(13.0f);
+            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.0f));
+
+            if (!win.minimized) {
+                row.addView(rowButton(R.drawable.ic_minimize, textColor, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        minimize(win);
+                    }
+                }));
+            }
+            row.addView(rowButton(R.drawable.ic_close, textColor, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    removeWindow(win);
+                }
+            }));
+            row.setClickable(true);
+            row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     if (win.minimized) {
@@ -462,8 +543,38 @@ public class DesktopActivity extends BaseActivity {
                     }
                 }
             });
-            this.taskbarWindows.addView(chip, pillParams());
+            this.taskbarWindows.addView(row, pillParams());
         }
+    }
+
+    /** Page windows are named by position, never by the account or page ID. */
+    private String windowLabel(DeskWindow win, int index) {
+        if (!win.run) {
+            return String.valueOf(win.title);
+        }
+        return "Window " + index + (win.runDone ? " · done" : " · running");
+    }
+
+    private ImageView rowButton(int iconRes, int tint, View.OnClickListener listener) {
+        ImageView button = new ImageView(this);
+        button.setImageResource(iconRes);
+        button.setImageTintList(ColorStateList.valueOf(tint));
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int pad = Ui.dp(this, 7.0f);
+        button.setPadding(pad, pad, pad, pad);
+        button.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 34.0f), Ui.dp(this, 34.0f)));
+        button.setClickable(true);
+        button.setOnClickListener(listener);
+        return button;
+    }
+
+    /** Closes every open window and drops any page run that is still waiting to open. */
+    private void closeAllWindows() {
+        this.runQueue.clear();
+        for (DeskWindow win : new ArrayList<>(this.windows)) {
+            removeWindowNow(win);
+        }
+        updateKeepAwake();
     }
 
     // ---- Windows ----------------------------------------------------------
@@ -648,49 +759,7 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    /** Temporary test: opens the first two signed-in Facebook accounts as in-app windows, each in its own WebView profile. */
-    private View testLauncher() {
-        TextView pill = new TextView(this);
-        pill.setText("Test: 2 accounts");
-        pill.setGravity(Gravity.CENTER);
-        pill.setTextColor(Ui.color(this, R.color.text));
-        pill.setTextSize(13.0f);
-        pill.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        pill.setClickable(true);
-        pill.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                openTestAccounts();
-            }
-        });
-        return pill;
-    }
-
-    private void openTestAccounts() {
-        int opened = 0;
-        for (Account a : AccountStore.get(this).all()) {
-            if (a.plat() == Platform.FACEBOOK && !a.isPage() && a.signedIn()) {
-                openAccountWindow(a);
-                opened++;
-                if (opened == 2) {
-                    break;
-                }
-            }
-        }
-        if (opened == 0) {
-            Toast.makeText(this, "No signed-in Facebook account", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private static final App ACCOUNT_APP = new App(AccountWebActivity.class, 0, null, "A");
-
-    private void openAccountWindow(Account a) {
-        Intent intent = new Intent(this, AccountWebActivity.class);
-        intent.putExtra("accountId", a.id);
-        intent.putExtra("cookies", a.cookies);
-        intent.putExtra("url", Platform.FACEBOOK.homeMobile);
-        openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
-    }
+    private static final App ACCOUNT_APP = new App(AccountWebActivity.class, 0, null, R.drawable.ic_s_user);
 
     /** A run window whose page has no Follow button: the page is flagged and the window closes. */
     static void flagRunWindow(final String winId, final String accountId) {
