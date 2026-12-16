@@ -209,6 +209,8 @@ public class DesktopActivity extends BaseActivity {
         DeskWindow win = openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
         win.run = true;
         win.accountId = a.id;
+        // The window was placed before it was known to be a run window: lay the desktop out again.
+        tile();
         updateKeepAwake();
     }
 
