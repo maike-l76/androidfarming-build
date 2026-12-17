@@ -12,7 +12,20 @@ public final class Servers {
     public static final String SAFE_AREA = "Safe area";
     public static final String[] SERVERS = {"Server 1", "Server 2", "Server 3"};
 
+    /** Filter keys for the two section buttons on the accounts list. */
+    public static final String FILTER_SERVERS = "__servers__";
+    public static final String FILTER_SAFE = "__safe__";
+
     private Servers() {
+    }
+
+    public static boolean isServer(String group) {
+        for (String server : SERVERS) {
+            if (server.equals(group)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The server with the fewest accounts, so new accounts spread across the servers. */

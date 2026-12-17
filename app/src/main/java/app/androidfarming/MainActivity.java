@@ -1501,6 +1501,24 @@ public class MainActivity extends BaseActivity {
         box.setOrientation(1);
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
         space.bottomMargin = Ui.dp(this, 10.0f);
+        LinearLayout sections = new LinearLayout(this);
+        sections.setOrientation(0);
+        int serverCount = 0;
+        int safeCount = 0;
+        for (Account a : all) {
+            if (!a.isPage() && Servers.isServer(a.group)) {
+                serverCount++;
+            } else if (!a.isPage() && Servers.SAFE_AREA.equals(a.group)) {
+                safeCount++;
+            }
+        }
+        LinearLayout.LayoutParams sectionLeft = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        sectionLeft.rightMargin = Ui.dp(this, 5.0f);
+        LinearLayout.LayoutParams sectionRight = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        sectionRight.leftMargin = Ui.dp(this, 5.0f);
+        sections.addView(sectionButton("Servers (" + serverCount + ")", Servers.FILTER_SERVERS), sectionLeft);
+        sections.addView(sectionButton("Safe area (" + safeCount + ")", Servers.FILTER_SAFE), sectionRight);
+        box.addView(sections, space);
         View chips = GroupUi.chips(this, all, this.groupFilter, new GroupUi.Pick() {
             @Override
             public void onPick(String filter) {
@@ -1513,6 +1531,22 @@ public class MainActivity extends BaseActivity {
             box.addView(chips, space);
         }
         return box;
+    }
+
+    /** One of the two big section buttons (Servers / Safe area). Tapping the active one shows every account again. */
+    private TextView sectionButton(String label, final String filter) {
+        final boolean active = filter.equals(this.groupFilter);
+        TextView button = active ? Ui.primaryButton(this, label, R.color.primary) : Ui.tonalButton(this, label);
+        button.setMinHeight(Ui.dp(this, 46.0f));
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.groupFilter = active ? GroupUi.ALL : filter;
+                MainActivity.this.animateTiles = true;
+                MainActivity.this.refresh();
+            }
+        });
+        return button;
     }
 
     public void exitSelection() {
