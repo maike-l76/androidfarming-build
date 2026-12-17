@@ -691,6 +691,11 @@ public final class AccountStore {
                 }
                 account3.name = str4;
                 list.add(account3);
+                // An account that reaches the page limit moves to a server automatically.
+                Account owner = AccountStore.byId(list, str3);
+                if (owner != null && owner.group == null && Servers.pagesIn(list, str3) >= Servers.PAGE_LIMIT) {
+                    owner.group = Servers.leastBusy(list);
+                }
                 accountArr[0] = account3;
                 added[0] = true;
                 return true;

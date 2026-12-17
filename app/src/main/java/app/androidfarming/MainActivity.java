@@ -1294,6 +1294,8 @@ public class MainActivity extends BaseActivity {
         }
         if (!account.isPage()) {
             menu.add(0, 12, 2, R.string.menu_group);
+            menu.add(0, 13, 2, "Send to safe area");
+            menu.add(0, 14, 2, "Send to a server");
         }
         menu.add(0, 10, 2, R.string.menu_authenticator);
         menu.add(0, 5, 2, R.string.menu_credentials);
@@ -1316,6 +1318,11 @@ public class MainActivity extends BaseActivity {
                             MainActivity.this.refresh();
                         }
                     });
+                } else if (menuItem.getItemId() == 13 || menuItem.getItemId() == 14) {
+                    String target = menuItem.getItemId() == 13 ? Servers.SAFE_AREA : Servers.leastBusy(MainActivity.this.store.all());
+                    MainActivity.this.store.setGroup(java.util.Collections.singletonList(account.id), target);
+                    Ui.toast(MainActivity.this, target);
+                    MainActivity.this.refresh();
                 } else if (menuItem.getItemId() == 11) {
                     boolean ok = MainActivity.this.store.restoreGoodSession(account.id);
                     Ui.toast(MainActivity.this, ok ? R.string.session_restored : R.string.session_no_good);
