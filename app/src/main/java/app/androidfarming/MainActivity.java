@@ -1321,7 +1321,7 @@ public class MainActivity extends BaseActivity {
                 } else if (menuItem.getItemId() == 13 || menuItem.getItemId() == 14) {
                     String target = menuItem.getItemId() == 13 ? Servers.SAFE_AREA : Servers.leastBusy(MainActivity.this.store.all());
                     MainActivity.this.store.setGroup(java.util.Collections.singletonList(account.id), target);
-                    Ui.toast(MainActivity.this, target);
+                    Toast.makeText(MainActivity.this, target, Toast.LENGTH_SHORT).show();
                     MainActivity.this.refresh();
                 } else if (menuItem.getItemId() == 11) {
                     boolean ok = MainActivity.this.store.restoreGoodSession(account.id);
