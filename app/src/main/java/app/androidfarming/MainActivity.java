@@ -796,6 +796,8 @@ public class MainActivity extends BaseActivity {
                     normal.add(a);
                 }
             }
+            // Back on the top-level list, no server session is open any more.
+            Servers.serverSession = null;
             // One section at a time, chosen with the three-part bar at the top of the list.
             arrayList2.add(segmentBar(normal.size(), safe.size(), servers.size()));
             if ("safe".equals(this.activeSection)) {
@@ -811,6 +813,14 @@ public class MainActivity extends BaseActivity {
                     final Account a = servers.get(i);
                     int pages = Servers.pagesIn(all, a.id);
                     View row = sectionRow(a, Servers.serverName(i), a.name, pages + (pages == 1 ? " page" : " pages"), R.color.primary_text, R.color.primary_soft, null);
+                    row.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            // Opened from the Servers area: this account's pages may open windows.
+                            Servers.serverSession = a.id;
+                            MainActivity.this.open(a);
+                        }
+                    });
                     row.setOnLongClickListener(new View.OnLongClickListener() {
                         @Override
                         public boolean onLongClick(View view) {

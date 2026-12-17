@@ -16,6 +16,9 @@ public final class Servers {
     public static final String FILTER_SERVERS = "__servers__";
     public static final String FILTER_SAFE = "__safe__";
 
+    /** The server account opened from the Servers area. Only its pages may open a window. */
+    public static volatile String serverSession;
+
     private Servers() {
     }
 

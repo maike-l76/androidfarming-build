@@ -28,6 +28,11 @@ final class Browsers {
                 root = parent;
             }
         }
+        java.util.List<Account> all = AccountStore.get(context).all();
+        if (Servers.isServer(all, root) && !root.id.equals(Servers.serverSession)) {
+            android.widget.Toast.makeText(context, "Server pages open only from the Servers area.", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         String status = AccountCheck.status(context, root.id);
         if (root.disabled || AccountCheck.SUSPENDED.equals(status) || AccountCheck.CHECKPOINT.equals(status)) {
             android.widget.Toast.makeText(context, "This account is disabled or suspended. Its pages cannot open.", android.widget.Toast.LENGTH_LONG).show();
