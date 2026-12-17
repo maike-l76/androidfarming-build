@@ -384,7 +384,6 @@ public class MainActivity extends BaseActivity {
             }
         });
         this.selectExport.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f));
-        this.selectBar.addView(this.selectExport);
         this.selectCount = Ui.primaryButton(this, "", R.color.primary);
         this.selectCount.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.8
             @Override // android.view.View.OnClickListener
@@ -1489,7 +1488,7 @@ public class MainActivity extends BaseActivity {
         exitSelection();
     }
 
-    /** Group filter chips and the Import / Export buttons above the Accounts list. */
+    /** Group filter chips above the Accounts list. */
     private View buildTools(List<Account> all) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(1);
@@ -1506,34 +1505,6 @@ public class MainActivity extends BaseActivity {
         if (chips != null) {
             box.addView(chips, space);
         }
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(0);
-        TextView importButton = Ui.tonalButton(this, "Import accounts");
-        importButton.setMinHeight(Ui.dp(this, 42.0f));
-        importButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                AccountTransfer.pickFile(MainActivity.this);
-            }
-        });
-        TextView exportButton = Ui.tonalButton(this, "Export accounts");
-        exportButton.setMinHeight(Ui.dp(this, 42.0f));
-        exportButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                MainActivity.this.selecting = true;
-                MainActivity.this.selected.clear();
-                Toast.makeText(MainActivity.this, "Choose the accounts, then tap Export", Toast.LENGTH_LONG).show();
-                MainActivity.this.refresh();
-            }
-        });
-        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        left.rightMargin = Ui.dp(this, 5.0f);
-        LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        right.leftMargin = Ui.dp(this, 5.0f);
-        row.addView(importButton, left);
-        row.addView(exportButton, right);
-        box.addView(row, space);
         return box;
     }
 
