@@ -63,11 +63,9 @@ public final class Servers {
         return out;
     }
 
-    private static final String[] WORDS = {"One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"};
-
-    /** The name shown for the server at this position in the servers list: Server One, Server Two, ... */
+    /** The label of the server at this position in the servers list: Server AF-01, Server AF-02, ... */
     public static String serverName(int index) {
-        return SERVER_PREFIX + (index < WORDS.length ? WORDS[index] : String.valueOf(index + 1));
+        return SERVER_PREFIX + "AF-" + String.format(java.util.Locale.ENGLISH, "%02d", index + 1);
     }
 
     /** A name for a new server, so every server has its own label. */

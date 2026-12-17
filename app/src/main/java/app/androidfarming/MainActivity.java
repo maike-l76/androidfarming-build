@@ -779,7 +779,7 @@ public class MainActivity extends BaseActivity {
             arrayList2.addAll(buildGrouped(ordered, ordered));
             this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
         } else if (byId == null) {
-            // Three sections in order: Accounts, then the small Safe area, then the Servers.
+            // Sections, in order: Safe area, Servers, then Accounts.
             List<Account> normal = new ArrayList<>();
             List<Account> safe = new ArrayList<>();
             List<Account> servers = new ArrayList<>();
@@ -793,12 +793,8 @@ public class MainActivity extends BaseActivity {
                     normal.add(a);
                 }
             }
-            arrayList2.add(sectionHeader("Accounts", normal.size()));
-            for (Account a : normal) {
-                arrayList2.add(buildCard(a, ordered));
-            }
             if (!safe.isEmpty()) {
-                arrayList2.add(sectionHeader("Safe area", safe.size()));
+                arrayList2.add(sectionHeader("Safe area", safe.size(), R.color.danger, R.color.danger_soft));
                 for (Account a : safe) {
                     int pages = Servers.pagesIn(all, a.id);
                     String status = isSuspended(a) ? "Suspended" : "Limited, no new pages";
@@ -806,12 +802,24 @@ public class MainActivity extends BaseActivity {
                 }
             }
             if (!servers.isEmpty()) {
-                arrayList2.add(sectionHeader("Servers", servers.size()));
+                arrayList2.add(sectionHeader("Servers", servers.size(), R.color.primary_text, R.color.primary_soft));
                 for (int i = 0; i < servers.size(); i++) {
-                    Account a = servers.get(i);
+                    final Account a = servers.get(i);
                     int pages = Servers.pagesIn(all, a.id);
-                    arrayList2.add(sectionRow(a, Servers.serverName(i), a.name, pages + (pages == 1 ? " page" : " pages"), R.color.primary_text, R.color.primary_soft));
+                    View row = sectionRow(a, Servers.serverName(i), a.name, pages + (pages == 1 ? " page" : " pages"), R.color.primary_text, R.color.primary_soft);
+                    row.setOnLongClickListener(new View.OnLongClickListener() {
+                        @Override
+                        public boolean onLongClick(View view) {
+                            MainActivity.this.showServerMenu(a, view);
+                            return true;
+                        }
+                    });
+                    arrayList2.add(row);
                 }
+            }
+            arrayList2.add(sectionHeader("Accounts", normal.size(), R.color.muted, R.color.chip));
+            for (Account a : normal) {
+                arrayList2.add(buildCard(a, ordered));
             }
         } else {
             // Accounts Facebook limited are kept, but tucked into one group at the end: they open no pages.
@@ -1552,13 +1560,28 @@ public class MainActivity extends BaseActivity {
         return box;
     }
 
-    /** A full-width section title, small and upper case, with its count: "SAFE AREA  10". */
-    private TextView sectionHeader(String title, int count) {
-        TextView header = CardUi.label(this, (title + "  \u00b7  " + count).toUpperCase(java.util.Locale.ENGLISH), 12.0f, R.color.muted, true);
-        header.setLetterSpacing(0.06f);
-        header.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 10.0f), 0, Ui.dp(this, 8.0f));
-        this.wideViews.add(header);
-        return header;
+    /** A full-width section title: small upper-case label, a count pill and a hairline. */
+    private View sectionHeader(String title, int count, int accentText, int accentBg) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 14.0f), Ui.dp(this, 4.0f), Ui.dp(this, 8.0f));
+        TextView label = CardUi.label(this, title.toUpperCase(java.util.Locale.ENGLISH), 12.0f, R.color.muted, true);
+        label.setLetterSpacing(0.08f);
+        row.addView(label);
+        TextView pill = CardUi.label(this, String.valueOf(count), 11.0f, accentText, true);
+        pill.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 2.0f), Ui.dp(this, 8.0f), Ui.dp(this, 2.0f));
+        pill.setBackground(Ui.shape(Ui.color(this, accentBg), Ui.dp(this, 10.0f)));
+        LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(-2, -2);
+        pillParams.leftMargin = Ui.dp(this, 8.0f);
+        row.addView(pill, pillParams);
+        View line = new View(this);
+        line.setBackgroundColor(Ui.color(this, R.color.outline));
+        LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 1.0f), 1.0f);
+        lineParams.leftMargin = Ui.dp(this, 10.0f);
+        row.addView(line, lineParams);
+        this.wideViews.add(row);
+        return row;
     }
 
     /**
@@ -1600,6 +1623,31 @@ public class MainActivity extends BaseActivity {
         pillView.setBackground(Ui.shape(Ui.color(this, pillBg), Ui.dp(this, 12.0f)));
         row.addView(pillView, new LinearLayout.LayoutParams(-2, -2));
         return row;
+    }
+
+    /** Long-press on a server: add a new page to it, or remove the server. */
+    private void showServerMenu(final Account account, View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add(0, 1, 0, "Add new page");
+        popup.getMenu().add(0, 2, 1, "Remove server");
+        popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem item) {
+                if (item.getItemId() == 1) {
+                    MainActivity.this.parentId = account.id;
+                    MainActivity.this.newPage();
+                } else {
+                    Dialogs.confirmRemove(MainActivity.this, account, new Runnable() {
+                        @Override
+                        public void run() {
+                            MainActivity.this.refresh();
+                        }
+                    });
+                }
+                return true;
+            }
+        });
+        popup.show();
     }
 
     public void exitSelection() {
