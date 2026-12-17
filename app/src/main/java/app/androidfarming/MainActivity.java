@@ -800,9 +800,9 @@ public class MainActivity extends BaseActivity {
             if (!safe.isEmpty()) {
                 arrayList2.add(sectionHeader("Safe area", safe.size()));
                 for (Account a : safe) {
-                    boolean suspended = isSuspended(a);
-                    String detail = (suspended ? "Suspended" : "Limited") + " \u00b7 " + Servers.pagesIn(all, a.id) + " pages";
-                    arrayList2.add(sectionRow(a, a.name, detail, R.color.danger));
+                    int pages = Servers.pagesIn(all, a.id);
+                    String status = isSuspended(a) ? "Suspended" : "Limited, no new pages";
+                    arrayList2.add(sectionRow(a, a.name, status, pages + (pages == 1 ? " page" : " pages"), R.color.danger, R.color.danger_soft));
                 }
             }
             if (!servers.isEmpty()) {
@@ -810,7 +810,7 @@ public class MainActivity extends BaseActivity {
                 for (int i = 0; i < servers.size(); i++) {
                     Account a = servers.get(i);
                     int pages = Servers.pagesIn(all, a.id);
-                    arrayList2.add(sectionRow(a, Servers.serverName(i), pages + (pages == 1 ? " page" : " pages"), R.color.muted));
+                    arrayList2.add(sectionRow(a, Servers.serverName(i), a.name, pages + (pages == 1 ? " page" : " pages"), R.color.primary_text, R.color.primary_soft));
                 }
             }
         } else {
@@ -1552,22 +1552,26 @@ public class MainActivity extends BaseActivity {
         return box;
     }
 
-    /** A full-width section title with its count, such as "Safe area  10". */
+    /** A full-width section title, small and upper case, with its count: "SAFE AREA  10". */
     private TextView sectionHeader(String title, int count) {
-        TextView header = CardUi.label(this, title + "  " + count, 13.0f, R.color.muted, true);
-        header.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), 0, Ui.dp(this, 6.0f));
+        TextView header = CardUi.label(this, (title + "  \u00b7  " + count).toUpperCase(java.util.Locale.ENGLISH), 12.0f, R.color.muted, true);
+        header.setLetterSpacing(0.06f);
+        header.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 10.0f), 0, Ui.dp(this, 8.0f));
         this.wideViews.add(header);
         return header;
     }
 
-    /** A compact row for the Safe area and Servers sections: avatar, name, one detail line. */
-    private View sectionRow(final Account account, String title, String detail, int detailColor) {
+    /**
+     * A compact card for the Safe area and Servers sections: avatar, name with a quiet subtitle,
+     * and one pill on the right (page count, or the status). The whole row opens the account.
+     */
+    private View sectionRow(final Account account, String title, String subtitle, String pill, int pillText, int pillBg) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        int pad = Ui.dp(this, 12.0f);
-        row.setPadding(pad, pad, pad, pad);
-        row.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 14.0f)), 14.0f));
+        int pad = Ui.dp(this, 14.0f);
+        row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
+        row.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f)), 16.0f));
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1577,14 +1581,24 @@ public class MainActivity extends BaseActivity {
         });
         AvatarView avatar = new AvatarView(this);
         avatar.bind(account.id, account.name, null);
-        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), Ui.dp(this, 36.0f)));
+        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
-        text.addView(CardUi.label(this, title, 15.0f, R.color.text, true));
-        text.addView(CardUi.label(this, detail, 13.0f, detailColor, false));
+        TextView titleView = CardUi.label(this, title, 15.0f, R.color.text, true);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.addView(titleView);
+        TextView subtitleView = CardUi.label(this, subtitle, 12.0f, R.color.muted, false);
+        subtitleView.setSingleLine(true);
+        subtitleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.addView(subtitleView);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
         textParams.leftMargin = Ui.dp(this, 12.0f);
         row.addView(text, textParams);
+        TextView pillView = CardUi.label(this, pill, 12.0f, pillText, true);
+        pillView.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 4.0f), Ui.dp(this, 10.0f), Ui.dp(this, 4.0f));
+        pillView.setBackground(Ui.shape(Ui.color(this, pillBg), Ui.dp(this, 12.0f)));
+        row.addView(pillView, new LinearLayout.LayoutParams(-2, -2));
         return row;
     }
 
