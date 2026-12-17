@@ -1,17 +1,17 @@
 package app.androidfarming;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Server groups and the safe area. They reuse the account group field, so the group chips,
- * filters and group menu already work for them.
+ * The two sections of the accounts list. Membership follows the account's state: an account with
+ * 15 or more pages is a server; a limited or problem account is in the safe area.
  */
 public final class Servers {
-    /** An account that reaches this many pages is moved to a server automatically. */
+    /** An account that reaches this many pages moves to the servers section. */
     public static final int PAGE_LIMIT = 15;
     public static final String SAFE_AREA = "Safe area";
-    public static final String[] SERVERS = {"Server 1", "Server 2", "Server 3"};
-
+    public static final String SERVER_PREFIX = "Server ";
     /** Filter keys for the two section buttons on the accounts list. */
     public static final String FILTER_SERVERS = "__servers__";
     public static final String FILTER_SAFE = "__safe__";
@@ -19,32 +19,8 @@ public final class Servers {
     private Servers() {
     }
 
-    public static boolean isServer(String group) {
-        for (String server : SERVERS) {
-            if (server.equals(group)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** The server with the fewest accounts, so new accounts spread across the servers. */
-    public static String leastBusy(List<Account> all) {
-        String best = SERVERS[0];
-        int bestCount = Integer.MAX_VALUE;
-        for (String server : SERVERS) {
-            int count = 0;
-            for (Account a : all) {
-                if (!a.isPage() && server.equals(a.group)) {
-                    count++;
-                }
-            }
-            if (count < bestCount) {
-                bestCount = count;
-                best = server;
-            }
-        }
-        return best;
+    public static boolean isSection(String filter) {
+        return FILTER_SERVERS.equals(filter) || FILTER_SAFE.equals(filter);
     }
 
     /** How many pages belong to the account with this id. */
@@ -56,5 +32,51 @@ public final class Servers {
             }
         }
         return n;
+    }
+
+    /** A server: an account that has reached the page limit, or that was put on a server by hand. */
+    public static boolean isServer(List<Account> all, Account a) {
+        if (a.isPage()) {
+            return false;
+        }
+        return pagesIn(all, a.id) >= PAGE_LIMIT || (a.group != null && a.group.startsWith(SERVER_PREFIX));
+    }
+
+    /** The safe area: a limited or problem account that is not a server. */
+    public static boolean isSafe(List<Account> all, Account a) {
+        if (a.isPage() || isServer(all, a)) {
+            return false;
+        }
+        return a.limitedSince > 0 || SAFE_AREA.equals(a.group);
+    }
+
+    /** The accounts that belong to one section. */
+    public static List<Account> members(List<Account> all, String filter) {
+        List<Account> out = new ArrayList<>();
+        for (Account a : all) {
+            if (FILTER_SERVERS.equals(filter) && isServer(all, a)) {
+                out.add(a);
+            } else if (FILTER_SAFE.equals(filter) && isSafe(all, a)) {
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
+    /** A name for a new server, so every server has its own label. */
+    public static String nextName(List<Account> all) {
+        for (int n = 1; ; n++) {
+            String name = SERVER_PREFIX + n;
+            boolean used = false;
+            for (Account a : all) {
+                if (name.equals(a.group)) {
+                    used = true;
+                    break;
+                }
+            }
+            if (!used) {
+                return name;
+            }
+        }
     }
 }

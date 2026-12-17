@@ -729,11 +729,13 @@ public class MainActivity extends BaseActivity {
                 }
             }
         }
-        if (byId == null && !"pages".equals(this.tab) && this.groupFilter != GroupUi.ALL) {
-            boolean section = Servers.FILTER_SERVERS.equals(this.groupFilter) || Servers.FILTER_SAFE.equals(this.groupFilter);
+        if (byId == null && !"pages".equals(this.tab) && Servers.isSection(this.groupFilter)) {
+            // Servers and Safe area show the accounts that belong to them, worked out from every account.
+            arrayList.retainAll(Servers.members(all, this.groupFilter));
+        } else if (byId == null && !"pages".equals(this.tab) && this.groupFilter != GroupUi.ALL) {
             // A user group that no longer has any account goes back to showing everything.
             // The Servers and Safe area sections stay selected and simply show an empty list.
-            if (!section && GroupUi.apply(arrayList, this.groupFilter).isEmpty()) {
+            if (GroupUi.apply(arrayList, this.groupFilter).isEmpty()) {
                 this.groupFilter = GroupUi.ALL;
             } else {
                 arrayList.retainAll(GroupUi.apply(arrayList, this.groupFilter));
@@ -1303,6 +1305,15 @@ public class MainActivity extends BaseActivity {
         menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
         menu.add(0, 2, 4, R.string.menu_remove);
+        if (!account.isPage() && Servers.isServer(this.store.all(), account)) {
+            // A server account only works as a server: no limit, flag, select, group or send actions.
+            menu.removeItem(4);
+            menu.removeItem(6);
+            menu.removeItem(9);
+            menu.removeItem(12);
+            menu.removeItem(13);
+            menu.removeItem(14);
+        }
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.MainActivity.14
             @Override // android.widget.PopupMenu.OnMenuItemClickListener
             public boolean onMenuItemClick(MenuItem menuItem) {
@@ -1321,7 +1332,7 @@ public class MainActivity extends BaseActivity {
                         }
                     });
                 } else if (menuItem.getItemId() == 13 || menuItem.getItemId() == 14) {
-                    String target = menuItem.getItemId() == 13 ? Servers.SAFE_AREA : Servers.leastBusy(MainActivity.this.store.all());
+                    String target = menuItem.getItemId() == 13 ? Servers.SAFE_AREA : Servers.nextName(MainActivity.this.store.all());
                     MainActivity.this.store.setGroup(java.util.Collections.singletonList(account.id), target);
                     Toast.makeText(MainActivity.this, target, Toast.LENGTH_SHORT).show();
                     MainActivity.this.refresh();
@@ -1505,15 +1516,8 @@ public class MainActivity extends BaseActivity {
         space.bottomMargin = Ui.dp(this, 10.0f);
         LinearLayout sections = new LinearLayout(this);
         sections.setOrientation(0);
-        int serverCount = 0;
-        int safeCount = 0;
-        for (Account a : all) {
-            if (!a.isPage() && Servers.isServer(a.group)) {
-                serverCount++;
-            } else if (!a.isPage() && Servers.SAFE_AREA.equals(a.group)) {
-                safeCount++;
-            }
-        }
+        int serverCount = Servers.members(all, Servers.FILTER_SERVERS).size();
+        int safeCount = Servers.members(all, Servers.FILTER_SAFE).size();
         LinearLayout.LayoutParams sectionLeft = new LinearLayout.LayoutParams(0, -2, 1.0f);
         sectionLeft.rightMargin = Ui.dp(this, 5.0f);
         LinearLayout.LayoutParams sectionRight = new LinearLayout.LayoutParams(0, -2, 1.0f);
@@ -1521,17 +1525,6 @@ public class MainActivity extends BaseActivity {
         sections.addView(sectionButton("Servers (" + serverCount + ")", Servers.FILTER_SERVERS), sectionLeft);
         sections.addView(sectionButton("Safe area (" + safeCount + ")", Servers.FILTER_SAFE), sectionRight);
         box.addView(sections, space);
-        View chips = GroupUi.chips(this, all, this.groupFilter, new GroupUi.Pick() {
-            @Override
-            public void onPick(String filter) {
-                MainActivity.this.groupFilter = filter;
-                MainActivity.this.animateTiles = true;
-                MainActivity.this.refresh();
-            }
-        });
-        if (chips != null) {
-            box.addView(chips, space);
-        }
         return box;
     }
 

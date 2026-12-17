@@ -168,15 +168,7 @@ final class GroupUi {
         }
         List<Account> out = new ArrayList<>();
         for (Account a : accounts) {
-            if (filter.equals(Servers.FILTER_SERVERS)) {
-                if (!a.isPage() && Servers.isServer(a.group)) {
-                    out.add(a);
-                }
-            } else if (filter.equals(Servers.FILTER_SAFE)) {
-                if (!a.isPage() && Servers.SAFE_AREA.equals(a.group)) {
-                    out.add(a);
-                }
-            } else if (filter.isEmpty() ? a.group == null : filter.equals(a.group)) {
+            if (filter.isEmpty() ? a.group == null : filter.equals(a.group)) {
                 out.add(a);
             }
         }
