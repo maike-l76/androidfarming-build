@@ -135,10 +135,31 @@ final class DriveSync {
      */
     static void startPeriodic(Context c) {
         appCtx = c.getApplicationContext();
-        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(DriveUploadWorker.class, 15, TimeUnit.MINUTES)
-                .setConstraints(onlineConstraints())
-                .build();
-        WorkManager.getInstance(c).enqueueUniquePeriodicWork(WORK_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request);
+        if (!inMainProcess(c)) {
+            return; // WorkManager runs only in the main process; it owns the periodic job
+        }
+        try {
+            PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(DriveUploadWorker.class, 15, TimeUnit.MINUTES)
+                    .setConstraints(onlineConstraints())
+                    .build();
+            WorkManager.getInstance(c).enqueueUniquePeriodicWork(WORK_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request);
+        } catch (Throwable t) {
+            // A backup that cannot be scheduled must never stop the app from working.
+            CrashLog.trace(c, "Drive backup could not be scheduled: " + t);
+        }
+    }
+
+    /**
+     * Every account and page window runs in its own process (:acc1, :pop1, ...), but WorkManager is only
+     * set up in the main process. Calling it from a window process throws, which used to stop the window
+     * from opening at all. Only the main process may schedule; the others hand the request to it.
+     */
+    private static boolean inMainProcess(Context c) {
+        try {
+            return c.getPackageName().equals(android.app.Application.getProcessName());
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     /**
@@ -148,16 +169,26 @@ final class DriveSync {
      * app is closed, the process is killed, or the phone restarts before the delay is up.
      */
     static void onChanged(Context c) {
-        if (signedIn(c) == null || !hasPassphrase(c) || !autoBackup(c)) {
-            return;
+        try {
+            if (signedIn(c) == null || !hasPassphrase(c) || !autoBackup(c)) {
+                return;
+            }
+            appCtx = c.getApplicationContext();
+            if (!inMainProcess(c)) {
+                // An account/page window changed the data: ask the main process to schedule the backup.
+                c.getApplicationContext().sendBroadcast(new Intent(c.getApplicationContext(), DriveChangedReceiver.class));
+                return;
+            }
+            OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(DriveUploadWorker.class)
+                    .setInitialDelay(DEBOUNCE_MS, TimeUnit.MILLISECONDS)
+                    .setConstraints(onlineConstraints())
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+                    .build();
+            WorkManager.getInstance(c).enqueueUniqueWork(WORK_DEBOUNCED, ExistingWorkPolicy.REPLACE, request);
+        } catch (Throwable t) {
+            // Saving accounts must never fail because the backup could not be scheduled.
+            CrashLog.trace(c, "Drive backup could not be scheduled: " + t);
         }
-        appCtx = c.getApplicationContext();
-        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(DriveUploadWorker.class)
-                .setInitialDelay(DEBOUNCE_MS, TimeUnit.MILLISECONDS)
-                .setConstraints(onlineConstraints())
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
-                .build();
-        WorkManager.getInstance(c).enqueueUniqueWork(WORK_DEBOUNCED, ExistingWorkPolicy.REPLACE, request);
     }
 
     /** Manual upload: always uploads. Blocking: call off the UI thread. */

@@ -144,6 +144,14 @@ public abstract class BrowserActivity extends BaseActivity {
         }
         try {
             this.web = new WebView(this);
+        } catch (Throwable th) {
+            // Only a real WebView problem gets the "WebView is not available" message.
+            CrashLog.record("WebView could not start in an account window", th);
+            Ui.toast(this, R.string.webview_missing);
+            finish();
+            return;
+        }
+        try {
             buildUi();
             configureWebView();
             clearHttpCache();
@@ -152,7 +160,9 @@ public abstract class BrowserActivity extends BaseActivity {
             this.store.touch(this.accountId);
             startSession(find.cookies);
         } catch (Throwable th) {
-            Ui.toast(this, R.string.webview_missing);
+            // Any other failure is recorded (Settings > About > Last error) instead of being blamed on WebView.
+            CrashLog.record("Account window could not open", th);
+            Ui.toast(this, R.string.window_open_failed);
             finish();
         }
     }

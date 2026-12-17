@@ -435,7 +435,8 @@ public abstract class PopupService extends Service {
             startSession();
             return true;
         } catch (Throwable th) {
-            Ui.toast(this.ui, R.string.webview_missing);
+            CrashLog.record("Page window could not open", th);
+            Ui.toast(this.ui, R.string.window_open_failed);
             return false;
         }
     }

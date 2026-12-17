@@ -1,6 +1,18 @@
-# Android Farming: changelog (1.10.80 to 1.10.217)
+# Android Farming: changelog (1.10.80 to 1.10.218)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.218
+
+- Bug fix (urgent): after 1.10.217 an account or page window would not open, and adding an account or
+  a page failed with "WebView is not available on this device". Cause: 1.10.217 moved the Drive backup to
+  WorkManager, which is set up only in the main process, but every account and page window runs in its own
+  process (:acc1, :pop1, ...). The first time a window saved anything it called WorkManager, which threw,
+  and the window closed itself with the wrong message. Now only the main process schedules the backup;
+  a window that changed data sends a short broadcast and the main process schedules it. A backup that
+  cannot be scheduled can no longer stop an account from being saved or opened.
+- Honest errors: a window that cannot open now records the real reason (Settings, About, Last error)
+  and says "Could not open this window". "WebView is not available" is shown only when WebView itself fails.
 
 ## 1.10.217
 
