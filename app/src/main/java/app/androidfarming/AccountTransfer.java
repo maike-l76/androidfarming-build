@@ -189,7 +189,7 @@ final class AccountTransfer {
                         Prefs.setMarked(app, id, true);
                     }
                     host.runOnUiThread(() -> {
-                        Ui.toast(host, host.getString(R.string.transfer_done, accountCount));
+                        android.widget.Toast.makeText(host, host.getString(R.string.transfer_done, accountCount), android.widget.Toast.LENGTH_LONG).show();
                         refresh.run();
                     });
                 } catch (java.security.GeneralSecurityException | org.json.JSONException bad) {
