@@ -1,6 +1,21 @@
-# Android Farming: changelog (1.10.80 to 1.10.216)
+# Android Farming: changelog (1.10.80 to 1.10.217)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.217
+
+- Backup durability: the Drive backup is now scheduled through WorkManager instead of an in-memory
+  timer. Before this, a backup queued after signing in to an account could be lost if the app was
+  closed or the system killed it within about 20 seconds; now the backup still runs after the app
+  is closed, the process is killed, or the phone restarts, and a failed attempt is retried with
+  backoff instead of being silently skipped. The safety-net check now runs every 15 minutes through
+  the system (previously once a minute, but only while the app was open and in memory).
+- No change to what is already in place and already working well: every account, page, link, Work
+  Place, order, authenticator entry and setting change already triggers a backup on its own; Drive
+  already keeps the last 5 versions of the backup so one bad upload can be rolled back; and signing
+  in on a second phone already merges in whatever the first phone has, instead of overwriting it.
+- Still to come, from the account-management features asked for: account groups/tags, and
+  exporting or importing a chosen set of accounts rather than the whole list.
 
 ## 1.10.216
 

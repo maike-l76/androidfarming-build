@@ -3,8 +3,15 @@ package app.androidfarming;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Handler;
-import android.os.Looper;
+import androidx.work.BackoffPolicy;
+import androidx.work.Constraints;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+import androidx.work.WorkRequest;
 import com.google.android.gms.auth.GoogleAuthUtil;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -21,6 +28,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -43,42 +51,38 @@ final class DriveSync {
     private static final String KEY_AUTO = "auto";
     /** MD5 of the Drive file as this phone last saw it (after its own upload or its download). */
     private static final String KEY_MD5 = "last_md5";
-    /** A failed automatic upload is tried again after this long. */
-    private static final long RETRY_MS = 5 * 60 * 1000L;
     private static final long DEBOUNCE_MS = 20000L;
-    /** While the app is open, the backup is checked once a minute (it uploads only when something changed). */
-    private static final long PERIOD_MS = 60000L;
+    /** Names of the WorkManager jobs, so a new request replaces the one still waiting instead of piling up. */
+    private static final String WORK_DEBOUNCED = "drive-backup-changed";
+    private static final String WORK_PERIODIC = "drive-backup-periodic";
 
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile Context appCtx;
 
-    private static final Runnable UPLOAD_TASK = new Runnable() {
-        @Override
-        public void run() {
-            final Context c = appCtx;
-            if (c == null || !autoReady(c)) {
-                return;
-            }
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        if (uploadInternal(c, false)) {
-                            Notifier.driveDone(c, "Backup saved to Google Drive");
-                        }
-                    } catch (IOException e) {
-                        // Network trouble: try again in 5 minutes. The local data is never touched.
-                        Notifier.driveFailed(c, shortReason(e));
-                        MAIN.postDelayed(UPLOAD_TASK, RETRY_MS);
-                    } catch (Exception e) {
-                        Notifier.driveFailed(c, shortReason(e));
-                    }
-                }
-            }).start();
-        }
-    };
-
     private DriveSync() {
+    }
+
+    /**
+     * The actual upload, run by {@link DriveUploadWorker} off the main thread, possibly after the
+     * process was restarted. Never throws: a failure is reported through the usual health fields and
+     * notification, and the caller (WorkManager) decides whether to retry.
+     */
+    static boolean runBackgroundUpload(Context c) {
+        if (!autoReady(c)) {
+            return true; // nothing to back up right now; not a failure
+        }
+        try {
+            if (uploadInternal(c, false)) {
+                Notifier.driveDone(c, "Backup saved to Google Drive");
+            }
+            return true;
+        } catch (Exception e) {
+            Notifier.driveFailed(c, shortReason(e));
+            return false;
+        }
+    }
+
+    private static Constraints onlineConstraints() {
+        return new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
     }
 
     static GoogleSignInClient client(Context c) {
@@ -124,46 +128,36 @@ final class DriveSync {
         prefs(c).edit().putBoolean(KEY_AUTO, on).apply();
     }
 
-    private static final Runnable PERIODIC_TASK = new Runnable() {
-        @Override
-        public void run() {
-            final Context c = appCtx;
-            if (c != null) {
-                if (autoReady(c)) {
-                    new Thread(new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                if (uploadInternal(c, false)) {
-                                    Notifier.driveDone(c, "Backup saved to Google Drive");
-                                }
-                            } catch (Exception e) {
-                                // Tried again at the next check (once a minute while the app is open).
-                                Notifier.driveFailed(c, shortReason(e));
-                            }
-                        }
-                    }).start();
-                }
-                MAIN.postDelayed(PERIODIC_TASK, PERIOD_MS);
-            }
-        }
-    };
-
-    /** Starts the once-a-minute backup check while the app is open. Safe to call more than once. */
+    /**
+     * Starts the safety-net backup check: every 15 minutes (WorkManager's shortest interval), kept
+     * running by the system even while the app is closed or the phone has restarted. Safe to call
+     * more than once; it does not reset or duplicate the job that is already scheduled.
+     */
     static void startPeriodic(Context c) {
         appCtx = c.getApplicationContext();
-        MAIN.removeCallbacks(PERIODIC_TASK);
-        MAIN.postDelayed(PERIODIC_TASK, PERIOD_MS);
+        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(DriveUploadWorker.class, 15, TimeUnit.MINUTES)
+                .setConstraints(onlineConstraints())
+                .build();
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork(WORK_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request);
     }
 
-    /** Called after every change to the account data. Uploads once changes settle down. */
+    /**
+     * Called after every change to the account data. Schedules an upload a short while from now, so
+     * several quick changes become one upload; a later call replaces the one still waiting. Because
+     * this is a WorkManager job rather than a timer kept only in memory, it still runs even if the
+     * app is closed, the process is killed, or the phone restarts before the delay is up.
+     */
     static void onChanged(Context c) {
         if (signedIn(c) == null || !hasPassphrase(c) || !autoBackup(c)) {
             return;
         }
         appCtx = c.getApplicationContext();
-        MAIN.removeCallbacks(UPLOAD_TASK);
-        MAIN.postDelayed(UPLOAD_TASK, DEBOUNCE_MS);
+        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(DriveUploadWorker.class)
+                .setInitialDelay(DEBOUNCE_MS, TimeUnit.MILLISECONDS)
+                .setConstraints(onlineConstraints())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+                .build();
+        WorkManager.getInstance(c).enqueueUniqueWork(WORK_DEBOUNCED, ExistingWorkPolicy.REPLACE, request);
     }
 
     /** Manual upload: always uploads. Blocking: call off the UI thread. */
