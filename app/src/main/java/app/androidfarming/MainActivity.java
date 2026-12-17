@@ -122,16 +122,22 @@ public class MainActivity extends BaseActivity {
     }
 
     private void newPage() {
-        String str;
-        Account find = this.store.find(this.parentId);
-        if (find != null && (str = find.userId) != null) {
-            Account createPage = this.store.createPage(find, str, getString(R.string.main_new_page));
-            if (createPage == null) {
-                Ui.toast(this, this.store.pagesBlocked(find) ? R.string.emergency_no_pages : R.string.account_limit);
-            } else {
-                open(createPage);
-            }
+        final Account find = this.store.find(this.parentId);
+        if (find == null || find.userId == null) {
+            return;
         }
+        // Ask for a name first, so every page is easy to tell apart in the list.
+        Dialogs.pageName(this, getString(R.string.main_new_page), new Dialogs.PageNameCallback() {
+            @Override
+            public void onName(String name) {
+                Account createPage = MainActivity.this.store.createPage(find, find.userId, name);
+                if (createPage == null) {
+                    Ui.toast(MainActivity.this, MainActivity.this.store.pagesBlocked(find) ? R.string.emergency_no_pages : R.string.account_limit);
+                } else {
+                    MainActivity.this.open(createPage);
+                }
+            }
+        });
     }
 
     @Override // app.androidfarming.BaseActivity

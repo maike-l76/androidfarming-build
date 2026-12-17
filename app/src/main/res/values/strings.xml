@@ -406,6 +406,7 @@ Total opens: %4$d</string>
     <string name="main_pages_hint">Pages you add inside an account appear here, grouped by account.</string>
     <string name="main_last_added">Last page added</string>
     <string name="main_new_page">New page</string>
+    <string name="new_page_name_title">Name the new page</string>
     <string name="main_setup_float">Set up floating windows</string>
     <string name="main_setup_float_desc">Tap to allow the permissions they need</string>
     <string name="main_id">ID: </string>

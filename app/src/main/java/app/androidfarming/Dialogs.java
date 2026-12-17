@@ -52,6 +52,55 @@ final class Dialogs {
         return linearLayout;
     }
 
+    /** Callback that receives the name the user typed for a new page. */
+    public interface PageNameCallback {
+        void onName(String name);
+    }
+
+    /** Asks for the name of a new page before it is created. Empty input keeps the default name. */
+    public static void pageName(final Activity activity, final String defaultName, final PageNameCallback callback) {
+        LinearLayout box = box(activity);
+        box.addView(Ui.text(activity, activity.getString(R.string.new_page_name_title), 19.0f, R.color.text, true));
+        final EditText editText = new EditText(activity);
+        editText.setText(defaultName);
+        editText.setHint(R.string.name_hint);
+        editText.setSingleLine(true);
+        editText.setInputType(16385);
+        editText.setImeOptions(6);
+        editText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});
+        editText.setTextSize(16.0f);
+        editText.setTextColor(Ui.color(activity, R.color.text));
+        editText.setHintTextColor(Ui.color(activity, R.color.muted));
+        int dp = Ui.dp(activity, 14.0f);
+        editText.setPadding(dp, Ui.dp(activity, 12.0f), dp, Ui.dp(activity, 12.0f));
+        editText.setBackground(Ui.card(activity, 14.0f));
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
+        layoutParams.topMargin = Ui.dp(activity, 16.0f);
+        box.addView(editText, layoutParams);
+        LinearLayout buttonRow = buttonRow(activity);
+        TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
+        TextView primaryButton = Ui.primaryButton(activity, activity.getString(R.string.save), R.color.primary);
+        buttonRow.addView(textButton);
+        buttonRow.addView(primaryButton);
+        box.addView(buttonRow);
+        final Dialog modal = Ui.modal(activity, box);
+        primaryButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String trim = editText.getText().toString().trim();
+                modal.dismiss();
+                callback.onName(trim.length() > 0 ? trim : defaultName);
+            }
+        });
+        textButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                modal.dismiss();
+            }
+        });
+        modal.show();
+    }
+
     public static void rename(Activity activity, final Account account, final boolean z, final Runnable runnable) {
         final AccountStore accountStore = AccountStore.get(activity);
         LinearLayout box = box(activity);
