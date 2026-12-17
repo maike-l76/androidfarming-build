@@ -730,8 +730,10 @@ public class MainActivity extends BaseActivity {
             }
         }
         if (byId == null && !"pages".equals(this.tab) && this.groupFilter != GroupUi.ALL) {
-            // A group that no longer has any account goes back to showing everything.
-            if (GroupUi.apply(arrayList, this.groupFilter).isEmpty()) {
+            boolean section = Servers.FILTER_SERVERS.equals(this.groupFilter) || Servers.FILTER_SAFE.equals(this.groupFilter);
+            // A user group that no longer has any account goes back to showing everything.
+            // The Servers and Safe area sections stay selected and simply show an empty list.
+            if (!section && GroupUi.apply(arrayList, this.groupFilter).isEmpty()) {
                 this.groupFilter = GroupUi.ALL;
             } else {
                 arrayList.retainAll(GroupUi.apply(arrayList, this.groupFilter));
