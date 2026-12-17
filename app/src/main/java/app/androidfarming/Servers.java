@@ -36,7 +36,7 @@ public final class Servers {
 
     /** A server: an account that has reached the page limit, or that was put on a server by hand. */
     public static boolean isServer(List<Account> all, Account a) {
-        if (a.isPage()) {
+        if (a.isPage() || a.offServer || a.disabled) {
             return false;
         }
         return pagesIn(all, a.id) >= PAGE_LIMIT || (a.group != null && a.group.startsWith(SERVER_PREFIX));
@@ -47,7 +47,7 @@ public final class Servers {
         if (a.isPage() || isServer(all, a)) {
             return false;
         }
-        return a.limitedSince > 0 || SAFE_AREA.equals(a.group);
+        return a.disabled || a.limitedSince > 0 || SAFE_AREA.equals(a.group);
     }
 
     /** The accounts that belong to one section. */

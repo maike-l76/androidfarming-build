@@ -135,6 +135,36 @@ public final class AccountStore {
         });
     }
 
+    /** Disabled accounts keep their pages closed: no window opens for them. */
+    public void setDisabled(final String id, final boolean value) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, id);
+                if (byId == null || byId.isPage() || byId.disabled == value) {
+                    return false;
+                }
+                byId.disabled = value;
+                return true;
+            }
+        });
+    }
+
+    /** Takes an account off the server list only; it stays in the app. */
+    public void setOffServer(final String id, final boolean value) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                Account byId = AccountStore.byId(list, id);
+                if (byId == null || byId.isPage() || byId.offServer == value) {
+                    return false;
+                }
+                byId.offServer = value;
+                return true;
+            }
+        });
+    }
+
     /** The groups in use, in alphabetical order. */
     public List<String> groups() {
         java.util.TreeSet<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);

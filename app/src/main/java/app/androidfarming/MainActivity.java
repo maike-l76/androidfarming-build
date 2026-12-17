@@ -785,9 +785,10 @@ public class MainActivity extends BaseActivity {
             List<Account> servers = new ArrayList<>();
             for (Object item : arrayList) {
                 Account a = (Account) item;
-                if (Servers.isServer(all, a)) {
+                boolean problem = a.disabled || isSuspended(a);
+                if (!problem && Servers.isServer(all, a)) {
                     servers.add(a);
-                } else if (isSuspended(a) || a.limitedSince > 0) {
+                } else if (problem || Servers.isSafe(all, a)) {
                     safe.add(a);
                 } else {
                     normal.add(a);
@@ -795,10 +796,23 @@ public class MainActivity extends BaseActivity {
             }
             if (!safe.isEmpty()) {
                 arrayList2.add(sectionHeader("Safe area", safe.size(), R.color.danger, R.color.danger_soft));
-                for (Account a : safe) {
+                for (Account s : safe) {
+                    final Account a = s;
                     int pages = Servers.pagesIn(all, a.id);
-                    String status = isSuspended(a) ? "Suspended" : "Limited, no new pages";
-                    arrayList2.add(sectionRow(a, a.name, status, pages + (pages == 1 ? " page" : " pages"), R.color.danger, R.color.danger_soft));
+                    boolean suspended = isSuspended(a);
+                    String status = suspended ? "Suspended, pages closed" : a.disabled ? "Disabled, pages closed" : "Limited, pages active";
+                    String pill = suspended ? "Suspended" : a.disabled ? "Disabled" : "Safe";
+                    int pillText = suspended ? R.color.danger : a.disabled ? R.color.muted : R.color.warn;
+                    int pillBg = suspended ? R.color.danger_soft : a.disabled ? R.color.chip : R.color.warn_soft;
+                    // The pill switches Disabled and Safe. A suspended account cannot be switched here.
+                    View.OnClickListener toggle = suspended ? null : new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            MainActivity.this.store.setDisabled(a.id, !a.disabled);
+                            MainActivity.this.refresh();
+                        }
+                    };
+                    arrayList2.add(sectionRow(a, a.name, status + " \u00b7 " + pages + (pages == 1 ? " page" : " pages"), pill, pillText, pillBg, toggle));
                 }
             }
             if (!servers.isEmpty()) {
@@ -806,7 +820,7 @@ public class MainActivity extends BaseActivity {
                 for (int i = 0; i < servers.size(); i++) {
                     final Account a = servers.get(i);
                     int pages = Servers.pagesIn(all, a.id);
-                    View row = sectionRow(a, Servers.serverName(i), a.name, pages + (pages == 1 ? " page" : " pages"), R.color.primary_text, R.color.primary_soft);
+                    View row = sectionRow(a, Servers.serverName(i), a.name, pages + (pages == 1 ? " page" : " pages"), R.color.primary_text, R.color.primary_soft, null);
                     row.setOnLongClickListener(new View.OnLongClickListener() {
                         @Override
                         public boolean onLongClick(View view) {
@@ -1347,6 +1361,7 @@ public class MainActivity extends BaseActivity {
         menu.add(0, 10, 2, R.string.menu_authenticator);
         menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
+        menu.add(0, 16, 3, account.disabled ? "Enable account" : "Disable account");
         menu.add(0, 2, 4, R.string.menu_remove);
         if (!account.isPage() && Servers.isServer(this.store.all(), account)) {
             // A server account only works as a server: no limit, flag, select, group or send actions.
@@ -1378,6 +1393,9 @@ public class MainActivity extends BaseActivity {
                     String target = menuItem.getItemId() == 13 ? Servers.SAFE_AREA : Servers.nextName(MainActivity.this.store.all());
                     MainActivity.this.store.setGroup(java.util.Collections.singletonList(account.id), target);
                     Toast.makeText(MainActivity.this, target, Toast.LENGTH_SHORT).show();
+                    MainActivity.this.refresh();
+                } else if (menuItem.getItemId() == 16) {
+                    MainActivity.this.store.setDisabled(account.id, !account.disabled);
                     MainActivity.this.refresh();
                 } else if (menuItem.getItemId() == 11) {
                     boolean ok = MainActivity.this.store.restoreGoodSession(account.id);
@@ -1588,7 +1606,7 @@ public class MainActivity extends BaseActivity {
      * A compact card for the Safe area and Servers sections: avatar, name with a quiet subtitle,
      * and one pill on the right (page count, or the status). The whole row opens the account.
      */
-    private View sectionRow(final Account account, String title, String subtitle, String pill, int pillText, int pillBg) {
+    private View sectionRow(final Account account, String title, String subtitle, String pill, int pillText, int pillBg, View.OnClickListener onPill) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -1621,28 +1639,44 @@ public class MainActivity extends BaseActivity {
         TextView pillView = CardUi.label(this, pill, 12.0f, pillText, true);
         pillView.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 4.0f), Ui.dp(this, 10.0f), Ui.dp(this, 4.0f));
         pillView.setBackground(Ui.shape(Ui.color(this, pillBg), Ui.dp(this, 12.0f)));
+        if (onPill != null) {
+            pillView.setOnClickListener(onPill);
+        }
         row.addView(pillView, new LinearLayout.LayoutParams(-2, -2));
         return row;
     }
 
-    /** Long-press on a server: add a new page to it, or remove the server. */
+    /** Long-press on a server: add a page, disable it, take it off the server list, or remove the account. */
     private void showServerMenu(final Account account, View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add(0, 1, 0, "Add new page");
-        popup.getMenu().add(0, 2, 1, "Remove server");
+        popup.getMenu().add(0, 2, 1, account.disabled ? "Enable account" : "Disable account");
+        popup.getMenu().add(0, 3, 2, "Remove from server list");
+        popup.getMenu().add(0, 4, 3, "Remove account from app");
         popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
             @Override
             public boolean onMenuItemClick(MenuItem item) {
-                if (item.getItemId() == 1) {
-                    MainActivity.this.parentId = account.id;
-                    MainActivity.this.newPage();
-                } else {
-                    Dialogs.confirmRemove(MainActivity.this, account, new Runnable() {
-                        @Override
-                        public void run() {
-                            MainActivity.this.refresh();
-                        }
-                    });
+                switch (item.getItemId()) {
+                    case 1:
+                        MainActivity.this.parentId = account.id;
+                        MainActivity.this.newPage();
+                        break;
+                    case 2:
+                        MainActivity.this.store.setDisabled(account.id, !account.disabled);
+                        MainActivity.this.refresh();
+                        break;
+                    case 3:
+                        MainActivity.this.store.setOffServer(account.id, true);
+                        MainActivity.this.refresh();
+                        break;
+                    default:
+                        Dialogs.confirmRemove(MainActivity.this, account, new Runnable() {
+                            @Override
+                            public void run() {
+                                MainActivity.this.refresh();
+                            }
+                        });
+                        break;
                 }
                 return true;
             }

@@ -20,6 +20,10 @@ public final class Account {
     boolean flagged;
     /** When Facebook limited this account (0 = not marked). Saved with the account. */
     long limitedSince;
+    /** Disabled: the account keeps its pages closed; no window opens for it. */
+    boolean disabled;
+    /** Taken off the server list only; the account stays in the app. */
+    boolean offServer;
     /** Password the user chose to save for this login. Lives only inside the encrypted accounts file. */
     String password;
     /** Phone number and email the user uses to sign in to this login. Saved only inside the encrypted file. */
@@ -49,6 +53,8 @@ public final class Account {
         account.draft = this.draft;
         account.flagged = this.flagged;
         account.limitedSince = this.limitedSince;
+        account.disabled = this.disabled;
+        account.offServer = this.offServer;
         account.password = this.password;
         account.phone = this.phone;
         account.email = this.email;
@@ -91,6 +97,8 @@ public final class Account {
         jSONObject.put("draft", this.draft);
         jSONObject.put("flagged", this.flagged);
         jSONObject.put("limitedSince", this.limitedSince);
+        jSONObject.put("disabled", this.disabled);
+        jSONObject.put("offServer", this.offServer);
         jSONObject.put("slot", this.slot);
         jSONObject.put("desktop", this.desktop);
         jSONObject.put("platform", this.platform);
@@ -126,6 +134,8 @@ public final class Account {
         account.draft = jSONObject.optBoolean("draft", false);
         account.flagged = jSONObject.optBoolean("flagged", false);
         account.limitedSince = jSONObject.optLong("limitedSince", 0L);
+        account.disabled = jSONObject.optBoolean("disabled", false);
+        account.offServer = jSONObject.optBoolean("offServer", false);
         account.slot = jSONObject.optInt("slot", 0);
         account.desktop = jSONObject.optBoolean("desktop", false);
         String optString3 = jSONObject.optString("platform");

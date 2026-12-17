@@ -20,6 +20,19 @@ final class Browsers {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static void open(Context context, Account account, String str) {
+        // A disabled or suspended account (or the account a page belongs to) opens no window.
+        Account root = account;
+        if (account.isPage() && account.parentId != null) {
+            Account parent = AccountStore.get(context).find(account.parentId);
+            if (parent != null) {
+                root = parent;
+            }
+        }
+        String status = AccountCheck.status(context, root.id);
+        if (root.disabled || AccountCheck.SUSPENDED.equals(status) || AccountCheck.CHECKPOINT.equals(status)) {
+            android.widget.Toast.makeText(context, "This account is disabled or suspended. Its pages cannot open.", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         int i = 1;
         int assignSlot = AccountStore.get(context).assignSlot(account.id);
         if (assignSlot >= 1) {
