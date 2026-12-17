@@ -353,6 +353,8 @@ public abstract class BrowserActivity extends BaseActivity {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
         layoutParams.leftMargin = Ui.dp(this, 8.0f);
         layoutParams.rightMargin = Ui.dp(this, 2.0f);
+        layoutParams.width = 0;
+        layoutParams.weight = 1.0f;
         linearLayout3.addView(this.chipName, layoutParams);
         linearLayout3.addView(Ui.icon(this, R.drawable.ic_chevron_down, 18, R.color.muted));
         linearLayout3.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.BrowserActivity.2
@@ -361,10 +363,14 @@ public abstract class BrowserActivity extends BaseActivity {
                 BrowserActivity.this.showSwitcher();
             }
         });
-        linearLayout2.addView(linearLayout3);
+        // The URL chip takes all the free width (weight 1) so the buttons on the right always fit.
+        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
         this.desktopBadge = Ui.text(this, getString(R.string.desktop_badge), 11.0f, R.color.primary_text, true);
         this.desktopBadge.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 3.0f), Ui.dp(this, 8.0f), Ui.dp(this, 3.0f));
         this.desktopBadge.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 10.0f)), 10.0f));
+        this.desktopBadge.setSingleLine(true);
+        this.desktopBadge.setMinWidth(Ui.dp(this, 64.0f));
+        this.desktopBadge.setGravity(17);
         this.desktopBadge.setClickable(true);
         this.desktopBadge.setFocusable(true);
         this.desktopBadge.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.BrowserActivity.2b
@@ -375,10 +381,10 @@ public abstract class BrowserActivity extends BaseActivity {
         });
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
         layoutParams2.leftMargin = Ui.dp(this, 8.0f);
+        layoutParams2.rightMargin = Ui.dp(this, 4.0f);
         linearLayout2.addView(this.desktopBadge, layoutParams2);
         updateDesktopBadge();
         updateChipWidth();
-        linearLayout2.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1.0f));
         ImageButton iconButton2 = Ui.iconButton(this, R.drawable.ic_refresh, R.string.refresh, R.color.text);
         iconButton2.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.BrowserActivity.3
             @Override // android.view.View.OnClickListener
@@ -441,11 +447,9 @@ public abstract class BrowserActivity extends BaseActivity {
             DisplayMetrics displayMetrics = getResources().getDisplayMetrics();
             // The badge is shown in both modes now (tapping it switches between them), so only
             // the screen width decides whether there is room for it.
-            boolean z = ((float) displayMetrics.widthPixels) / displayMetrics.density >= 400.0f;
             if (this.desktopBadge != null) {
-                this.desktopBadge.setVisibility(z ? 0 : 8);
+                this.desktopBadge.setVisibility(0);
             }
-            this.chipName.setMaxWidth(Math.max(Ui.dp(this, 48.0f), displayMetrics.widthPixels - Ui.dp(this, (z ? 76 : 0) + 223)));
         }
     }
 
@@ -1216,12 +1220,6 @@ public abstract class BrowserActivity extends BaseActivity {
         menu.add(0, 15, 2, R.string.menu_authenticator);
         menu.add(0, 6, 2, R.string.menu_rename);
         // Rarely used actions live in one submenu, so the main menu stays short.
-        android.view.SubMenu more = menu.addSubMenu(0, 100, 3, R.string.menu_more);
-        more.add(0, 3, 0, R.string.page_control_open_browser);
-        more.add(0, 4, 1, R.string.menu_copy_link);
-        more.add(0, 5, 2, R.string.menu_share_link);
-        more.add(0, 9, 3, R.string.menu_save_link);
-        more.add(0, 10, 4, R.string.menu_saved_links);
         menu.add(0, 7, 4, R.string.menu_settings);
         menu.add(0, 8, 5, R.string.menu_remove);
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() { // from class: app.androidfarming.BrowserActivity.11
