@@ -799,32 +799,9 @@ public class MainActivity extends BaseActivity {
             // One section at a time, chosen with the three-part bar at the top of the list.
             arrayList2.add(segmentBar(normal.size(), safe.size(), servers.size()));
             if ("safe".equals(this.activeSection)) {
-                for (Account safeAccount : safe) {
-                    final Account a = safeAccount;
-                    int pages = Servers.pagesIn(all, a.id);
-                    boolean suspended = isSuspended(a);
-                    String status = suspended ? "Suspended, pages closed" : a.disabled ? "Disabled, pages closed" : "Limited, pages active";
-                    String pill = suspended ? "Suspended" : a.disabled ? "Disabled" : "Safe";
-                    int pillText = suspended ? R.color.danger : a.disabled ? R.color.muted : R.color.warn;
-                    int pillBg = suspended ? R.color.danger_soft : a.disabled ? R.color.chip : R.color.warn_soft;
-                    // The pill switches Disabled and Safe. A suspended account cannot be switched here.
-                    View.OnClickListener toggle = suspended ? null : new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            MainActivity.this.store.setDisabled(a.id, !a.disabled);
-                            MainActivity.this.refresh();
-                        }
-                    };
-                    View row = sectionRow(a, a.name, status + " \u00b7 " + pages + (pages == 1 ? " page" : " pages"), pill, pillText, pillBg, toggle);
-                    // Long-press moves the account back to the active Accounts area.
-                    row.setOnLongClickListener(new View.OnLongClickListener() {
-                        @Override
-                        public boolean onLongClick(View view) {
-                            MainActivity.this.showSafeMenu(a, view);
-                            return true;
-                        }
-                    });
-                    arrayList2.add(row);
+                // The limit area keeps every account feature: each card is the same as in Accounts.
+                for (Account a : safe) {
+                    arrayList2.add(buildCard(a, ordered));
                 }
                 if (safe.isEmpty()) {
                     arrayList2.add(emptyNote("No accounts in the safe area."));
@@ -1381,6 +1358,9 @@ public class MainActivity extends BaseActivity {
         menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
         menu.add(0, 16, 3, account.disabled ? "Enable account" : "Disable account");
+        if (account.limitedSince > 0 || account.disabled) {
+            menu.add(0, 17, 3, "Move to Accounts");
+        }
         menu.add(0, 2, 4, R.string.menu_remove);
         if (!account.isPage() && Servers.isServer(this.store.all(), account)) {
             // A server account only works as a server: no limit, flag, select, group or send actions.
@@ -1412,6 +1392,15 @@ public class MainActivity extends BaseActivity {
                     String target = menuItem.getItemId() == 13 ? Servers.SAFE_AREA : Servers.nextName(MainActivity.this.store.all());
                     MainActivity.this.store.setGroup(java.util.Collections.singletonList(account.id), target);
                     Toast.makeText(MainActivity.this, target, Toast.LENGTH_SHORT).show();
+                    MainActivity.this.refresh();
+                } else if (menuItem.getItemId() == 17) {
+                    if (MainActivity.this.isSuspended(account)) {
+                        Toast.makeText(MainActivity.this, "A suspended account cannot be moved. Fix it first.", Toast.LENGTH_LONG).show();
+                    } else {
+                        MainActivity.this.store.setLimited(account.id, 0L);
+                        MainActivity.this.store.setDisabled(account.id, false);
+                        MainActivity.this.activeSection = "accounts";
+                    }
                     MainActivity.this.refresh();
                 } else if (menuItem.getItemId() == 16) {
                     MainActivity.this.store.setDisabled(account.id, !account.disabled);
