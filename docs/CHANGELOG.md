@@ -1,6 +1,22 @@
-# Android Farming: changelog (1.10.80 to 1.10.218)
+# Android Farming: changelog (1.10.80 to 1.10.219)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.219
+
+- Order history: the Export button now asks for PDF or Excel (.xlsx), builds the file, saves it in the
+  phone's Downloads folder and offers Open or Share. The PDF is a landscape table (order id, title, link,
+  status, requested, opened, skipped, started, finished) with a header on every page and page numbers.
+  The Excel file has a styled header row, frozen header and sized columns. No new library is used.
+- Account groups: any account can be put in a group from its menu (Group), or many at once from the
+  selection bar. The Accounts list shows a chip for each group with its count (and "No group"); tapping a
+  chip filters the list. Each account card shows its group. Groups are saved with the account, so they
+  travel in backups and Drive sync.
+- Export and import of chosen accounts: choose accounts (Export accounts, or Select in an account's
+  menu), then Export. The accounts and their pages go into an encrypted .swbk file locked with a
+  password you type, saved in Downloads and ready to share. Import accounts reads such a file and adds
+  what this phone does not have; nothing on the phone is removed, and a working login is never replaced
+  by a logged-out copy.
 
 ## 1.10.218
 

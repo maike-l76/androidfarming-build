@@ -27,6 +27,8 @@ public final class Account {
     String email;
     /** Login-code key (base32) for this account. Saved only inside the encrypted accounts file. */
     String totpSecret;
+    /** Group (tag) the user put this account in, or null. Used to sort and filter the Accounts list. */
+    String group;
     String pageId;
     String parentId;
     String platform = "facebook";
@@ -51,6 +53,7 @@ public final class Account {
         account.phone = this.phone;
         account.email = this.email;
         account.totpSecret = this.totpSecret;
+        account.group = this.group;
         account.pageId = this.pageId;
         account.parentId = this.parentId;
         account.platform = this.platform;
@@ -97,6 +100,7 @@ public final class Account {
         jSONObject.put("phone", this.phone == null ? "" : this.phone);
         jSONObject.put("email", this.email == null ? "" : this.email);
         jSONObject.put("totpSecret", this.totpSecret == null ? "" : this.totpSecret);
+        jSONObject.put("group", this.group == null ? "" : this.group);
         return jSONObject;
     }
 
@@ -144,6 +148,8 @@ public final class Account {
         account.email = optEmail.length() != 0 ? optEmail : null;
         String optTotp = jSONObject.optString("totpSecret");
         account.totpSecret = optTotp.length() != 0 ? optTotp : null;
+        String optGroup = jSONObject.optString("group").trim();
+        account.group = optGroup.length() != 0 ? optGroup : null;
         return account;
     }
 }

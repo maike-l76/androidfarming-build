@@ -944,15 +944,10 @@ final class OrderPanelView extends ScrollView {
                 .toLowerCase(Locale.ROOT);
     }
 
-    /** Shares every order as CSV text (order id, title, link, status, counts, times). */
+    /** Export: asks for PDF or Excel, saves the file in Downloads and offers to open or share it. */
     private void exportHistory() {
         try {
-            String csv = OrderHistory.toCsv(host);
-            Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType("text/plain");
-            send.putExtra(Intent.EXTRA_SUBJECT, "Android Farming order history");
-            send.putExtra(Intent.EXTRA_TEXT, csv);
-            host.startActivity(Intent.createChooser(send, "Export order history"));
+            HistoryExport.choose(host);
         } catch (Throwable th) {
             Toast.makeText(host, "Could not export the history.", Toast.LENGTH_SHORT).show();
         }

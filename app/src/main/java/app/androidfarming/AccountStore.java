@@ -113,6 +113,39 @@ public final class AccountStore {
         });
     }
 
+    /** Puts the accounts in a group (null or empty removes them from their group). */
+    public void setGroup(final java.util.Collection<String> ids, final String group) {
+        final String name = group == null || group.trim().isEmpty() ? null : group.trim();
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                boolean changed = false;
+                for (String id : ids) {
+                    Account byId = AccountStore.byId(list, id);
+                    if (byId == null || byId.isPage()) {
+                        continue;
+                    }
+                    if (name == null ? byId.group != null : !name.equals(byId.group)) {
+                        byId.group = name;
+                        changed = true;
+                    }
+                }
+                return changed;
+            }
+        });
+    }
+
+    /** The groups in use, in alphabetical order. */
+    public List<String> groups() {
+        java.util.TreeSet<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Account account : all()) {
+            if (!account.isPage() && account.group != null) {
+                names.add(account.group);
+            }
+        }
+        return new ArrayList<>(names);
+    }
+
     /** True when new pages must not be added under this account's login (the profile is marked Emergency safe). */
     public boolean pagesBlocked(Account account) {
         if (account == null) {
@@ -1081,6 +1114,9 @@ public final class AccountStore {
                             }
                             if (account.totpSecret == null) {
                                 account.totpSecret = existing.totpSecret;
+                            }
+                            if (account.group == null) {
+                                account.group = existing.group;
                             }
                             list2.set(list2.indexOf(existing), account);
                         }

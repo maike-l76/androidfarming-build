@@ -57,6 +57,10 @@ public class MainActivity extends BaseActivity {
     private LinearLayout selectBar;
     private TextView selectCount;
     private boolean selecting;
+    /** The group chosen on the Accounts list (GroupUi.ALL shows every account). */
+    private String groupFilter = GroupUi.ALL;
+    private TextView selectGroup;
+    private TextView selectExport;
     /** Whether the "Limited accounts" group at the end of the Accounts list is open. */
     private boolean limitedOpen;
     /** Items that span the full width of the list (not placed in a grid cell). Rebuilt on every refresh. */
@@ -357,6 +361,24 @@ public class MainActivity extends BaseActivity {
             }
         });
         this.selectBar.addView(textButton);
+        this.selectGroup = Ui.textButton(this, "Group", R.color.primary);
+        this.selectGroup.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.groupSelected();
+            }
+        });
+        this.selectGroup.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f));
+        this.selectBar.addView(this.selectGroup);
+        this.selectExport = Ui.textButton(this, "Export", R.color.primary);
+        this.selectExport.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.exportSelected();
+            }
+        });
+        this.selectExport.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f));
+        this.selectBar.addView(this.selectExport);
         this.selectCount = Ui.primaryButton(this, "", R.color.primary);
         this.selectCount.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.8
             @Override // android.view.View.OnClickListener
@@ -702,6 +724,14 @@ public class MainActivity extends BaseActivity {
                 }
             }
         }
+        if (byId == null && !"pages".equals(this.tab) && this.groupFilter != GroupUi.ALL) {
+            // A group that no longer has any account goes back to showing everything.
+            if (GroupUi.apply(arrayList, this.groupFilter).isEmpty()) {
+                this.groupFilter = GroupUi.ALL;
+            } else {
+                arrayList.retainAll(GroupUi.apply(arrayList, this.groupFilter));
+            }
+        }
         this.headerAll = all;
         updateHeader(byId, arrayList.size());
         // The summary card below already shows the account and page totals, so the header line is only for an open account.
@@ -721,6 +751,9 @@ public class MainActivity extends BaseActivity {
             LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
             summaryParams.bottomMargin = Ui.dp(this, 12.0f);
             this.list.addView(buildSummary(all), summaryParams);
+        }
+        if (byId == null && !this.tab.equals("pages") && !this.selecting && searchHits(ordered) == null) {
+            this.list.addView(buildTools(all));
         }
         ArrayList arrayList2 = new ArrayList();
         boolean z = byId == null && this.tab.equals("pages");
@@ -1125,6 +1158,10 @@ public class MainActivity extends BaseActivity {
         this.selectCount.setText(getString(R.string.popup_open_n, new Object[]{Integer.valueOf(this.selected.size())}));
         this.selectCount.setEnabled(this.selected.isEmpty() ? false : true);
         this.selectCount.setAlpha(this.selected.isEmpty() ? 0.5f : 1.0f);
+        this.selectGroup.setEnabled(!this.selected.isEmpty());
+        this.selectGroup.setAlpha(this.selected.isEmpty() ? 0.4f : 1.0f);
+        this.selectExport.setEnabled(!this.selected.isEmpty());
+        this.selectExport.setAlpha(this.selected.isEmpty() ? 0.4f : 1.0f);
     }
 
 
@@ -1189,6 +1226,9 @@ public class MainActivity extends BaseActivity {
         } else {
             CardUi.addFooter(this, build, getString(R.string.card_page_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)), R.color.muted);
         }
+        if (!account.isPage() && account.group != null) {
+            CardUi.addFooter(this, build, "Group: " + account.group, R.color.primary_text);
+        }
         if (!account.isPage() && account.limitedSince > 0) {
             CardUi.addFooter(this, build, getString(R.string.card_limited, limitedFor(System.currentTimeMillis() - account.limitedSince)), R.color.danger);
         }
@@ -1247,6 +1287,9 @@ public class MainActivity extends BaseActivity {
         if (!account.isPage() && account.goodCookies != null && !account.signedIn()) {
             menu.add(0, 11, 0, R.string.menu_restore_session);
         }
+        if (!account.isPage()) {
+            menu.add(0, 12, 2, R.string.menu_group);
+        }
         menu.add(0, 10, 2, R.string.menu_authenticator);
         menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
@@ -1261,6 +1304,13 @@ public class MainActivity extends BaseActivity {
                     MainActivity.this.selected.clear();
                     MainActivity.this.selected.add(account.id);
                     MainActivity.this.refresh();
+                } else if (menuItem.getItemId() == 12) {
+                    GroupUi.choose(MainActivity.this, MainActivity.this.store, java.util.Collections.singletonList(account.id), new Runnable() {
+                        @Override
+                        public void run() {
+                            MainActivity.this.refresh();
+                        }
+                    });
                 } else if (menuItem.getItemId() == 11) {
                     boolean ok = MainActivity.this.store.restoreGoodSession(account.id);
                     Ui.toast(MainActivity.this, ok ? R.string.session_restored : R.string.session_no_good);
@@ -1313,6 +1363,12 @@ public class MainActivity extends BaseActivity {
     protected void onActivityResult(int i, int i2, Intent intent) {
         super.onActivityResult(i, i2, intent);
         AuthenticatorActivity.handlePinResult(this, i, i2);
+        AccountTransfer.onResult(this, i, i2, intent, new Runnable() {
+            @Override
+            public void run() {
+                refresh();
+            }
+        });
         if (i == REQ_PIN_REMOVE) {
             Account account = this.pendingRemove;
             this.pendingRemove = null;
@@ -1388,6 +1444,91 @@ public class MainActivity extends BaseActivity {
             this.selected.add(account.id);
         }
         refresh();
+    }
+
+    /** Account ids of the selection: a selected page counts as its account. */
+    private List<String> selectedRoots() {
+        List<Account> all = this.store.all();
+        java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+        for (String id : this.selected) {
+            Account a = AccountStore.byId(all, id);
+            if (a == null) {
+                continue;
+            }
+            ids.add(a.isPage() && a.parentId != null ? a.parentId : a.id);
+        }
+        return new ArrayList<>(ids);
+    }
+
+    /** Puts the selected accounts in a group. */
+    private void groupSelected() {
+        List<String> ids = selectedRoots();
+        if (ids.isEmpty()) {
+            return;
+        }
+        GroupUi.choose(this, this.store, ids, new Runnable() {
+            @Override
+            public void run() {
+                exitSelection();
+            }
+        });
+    }
+
+    /** Exports the selected accounts (with their pages) to an encrypted file. */
+    private void exportSelected() {
+        if (this.selected.isEmpty()) {
+            return;
+        }
+        AccountTransfer.export(this, new ArrayList<>(this.selected));
+        exitSelection();
+    }
+
+    /** Group filter chips and the Import / Export buttons above the Accounts list. */
+    private View buildTools(List<Account> all) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(1);
+        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
+        space.bottomMargin = Ui.dp(this, 10.0f);
+        View chips = GroupUi.chips(this, all, this.groupFilter, new GroupUi.Pick() {
+            @Override
+            public void onPick(String filter) {
+                MainActivity.this.groupFilter = filter;
+                MainActivity.this.animateTiles = true;
+                MainActivity.this.refresh();
+            }
+        });
+        if (chips != null) {
+            box.addView(chips, space);
+        }
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(0);
+        TextView importButton = Ui.tonalButton(this, "Import accounts");
+        importButton.setMinHeight(Ui.dp(this, 42.0f));
+        importButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                AccountTransfer.pickFile(MainActivity.this);
+            }
+        });
+        TextView exportButton = Ui.tonalButton(this, "Export accounts");
+        exportButton.setMinHeight(Ui.dp(this, 42.0f));
+        exportButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.selecting = true;
+                MainActivity.this.selected.clear();
+                Toast.makeText(MainActivity.this, "Choose the accounts, then tap Export", Toast.LENGTH_LONG).show();
+                MainActivity.this.refresh();
+            }
+        });
+        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        left.rightMargin = Ui.dp(this, 5.0f);
+        LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        right.leftMargin = Ui.dp(this, 5.0f);
+        row.addView(importButton, left);
+        row.addView(exportButton, right);
+        box.addView(row, space);
+        return box;
     }
 
     public void exitSelection() {
