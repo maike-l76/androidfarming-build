@@ -74,6 +74,8 @@ public class MainActivity extends BaseActivity {
     private final HashMap<String, Integer> counts = new HashMap<>();
     private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
+    /** Which section of the accounts list is shown: "accounts", "safe" or "servers". */
+    private String activeSection = "accounts";
     private String tab = "accounts";
     private final TextView[] tabViews = new TextView[3];
     private boolean addVisible = true;
@@ -794,10 +796,11 @@ public class MainActivity extends BaseActivity {
                     normal.add(a);
                 }
             }
-            if (!safe.isEmpty()) {
-                arrayList2.add(sectionHeader("Safe area", safe.size(), R.color.danger, R.color.danger_soft));
-                for (Account s : safe) {
-                    final Account a = s;
+            // One section at a time, chosen with the three-part bar at the top of the list.
+            arrayList2.add(segmentBar(normal.size(), safe.size(), servers.size()));
+            if ("safe".equals(this.activeSection)) {
+                for (Account safeAccount : safe) {
+                    final Account a = safeAccount;
                     int pages = Servers.pagesIn(all, a.id);
                     boolean suspended = isSuspended(a);
                     String status = suspended ? "Suspended, pages closed" : a.disabled ? "Disabled, pages closed" : "Limited, pages active";
@@ -812,11 +815,21 @@ public class MainActivity extends BaseActivity {
                             MainActivity.this.refresh();
                         }
                     };
-                    arrayList2.add(sectionRow(a, a.name, status + " \u00b7 " + pages + (pages == 1 ? " page" : " pages"), pill, pillText, pillBg, toggle));
+                    View row = sectionRow(a, a.name, status + " \u00b7 " + pages + (pages == 1 ? " page" : " pages"), pill, pillText, pillBg, toggle);
+                    // Long-press moves the account back to the active Accounts area.
+                    row.setOnLongClickListener(new View.OnLongClickListener() {
+                        @Override
+                        public boolean onLongClick(View view) {
+                            MainActivity.this.showSafeMenu(a, view);
+                            return true;
+                        }
+                    });
+                    arrayList2.add(row);
                 }
-            }
-            if (!servers.isEmpty()) {
-                arrayList2.add(sectionHeader("Servers", servers.size(), R.color.primary_text, R.color.primary_soft));
+                if (safe.isEmpty()) {
+                    arrayList2.add(emptyNote("No accounts in the safe area."));
+                }
+            } else if ("servers".equals(this.activeSection)) {
                 for (int i = 0; i < servers.size(); i++) {
                     final Account a = servers.get(i);
                     int pages = Servers.pagesIn(all, a.id);
@@ -830,10 +843,16 @@ public class MainActivity extends BaseActivity {
                     });
                     arrayList2.add(row);
                 }
-            }
-            arrayList2.add(sectionHeader("Accounts", normal.size(), R.color.muted, R.color.chip));
-            for (Account a : normal) {
-                arrayList2.add(buildCard(a, ordered));
+                if (servers.isEmpty()) {
+                    arrayList2.add(emptyNote("No servers yet. An account becomes a server at 15 pages."));
+                }
+            } else {
+                for (Account a : normal) {
+                    arrayList2.add(buildCard(a, ordered));
+                }
+                if (normal.isEmpty()) {
+                    arrayList2.add(emptyNote("No active accounts."));
+                }
             }
         } else {
             // Accounts Facebook limited are kept, but tucked into one group at the end: they open no pages.
@@ -1644,6 +1663,135 @@ public class MainActivity extends BaseActivity {
         }
         row.addView(pillView, new LinearLayout.LayoutParams(-2, -2));
         return row;
+    }
+
+    /** The three-part bar: Accounts, Safe area and Servers, each with its count, and the ⋮ controls. */
+    private View segmentBar(int accounts, int safe, int servers) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout track = new LinearLayout(this);
+        track.setOrientation(LinearLayout.HORIZONTAL);
+        int inset = Ui.dp(this, 4.0f);
+        track.setPadding(inset, inset, inset, inset);
+        track.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 14.0f)));
+        addSegment(track, "accounts", "Accounts", accounts);
+        addSegment(track, "safe", "Safe area", safe);
+        addSegment(track, "servers", "Servers", servers);
+        bar.addView(track, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        android.widget.ImageButton more = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.text);
+        more.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.showSectionMenu(view);
+            }
+        });
+        LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(-2, -2);
+        moreParams.leftMargin = Ui.dp(this, 8.0f);
+        bar.addView(more, moreParams);
+        this.wideViews.add(bar);
+        return bar;
+    }
+
+    private void addSegment(LinearLayout track, final String key, String label, int count) {
+        boolean on = key.equals(this.activeSection);
+        TextView segment = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH) + "  \u00b7  " + count, 11.0f, on ? R.color.on_primary : R.color.muted, true);
+        segment.setGravity(Gravity.CENTER);
+        segment.setSingleLine(true);
+        segment.setEllipsize(TextUtils.TruncateAt.END);
+        int padV = Ui.dp(this, 10.0f);
+        segment.setPadding(Ui.dp(this, 6.0f), padV, Ui.dp(this, 6.0f), padV);
+        if (on) {
+            segment.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 10.0f)));
+        }
+        segment.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.activeSection = key;
+                MainActivity.this.animateTiles = true;
+                MainActivity.this.refresh();
+            }
+        });
+        track.addView(segment, new LinearLayout.LayoutParams(0, -2, 1.0f));
+    }
+
+    /** A muted note shown when the chosen section is empty. */
+    private View emptyNote(String text) {
+        TextView note = CardUi.label(this, text, 13.0f, R.color.muted, false);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 24.0f), Ui.dp(this, 8.0f), Ui.dp(this, 24.0f));
+        this.wideViews.add(note);
+        return note;
+    }
+
+    /** The ⋮ controls for the section that is on screen. */
+    private void showSectionMenu(View anchor) {
+        final List<Account> all = this.store.all();
+        PopupMenu popup = new PopupMenu(this, anchor);
+        if ("safe".equals(this.activeSection)) {
+            popup.getMenu().add(0, 1, 0, "Disable all in safe area");
+            popup.getMenu().add(0, 2, 1, "Enable all in safe area");
+        } else if ("servers".equals(this.activeSection)) {
+            popup.getMenu().add(0, 3, 0, "Remove all from server list");
+        } else {
+            popup.getMenu().add(0, 4, 0, "Check accounts now");
+        }
+        popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem item) {
+                switch (item.getItemId()) {
+                    case 1:
+                    case 2:
+                        boolean disable = item.getItemId() == 1;
+                        for (Account a : all) {
+                            if (!a.isPage() && Servers.isSafe(all, a) && !isSuspended(a) && a.disabled != disable) {
+                                MainActivity.this.store.setDisabled(a.id, disable);
+                            }
+                        }
+                        break;
+                    case 3:
+                        for (Account a : all) {
+                            if (!a.isPage() && Servers.isServer(all, a)) {
+                                MainActivity.this.store.setOffServer(a.id, true);
+                            }
+                        }
+                        break;
+                    default:
+                        MainActivity.this.startService(new Intent(MainActivity.this, AccountCheckService.class));
+                        Toast.makeText(MainActivity.this, "Checking accounts", Toast.LENGTH_SHORT).show();
+                        break;
+                }
+                MainActivity.this.refresh();
+                return true;
+            }
+        });
+        popup.show();
+    }
+
+    /** Long-press on a Safe area account: move it to the active Accounts area, or switch Disabled. */
+    private void showSafeMenu(final Account account, View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add(0, 1, 0, "Move to Accounts");
+        popup.getMenu().add(0, 2, 1, account.disabled ? "Enable account" : "Disable account");
+        popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem item) {
+                if (item.getItemId() == 1) {
+                    if (MainActivity.this.isSuspended(account)) {
+                        Toast.makeText(MainActivity.this, "A suspended account cannot be moved. Fix it first.", Toast.LENGTH_LONG).show();
+                        return true;
+                    }
+                    MainActivity.this.store.setLimited(account.id, 0L);
+                    MainActivity.this.store.setDisabled(account.id, false);
+                    MainActivity.this.activeSection = "accounts";
+                } else {
+                    MainActivity.this.store.setDisabled(account.id, !account.disabled);
+                }
+                MainActivity.this.refresh();
+                return true;
+            }
+        });
+        popup.show();
     }
 
     /** Long-press on a server: add a page, disable it, take it off the server list, or remove the account. */
