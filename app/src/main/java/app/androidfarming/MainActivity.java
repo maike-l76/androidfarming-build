@@ -778,6 +778,41 @@ public class MainActivity extends BaseActivity {
         } else if (z) {
             arrayList2.addAll(buildGrouped(ordered, ordered));
             this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
+        } else if (byId == null) {
+            // Three sections in order: Accounts, then the small Safe area, then the Servers.
+            List<Account> normal = new ArrayList<>();
+            List<Account> safe = new ArrayList<>();
+            List<Account> servers = new ArrayList<>();
+            for (Object item : arrayList) {
+                Account a = (Account) item;
+                if (Servers.isServer(all, a)) {
+                    servers.add(a);
+                } else if (isSuspended(a) || a.limitedSince > 0) {
+                    safe.add(a);
+                } else {
+                    normal.add(a);
+                }
+            }
+            arrayList2.add(sectionHeader("Accounts", normal.size()));
+            for (Account a : normal) {
+                arrayList2.add(buildCard(a, ordered));
+            }
+            if (!safe.isEmpty()) {
+                arrayList2.add(sectionHeader("Safe area", safe.size()));
+                for (Account a : safe) {
+                    boolean suspended = isSuspended(a);
+                    String detail = (suspended ? "Suspended" : "Limited") + " \u00b7 " + Servers.pagesIn(all, a.id) + " pages";
+                    arrayList2.add(sectionRow(a, a.name, detail, R.color.danger));
+                }
+            }
+            if (!servers.isEmpty()) {
+                arrayList2.add(sectionHeader("Servers", servers.size()));
+                for (int i = 0; i < servers.size(); i++) {
+                    Account a = servers.get(i);
+                    int pages = Servers.pagesIn(all, a.id);
+                    arrayList2.add(sectionRow(a, Servers.serverName(i), pages + (pages == 1 ? " page" : " pages"), R.color.muted));
+                }
+            }
         } else {
             // Accounts Facebook limited are kept, but tucked into one group at the end: they open no pages.
             // Suspended or disabled accounts (from the last check) are kept in the same group, in their own box.
@@ -1514,34 +1549,43 @@ public class MainActivity extends BaseActivity {
         box.setOrientation(1);
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
         space.bottomMargin = Ui.dp(this, 10.0f);
-        LinearLayout sections = new LinearLayout(this);
-        sections.setOrientation(0);
-        int serverCount = Servers.members(all, Servers.FILTER_SERVERS).size();
-        int safeCount = Servers.members(all, Servers.FILTER_SAFE).size();
-        LinearLayout.LayoutParams sectionLeft = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        sectionLeft.rightMargin = Ui.dp(this, 5.0f);
-        LinearLayout.LayoutParams sectionRight = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        sectionRight.leftMargin = Ui.dp(this, 5.0f);
-        sections.addView(sectionButton("Servers (" + serverCount + ")", Servers.FILTER_SERVERS), sectionLeft);
-        sections.addView(sectionButton("Safe area (" + safeCount + ")", Servers.FILTER_SAFE), sectionRight);
-        box.addView(sections, space);
         return box;
     }
 
-    /** One of the two big section buttons (Servers / Safe area). Tapping the active one shows every account again. */
-    private TextView sectionButton(String label, final String filter) {
-        final boolean active = filter.equals(this.groupFilter);
-        TextView button = active ? Ui.primaryButton(this, label, R.color.primary) : Ui.tonalButton(this, label);
-        button.setMinHeight(Ui.dp(this, 46.0f));
-        button.setOnClickListener(new View.OnClickListener() {
+    /** A full-width section title with its count, such as "Safe area  10". */
+    private TextView sectionHeader(String title, int count) {
+        TextView header = CardUi.label(this, title + "  " + count, 13.0f, R.color.muted, true);
+        header.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), 0, Ui.dp(this, 6.0f));
+        this.wideViews.add(header);
+        return header;
+    }
+
+    /** A compact row for the Safe area and Servers sections: avatar, name, one detail line. */
+    private View sectionRow(final Account account, String title, String detail, int detailColor) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int pad = Ui.dp(this, 12.0f);
+        row.setPadding(pad, pad, pad, pad);
+        row.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 14.0f)), 14.0f));
+        row.setClickable(true);
+        row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                MainActivity.this.groupFilter = active ? GroupUi.ALL : filter;
-                MainActivity.this.animateTiles = true;
-                MainActivity.this.refresh();
+                MainActivity.this.open(account);
             }
         });
-        return button;
+        AvatarView avatar = new AvatarView(this);
+        avatar.bind(account.id, account.name, null);
+        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), Ui.dp(this, 36.0f)));
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.addView(CardUi.label(this, title, 15.0f, R.color.text, true));
+        text.addView(CardUi.label(this, detail, 13.0f, detailColor, false));
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        textParams.leftMargin = Ui.dp(this, 12.0f);
+        row.addView(text, textParams);
+        return row;
     }
 
     public void exitSelection() {

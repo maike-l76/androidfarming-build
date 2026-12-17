@@ -63,6 +63,13 @@ public final class Servers {
         return out;
     }
 
+    private static final String[] WORDS = {"One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"};
+
+    /** The name shown for the server at this position in the servers list: Server One, Server Two, ... */
+    public static String serverName(int index) {
+        return SERVER_PREFIX + (index < WORDS.length ? WORDS[index] : String.valueOf(index + 1));
+    }
+
     /** A name for a new server, so every server has its own label. */
     public static String nextName(List<Account> all) {
         for (int n = 1; ; n++) {
