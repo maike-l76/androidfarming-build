@@ -156,15 +156,25 @@ public class DesktopActivity extends BaseActivity {
     }
 
     /** Restarts the app in the mode chosen in Settings. Only called when no run is going on. */
-    static void restartInMode(android.app.Activity from) {
-        Intent intent = homeIntent(from);
+    static void restartInMode(final android.app.Activity from) {
+        // A real close-and-reopen: switching between the desktop and the phone layout leaves no
+        // view, size or style from the old mode behind, exactly like a fresh launch of the app.
+        final android.content.Context app = from.getApplicationContext();
+        Intent intent = homeIntent(app);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        android.app.PendingIntent pendingIntent = android.app.PendingIntent.getActivity(
+                app, 0, intent,
+                android.app.PendingIntent.FLAG_ONE_SHOT | android.app.PendingIntent.FLAG_IMMUTABLE);
+        android.app.AlarmManager alarm = (android.app.AlarmManager) app.getSystemService(android.content.Context.ALARM_SERVICE);
+        if (alarm != null) {
+            alarm.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 300, pendingIntent);
+        }
         DesktopActivity desk = current;
         if (desk != null) {
             desk.finish();
         }
-        from.startActivity(intent);
         from.finish();
+        Runtime.getRuntime().exit(0);
     }
 
     /** True while the desktop is open, so screens can lay themselves out for a large window. */

@@ -53,6 +53,10 @@ public class SplashActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        // The splash locks to the mode chosen in Settings, so it never opens tilted against it.
+        setRequestedOrientation(Prefs.landscape(this)
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setBackgroundResource(R.drawable.ic_launcher_bg);
         LinearLayout linearLayout = new LinearLayout(this);
