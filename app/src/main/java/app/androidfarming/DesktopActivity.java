@@ -426,6 +426,16 @@ public class DesktopActivity extends BaseActivity {
         }
         this.desk = new FrameLayout(this);
         canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        // A quiet watermark on the empty desktop, behind any open windows.
+        TextView watermark = new TextView(this);
+        watermark.setText(getString(R.string.app_name));
+        watermark.setTextSize(28.0f);
+        watermark.setTypeface(watermark.getTypeface(), android.graphics.Typeface.BOLD);
+        watermark.setTextColor(0x14000000);
+        watermark.setLetterSpacing(0.08f);
+        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(-2, -2);
+        markParams.gravity = android.view.Gravity.CENTER;
+        this.desk.addView(watermark, markParams);
         if (sideways) {
             canvas.addView(controls, new LinearLayout.LayoutParams(this.controlsWidthPx, -1));
         }
