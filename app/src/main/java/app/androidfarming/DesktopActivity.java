@@ -83,6 +83,7 @@ public class DesktopActivity extends BaseActivity {
         int w;
         int h;
         String linkId;
+        Intent intent;
 
         DeskWindow(App app, String id, int slot, FrameLayout root, FrameLayout frame, View titleBar) {
             this.app = app;
@@ -817,6 +818,15 @@ public class DesktopActivity extends BaseActivity {
                 }
             }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
         }
+        bar.addView(windowButton(R.drawable.ic_refresh, false, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                DeskWindow win = findById(root);
+                if (win != null) {
+                    reloadWindow(win);
+                }
+            }
+        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
         bar.addView(windowButton(R.drawable.ic_minimize, false, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -835,6 +845,16 @@ public class DesktopActivity extends BaseActivity {
                 }
             }
         }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
+        bar.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View view) {
+                DeskWindow win = findById(root);
+                if (win != null) {
+                    showWindowMenu(win, view);
+                }
+                return true;
+            }
+        });
         bar.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f)));
         if (accountWindow) {
             // Account windows have no title bar: the page's own header is shown in full. The three
@@ -858,11 +878,101 @@ public class DesktopActivity extends BaseActivity {
 
         DeskWindow win = new DeskWindow(app, id, ++this.slotSeq, root, frame, bar);
         win.title = windowTitle;
+        win.intent = intent;
         this.windows.add(win);
         this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
         focus(win);
         tile();
         return win;
+    }
+
+
+    /** Destroys and relaunches the embedded activity in place: a true reload, not a soft refresh. */
+    private void reloadWindow(DeskWindow win) {
+        if (win.intent == null) {
+            return;
+        }
+        this.manager.destroyActivity(win.id, true);
+        Window window = this.manager.startActivity(win.id, win.intent);
+        View content = window.getDecorView();
+        ViewGroup oldParent = (ViewGroup) content.getParent();
+        if (oldParent != null) {
+            oldParent.removeView(content);
+        }
+        win.frame.removeAllViews();
+        win.frame.addView(content, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    /** Long-press on a window's title bar: the settings that apply to this one window. */
+    private void showWindowMenu(final DeskWindow win, View anchor) {
+        final Account account = win.accountId != null ? AccountStore.get(this).find(win.accountId) : null;
+        android.widget.PopupMenu popup = new android.widget.PopupMenu(this, anchor);
+        popup.getMenu().add(0, 1, 0, "Reload");
+        if (account != null) {
+            popup.getMenu().add(0, 2, 1, "Rename");
+            popup.getMenu().add(0, 3, 2, "Credentials");
+        }
+        popup.getMenu().add(0, 4, 3, "Close");
+        popup.setOnMenuItemClickListener(new android.widget.PopupMenu.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(android.view.MenuItem item) {
+                switch (item.getItemId()) {
+                    case 1:
+                        DesktopActivity.this.reloadWindow(win);
+                        break;
+                    case 2:
+                        Dialogs.rename(DesktopActivity.this, account, false, null);
+                        break;
+                    case 3:
+                        DesktopActivity.this.askCredentials(account);
+                        break;
+                    default:
+                        DesktopActivity.this.removeWindow(win);
+                        break;
+                }
+                return true;
+            }
+        });
+        popup.show();
+    }
+
+    private Account pendingCredentials;
+    private static final int REQ_CREDENTIALS = 92;
+
+    /**
+     * ID, phone, email and password are sensitive: the details open only after the phone itself
+     * confirms it is the owner (fingerprint, face, PIN or pattern), same as on the accounts list.
+     */
+    private void askCredentials(Account account) {
+        android.app.KeyguardManager keyguard = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (keyguard == null || !keyguard.isDeviceSecure()) {
+            Ui.toast(this, R.string.credentials_need_lock);
+            return;
+        }
+        Intent intent = keyguard.createConfirmDeviceCredentialIntent(
+                getString(R.string.credentials_auth_title), getString(R.string.credentials_auth_desc));
+        if (intent == null) {
+            Ui.toast(this, R.string.credentials_need_lock);
+            return;
+        }
+        this.pendingCredentials = account;
+        try {
+            startActivityForResult(intent, REQ_CREDENTIALS);
+        } catch (Exception e) {
+            this.pendingCredentials = null;
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CREDENTIALS) {
+            Account account = this.pendingCredentials;
+            this.pendingCredentials = null;
+            if (resultCode == RESULT_OK && account != null) {
+                Dialogs.credentials(this, account, null);
+            }
+        }
     }
 
     /** A visible, easy-to-hit title-bar button: an icon on its own round chip, not a bare dim glyph. */
