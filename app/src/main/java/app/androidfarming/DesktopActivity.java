@@ -356,6 +356,7 @@ public class DesktopActivity extends BaseActivity {
         this.activeLinkId = null;
         this.stopping = false;
         finishLink(linkId);
+        refreshTaskbar();
         if (this.linkQueue.isEmpty()) {
             renderReport();
         }
@@ -967,27 +968,29 @@ public class DesktopActivity extends BaseActivity {
 
     /** Refreshes the run counts, each window's strip, and the run controls in the left rail. */
     private void refreshTaskbar() {
-        int index = 0;
+        // Running counts the open run windows; done and failed come from this run's report rows, so they
+        // stay visible after the windows have closed.
         int running = 0;
-        int done = 0;
-        int failed = 0;
         boolean anyMinimized = false;
+        int index = 0;
         for (final DeskWindow win : this.windows) {
             index++;
-            if (win.run) {
-                String st = runStatus(win);
-                if ("Failed".equals(st)) {
-                    failed++;
-                } else if ("Done".equals(st)) {
-                    done++;
-                } else {
-                    running++;
-                }
+            if (win.run && !win.runDone) {
+                running++;
             }
             if (win.minimized) {
                 anyMinimized = true;
             }
             paintStatusStrip(win, index);
+        }
+        int done = 0;
+        int failed = 0;
+        for (RunRow r : runRows) {
+            if ("Followed".equals(r.status)) {
+                done++;
+            } else {
+                failed++;
+            }
         }
         if (this.runSummary != null) {
             this.runSummary.setText(running + " running  ·  " + done + " done  ·  " + failed + " failed");
@@ -996,7 +999,7 @@ public class DesktopActivity extends BaseActivity {
             this.restoreButton.setVisibility(anyMinimized ? View.VISIBLE : View.GONE);
         }
         if (this.runBox != null) {
-            this.runBox.setVisibility(this.windows.isEmpty() ? View.GONE : View.VISIBLE);
+            this.runBox.setVisibility(this.windows.isEmpty() && runRows.isEmpty() ? View.GONE : View.VISIBLE);
         }
     }
 
