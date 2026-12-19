@@ -1,6 +1,12 @@
-# Android Farming: changelog (1.10.80 to 1.10.260)
+# Android Farming: changelog (1.10.80 to 1.10.261)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.261
+
+- The desktop (landscape) window layout is turned off. The app always opens in the normal layout, on the New order screen by default.
+- Settings no longer shows the Landscape mode switch.
+- Runs still open their Facebook windows when started, because the window engine lives in the desktop screen. Moving runs fully into the normal layout is a separate change.
 
 ## 1.10.260
 
