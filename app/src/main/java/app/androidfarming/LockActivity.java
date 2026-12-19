@@ -24,7 +24,7 @@ import android.widget.TextView;
 /* loaded from: classes.dex */
 public class LockActivity extends Activity {
     static final String CHANGE = "change";
-    /** Ask for the saved PIN to approve an action; returns RESULT_OK and the PIN in EXTRA_PIN. */
+    /** Ask for the saved PIN to approve an action; returns RESULT_OK (the PIN itself is never handed back). */
     static final String CONFIRM = "confirm";
     /** Ask for a PIN without checking it (opening a backup made with another PIN). */
     static final String ENTER = "enter";
@@ -403,8 +403,12 @@ public class LockActivity extends Activity {
     }
 
     private void done(String pin) {
+        // The PIN is not handed back to the caller; only the caller's own request tag is echoed.
         Intent result = new Intent();
-        result.putExtra(EXTRA_PIN, pin);
+        String echo = getIntent().getStringExtra("afAccount");
+        if (echo != null) {
+            result.putExtra("afAccount", echo);
+        }
         setResult(RESULT_OK, result);
         finish();
     }

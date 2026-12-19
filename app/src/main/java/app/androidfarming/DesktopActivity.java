@@ -139,6 +139,7 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private static PendingRun pending;
+    private static long pendingAt;
     /** The canvas and its panels, so the side panels can be sized to the free width. */
     private LinearLayout canvasView;
     private View navView;
@@ -203,7 +204,13 @@ public class DesktopActivity extends BaseActivity {
             return;
         }
         pending = new PendingRun(linkId, new ArrayList<>(accounts), url, atOnce);
-        from.startActivity(new Intent(from, DesktopActivity.class));
+        pendingAt = System.currentTimeMillis();
+        try {
+            from.startActivity(new Intent(from, DesktopActivity.class));
+        } catch (RuntimeException e) {
+            // The desktop did not open: the run is dropped, not left to start later with no user action.
+            pending = null;
+        }
     }
 
     /**
@@ -373,6 +380,10 @@ public class DesktopActivity extends BaseActivity {
             public void run() {
                 PendingRun waiting = pending;
                 pending = null;
+                if (waiting != null && System.currentTimeMillis() - pendingAt > 30000L) {
+                    // A run requested long ago is not started on its own.
+                    waiting = null;
+                }
                 if (waiting != null) {
                     beginRun(waiting.linkId, waiting.accounts, waiting.url, waiting.atOnce);
                 } else {

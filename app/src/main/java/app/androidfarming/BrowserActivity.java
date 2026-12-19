@@ -1036,6 +1036,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 pageId = jSONObject.isNull(EXTRA_ID) ? null : jSONObject.optString(EXTRA_ID);
             }
         } catch (Exception e) {
+            CrashLog.trace(this, "page id not read: " + e.getMessage());
             return;
         }
         if (pageId == null || !pageId.matches("\\d{5,}")) {
@@ -1632,7 +1633,7 @@ public abstract class BrowserActivity extends BaseActivity {
 
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
-        AuthenticatorActivity.handlePinResult(this, i, i2);
+        AuthenticatorActivity.handlePinResult(this, i, i2, intent);
         if (i == REQ_FILE) {
             if (this.fileCallback != null) {
                 this.fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(i2, intent));
@@ -1661,9 +1662,15 @@ public abstract class BrowserActivity extends BaseActivity {
     private final class BlobBridge {
         @android.webkit.JavascriptInterface
         public void save(final String dataUrl, final String name) {
+            // A very large file is refused before anything is decoded.
+            if (dataUrl == null || dataUrl.length() > 40_000_000) {
+                runOnUiThread(() -> toastUi(R.string.download_unsupported));
+                return;
+            }
             runOnUiThread(() -> {
                 if (onFacebookPage()) {
-                    saveDataUrl(dataUrl, name);
+                    // Decoding and writing run in the background, so the screen stays responsive.
+                    BgWork.run(() -> saveDataUrl(dataUrl, name));
                 }
             });
         }
@@ -1674,11 +1681,16 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
+    /** A toast from any thread: the save runs in the background. */
+    private void toastUi(final int text) {
+        runOnUiThread(() -> Ui.toast(BrowserActivity.this, text));
+    }
+
     private void saveDataUrl(String dataUrl, String name) {
         try {
             int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
             if (comma < 0 || !dataUrl.startsWith("data:")) {
-                Ui.toast(this, R.string.download_unsupported);
+                toastUi(R.string.download_unsupported);
                 return;
             }
             String head = dataUrl.substring(5, comma);
@@ -1697,13 +1709,13 @@ public abstract class BrowserActivity extends BaseActivity {
             }
             saveBytes(safe, mime, bytes);
         } catch (Throwable t) {
-            Ui.toast(this, R.string.download_unsupported);
+            toastUi(R.string.download_unsupported);
         }
     }
 
     private void saveBytes(final String name, final String mime, final byte[] data) {
         if (Build.VERSION.SDK_INT <= 28 && checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") != 0) {
-            Ui.toast(this, R.string.download_permission);
+            toastUi(R.string.download_permission);
             return;
         }
         BgWork.run(() -> {

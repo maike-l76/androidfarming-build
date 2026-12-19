@@ -1,6 +1,19 @@
-# Android Farming: changelog (1.10.80 to 1.10.248)
+# Android Farming: changelog (1.10.80 to 1.10.249)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.249
+
+Fixes from the bug audit (low):
+
+- A run whose desktop never opened is dropped; an old pending run is not started later.
+- Browser downloads are decoded in the background, with a size limit; toasts run on the UI thread.
+- Account-details screens that cannot read a login or page id write a trace line.
+- Settings restore callbacks do nothing after the screen is closed.
+- A window without a page address closes instead of crashing.
+- Pending state files are replaced atomically; the trace is trimmed only by the main process.
+- The PIN screen no longer hands the PIN back; a PIN request carries its account with it (no static field).
+- Empty accounts are removed in the background, not on the UI thread.
 
 ## 1.10.248
 

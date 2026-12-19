@@ -216,8 +216,13 @@ final class Popups {
 
     private static void setPending(Context context, int i, String str, long j) {
         try {
-            Files.write(pendingFile(context, i).toPath(), (str + "\n" + j).getBytes("UTF-8"), new OpenOption[0]);
+            File target = pendingFile(context, i);
+            File tmp = new File(target.getPath() + ".tmp");
+            Files.write(tmp.toPath(), (str + "\n" + j).getBytes("UTF-8"), new OpenOption[0]);
+            // Replaced in one step, so a reader never sees a half-written pending file.
+            Files.move(tmp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (Throwable th) {
+            Log.w("Popups", "pending state not saved", th);
         }
     }
 

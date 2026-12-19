@@ -105,7 +105,7 @@ final class CrashLog {
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(file, true)) {
                 out.write(line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
-            if (file.length() > TRACE_MAX_BYTES) {
+            if (file.length() > TRACE_MAX_BYTES && !isSubprocess()) {
                 List<String> lines = new ArrayList<>(Files.readAllLines(file.toPath(), java.nio.charset.StandardCharsets.UTF_8));
                 while (lines.size() > TRACE_LINES) {
                     lines.remove(0);
@@ -114,6 +114,15 @@ final class CrashLog {
             }
         } catch (Throwable ignored) {
             // tracing must never cause a crash
+        }
+    }
+
+    /** Only the main process trims the trace; floating-window processes just append. */
+    private static boolean isSubprocess() {
+        try {
+            return android.os.Process.myProcessName().contains(":");
+        } catch (Throwable t) {
+            return true;
         }
     }
 

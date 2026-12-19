@@ -45,7 +45,7 @@ public class AuthenticatorActivity extends BaseActivity {
     /** How long a copied code stays on the clipboard before it is cleared. */
     private static final long CLIPBOARD_CLEAR_MS = 30000L;
 
-    private static String pendingAccountId;
+    private static final String PIN_ACCOUNT = "afAccount";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** The code most recently copied from this screen; null once it has been cleared or replaced. */
@@ -92,21 +92,21 @@ public class AuthenticatorActivity extends BaseActivity {
             start(from, accountId);
             return;
         }
-        pendingAccountId = accountId == null ? "" : accountId;
+        android.content.Intent pin = AppLock.pinIntent(from);
+        pin.putExtra(PIN_ACCOUNT, accountId == null ? "" : accountId);
         try {
-            from.startActivityForResult(AppLock.pinIntent(from), REQ_PIN);
+            from.startActivityForResult(pin, REQ_PIN);
         } catch (Exception e) {
-            pendingAccountId = null;
+            // The PIN screen could not open: nothing is started.
         }
     }
 
     /** Call from the caller's onActivityResult. Returns true when the request was this screen's PIN. */
-    static boolean handlePinResult(Activity from, int requestCode, int resultCode) {
+    static boolean handlePinResult(Activity from, int requestCode, int resultCode, android.content.Intent data) {
         if (requestCode != REQ_PIN) {
             return false;
         }
-        String id = pendingAccountId;
-        pendingAccountId = null;
+        String id = data == null ? null : data.getStringExtra(PIN_ACCOUNT);
         if (resultCode == Activity.RESULT_OK && id != null) {
             start(from, id.isEmpty() ? null : id);
         }

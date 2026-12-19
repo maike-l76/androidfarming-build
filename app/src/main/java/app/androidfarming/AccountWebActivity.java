@@ -44,7 +44,13 @@ public class AccountWebActivity extends Activity {
         this.accountId = getIntent().getStringExtra("accountId");
         final String accountId = this.accountId;
         final String cookies = getIntent().getStringExtra("cookies");
-        final String url = getIntent().getStringExtra("url").replace("://m.facebook.com", "://www.facebook.com");
+        String rawUrl = getIntent().getStringExtra("url");
+        if (rawUrl == null) {
+            // Opened without a page address: close the window rather than crash.
+            finish();
+            return;
+        }
+        final String url = rawUrl.replace("://m.facebook.com", "://www.facebook.com");
         this.winId = getIntent().getStringExtra("winId");
         this.run = this.winId != null;
         this.unfollow = getIntent().getBooleanExtra("unfollow", false);

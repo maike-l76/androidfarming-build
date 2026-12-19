@@ -681,11 +681,21 @@ public class MainActivity extends BaseActivity {
                 }
             }
         });
+        final List<String> emptyIds = new ArrayList<>();
         for (Account account : this.store.all()) {
             if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
                     && (account.isPage() || this.store.pageCountOf(account.id) == 0)) {
-                this.store.remove(account.id);
+                emptyIds.add(account.id);
             }
+        }
+        if (!emptyIds.isEmpty()) {
+            // Removing writes the account file, so it happens in the background; the list is shown again after.
+            BgWork.run(() -> {
+                for (String id : emptyIds) {
+                    MainActivity.this.store.remove(id);
+                }
+                runOnUiThread(() -> MainActivity.this.refresh());
+            });
         }
         List<Account> all = this.store.all();
         this.counts.clear();
@@ -1466,7 +1476,7 @@ public class MainActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
         super.onActivityResult(i, i2, intent);
-        AuthenticatorActivity.handlePinResult(this, i, i2);
+        AuthenticatorActivity.handlePinResult(this, i, i2, intent);
         AccountTransfer.onResult(this, i, i2, intent, new Runnable() {
             @Override
             public void run() {

@@ -685,6 +685,9 @@ public class SettingsActivity extends BaseActivity {
                     SettingsActivity.this.ui.post(new Runnable() {
                         @Override
                         public void run() {
+                            if (SettingsActivity.this.isFinishing()) {
+                                return;
+                            }
                             dialog.dismiss();
                             driveToast(getString(R.string.st_wrong_pass));
                             askDrivePassphrase();
@@ -696,6 +699,9 @@ public class SettingsActivity extends BaseActivity {
                     SettingsActivity.this.ui.post(new Runnable() {
                         @Override
                         public void run() {
+                            if (SettingsActivity.this.isFinishing()) {
+                                return;
+                            }
                             dialog.dismiss();
                             driveToast(getString(R.string.st_could_not_connect) + e.getMessage());
                         }
@@ -705,6 +711,9 @@ public class SettingsActivity extends BaseActivity {
                 SettingsActivity.this.ui.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (SettingsActivity.this.isFinishing()) {
+                            return;
+                        }
                         dialog.dismiss();
                         driveToast(message);
                         SettingsActivity.this.refreshScreen();
