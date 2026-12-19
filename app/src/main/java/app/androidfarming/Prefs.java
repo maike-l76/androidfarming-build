@@ -288,9 +288,9 @@ final class Prefs {
         sp(context).edit().putBoolean(TOUR_SEEN, z).apply();
     }
 
-    /** The desktop (landscape) window mode is turned off: the app always opens in the normal layout. */
+    /** Landscape (like a game, the default) or normal (upright) mode. */
     public static boolean landscape(Context context) {
-        return false;
+        return sp(context).getBoolean(LANDSCAPE, true);
     }
 
     public static void setLandscape(Context context, boolean z) {

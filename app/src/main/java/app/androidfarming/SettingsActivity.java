@@ -187,6 +187,34 @@ public class SettingsActivity extends BaseActivity {
                 }
             }
         });
+        final Switch landscapeSwitch = new Switch(this);
+        landscapeSwitch.setChecked(Prefs.landscape(this));
+        landscapeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            private boolean reverting;
+
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean z) {
+                if (this.reverting) {
+                    return;
+                }
+                if (DesktopActivity.hasRunWindows()) {
+                    android.widget.Toast.makeText(SettingsActivity.this, "Stop the running pages first, then change the mode.", android.widget.Toast.LENGTH_LONG).show();
+                    this.reverting = true;
+                    compoundButton.setChecked(!z);
+                    this.reverting = false;
+                    return;
+                }
+                Prefs.setLandscape(SettingsActivity.this, z);
+                DesktopActivity.restartInMode(SettingsActivity.this);
+            }
+        });
+        group4.addView(row(getString(R.string.st_landscape), getString(R.string.st_landscape_desc), landscapeSwitch, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                landscapeSwitch.toggle();
+            }
+        }));
+        group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.vibration), getString(R.string.vibration_desc), vibrationSwitch, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
