@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.241)
+# Android Farming: changelog (1.10.80 to 1.10.242)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.242
+
+- Normal mode shows a tall, phone-shaped screen even when the phone is turned sideways: the screen is laid
+  out at phone size and scaled to fit, centred. On an upright phone nothing changes. The desktop is unchanged.
 
 ## 1.10.241
 

@@ -45,6 +45,11 @@ public class DesktopActivity extends BaseActivity {
         return 0;
     }
 
+    @Override
+    protected boolean phoneFrame() {
+        return false;
+    }
+
     /** One screen the desktop can open. */
     private static final class App {
         final Class<?> type;

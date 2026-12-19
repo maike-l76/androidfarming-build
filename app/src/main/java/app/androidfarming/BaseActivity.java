@@ -42,7 +42,16 @@ abstract class BaseActivity extends Activity {
         return DesktopActivity.isOpen() ? 0 : 760;
     }
 
+    /** Normal mode on a sideways screen shows a tall, phone-shaped screen. The desktop turns this off. */
+    protected boolean phoneFrame() {
+        return true;
+    }
+
     private View readable(View view) {
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        if (phoneFrame() && !Prefs.landscape(this) && metrics.widthPixels > metrics.heightPixels) {
+            return new PhoneFrame(this, view);
+        }
         int max = readableMaxDp();
         if (max <= 0) {
             return view;
