@@ -339,7 +339,10 @@ public abstract class PopupService extends Service {
                 if (tries >= MAX_TRIES) {
                     // Failed again and again: only now is the page set aside (and counted as skipped).
                     Prefs.addAside(app, found.linkId, account);
-                    CrashLog.trace(app, "page set aside after " + tries + " tries");
+                    // A real, repeated problem: flag it so the operator notices, instead of it
+                    // quietly dropping out of the queue unseen.
+                    AccountStore.get(app).setFlagged(account, true);
+                    CrashLog.trace(app, "page set aside and flagged after " + tries + " tries");
                 } else {
                     CrashLog.trace(app, "page back in the queue (try " + tries + " of " + MAX_TRIES + ")");
                 }
@@ -1471,10 +1474,16 @@ public abstract class PopupService extends Service {
             "var done=false,armedAt=Date.now()+@ARM@,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now();\n" +
             "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
-            "function find(list){var els=document.querySelectorAll('[role=button],button,a');\n" +
+            "function scan(root,list){var els=root.querySelectorAll('[role=button],button,a');\n" +
             "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent);\n" +
-            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0)return el;}\n" +
+            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0"
+            + "&&el.getAttribute('aria-disabled')!=='true'&&!el.disabled)return el;}\n" +
             "return null;}\n" +
+            "function find(list){var main=document.querySelector('[role=main]');\n" +
+            "var el=main?scan(main,list):null;return el||scan(document,list);}\n" +
+            "function onTop(el){var r=el.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2;\n" +
+            "if(cx<0||cy<0||cx>innerWidth||cy>innerHeight)return false;\n" +
+            "var top=document.elementFromPoint(cx,cy);return top===el||(top&&(el.contains(top)||top.contains(el)));}\n" +
             "function stop(){done=true;if(timer)clearInterval(timer);}\n" +
             "function fire(){if(done&&!timer)return;stop();try{if(window.AFField)AFField.done('follow');}catch(e){}}\n" +
             "function tapAt(target){\n" +
@@ -1486,6 +1495,9 @@ public abstract class PopupService extends Service {
 "function attempt(target,n){\n" +
 "if(done)return;\n" +
 "try{target.scrollIntoView({block:'center',behavior:'instant'});}catch(e){}\n" +
+"if(!onTop(target)){\n" +
+"setTimeout(function(){if(done)return;var again=find(FOLLOW);if(again)attempt(again,n);},@VERIFY@);\n" +
+"return;}\n" +
 "pointTo(target);\n" +
 "setTimeout(function(){\n" +
 "if(done)return;\n" +
