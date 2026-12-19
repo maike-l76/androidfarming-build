@@ -1,6 +1,13 @@
-# Android Farming: changelog (1.10.80 to 1.10.246)
+# Android Farming: changelog (1.10.80 to 1.10.247)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.247
+
+- The splash opens in the mode chosen in Settings from its first frame (no turn on opening).
+- Normal mode on a sideways screen: a phone-like body with rounded screen corners.
+- Follow: when a click is not confirmed, the page reloads once and the Follow is tried again. The Follow
+  button is also found by its label, not only by its text.
 
 ## 1.10.246
 

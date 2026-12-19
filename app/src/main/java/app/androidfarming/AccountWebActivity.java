@@ -32,6 +32,8 @@ public class AccountWebActivity extends Activity {
     /** True in a Remove followers run: the window presses Unfollow instead of Follow. */
     private boolean unfollow;
     private boolean finished;
+    /** How many times this window reloaded the page to try the Follow again. */
+    private int retries;
     private WebView web;
     private FrameLayout container;
 
@@ -149,6 +151,12 @@ public class AccountWebActivity extends Activity {
     /** Ends a run window that could not finish. Only a Follow counts; the desktop decides what happens next. */
     private void failed(String reason) {
         if (this.finished || !this.run) {
+            return;
+        }
+        // The click did not register: reload the page once and try again, before giving up on it.
+        if ("not-confirmed".equals(reason) && this.retries < 1) {
+            this.retries++;
+            this.web.reload();
             return;
         }
         this.finished = true;

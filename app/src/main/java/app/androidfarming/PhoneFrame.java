@@ -1,7 +1,9 @@
 package app.androidfarming;
 
 import android.content.Context;
+import android.graphics.Outline;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
@@ -25,6 +27,13 @@ final class PhoneFrame extends FrameLayout {
         this.stage.addView(content, new FrameLayout.LayoutParams(-1, -1));
         addView(this.stage, new FrameLayout.LayoutParams(-1, -1));
         setBackgroundColor(Ui.color(context, R.color.bg));
+        this.stage.setClipToOutline(true);
+        this.stage.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Ui.dp(view.getContext(), 26.0f));
+            }
+        });
     }
 
     private boolean upright(int w, int h) {
@@ -61,12 +70,15 @@ final class PhoneFrame extends FrameLayout {
             this.stage.setScaleY(1f);
             this.stage.setTranslationX(0f);
             this.stage.setTranslationY(0f);
+            setBackgroundColor(Ui.color(getContext(), R.color.bg));
             this.stage.layout((w - uw) / 2, 0, (w - uw) / 2 + uw, h);
             return;
         }
         int pw = Ui.dp(getContext(), PHONE_W_DP);
         int ph = Ui.dp(getContext(), PHONE_H_DP);
         float scale = Math.min(w / (float) pw, h / (float) ph);
+        // Sideways: the surround looks like a phone's body, the screen keeps rounded corners.
+        setBackgroundColor(0xFF0E1420);
         this.stage.layout(0, 0, pw, ph);
         this.stage.setPivotX(0f);
         this.stage.setPivotY(0f);

@@ -1479,7 +1479,7 @@ public abstract class PopupService extends Service {
             "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function scan(root,list){var els=root.querySelectorAll('[role=button],button,a');\n" +
-            "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent);\n" +
+            "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent)||norm(el.getAttribute('aria-label'));\n" +
             "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0"
             + "&&el.getAttribute('aria-disabled')!=='true'&&!el.disabled)return el;}\n" +
             "return null;}\n" +
