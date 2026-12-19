@@ -18,12 +18,16 @@ final class PhoneFrame extends FrameLayout {
     /** On an upright screen the content keeps this readable width (dp); 0 means no limit. */
     private final int uprightMaxDp;
 
-    PhoneFrame(Context context, View content, int uprightMaxDp) {
+    private final android.widget.TextView info;
+
+    PhoneFrame(BaseActivity context, View content, int uprightMaxDp, String info) {
         super(context);
         this.uprightMaxDp = uprightMaxDp;
         this.stage = new FrameLayout(context);
         this.stage.addView(content, new FrameLayout.LayoutParams(-1, -1));
         addView(this.stage, new FrameLayout.LayoutParams(-1, -1));
+        this.info = context.debugLabel(info);
+        addView(this.info, new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP | android.view.Gravity.START));
         setBackgroundColor(Ui.color(context, R.color.bg));
     }
 
@@ -38,6 +42,7 @@ final class PhoneFrame extends FrameLayout {
         setMeasuredDimension(w, h);
         int pw = Ui.dp(getContext(), PHONE_W_DP);
         int ph = Ui.dp(getContext(), PHONE_H_DP);
+        this.info.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
         boolean up = upright(w, h);
         int uw = w;
         if (up && this.uprightMaxDp > 0) {
@@ -52,6 +57,9 @@ final class PhoneFrame extends FrameLayout {
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         int w = right - left;
         int h = bottom - top;
+        this.info.setText(this.info.getText().toString().split(" frame=")[0] + " frame=" + w + "x" + h);
+        this.info.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+        this.info.layout(0, 0, this.info.getMeasuredWidth(), this.info.getMeasuredHeight());
         if (upright(w, h)) {
             int uw = w;
             if (this.uprightMaxDp > 0) {

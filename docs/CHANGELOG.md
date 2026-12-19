@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.244)
+# Android Farming: changelog (1.10.80 to 1.10.245)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.245
+
+- Diagnostic: a small red label at the top-left of normal-mode screens shows which layout path is used and
+  the display and window sizes. Temporary.
 
 ## 1.10.244
 
