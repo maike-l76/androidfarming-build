@@ -1,6 +1,16 @@
-# Android Farming: changelog (1.10.80 to 1.10.251)
+# Android Farming: changelog (1.10.80 to 1.10.252)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.252
+
+Design:
+- Normal mode, sideways: the screen sits in a phone body (rounded frame with a thin edge) on a dark surround.
+- Settings: hairline dividers between the rows of each group; slightly taller, evenly padded rows.
+- Account and page rows: more room around the name and status, larger avatar.
+
+Fixes found in the same pass:
+- Upright, the screen corners are no longer cut off (they were clipped at the phone's full size).
 
 ## 1.10.251
 

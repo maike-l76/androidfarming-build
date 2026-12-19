@@ -75,8 +75,8 @@ final class CardUi {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setMinimumHeight(Ui.dp(context, 68.0f));
-        linearLayout.setPadding(Ui.dp(context, 14.0f), Ui.dp(context, 12.0f), Ui.dp(context, 4.0f), Ui.dp(context, 12.0f));
+        linearLayout.setMinimumHeight(Ui.dp(context, 76.0f));
+        linearLayout.setPadding(Ui.dp(context, 16.0f), Ui.dp(context, 14.0f), Ui.dp(context, 6.0f), Ui.dp(context, 14.0f));
         if (z2) {
             GradientDrawable shape = Ui.shape(Ui.color(context, R.color.primary_soft), Ui.dp(context, Ui.RADIUS_CARD));
             shape.setStroke(Ui.dp(context, 2.0f), Ui.color(context, R.color.primary));
@@ -87,7 +87,7 @@ final class CardUi {
         linearLayout.setElevation(0.0f);
         AvatarView avatarView = new AvatarView(context);
         avatarView.bind(account.id, account.name, null);
-        linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(context, 44.0f), Ui.dp(context, 44.0f)));
+        linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(context, 48.0f), Ui.dp(context, 48.0f)));
         LinearLayout linearLayout2 = new LinearLayout(context);
         linearLayout2.setOrientation(1);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
