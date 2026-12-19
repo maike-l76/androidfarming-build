@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.271)
+# Android Farming: changelog (1.10.80 to 1.10.272)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.272
+
+- Run report: new Export PDF button. It writes a PDF with the order link, totals, run time, and one row per window (account/page, status, detail, time), then opens the share sheet.
+- The report card shows Export PDF and Done side by side.
 
 ## 1.10.271
 

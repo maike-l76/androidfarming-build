@@ -496,16 +496,145 @@ public class DesktopActivity extends BaseActivity {
         scrollLp.topMargin = Ui.dp(this, 14.0f);
         card.addView(scroll, scrollLp);
 
-        TextView close = Ui.tonalButton(this, "Done");
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        TextView pdf = Ui.tonalButton(this, "Export PDF");
+        pdf.setOnClickListener(v -> exportReportPdf());
+        actions.addView(pdf, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView close = Ui.primaryButton(this, "Done", R.color.primary);
         close.setOnClickListener(v -> hideReport());
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(-1, -2);
-        closeLp.topMargin = Ui.dp(this, 14.0f);
-        card.addView(close, closeLp);
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        closeLp.leftMargin = Ui.dp(this, 10.0f);
+        actions.addView(close, closeLp);
+        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(-1, -2);
+        actionsLp.topMargin = Ui.dp(this, 14.0f);
+        card.addView(actions, actionsLp);
 
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(Ui.dp(this, 400.0f), -2);
         cardLp.gravity = android.view.Gravity.CENTER;
         this.desk.addView(card, cardLp);
         this.reportView = card;
+    }
+
+    /** Writes the run report as a PDF: the order link, the totals, and one row per window. */
+    private void exportReportPdf() {
+        try {
+            java.io.File file = buildReportPdf();
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".reports", file);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("application/pdf");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(send, "Share run report"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not create the PDF report.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private java.io.File buildReportPdf() throws java.io.IOException {
+        final int width = 595;
+        final int height = 842;
+        final int margin = 40;
+        final int bottom = height - 50;
+        android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
+
+        android.graphics.Paint heading = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        heading.setTextSize(20.0f);
+        heading.setFakeBoldText(true);
+        heading.setColor(0xFF0F172A);
+        android.graphics.Paint body = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        body.setTextSize(11.0f);
+        body.setColor(0xFF1E293B);
+        android.graphics.Paint bold = new android.graphics.Paint(body);
+        bold.setFakeBoldText(true);
+        android.graphics.Paint muted = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        muted.setTextSize(10.0f);
+        muted.setColor(0xFF64748B);
+        android.graphics.Paint linkPaint = new android.graphics.Paint(muted);
+        linkPaint.setColor(0xFF4F46E5);
+        linkPaint.setUnderlineText(true);
+
+        int followed = 0;
+        int flagged = 0;
+        int failed = 0;
+        for (RunRow r : runRows) {
+            if ("Followed".equals(r.status)) {
+                followed++;
+            } else if ("Flagged".equals(r.status)) {
+                flagged++;
+            } else {
+                failed++;
+            }
+        }
+        long took = Math.max(0L, System.currentTimeMillis() - runStartedAt) / 1000L;
+        java.text.SimpleDateFormat clock = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm:ss", java.util.Locale.US);
+
+        int pageNo = 1;
+        android.graphics.pdf.PdfDocument.Page page = doc.startPage(
+                new android.graphics.pdf.PdfDocument.PageInfo.Builder(width, height, pageNo).create());
+        android.graphics.Canvas canvas = page.getCanvas();
+        float y = margin + 18.0f;
+        canvas.drawText("Android Farming: run report", margin, y, heading);
+        y += 18.0f;
+        canvas.drawText("Created " + clock.format(new java.util.Date()), margin, y, muted);
+        y += 22.0f;
+        String link = runUrl == null ? "" : runUrl;
+        if (link.length() > 95) {
+            link = link.substring(0, 92) + "...";
+        }
+        canvas.drawText("Order link: " + link, margin, y, linkPaint);
+        y += 26.0f;
+        canvas.drawText("Followed " + followed + "     Flagged " + flagged + "     Not followed " + failed
+                + "     Time " + (took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L), margin, y, bold);
+        y += 26.0f;
+        drawRowHeader(canvas, y, margin, bold);
+        y += 16.0f;
+
+        int n = 0;
+        for (RunRow r : runRows) {
+            n++;
+            if (y > bottom) {
+                doc.finishPage(page);
+                pageNo++;
+                page = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(width, height, pageNo).create());
+                canvas = page.getCanvas();
+                y = margin + 18.0f;
+                drawRowHeader(canvas, y, margin, bold);
+                y += 16.0f;
+            }
+            canvas.drawText(String.valueOf(n), margin, y, body);
+            canvas.drawText(clip(r.name, 34), margin + 30.0f, y, body);
+            canvas.drawText(r.status, margin + 250.0f, y, body);
+            canvas.drawText(clip(r.detail == null ? "" : r.detail, 26), margin + 330.0f, y, body);
+            canvas.drawText(clock.format(new java.util.Date(r.at)), margin + 455.0f, y, body);
+            y += 16.0f;
+        }
+        doc.finishPage(page);
+
+        java.io.File dir = new java.io.File(getCacheDir(), "reports");
+        dir.mkdirs();
+        java.io.File out = new java.io.File(dir, "run-report-" + System.currentTimeMillis() + ".pdf");
+        try (java.io.FileOutputStream stream = new java.io.FileOutputStream(out)) {
+            doc.writeTo(stream);
+        } finally {
+            doc.close();
+        }
+        return out;
+    }
+
+    private static void drawRowHeader(android.graphics.Canvas canvas, float y, int margin, android.graphics.Paint bold) {
+        canvas.drawText("#", margin, y, bold);
+        canvas.drawText("Account / page", margin + 30.0f, y, bold);
+        canvas.drawText("Status", margin + 250.0f, y, bold);
+        canvas.drawText("Detail", margin + 330.0f, y, bold);
+        canvas.drawText("Time", margin + 455.0f, y, bold);
+    }
+
+    private static String clip(String text, int max) {
+        if (text == null) {
+            return "";
+        }
+        return text.length() <= max ? text : text.substring(0, max - 3) + "...";
     }
 
     private LinearLayout.LayoutParams tileParams(int leftDp) {
