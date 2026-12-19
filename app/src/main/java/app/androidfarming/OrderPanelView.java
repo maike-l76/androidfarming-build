@@ -770,7 +770,7 @@ final class OrderPanelView extends ScrollView {
 
     private void showRunDialog(String heading, String linkLine, final List<Account> pool, String stats, final RunAction action) {
         final int total = pool.size();
-        final int cap = Math.min(total, Popups.SLOTS);
+        final int cap = Math.min(total, DesktopActivity.MAX_RUN_WINDOWS);
         final int startWith = wantedPages > 0 ? Math.min(wantedPages, total) : total;
         wantedPages = 0;
 
@@ -793,10 +793,57 @@ final class OrderPanelView extends ScrollView {
         final EditText toOpen = numberField(String.valueOf(startWith));
         box.addView(toOpen, lp(-1, -2, 0, 6, 0, 0));
 
-        box.addView(CardUi.label(host, "Open at once  (1 to " + cap + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 14, 0, 0));
-        final EditText atOnceField = numberField(String.valueOf(Math.max(1, Math.min(ownAtOnce, cap))));
-        box.addView(atOnceField, lp(-1, -2, 0, 6, 0, 0));
+        box.addView(CardUi.label(host, "Open at once", 13.0f, R.color.muted, true), lp(-1, -2, 0, 14, 0, 0));
+        // Choices instead of typing: 2, 4, 6, 8 or 10 windows (never more than the cap).
+        final int[] picked = {Math.max(1, Math.min(ownAtOnce, cap))};
+        final List<Integer> values = new ArrayList<>();
+        for (int v : new int[]{2, 4, 6, 8, 10}) {
+            if (v <= cap) {
+                values.add(v);
+            }
+        }
+        if (values.isEmpty()) {
+            values.add(Math.max(1, cap));
+        }
+        int best = values.get(0);
+        for (int v : values) {
+            if (v <= picked[0]) {
+                best = v;
+            }
+        }
+        picked[0] = best;
+        final List<TextView> pills = new ArrayList<>();
+        final Runnable[] afterPick = {null};
+        final Runnable repaint = () -> {
+            for (int i = 0; i < pills.size(); i++) {
+                boolean on = values.get(i) == picked[0];
+                pills.get(i).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
+                pills.get(i).setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
+            }
+            if (afterPick[0] != null) {
+                afterPick[0].run();
+            }
+        };
+        LinearLayout choiceRow = new LinearLayout(host);
+        choiceRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < values.size(); i++) {
+            final int v = values.get(i);
+            TextView pill = Ui.text(host, String.valueOf(v), 16.0f, R.color.text, true);
+            pill.setGravity(android.view.Gravity.CENTER);
+            pill.setMinHeight(Ui.dp(host, 48.0f));
+            pill.setClickable(true);
+            pill.setOnClickListener(x -> {
+                picked[0] = v;
+                repaint.run();
+            });
+            pills.add(pill);
+            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            pillLp.rightMargin = Ui.dp(host, 8.0f);
+            choiceRow.addView(pill, pillLp);
+        }
+        box.addView(choiceRow, lp(-1, -2, 0, 6, 0, 0));
 
+        repaint.run();
         final TextView summary = CardUi.label(host, "", 13.0f, R.color.muted, false);
         box.addView(summary, lp(-1, -2, 0, 14, 0, 0));
 
@@ -813,7 +860,7 @@ final class OrderPanelView extends ScrollView {
         cancel.setOnClickListener(v -> modal.dismiss());
         final Runnable check = () -> {
             int k = intOf(toOpen, -1);
-            int a2 = intOf(atOnceField, -1);
+            int a2 = picked[0];
             boolean ok = k >= 1 && k <= total && a2 >= 1 && a2 <= cap;
             summary.setText(ok ? "Will open " + k + " of " + total + " pages, " + a2 + " at a time."
                     : "Enter a number in the ranges above.");
@@ -821,11 +868,11 @@ final class OrderPanelView extends ScrollView {
             go.setAlpha(ok ? 1.0f : 0.5f);
         };
         toOpen.addTextChangedListener(watcher(check));
-        atOnceField.addTextChangedListener(watcher(check));
+        afterPick[0] = check;
         check.run();
         go.setOnClickListener(v -> {
             int k = intOf(toOpen, -1);
-            int a2 = intOf(atOnceField, -1);
+            int a2 = picked[0];
             if (k < 1 || k > total || a2 < 1 || a2 > cap) {
                 return;
             }

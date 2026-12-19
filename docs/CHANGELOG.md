@@ -1,6 +1,14 @@
-# Android Farming: changelog (1.10.80 to 1.10.257)
+# Android Farming: changelog (1.10.80 to 1.10.258)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.258
+
+- Start dialog: "Open at once" is chosen with buttons (2, 4, 6, 8, 10) instead of typing. Only the choices that fit
+  the cap are shown.
+- Account windows all have the same size. A short last row is centred, not stretched.
+- Run windows open one after another (about 0.35 s apart) instead of all at once, so the phone does not freeze.
+- The batch waits for the windows still opening before it counts as finished.
 
 ## 1.10.257
 

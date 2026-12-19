@@ -157,6 +157,10 @@ public class DesktopActivity extends BaseActivity {
     private float sideScale = 1f;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
     private final List<Account> runQueue = new ArrayList<>();
+    /** Run windows waiting to open (they open one after another, see fillRunWindows). */
+    private int opening;
+    /** Pause between two run windows opening, so the phone does not freeze when many open at once. */
+    private static final long OPEN_STAGGER_MS = 350L;
     private String runUrl;
     private int runAtOnce = 1;
     /** The link whose run is going now (null when none). Its Follows are recorded and its order finished. */
@@ -274,12 +278,22 @@ public class DesktopActivity extends BaseActivity {
     private void fillRunWindows() {
         // A batch: up to "Open at once" accounts open together and load together. The next batch starts
         // only after the whole batch has finished and closed.
-        if (runWindowCount() > 0 || this.stopping) {
+        if (runWindowCount() > 0 || this.stopping || this.opening > 0) {
             return;
         }
         int n = 0;
         while (!this.runQueue.isEmpty() && n < this.runAtOnce) {
-            openRunWindow(this.runQueue.remove(0));
+            final Account next = this.runQueue.remove(0);
+            this.opening++;
+            this.desk.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    DesktopActivity.this.opening--;
+                    if (!DesktopActivity.this.stopping) {
+                        openRunWindow(next);
+                    }
+                }
+            }, n * OPEN_STAGGER_MS);
             n++;
         }
     }
@@ -316,7 +330,7 @@ public class DesktopActivity extends BaseActivity {
      * (what was opened, and what was left), the run leaves the Running state, and the run notice is sent.
      */
     private void completeIfIdle() {
-        if (this.activeLinkId == null || runWindowCount() > 0 || !this.runQueue.isEmpty()) {
+        if (this.activeLinkId == null || runWindowCount() > 0 || !this.runQueue.isEmpty() || this.opening > 0) {
             return;
         }
         String linkId = this.activeLinkId;
@@ -1470,14 +1484,16 @@ public class DesktopActivity extends BaseActivity {
         }
         int cols = bestCols;
         int rows = (n + cols - 1) / cols;
-        int cellH = Math.max(1, (h - (rows - 1) * gap) / rows);
+        // Every card has the same size. A short last row is centred under the others.
+        int cardW = Math.max(1, (w - (cols - 1) * gap) / cols);
+        int cardH = Math.max(1, (h - (rows - 1) * gap) / rows);
         for (int r = 0; r < rows; r++) {
             int inRow = Math.min(cols, n - r * cols);
-            // A short last row shares the full width between its cards.
-            int cardW = Math.max(1, (w - (inRow - 1) * gap) / inRow);
-            int y = y0 + r * (cellH + gap);
+            int rowW = inRow * cardW + (inRow - 1) * gap;
+            int startX = x0 + Math.max(0, (w - rowW) / 2);
+            int y = y0 + r * (cardH + gap);
             for (int c = 0; c < inRow; c++) {
-                place(list.get(r * cols + c), x0 + c * (cardW + gap), y, cardW, cellH);
+                place(list.get(r * cols + c), startX + c * (cardW + gap), y, cardW, cardH);
             }
         }
     }
