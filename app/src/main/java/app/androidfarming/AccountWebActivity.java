@@ -23,7 +23,6 @@ import android.widget.TextView;
 public class AccountWebActivity extends Activity {
     /** The desktop page is laid out at this width (CSS px) and then scaled to fit the window. */
     private static final double REFERENCE_WIDTH = 800.0;
-    private static final double MIN_SCALE = 0.35;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String winId;
@@ -124,19 +123,13 @@ public class AccountWebActivity extends Activity {
             return;
         }
         double density = getResources().getDisplayMetrics().density;
-        int refPx = (int) Math.round(REFERENCE_WIDTH * density);
+        int phonePx = (int) Math.round(REFERENCE_WIDTH * density);
         int winW = this.container.getWidth();
-        double scale;
-        int layoutW;
-        if (winW >= refPx) {
-            // A wide window: the desktop page is laid out at the window's full width, at its real size.
-            scale = 1.0;
-            layoutW = winW;
-        } else {
-            // A narrow window: the whole desktop page is shrunk to fit exactly, so nothing sits on one side.
-            scale = Math.max(MIN_SCALE, winW / (double) refPx);
-            layoutW = refPx;
-        }
+        // The page is always exactly as wide as the window, so it fills it and never spills to one side.
+        // A window at least phone-wide shows the page at its real size; a narrower one shrinks the phone-width
+        // page to fit (scaled from its own origin, so the scaled width equals the window width).
+        double scale = winW >= phonePx ? 1.0 : winW / (double) phonePx;
+        int layoutW = winW >= phonePx ? winW : phonePx;
         int heightPx = (int) Math.round(this.container.getHeight() / scale);
         this.web.setLayoutParams(new FrameLayout.LayoutParams(layoutW, heightPx));
         this.web.setPivotX(0f);
