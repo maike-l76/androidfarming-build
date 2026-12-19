@@ -1,6 +1,12 @@
-# Android Farming: changelog (1.10.80 to 1.10.270)
+# Android Farming: changelog (1.10.80 to 1.10.271)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.271
+
+- Runs are slot-based: each finished window closes at once and its slot takes the next account. No more waiting for a whole batch.
+- A window that has not finished within 45 seconds is marked "the page took too long" and its slot moves on.
+- Accounts that were not followed or were flagged are retried once in a final pass after all others. Flagged accounts are tried last.
 
 ## 1.10.270
 

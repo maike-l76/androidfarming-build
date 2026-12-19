@@ -150,10 +150,18 @@ public class DesktopActivity extends BaseActivity {
     private float sideScale = 1f;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
     private final List<Account> runQueue = new ArrayList<>();
+    /** Every account of the current run, so a failed one can be queued again at the end. */
+    private final List<Account> runAll = new ArrayList<>();
+    /** Accounts that failed (not followed) or were flagged, retried once after everything else. */
+    private final List<String> retryFailed = new ArrayList<>();
+    private final List<String> retryFlagged = new ArrayList<>();
+    private boolean retryPass;
     /** Run windows waiting to open (they open one after another, see fillRunWindows). */
     private int opening;
     /** Pause between two run windows opening, so the phone does not freeze when many open at once. */
     private static final long OPEN_STAGGER_MS = 350L;
+    /** A run window that has not finished by then is marked timed out, and its slot is given to the next account. */
+    private static final long RUN_WINDOW_TIMEOUT_MS = 45000L;
     private String runUrl;
     private int runAtOnce = 1;
     /** The link whose run is going now (null when none). Its Follows are recorded and its order finished. */
@@ -246,6 +254,11 @@ public class DesktopActivity extends BaseActivity {
             return;
         }
         this.runQueue.clear();
+        this.runAll.clear();
+        this.runAll.addAll(accounts);
+        this.retryFailed.clear();
+        this.retryFlagged.clear();
+        this.retryPass = false;
         this.activeLinkId = linkId;
         // A run shows only its windows: the other screens (settings, accounts, pages...) close by themselves.
         closeNonRunWindows();
@@ -272,13 +285,13 @@ public class DesktopActivity extends BaseActivity {
 
     /** Opens queued accounts until atOnce run windows are open. */
     private void fillRunWindows() {
-        // A batch: up to "Open at once" accounts open together and load together. The next batch starts
-        // only after the whole batch has finished and closed.
-        if (runWindowCount() > 0 || this.stopping || this.opening > 0) {
+        // Slot-based: every free slot (up to "Open at once") takes the next account, as soon as it is free.
+        if (this.stopping) {
             return;
         }
+        int free = this.runAtOnce - runWindowCount() - this.opening;
         int n = 0;
-        while (!this.runQueue.isEmpty() && n < this.runAtOnce) {
+        while (free > 0 && !this.runQueue.isEmpty()) {
             final Account next = this.runQueue.remove(0);
             this.opening++;
             this.desk.postDelayed(new Runnable() {
@@ -291,34 +304,30 @@ public class DesktopActivity extends BaseActivity {
                 }
             }, n * OPEN_STAGGER_MS);
             n++;
+            free--;
         }
     }
 
     /** Called after a run window finished or closed: closes the batch together once every window is done. */
     private void checkBatch() {
-        List<DeskWindow> runs = new ArrayList<>();
-        for (DeskWindow win : this.windows) {
-            if (win.run) {
-                runs.add(win);
-            }
-        }
-        if (runs.isEmpty()) {
-            fillRunWindows();
-            completeIfIdle();
-            return;
-        }
-        for (DeskWindow win : runs) {
-            if (!win.runDone) {
-                return;
-            }
-        }
         this.closingBatch = true;
-        for (DeskWindow win : runs) {
-            removeWindowNow(win);
+        for (DeskWindow win : new ArrayList<>(this.windows)) {
+            if (win.run && win.runDone) {
+                removeWindowNow(win);
+            }
         }
         this.closingBatch = false;
         fillRunWindows();
         completeIfIdle();
+    }
+
+    private void queueAgain(String accountId) {
+        for (Account a : this.runAll) {
+            if (a.id.equals(accountId) && a.signedIn()) {
+                this.runQueue.add(a);
+                return;
+            }
+        }
     }
 
     /**
@@ -327,6 +336,20 @@ public class DesktopActivity extends BaseActivity {
      */
     private void completeIfIdle() {
         if (this.activeLinkId == null || runWindowCount() > 0 || !this.runQueue.isEmpty() || this.opening > 0) {
+            return;
+        }
+        // One final pass: failed accounts first, flagged ones last, each checked once more.
+        if (!this.retryPass && !this.stopping && (!this.retryFailed.isEmpty() || !this.retryFlagged.isEmpty())) {
+            this.retryPass = true;
+            for (String id : this.retryFailed) {
+                queueAgain(id);
+            }
+            for (String id : this.retryFlagged) {
+                queueAgain(id);
+            }
+            this.retryFailed.clear();
+            this.retryFlagged.clear();
+            fillRunWindows();
             return;
         }
         String linkId = this.activeLinkId;
@@ -530,6 +553,19 @@ public class DesktopActivity extends BaseActivity {
         win.run = true;
         win.accountId = a.id;
         win.linkId = this.activeLinkId;
+        final String watchedId = win.id;
+        this.desk.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                for (DeskWindow w : DesktopActivity.this.windows) {
+                    if (w.id.equals(watchedId) && !w.runDone) {
+                        // Too slow: the window is marked timed out, so its slot goes to the next account.
+                        failRunWindow(watchedId, "timeout");
+                        return;
+                    }
+                }
+            }
+        }, RUN_WINDOW_TIMEOUT_MS);
         // The window was placed before it was known to be a run window: lay the desktop out again.
         tile();
         updateKeepAwake();
@@ -1336,6 +1372,9 @@ public class DesktopActivity extends BaseActivity {
                         addRunRow(win, "Flagged", reasonText(reason));
                         desk.flagAccount(accountId);
                         Toast.makeText(desk, "Page flagged: " + reasonText(reason), Toast.LENGTH_SHORT).show();
+                        if (!desk.retryPass && win.run && accountId != null) {
+                            desk.retryFlagged.add(accountId);
+                        }
                         desk.removeWindow(win);
                         return;
                     }
@@ -1390,6 +1429,9 @@ public class DesktopActivity extends BaseActivity {
                         win.runDone = true;
                         win.runFailed = reason;
                         addRunRow(win, "Not followed", reasonText(reason));
+                        if (!desk.retryPass && win.accountId != null) {
+                            desk.retryFailed.add(win.accountId);
+                        }
                         Toast.makeText(desk, "Not followed: " + reasonText(reason), Toast.LENGTH_SHORT).show();
                         desk.checkBatch();
                         desk.refreshTaskbar();
@@ -1404,6 +1446,9 @@ public class DesktopActivity extends BaseActivity {
     static String reasonText(String reason) {
         if (reason == null) {
             return "unknown";
+        }
+        if ("timeout".equals(reason)) {
+            return "the page took too long";
         }
         switch (reason) {
             case "wrong-page":
