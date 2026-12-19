@@ -85,6 +85,8 @@ public class DesktopActivity extends BaseActivity {
         String accountId;
         boolean run;
         boolean runDone;
+        /** The status strip across the top of an account window (null for app windows). */
+        TextView statusView;
         /** Why a run window ended without a Follow (null when it finished or is still running). */
         String runFailed;
         boolean minimized;
@@ -115,6 +117,7 @@ public class DesktopActivity extends BaseActivity {
     private LocalActivityManager manager;
     private FrameLayout desk;
     private LinearLayout taskbarWindows;
+    private TextView runSummary;
     private final List<DeskWindow> windows = new ArrayList<>();
     private int sequence;
     private int slotSeq;
@@ -659,6 +662,13 @@ public class DesktopActivity extends BaseActivity {
         panel.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
         panel.setBackground(panelBackground());
 
+        this.runSummary = new TextView(this);
+        this.runSummary.setTextSize(12.0f);
+        this.runSummary.setTypeface(null, android.graphics.Typeface.BOLD);
+        this.runSummary.setTextColor(Ui.color(this, R.color.muted));
+        this.runSummary.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
+        panel.addView(this.runSummary, new LinearLayout.LayoutParams(-1, -2));
+
         this.taskbarWindows = new LinearLayout(this);
         this.taskbarWindows.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(this);
@@ -750,8 +760,22 @@ public class DesktopActivity extends BaseActivity {
         this.taskbarWindows.removeAllViews();
         DeskWindow focused = topVisible();
         int index = 0;
+        int running = 0;
+        int done = 0;
+        int failed = 0;
         for (final DeskWindow win : this.windows) {
             index++;
+            if (win.run) {
+                String st = runStatus(win);
+                if ("Failed".equals(st)) {
+                    failed++;
+                } else if ("Done".equals(st)) {
+                    done++;
+                } else {
+                    running++;
+                }
+            }
+            paintStatusStrip(win, index);
             final boolean active = win == focused;
             int textColor = Ui.color(this, active ? R.color.on_primary : (win.minimized ? R.color.muted : R.color.text));
             LinearLayout row = new LinearLayout(this);
@@ -801,6 +825,28 @@ public class DesktopActivity extends BaseActivity {
             });
             this.taskbarWindows.addView(row, pillParams(this.sideScale));
         }
+        if (this.runSummary != null) {
+            this.runSummary.setText(running + " running  ·  " + done + " done  ·  " + failed + " failed");
+        }
+    }
+
+    /** The strip across the top of an account window: its number and its run state, like a task card. */
+    private void paintStatusStrip(DeskWindow win, int index) {
+        if (win.statusView == null) {
+            return;
+        }
+        String status = win.run ? runStatus(win) : "";
+        String reason = win.runFailed != null ? "  ·  " + reasonText(win.runFailed) : "";
+        win.statusView.setText("Window " + index + "  ·  " + status + reason);
+        int color;
+        if ("Failed".equals(status)) {
+            color = Ui.color(this, R.color.danger);
+        } else if ("Done".equals(status)) {
+            color = Ui.color(this, R.color.muted);
+        } else {
+            color = Ui.color(this, R.color.primary);
+        }
+        win.statusView.setTextColor(color);
     }
 
     /** Page windows are named by position, never by the account or page ID. Their state is the chip beside it. */
@@ -1057,11 +1103,24 @@ public class DesktopActivity extends BaseActivity {
         }
         column.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        TextView strip = null;
         if (accountWindow) {
             root.addView(bar);
+            strip = new TextView(this);
+            strip.setSingleLine(true);
+            strip.setEllipsize(TextUtils.TruncateAt.END);
+            strip.setTextSize(11.0f);
+            strip.setTypeface(null, android.graphics.Typeface.BOLD);
+            strip.setGravity(Gravity.CENTER_VERTICAL);
+            strip.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 10.0f), 0);
+            strip.setBackground(Ui.shape(android.graphics.Color.argb(215, 10, 14, 22), Ui.dp(this, 12.0f)));
+            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 22.0f), Gravity.TOP | Gravity.START);
+            stripParams.setMargins(Ui.dp(this, 6.0f), Ui.dp(this, 6.0f), 0, 0);
+            root.addView(strip, stripParams);
         }
 
         DeskWindow win = new DeskWindow(app, id, ++this.slotSeq, root, frame, bar);
+        win.statusView = strip;
         win.title = windowTitle;
         win.intent = intent;
         this.windows.add(win);

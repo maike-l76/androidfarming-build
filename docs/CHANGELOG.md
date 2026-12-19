@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.262)
+# Android Farming: changelog (1.10.80 to 1.10.263)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.263
+
+- Each account window shows a status strip across its top: its number and Running / Done / Failed (with the reason when failed).
+- The desktop's right panel shows a live summary: running, done and failed counts.
 
 ## 1.10.262
 
