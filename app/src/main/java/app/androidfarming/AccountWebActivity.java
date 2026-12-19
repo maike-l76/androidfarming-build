@@ -125,9 +125,20 @@ public class AccountWebActivity extends Activity {
         }
         double density = getResources().getDisplayMetrics().density;
         int refPx = (int) Math.round(REFERENCE_WIDTH * density);
-        double scale = Math.max(MIN_SCALE, Math.min(1.0, this.container.getWidth() / (double) refPx));
+        int winW = this.container.getWidth();
+        double scale;
+        int layoutW;
+        if (winW >= refPx) {
+            // A wide window: the desktop page is laid out at the window's full width, at its real size.
+            scale = 1.0;
+            layoutW = winW;
+        } else {
+            // A narrow window: the whole desktop page is shrunk to fit exactly, so nothing sits on one side.
+            scale = Math.max(MIN_SCALE, winW / (double) refPx);
+            layoutW = refPx;
+        }
         int heightPx = (int) Math.round(this.container.getHeight() / scale);
-        this.web.setLayoutParams(new FrameLayout.LayoutParams(refPx, heightPx));
+        this.web.setLayoutParams(new FrameLayout.LayoutParams(layoutW, heightPx));
         this.web.setPivotX(0f);
         this.web.setPivotY(0f);
         this.web.setScaleX((float) scale);
