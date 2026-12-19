@@ -1520,7 +1520,7 @@ public abstract class PopupService extends Service {
             "pointTo(target);\n" +
             "setTimeout(function(){\n" +
             "if(done)return;\n" +
-            "if(n===3){domClick(target);}else if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
+            "if(window.__afJsClick||n===3){domClick(target);}else if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
             "try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
             "},n===1?@CLICK1@:@CLICKN@);\n" +
             "setTimeout(function(){\n" +
@@ -1563,6 +1563,7 @@ public abstract class PopupService extends Service {
             "return null;}\n" +
             "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);try{if(window.AFField)AFField.done(r);}catch(e){}}\n" +
             "function hit(el){try{el.scrollIntoView({block:'center'});}catch(e){}\n" +
+"if(window.__afJsClick){lastTap=Date.now();setTimeout(function(){try{el.click();}catch(e){}},@TAP@);return;}\n" +
             "var r=el.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
             "try{if(window.AFField)AFField.pointer(x,y);}catch(e){}\n" +
             "lastTap=Date.now();\n" +

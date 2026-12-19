@@ -1,6 +1,16 @@
-# Android Farming: changelog (1.10.80 to 1.10.239)
+# Android Farming: changelog (1.10.80 to 1.10.240)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.240
+
+- Follow works in the run windows: the desktop page is scaled as a whole view (no CSS zoom), and the
+  Follow and Unfollow presses are sent to the page itself, so they land on the button whatever the
+  window size. A press that does not register is retried before the window reports it.
+- Starting a run closes the other desktop screens (Settings, Accounts, Pages, New order, Account check);
+  only the run windows remain.
+- Display: the side panels are more compact, so the window area is larger. "Arrange" is removed.
+- Design: panels with rounded corners; window state chips in the list.
 
 ## 1.10.239
 

@@ -228,6 +228,8 @@ public class DesktopActivity extends BaseActivity {
         }
         this.runQueue.clear();
         this.activeLinkId = linkId;
+        // A run shows only its windows: the other screens (settings, accounts, pages...) close by themselves.
+        closeNonRunWindows();
         for (Account a : accounts) {
             if (a.signedIn()) {
                 this.runQueue.add(a);
@@ -236,6 +238,14 @@ public class DesktopActivity extends BaseActivity {
         this.runUrl = url;
         this.runAtOnce = Math.max(1, atOnce);
         fillRunWindows();
+    }
+
+    private void closeNonRunWindows() {
+        for (DeskWindow win : new ArrayList<>(this.windows)) {
+            if (!win.run) {
+                removeWindowNow(win);
+            }
+        }
     }
 
     /** Opens queued accounts until atOnce run windows are open. */
@@ -421,8 +431,8 @@ public class DesktopActivity extends BaseActivity {
 
     /** The desktop is laid out at this fixed size (dp) and scaled to fit the phone screen, so every size and font stays in proportion. */
     private static final int CANVAS_H_DP = 720;
-    private static final int NAV_DP = 190;
-    private static final int CONTROL_DP = 230;
+    private static final int NAV_DP = 150;
+    private static final int CONTROL_DP = 168;
 
     private View buildUi() {
         final LinearLayout canvas = new LinearLayout(this);
@@ -508,7 +518,7 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private GradientDrawable panelBackground() {
-        GradientDrawable background = Ui.shape(Ui.color(this, R.color.surface), 0.0f);
+        GradientDrawable background = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f));
         background.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
         return background;
     }
@@ -551,12 +561,6 @@ public class DesktopActivity extends BaseActivity {
         scroll.addView(this.taskbarWindows, new LinearLayout.LayoutParams(-1, -2));
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
-        panel.addView(actionButton(R.drawable.ic_resize, "Arrange", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                tile();
-            }
-        }), pillParams());
         panel.addView(actionButton(R.drawable.ic_stop, "Stop all", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -1255,41 +1259,24 @@ public class DesktopActivity extends BaseActivity {
         if (!sideways) {
             return;
         }
-        int used = deskW;
-        if (apps.isEmpty() && !runs.isEmpty()) {
-            // Only account windows: the window area is as wide as the cards, and the side panels get the rest.
-            int minX = Integer.MAX_VALUE;
-            int maxX = 0;
-            for (DeskWindow win : runs) {
-                minX = Math.min(minX, win.x);
-                maxX = Math.max(maxX, win.x + win.w);
-            }
-            int dx = minX - margin;
-            for (DeskWindow win : runs) {
-                place(win, win.x - dx, win.y, win.w, win.h);
-            }
-            used = (maxX - dx) + margin;
-        }
-        applySides(used, navMin, ctlMin);
+        applySides(deskW, navMin, ctlMin);
     }
 
     /**
-     * Sets the window area to the width it uses. The free width is shared by the two side panels, which
-     * grow (and their items grow with them) when there is room, and shrink back as the windows take more.
+     * Sets the window area to the width it uses. The side panels keep their compact width.
      */
     private void applySides(int deskUsed, int navMin, int ctlMin) {
         int total = this.canvasView.getWidth();
-        int free = Math.max(0, total - deskUsed - navMin - ctlMin);
-        int nav = navMin + free / 2;
+        // The panels keep their compact size; everything else is the window area, so the display is as large as it can be.
+        int nav = navMin;
         int ctl = total - deskUsed - nav;
         setWidth(this.desk, deskUsed);
         setWidth(this.navView, nav);
         setWidth(this.controlsView, ctl);
         this.navWidthPx = nav;
         this.controlsWidthPx = ctl;
-        float scale = Math.max(1f, Math.min(1.8f, nav / (float) navMin));
-        if (Math.abs(scale - this.sideScale) > 0.05f) {
-            this.sideScale = scale;
+        if (Math.abs(this.sideScale - 1f) > 0.05f) {
+            this.sideScale = 1f;
             rebuildSides();
         }
     }

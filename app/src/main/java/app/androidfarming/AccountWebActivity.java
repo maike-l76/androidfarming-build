@@ -12,6 +12,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 /**
@@ -32,6 +33,7 @@ public class AccountWebActivity extends Activity {
     private boolean unfollow;
     private boolean finished;
     private WebView web;
+    private FrameLayout container;
 
     @Override
     protected void onCreate(Bundle bundle) {
@@ -65,6 +67,8 @@ public class AccountWebActivity extends Activity {
             public void onPageFinished(WebView view, String pageUrl) {
                 fitPage();
                 if (AccountWebActivity.this.run && !AccountWebActivity.this.finished) {
+                    // Clicks in this window are sent as page events, which do not depend on screen coordinates.
+                    view.evaluateJavascript("window.__afJsClick=true;", null);
                     view.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
                     view.evaluateJavascript(AccountWebActivity.this.unfollow
                             ? PopupService.unfollowScriptFor(AccountWebActivity.this)
@@ -72,9 +76,11 @@ public class AccountWebActivity extends Activity {
                 }
             }
         });
-        setContentView(this.web);
+        this.container = new FrameLayout(this);
+        this.container.addView(this.web, new FrameLayout.LayoutParams(-2, -2));
+        setContentView(this.container);
         // Whenever the window changes size (windows opened or closed, or resized) the page is fitted again.
-        this.web.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+        this.container.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
                 if ((r - l) != (or - ol) || (b - t) != (ob - ot)) {
@@ -100,16 +106,23 @@ public class AccountWebActivity extends Activity {
         }
     }
 
-    /** Scales the desktop page so that its layout width matches the window. No reload is needed. */
+    /**
+     * Shows the desktop page at a fixed layout width and scales the whole view down to the window. Taps go
+     * to the view, so they land exactly where the page shows them, whatever the window size.
+     */
     private void fitPage() {
-        if (this.web == null || this.web.getWidth() <= 0) {
+        if (this.web == null || this.container == null || this.container.getWidth() <= 0) {
             return;
         }
         double density = getResources().getDisplayMetrics().density;
-        double cssWidth = this.web.getWidth() / density;
-        double scale = Math.max(MIN_SCALE, Math.min(1.0, cssWidth / REFERENCE_WIDTH));
-        this.web.evaluateJavascript(
-                "(function(){document.documentElement.style.zoom='" + scale + "';})();", null);
+        int refPx = (int) Math.round(REFERENCE_WIDTH * density);
+        double scale = Math.max(MIN_SCALE, Math.min(1.0, this.container.getWidth() / (double) refPx));
+        int heightPx = (int) Math.round(this.container.getHeight() / scale);
+        this.web.setLayoutParams(new FrameLayout.LayoutParams(refPx, heightPx));
+        this.web.setPivotX(0f);
+        this.web.setPivotY(0f);
+        this.web.setScaleX((float) scale);
+        this.web.setScaleY((float) scale);
     }
 
     @Override
