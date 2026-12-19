@@ -15,9 +15,12 @@ final class PhoneFrame extends FrameLayout {
     private static final int PHONE_H_DP = 780;
 
     private final FrameLayout stage;
+    /** On an upright screen the content keeps this readable width (dp); 0 means no limit. */
+    private final int uprightMaxDp;
 
-    PhoneFrame(Context context, View content) {
+    PhoneFrame(Context context, View content, int uprightMaxDp) {
         super(context);
+        this.uprightMaxDp = uprightMaxDp;
         this.stage = new FrameLayout(context);
         this.stage.addView(content, new FrameLayout.LayoutParams(-1, -1));
         addView(this.stage, new FrameLayout.LayoutParams(-1, -1));
@@ -36,8 +39,12 @@ final class PhoneFrame extends FrameLayout {
         int pw = Ui.dp(getContext(), PHONE_W_DP);
         int ph = Ui.dp(getContext(), PHONE_H_DP);
         boolean up = upright(w, h);
+        int uw = w;
+        if (up && this.uprightMaxDp > 0) {
+            uw = Math.min(w, Ui.dp(getContext(), this.uprightMaxDp));
+        }
         this.stage.measure(
-                MeasureSpec.makeMeasureSpec(up ? w : pw, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(up ? uw : pw, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(up ? h : ph, MeasureSpec.EXACTLY));
     }
 
@@ -46,11 +53,15 @@ final class PhoneFrame extends FrameLayout {
         int w = right - left;
         int h = bottom - top;
         if (upright(w, h)) {
+            int uw = w;
+            if (this.uprightMaxDp > 0) {
+                uw = Math.min(w, Ui.dp(getContext(), this.uprightMaxDp));
+            }
             this.stage.setScaleX(1f);
             this.stage.setScaleY(1f);
             this.stage.setTranslationX(0f);
             this.stage.setTranslationY(0f);
-            this.stage.layout(0, 0, w, h);
+            this.stage.layout((w - uw) / 2, 0, (w - uw) / 2 + uw, h);
             return;
         }
         int pw = Ui.dp(getContext(), PHONE_W_DP);

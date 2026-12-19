@@ -48,9 +48,9 @@ abstract class BaseActivity extends Activity {
     }
 
     private View readable(View view) {
-        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        if (phoneFrame() && !Prefs.landscape(this) && metrics.widthPixels > metrics.heightPixels) {
-            return new PhoneFrame(this, view);
+        // Normal mode: the frame decides from the real window size (tall when the phone is sideways).
+        if (phoneFrame() && !Prefs.landscape(this)) {
+            return new PhoneFrame(this, view, readableMaxDp());
         }
         int max = readableMaxDp();
         if (max <= 0) {
