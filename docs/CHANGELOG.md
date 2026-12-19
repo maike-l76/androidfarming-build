@@ -1,6 +1,16 @@
-# Android Farming: changelog (1.10.80 to 1.10.250)
+# Android Farming: changelog (1.10.80 to 1.10.251)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.251
+
+Design and motion:
+- New colour palette in both light and dark mode (indigo accent, slate text, softer outlines); rounder cards.
+- A closing window fades and shrinks away; the remaining windows glide into their new places.
+- Windows move smoothly when the layout changes (opening, closing, resizing).
+
+Fixes found in the same pass:
+- Closing the same window twice no longer destroys its page twice.
 
 ## 1.10.250
 

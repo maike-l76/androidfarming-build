@@ -2,24 +2,24 @@
 <!-- Light palette, used when the phone is in light mode. Same names as values-night/colors.xml. -->
 <resources>
     <!-- Surfaces -->
-    <color name="bg">#FFF3F5FA</color>
+    <color name="bg">#FFF4F6FB</color>
     <color name="surface">#FFFFFFFF</color>
-    <color name="chip">#FFEDF1F8</color>
-    <color name="outline">#FFDCE3EF</color>
-    <color name="outline_strong">#FFB9C5D8</color>
-    <color name="scrim">#B3F3F5FA</color>
+    <color name="chip">#FFEEF2FA</color>
+    <color name="outline">#FFE3E9F3</color>
+    <color name="outline_strong">#FFC5D0E2</color>
+    <color name="scrim">#B3F4F6FB</color>
 
     <!-- Text -->
-    <color name="text">#FF111827</color>
-    <color name="muted">#FF5B6679</color>
+    <color name="text">#FF0F172A</color>
+    <color name="muted">#FF64748B</color>
 
     <!-- Brand -->
-    <color name="primary">#FF2F6BFF</color>
-    <color name="primary_text">#FF1F55D6</color>
-    <color name="primary_light">#FFDCE7FF</color>
-    <color name="primary_soft">#FFEAF1FF</color>
+    <color name="primary">#FF4F46E5</color>
+    <color name="primary_text">#FF4338CA</color>
+    <color name="primary_light">#FFE0E7FF</color>
+    <color name="primary_soft">#FFEEF2FF</color>
     <color name="on_primary">#FFFFFFFF</color>
-    <color name="ripple">#332F6BFF</color>
+    <color name="ripple">#334F46E5</color>
 
     <!-- Status -->
     <color name="success">#FF16A34A</color>

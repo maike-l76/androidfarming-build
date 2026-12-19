@@ -94,6 +94,13 @@ public class DesktopActivity extends BaseActivity {
         int h;
         String linkId;
         Intent intent;
+        /** The bounds last drawn, and the running animation that moves the window to its next bounds. */
+        int shownX;
+        int shownY;
+        int shownW;
+        int shownH;
+        android.animation.ValueAnimator boundsAnimator;
+        boolean removed;
 
         DeskWindow(App app, String id, int slot, FrameLayout root, FrameLayout frame, View titleBar) {
             this.app = app;
@@ -1244,11 +1251,56 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    private void applyBounds(DeskWindow win) {
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(win.w, win.h);
-        params.leftMargin = win.x;
-        params.topMargin = win.y;
+    /**
+     * Moves a window to its layout bounds. When the window is already on screen it glides there, so the
+     * other windows slide to make room instead of jumping.
+     */
+    private void applyBounds(final DeskWindow win) {
+        boolean animate = Ui.motionOn() && win.shownW > 0 && !win.removed
+                && win.root.getParent() != null && win.root.getVisibility() == View.VISIBLE;
+        if (win.boundsAnimator != null) {
+            win.boundsAnimator.cancel();
+            win.boundsAnimator = null;
+        }
+        if (!animate) {
+            showBounds(win, win.x, win.y, win.w, win.h);
+            return;
+        }
+        final int fx = win.shownX;
+        final int fy = win.shownY;
+        final int fw = win.shownW;
+        final int fh = win.shownH;
+        final int tx = win.x;
+        final int ty = win.y;
+        final int tw = win.w;
+        final int th = win.h;
+        if (fx == tx && fy == ty && fw == tw && fh == th) {
+            return;
+        }
+        android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(220L);
+        animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        animator.addUpdateListener(anim -> {
+            float t = (Float) anim.getAnimatedValue();
+            showBounds(win, mix(fx, tx, t), mix(fy, ty, t), mix(fw, tw, t), mix(fh, th, t));
+        });
+        win.boundsAnimator = animator;
+        animator.start();
+    }
+
+    private static int mix(int from, int to, float t) {
+        return Math.round(from + (to - from) * t);
+    }
+
+    private void showBounds(DeskWindow win, int x, int y, int w, int h) {
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(Math.max(1, w), Math.max(1, h));
+        params.leftMargin = x;
+        params.topMargin = y;
         win.root.setLayoutParams(params);
+        win.shownX = x;
+        win.shownY = y;
+        win.shownW = Math.max(1, w);
+        win.shownH = Math.max(1, h);
     }
 
     /**
@@ -1444,13 +1496,34 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    private void removeWindowNow(DeskWindow win) {
-        this.manager.destroyActivity(win.id, true);
-        this.desk.removeView(win.root);
+    private void removeWindowNow(final DeskWindow win) {
+        if (win.removed) {
+            // Already closed: closing twice must not destroy the page twice.
+            return;
+        }
+        win.removed = true;
+        // The window leaves the layout at once (the others slide over), while its picture fades out.
         this.windows.remove(win);
         tile();
         refreshTaskbar();
         updateKeepAwake();
+        if (win.root.getParent() == null || win.minimized || !Ui.motionOn()) {
+            finishRemoval(win);
+            return;
+        }
+        win.root.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(150L)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    @Override
+                    public void run() {
+                        finishRemoval(win);
+                    }
+                }).start();
+    }
+
+    private void finishRemoval(DeskWindow win) {
+        this.manager.destroyActivity(win.id, true);
+        this.desk.removeView(win.root);
     }
 
     /** Marks the account's page as having a problem, the same as the flag button of the floating windows did. */

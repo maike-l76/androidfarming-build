@@ -37,8 +37,8 @@ final class Ui {
     static final float SPACE_L = 16f;
     static final float RADIUS_S = 8f;
     static final float RADIUS_M = 10f;
-    static final float RADIUS_CARD = 12f;
-    static final float RADIUS_L = 16f;
+    static final float RADIUS_CARD = 14f;
+    static final float RADIUS_L = 18f;
     static final float TOUCH_MIN = 44f;
     static final float TEXT_CAPTION = 12f;
     static final float TEXT_SMALL = 13f;
