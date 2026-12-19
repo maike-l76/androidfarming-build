@@ -1,6 +1,12 @@
-# Android Farming: changelog (1.10.80 to 1.10.268)
+# Android Farming: changelog (1.10.80 to 1.10.269)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.269
+
+- Main screens no longer have the reload button (account windows keep it).
+- Window labels read "File 1", "File 2", ... instead of "Window 1", "Window 2".
+- Vibration on every left-rail button and on the Stop all / Close all / Restore all buttons.
 
 ## 1.10.268
 

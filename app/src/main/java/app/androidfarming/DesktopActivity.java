@@ -453,7 +453,7 @@ public class DesktopActivity extends BaseActivity {
             row.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
-            texts.addView(Ui.text(this, "Window " + n, 14.0f, R.color.text, true), new LinearLayout.LayoutParams(-1, -2));
+            texts.addView(Ui.text(this, "File " + n, 14.0f, R.color.text, true), new LinearLayout.LayoutParams(-1, -2));
             String detail = r.name + (r.detail.isEmpty() ? "" : "  ·  " + r.detail);
             texts.addView(Ui.text(this, detail, 12.0f, R.color.muted, false), new LinearLayout.LayoutParams(-1, -2));
             row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
@@ -751,7 +751,10 @@ public class DesktopActivity extends BaseActivity {
         labelParams.leftMargin = Ui.dp(this, 10.0f);
         pill.addView(label, labelParams);
         pill.setClickable(true);
-        pill.setOnClickListener(listener);
+        pill.setOnClickListener(v -> {
+            Haptics.click(v);
+            listener.onClick(v);
+        });
         return pill;
     }
 
@@ -790,6 +793,7 @@ public class DesktopActivity extends BaseActivity {
         pill.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                Haptics.click(view);
                 openApp(app);
             }
         });
@@ -857,7 +861,7 @@ public class DesktopActivity extends BaseActivity {
         } else {
             statusColor = 0xFF93C5FD;
         }
-        String head = "Window " + index;
+        String head = "File " + index;
         String tail = "  " + status + reason;
         android.text.SpannableString text = new android.text.SpannableString(head + tail);
         text.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), 0, head.length(), 0);
@@ -872,7 +876,7 @@ public class DesktopActivity extends BaseActivity {
         if (!win.run) {
             return String.valueOf(win.title);
         }
-        return "Window " + index;
+        return "File " + index;
     }
 
     /** The run state of a page window: Running, Stopping, Done, or Failed with its reason. */
@@ -1073,15 +1077,17 @@ public class DesktopActivity extends BaseActivity {
                 }
             }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
         }
-        bar.addView(windowButton(R.drawable.ic_refresh, false, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                DeskWindow win = findById(root);
-                if (win != null) {
-                    reloadWindow(win);
+        if (accountWindow) {
+            bar.addView(windowButton(R.drawable.ic_refresh, false, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    DeskWindow win = findById(root);
+                    if (win != null) {
+                        reloadWindow(win);
+                    }
                 }
-            }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+            }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+        }
         // Main screens have no minimise or close buttons: opening another screen replaces them.
         // Account windows keep both.
         if (accountWindow) {
