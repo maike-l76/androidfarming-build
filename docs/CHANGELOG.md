@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.259)
+# Android Farming: changelog (1.10.80 to 1.10.260)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.260
+
+- Desktop is lighter and cleaner: removed the empty-desktop watermark, the "Android Farming" heading in the left rail, the "Windows" heading, and the clock with its 30-second refresh timer.
+- The run report (1.10.259) still appears on the empty desktop after a run.
 
 ## 1.10.259
 

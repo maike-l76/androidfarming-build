@@ -115,16 +115,7 @@ public class DesktopActivity extends BaseActivity {
     private LocalActivityManager manager;
     private FrameLayout desk;
     private LinearLayout taskbarWindows;
-    private TextView clock;
     private final List<DeskWindow> windows = new ArrayList<>();
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable tick = new Runnable() {
-        @Override
-        public void run() {
-            updateClock();
-            DesktopActivity.this.handler.postDelayed(this, 30000L);
-        }
-    };
     private int sequence;
     private int slotSeq;
     /** The desktop that is open now, so the New order screen can start runs on it. */
@@ -386,7 +377,6 @@ public class DesktopActivity extends BaseActivity {
     private static final List<RunRow> runRows = new ArrayList<>();
     private static long runStartedAt;
     private View reportView;
-    private View watermarkView;
 
     private static void addRunRow(DeskWindow win, String status, String detail) {
         runRows.add(new RunRow(String.valueOf(win.title), status, detail, System.currentTimeMillis()));
@@ -397,19 +387,13 @@ public class DesktopActivity extends BaseActivity {
             this.desk.removeView(this.reportView);
             this.reportView = null;
         }
-        if (this.watermarkView != null) {
-            this.watermarkView.setVisibility(View.VISIBLE);
-        }
     }
 
-    /** The finished run's report, shown on the empty desktop in place of the watermark. */
+    /** The finished run's report, shown on the empty desktop. */
     private void renderReport() {
         hideReport();
         if (runRows.isEmpty()) {
             return;
-        }
-        if (this.watermarkView != null) {
-            this.watermarkView.setVisibility(View.GONE);
         }
         int followed = 0;
         int flagged = 0;
@@ -542,12 +526,10 @@ public class DesktopActivity extends BaseActivity {
                 removeWindow(win);
             }
         }
-        this.handler.post(this.tick);
     }
 
     @Override
     public void onPause() {
-        this.handler.removeCallbacks(this.tick);
         this.manager.dispatchPause(isFinishing());
         super.onPause();
     }
@@ -557,7 +539,6 @@ public class DesktopActivity extends BaseActivity {
         if (current == this) {
             current = null;
         }
-        this.handler.removeCallbacks(this.tick);
         this.manager.dispatchDestroy(isFinishing());
         super.onDestroy();
     }
@@ -587,7 +568,7 @@ public class DesktopActivity extends BaseActivity {
                 new int[] {Ui.color(this, R.color.bg), Ui.color(this, R.color.surface)});
         canvas.setBackground(wallpaper);
 
-        // Both panels are built (the window list and clock use them); upright they are not shown.
+        // Both panels are built (the window list uses them); upright they are not shown.
         boolean sideways = Prefs.landscape(this);
         View nav = buildNav();
         View controls = buildControls();
@@ -601,17 +582,6 @@ public class DesktopActivity extends BaseActivity {
         }
         this.desk = new FrameLayout(this);
         canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        // A quiet watermark on the empty desktop, behind any open windows.
-        TextView watermark = new TextView(this);
-        watermark.setText(getString(R.string.app_name));
-        watermark.setTextSize(28.0f);
-        watermark.setTypeface(watermark.getTypeface(), android.graphics.Typeface.BOLD);
-        watermark.setTextColor(0x14000000);
-        watermark.setLetterSpacing(0.08f);
-        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(-2, -2);
-        markParams.gravity = android.view.Gravity.CENTER;
-        this.desk.addView(watermark, markParams);
-        this.watermarkView = watermark;
         if (sideways) {
             canvas.addView(controls, new LinearLayout.LayoutParams(this.controlsWidthPx, -1));
         }
@@ -670,36 +640,24 @@ public class DesktopActivity extends BaseActivity {
         return background;
     }
 
-    private TextView panelHeading(CharSequence text) {
-        TextView heading = new TextView(this);
-        heading.setText(text);
-        heading.setTextColor(Ui.color(this, R.color.text));
-        heading.setTextSize(15.0f);
-        heading.setTypeface(null, android.graphics.Typeface.BOLD);
-        heading.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 6.0f), 0, Ui.dp(this, 14.0f));
-        return heading;
-    }
-
     /** The left rail: the screens the desktop opens, each with its icon. */
     private View buildNav() {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.VERTICAL);
         nav.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
         nav.setBackground(panelBackground());
-        nav.addView(panelHeading(getString(R.string.app_name)), new LinearLayout.LayoutParams(-1, -2));
         for (App app : APPS) {
             nav.addView(launcher(app), pillParams(this.sideScale));
         }
         return nav;
     }
 
-    /** The right panel: the open windows with their own buttons, the window actions, and the clock. */
+    /** The right panel: the open windows with their own buttons and the window actions. */
     private View buildControls() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
         panel.setBackground(panelBackground());
-        panel.addView(panelHeading("Windows"), new LinearLayout.LayoutParams(-1, -2));
 
         this.taskbarWindows = new LinearLayout(this);
         this.taskbarWindows.setOrientation(LinearLayout.VERTICAL);
@@ -721,12 +679,6 @@ public class DesktopActivity extends BaseActivity {
             }
         }), pillParams());
 
-        this.clock = new TextView(this);
-        this.clock.setTextColor(Ui.color(this, R.color.muted));
-        this.clock.setTextSize(14.0f);
-        this.clock.setTypeface(null, android.graphics.Typeface.BOLD);
-        this.clock.setGravity(Gravity.CENTER);
-        panel.addView(this.clock, new LinearLayout.LayoutParams(-1, -2));
         return panel;
     }
 
@@ -791,10 +743,6 @@ public class DesktopActivity extends BaseActivity {
             }
         });
         return pill;
-    }
-
-    private void updateClock() {
-        this.clock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
     }
 
     /** Rebuilds the window list: one row per open window, with its own minimise and close buttons. */
@@ -1528,7 +1476,6 @@ public class DesktopActivity extends BaseActivity {
         this.controlsView = buildControls();
         this.canvasView.addView(this.controlsView, new LinearLayout.LayoutParams(this.controlsWidthPx, -1));
         refreshTaskbar();
-        updateClock();
     }
 
     /** Main screens: one fills the area; several share it in a grid, each kept landscape. */
