@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.240)
+# Android Farming: changelog (1.10.80 to 1.10.241)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.241
+
+- Normal mode is always upright: the screens no longer turn when the phone is turned. Landscape mode is
+  unchanged and still follows the phone.
 
 ## 1.10.240
 

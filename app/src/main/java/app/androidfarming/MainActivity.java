@@ -150,7 +150,7 @@ public class MainActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         if (getParent() == null && !Prefs.landscape(this)) {
-            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         }
         super.onCreate(bundle);
         AuthenticatorActivity.migrateAccountKeys(this);

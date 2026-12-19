@@ -19,7 +19,7 @@ abstract class BaseActivity extends Activity {
      */
     static void followPhoneRotation(Activity activity) {
         if (activity.getParent() == null && !Prefs.landscape(activity)) {
-            activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         }
     }
 

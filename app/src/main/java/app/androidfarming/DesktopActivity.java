@@ -358,7 +358,7 @@ public class DesktopActivity extends BaseActivity {
         current = this;
         setRequestedOrientation(Prefs.landscape(this)
                 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         this.manager = new LocalActivityManager(this, false);
         this.manager.dispatchCreate(null);
         setContentView(buildUi());
