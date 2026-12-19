@@ -1069,10 +1069,10 @@ public abstract class PopupService extends Service {
 
     private ImageButton barButton(int i, int i2, int i3) {
         ImageButton iconButton = Ui.iconButton(this.ui, i, i2, i3);
-        int dp = Ui.dp(this.ui, 6.0f);
+        int dp = Ui.dp(this.ui, 5.0f);
         iconButton.setPadding(dp, dp, dp, dp);
-        // Buttons are a little smaller and always fit inside the header, so none of them is pushed out of view.
-        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 34.0f), Ui.dp(this.ui, 34.0f)));
+        // Compact, even buttons that always fit inside the header, so none of them is pushed out of view.
+        iconButton.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this.ui, 28.0f), Ui.dp(this.ui, 28.0f)));
         return iconButton;
     }
 
@@ -1468,10 +1468,14 @@ public abstract class PopupService extends Service {
                 .replace("@TAP@", String.valueOf(FollowSpeed.pick(mode, 80L, 260L, 500L)));
     }
 
-    /** Follow window: opens the page, marks and presses Follow by itself, retries until the button reads Following, then closes. Stops itself after 3 minutes. */
+    /**
+     * Follow window: opens the page, presses Follow by itself and checks the result. It reports once:
+     * "follow" when the button reads Following, or the reason it could not (wrong page, login, checkpoint,
+     * an error shown by Facebook, no confirmation). It stops itself after 3 minutes.
+     */
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
-            "var done=false,armedAt=Date.now()+@ARM@,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now();\n" +
+            "var done=false,reported=false,covered=0,armedAt=Date.now()+@ARM@,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now();\n" +
             "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function scan(root,list){var els=root.querySelectorAll('[role=button],button,a');\n" +
@@ -1485,39 +1489,62 @@ public abstract class PopupService extends Service {
             "if(cx<0||cy<0||cx>innerWidth||cy>innerHeight)return false;\n" +
             "var top=document.elementFromPoint(cx,cy);return top===el||(top&&(el.contains(top)||top.contains(el)));}\n" +
             "function stop(){done=true;if(timer)clearInterval(timer);}\n" +
-            "function fire(){if(done&&!timer)return;stop();try{if(window.AFField)AFField.done('follow');}catch(e){}}\n" +
+            "function report(r){if(reported)return;reported=true;stop();try{if(window.AFField)AFField.done(r);}catch(e){}}\n" +
+            "function problem(){var p=location.pathname||'';\n" +
+            "if(/checkpoint/.test(p))return 'checkpoint';\n" +
+            "if(/^\\/(login|recover)/.test(p)||document.querySelector('input[name=pass]'))return 'login';\n" +
+            "var t=((document.body&&document.body.innerText)||'').slice(0,5000).toLowerCase();\n" +
+            "if(/temporarily blocked|confirm your identity/.test(t))return 'checkpoint';\n" +
+            "if(/this content isn't available|link you followed may be broken|something went wrong|try again later"
+            + "|\\u0995\\u09BF\\u099B\\u09C1 \\u09AD\\u09C1\\u09B2 \\u09B9\\u09AF\\u09BC\\u09C7\\u099B\\u09C7"
+            + "|\\u098F\\u0987 \\u0995\\u09A8\\u09CD\\u099F\\u09C7\\u09A8\\u09CD\\u099F \\u09AC\\u09B0\\u09CD\\u09A4\\u09AE\\u09BE\\u09A8\\u09C7 \\u0989\\u09AA\\u09B2\\u09AC\\u09CD\\u09A7 \\u09A8\\u09C7\\u0987/.test(t))return 'error';\n" +
+            "return null;}\n" +
             "function tapAt(target){\n" +
             "var r=target.getBoundingClientRect();\n" +
             "if(r.width<=0||r.height<=0)return false;\n" +
             "try{if(window.AFField){AFField.tap(r.left+r.width/2,r.top+r.height/2);return true;}}catch(e){}\n" +
             "return false;}\n" +
+            "function domClick(target){var r=target.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
+            "var o={bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:0};\n" +
+            "try{['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){\n" +
+            "var E=(t.indexOf('pointer')===0&&window.PointerEvent)?PointerEvent:MouseEvent;target.dispatchEvent(new E(t,o));});}\n" +
+            "catch(e){try{target.click();}catch(e2){}}}\n" +
             "function pointTo(target){var r=target.getBoundingClientRect();try{if(window.AFField)AFField.pointer(r.left+r.width/2,r.top+r.height/2);}catch(e){}}\n" +
-"function attempt(target,n){\n" +
-"if(done)return;\n" +
-"try{target.scrollIntoView({block:'center',behavior:'instant'});}catch(e){}\n" +
-"if(!onTop(target)){\n" +
-"setTimeout(function(){if(done)return;var again=find(FOLLOW);if(again)attempt(again,n);},@VERIFY@);\n" +
-"return;}\n" +
-"pointTo(target);\n" +
-"setTimeout(function(){\n" +
-"if(done)return;\n" +
-"if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
-"try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
-"},n===1?@CLICK1@:@CLICKN@);\n" +
-"setTimeout(function(){\n" +
-"if(done)return;\n" +
-"if(find(FOLLOWING)){fire();return;}\n" +
-"var again=find(FOLLOW);\n" +
-"if(again&&n<5)attempt(again,n+1);},@VERIFY@);}\n" +
-"function check(){\n" +
+            "function attempt(target,n){\n" +
             "if(done)return;\n" +
-            "if(Date.now()-startedAt>180000){stop();return;}\n" +
-            "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=Date.now()+@NAVARM@;lastNav=Date.now();return;}\n" +
-            "if(Date.now()<armedAt)return;\n" +
+            "try{target.scrollIntoView({block:'center',behavior:'instant'});}catch(e){}\n" +
+            "if(!onTop(target)){\n" +
+            "covered++;if(covered>8){report('covered');return;}\n" +
+            "setTimeout(function(){if(done)return;var again=find(FOLLOW);if(again)attempt(again,n);},@VERIFY@);\n" +
+            "return;}\n" +
+            "pointTo(target);\n" +
+            "setTimeout(function(){\n" +
+            "if(done)return;\n" +
+            "if(n===3){domClick(target);}else if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
+            "try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
+            "},n===1?@CLICK1@:@CLICKN@);\n" +
+            "setTimeout(function(){\n" +
+            "if(done)return;\n" +
+            "if(find(FOLLOWING)){report('follow');return;}\n" +
+            "var p=problem();if(p){report(p);return;}\n" +
+            "var again=find(FOLLOW);\n" +
+            "if(!again){setTimeout(function(){if(done)return;report(find(FOLLOWING)?'follow':'not-confirmed');},@VERIFY@);return;}\n" +
+            "if(n<5)attempt(again,n+1);else report('not-confirmed');\n" +
+            "},@VERIFY@);}\n" +
+            "function check(){\n" +
+            "if(done)return;\n" +
+            "var now=Date.now();\n" +
+            "if(now-startedAt>180000){report('timeout');return;}\n" +
+            "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=now+@NAVARM@;lastNav=now;return;}\n" +
+            "if(now<armedAt)return;\n" +
             "if(window.AFField&&!AFField.gate())return;\n" +
-            "if(find(FOLLOWING)){fire();return;}\n" +
-            "if(!autoDone){var f=find(FOLLOW);if(f){autoDone=true;setTimeout(function(){attempt(f,1);},@AUTO@);}\n" +
-"else if(Date.now()-lastNav>@NAVWAIT@){stop();try{if(window.AFField)AFField.done('notfound');}catch(e){}}}}\n" +
+            "if(find(FOLLOWING)){report('follow');return;}\n" +
+            "if(autoDone)return;\n" +
+            "var f=find(FOLLOW);\n" +
+            "if(f){autoDone=true;setTimeout(function(){attempt(f,1);},@AUTO@);return;}\n" +
+            "var p=problem();if(p){report(p);return;}\n" +
+            "if(now-lastNav>@NAVWAIT@*2)report('wrong-page');\n" +
+            "}\n" +
             "timer=setInterval(check,@CHECK@);\n" +
             "})();\n";
 

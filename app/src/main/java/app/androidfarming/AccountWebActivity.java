@@ -127,6 +127,25 @@ public class AccountWebActivity extends Activity {
         DesktopActivity.finishRunWindow(this.winId, result);
     }
 
+    /** Reasons that point at the account or its page: the page is flagged, the way a problem page always was. */
+    private static boolean flagsAccount(String reason) {
+        return "notfound".equals(reason) || "wrong-page".equals(reason)
+                || "login".equals(reason) || "checkpoint".equals(reason);
+    }
+
+    /** Ends a run window that could not finish. Only a Follow counts; the desktop decides what happens next. */
+    private void failed(String reason) {
+        if (this.finished || !this.run) {
+            return;
+        }
+        this.finished = true;
+        if (flagsAccount(reason)) {
+            DesktopActivity.flagRunWindow(this.winId, this.accountId, reason);
+        } else {
+            DesktopActivity.failRunWindow(this.winId, reason);
+        }
+    }
+
     private void showMessage(String text) {
         TextView message = new TextView(this);
         message.setText(text);
@@ -137,31 +156,21 @@ public class AccountWebActivity extends Activity {
     /** The bridge the Follow script calls: taps and the result. Calls come from a background thread. */
     private final class Bridge {
         @JavascriptInterface
-        public void done(String result) {
-            if ("notfound".equals(result)) {
-                // No Follow button on this page: the app flags it and closes the window itself.
-                AccountWebActivity.this.handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (AccountWebActivity.this.finished || !AccountWebActivity.this.run) {
-                            return;
-                        }
-                        AccountWebActivity.this.finished = true;
-                        DesktopActivity.flagRunWindow(AccountWebActivity.this.winId, AccountWebActivity.this.accountId);
-                    }
-                });
-                return;
-            }
-            // Only a Follow (or, in a Remove followers run, a finished Unfollow) ends the window normally.
-            boolean finishedUnfollow = AccountWebActivity.this.unfollow
-                    && ("unfollowed".equals(result) || "not-following".equals(result));
-            if (!"follow".equals(result) && !finishedUnfollow) {
-                return;
-            }
+        public void done(final String result) {
+            final String r = result == null ? "" : result;
+            boolean followed = !AccountWebActivity.this.unfollow && "follow".equals(r);
+            boolean unfollowed = AccountWebActivity.this.unfollow
+                    && ("unfollowed".equals(r) || "not-following".equals(r));
             AccountWebActivity.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    AccountWebActivity.this.done(result);
+                    if (followed || unfollowed) {
+                        AccountWebActivity.this.done(r);
+                    } else {
+                        // Anything else (wrong page, login, an error after the click, no confirmation) is
+                        // reported with its reason: the desktop flags the page or marks the window as failed.
+                        AccountWebActivity.this.failed(r);
+                    }
                 }
             });
         }

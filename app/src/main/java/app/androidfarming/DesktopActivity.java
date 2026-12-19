@@ -36,6 +36,9 @@ public class DesktopActivity extends BaseActivity {
     /** Phone proportions for one window card: width : height. */
     private static final float CARD_W_RATIO = 9f;
     private static final float CARD_H_RATIO = 16f;
+    /** Window buttons: the icon chip and the slot it sits in (dp). Small and even, so they stay tidy on any window size. */
+    private static final int WIN_BUTTON_DP = 26;
+    private static final int WIN_SLOT_DP = 30;
 
     @Override
     protected int readableMaxDp() {
@@ -77,6 +80,8 @@ public class DesktopActivity extends BaseActivity {
         String accountId;
         boolean run;
         boolean runDone;
+        /** Why a run window ended without a Follow (null when it finished or is still running). */
+        String runFailed;
         boolean minimized;
         int x;
         int y;
@@ -237,7 +242,7 @@ public class DesktopActivity extends BaseActivity {
     private void fillRunWindows() {
         // A batch: up to "Open at once" accounts open together and load together. The next batch starts
         // only after the whole batch has finished and closed.
-        if (runWindowCount() > 0) {
+        if (runWindowCount() > 0 || this.stopping) {
             return;
         }
         int n = 0;
@@ -284,6 +289,7 @@ public class DesktopActivity extends BaseActivity {
         }
         String linkId = this.activeLinkId;
         this.activeLinkId = null;
+        this.stopping = false;
         finishLink(linkId);
         if (!this.linkQueue.isEmpty()) {
             PendingRun next = this.linkQueue.remove(0);
@@ -307,6 +313,8 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private boolean closingBatch;
+    /** Stop all was pressed: the windows still open finish their page, and nothing new opens after them. */
+    private boolean stopping;
 
     private int runWindowCount() {
         int n = 0;
@@ -549,6 +557,12 @@ public class DesktopActivity extends BaseActivity {
                 tile();
             }
         }), pillParams());
+        panel.addView(actionButton(R.drawable.ic_stop, "Stop all", new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                stopAll();
+            }
+        }), pillParams());
         panel.addView(actionButton(R.drawable.ic_close, "Close all", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -655,6 +669,10 @@ public class DesktopActivity extends BaseActivity {
             label.setTextSize(13.0f * this.sideScale);
             row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.0f));
 
+            if (win.run) {
+                row.addView(statusChip(win, active), chipParams());
+            }
+
             if (!win.minimized) {
                 row.addView(rowButton(R.drawable.ic_minimize, textColor, new View.OnClickListener() {
                     @Override
@@ -686,12 +704,52 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    /** Page windows are named by position, never by the account or page ID. */
+    /** Page windows are named by position, never by the account or page ID. Their state is the chip beside it. */
     private String windowLabel(DeskWindow win, int index) {
         if (!win.run) {
             return String.valueOf(win.title);
         }
-        return "Window " + index + (win.runDone ? " · done" : " · running");
+        return "Window " + index;
+    }
+
+    /** The run state of a page window: Running, Stopping, Done, or Failed with its reason. */
+    private String runStatus(DeskWindow win) {
+        if (win.runFailed != null) {
+            return "Failed";
+        }
+        if (win.runDone) {
+            return "Done";
+        }
+        return this.stopping ? "Stopping" : "Running";
+    }
+
+    private TextView statusChip(DeskWindow win, boolean active) {
+        String status = runStatus(win);
+        TextView chip = new TextView(this);
+        chip.setText(status);
+        chip.setSingleLine(true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setTypeface(null, android.graphics.Typeface.BOLD);
+        chip.setTextSize(10.0f * this.sideScale);
+        int color;
+        if ("Failed".equals(status)) {
+            color = Ui.color(this, R.color.danger);
+        } else if ("Done".equals(status)) {
+            color = Ui.color(this, R.color.muted);
+        } else {
+            color = Ui.color(this, active ? R.color.on_primary : R.color.primary);
+        }
+        chip.setTextColor(color);
+        int pad = Ui.dp(this, 6.0f);
+        chip.setPadding(pad, Ui.dp(this, 2.0f), pad, Ui.dp(this, 2.0f));
+        chip.setBackground(Ui.shape(active ? 0x33FFFFFF : 0x1F000000, Ui.dp(this, 8.0f)));
+        return chip;
+    }
+
+    private LinearLayout.LayoutParams chipParams() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.rightMargin = Ui.dp(this, 4.0f);
+        return params;
     }
 
     private ImageView rowButton(int iconRes, int tint, View.OnClickListener listener) {
@@ -705,6 +763,30 @@ public class DesktopActivity extends BaseActivity {
         button.setClickable(true);
         button.setOnClickListener(listener);
         return button;
+    }
+
+    /**
+     * Stop all: the run's windows that are open finish their page (a Follow or a stated problem), then close.
+     * Nothing new opens after them, and runs waiting their turn are dropped. Nothing is closed in the middle.
+     */
+    private void stopAll() {
+        if (this.activeLinkId == null) {
+            Toast.makeText(this, "No run is going on.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        this.stopping = true;
+        this.runQueue.clear();
+        List<PendingRun> queued = new ArrayList<>(this.linkQueue);
+        this.linkQueue.clear();
+        for (PendingRun run : queued) {
+            finishLink(run.linkId);
+        }
+        refreshTaskbar();
+        // With nothing open the run ends now; otherwise it ends when its open windows have finished.
+        completeIfIdle();
+        if (this.activeLinkId != null) {
+            Toast.makeText(this, "Stopping. Open windows will finish, then nothing new will open.", Toast.LENGTH_LONG).show();
+        }
     }
 
     /** Closes every open window and drops any page run that is still waiting to open. */
@@ -816,7 +898,7 @@ public class DesktopActivity extends BaseActivity {
                         }
                     }
                 }
-            }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
+            }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
         }
         bar.addView(windowButton(R.drawable.ic_refresh, false, new View.OnClickListener() {
             @Override
@@ -826,7 +908,7 @@ public class DesktopActivity extends BaseActivity {
                     reloadWindow(win);
                 }
             }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
+        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
         bar.addView(windowButton(R.drawable.ic_minimize, false, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -835,7 +917,7 @@ public class DesktopActivity extends BaseActivity {
                     minimize(win);
                 }
             }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
+        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
         bar.addView(windowButton(R.drawable.ic_close, true, new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -844,7 +926,7 @@ public class DesktopActivity extends BaseActivity {
                     removeWindow(win);
                 }
             }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), -1));
+        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
         bar.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View view) {
@@ -862,7 +944,7 @@ public class DesktopActivity extends BaseActivity {
             title.setVisibility(View.GONE);
             bar.setBackground(Ui.shape(android.graphics.Color.argb(200, 10, 14, 22), Ui.dp(this, 14.0f)));
             bar.setPadding(Ui.dp(this, 4.0f), 0, Ui.dp(this, 4.0f), 0);
-            FrameLayout.LayoutParams pill = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40.0f), Gravity.BOTTOM | Gravity.END);
+            FrameLayout.LayoutParams pill = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 32.0f), Gravity.BOTTOM | Gravity.END);
             pill.setMargins(0, 0, Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
             bar.setLayoutParams(pill);
         }
@@ -978,17 +1060,17 @@ public class DesktopActivity extends BaseActivity {
     /** A visible, easy-to-hit title-bar button: an icon on its own round chip, not a bare dim glyph. */
     private View windowButton(int iconRes, boolean danger, View.OnClickListener listener) {
         FrameLayout wrap = new FrameLayout(this);
-        wrap.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f));
+        wrap.setPadding(Ui.dp(this, 2.0f), Ui.dp(this, 2.0f), Ui.dp(this, 2.0f), Ui.dp(this, 2.0f));
         ImageView button = new ImageView(this);
         button.setImageResource(iconRes);
         button.setImageTintList(ColorStateList.valueOf(Ui.color(this, danger ? R.color.on_primary : R.color.text)));
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int pad = Ui.dp(this, 7.0f);
+        int pad = Ui.dp(this, 5.0f);
         button.setPadding(pad, pad, pad, pad);
-        button.setBackground(Ui.shape(Ui.color(this, danger ? R.color.danger : R.color.chip), Ui.dp(this, 9.0f)));
+        button.setBackground(Ui.shape(Ui.color(this, danger ? R.color.danger : R.color.chip), Ui.dp(this, 7.0f)));
         button.setClickable(true);
         button.setOnClickListener(listener);
-        wrap.addView(button, new FrameLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f)));
+        wrap.addView(button, new FrameLayout.LayoutParams(Ui.dp(this, WIN_BUTTON_DP), Ui.dp(this, WIN_BUTTON_DP)));
         return wrap;
     }
 
@@ -1019,7 +1101,7 @@ public class DesktopActivity extends BaseActivity {
     private static final App ACCOUNT_APP = new App(AccountWebActivity.class, 0, null, R.drawable.ic_s_user);
 
     /** A run window whose page has no Follow button: the page is flagged and the window closes. */
-    static void flagRunWindow(final String winId, final String accountId) {
+    static void flagRunWindow(final String winId, final String accountId, final String reason) {
         final DesktopActivity desk = current;
         if (desk == null) {
             return;
@@ -1030,6 +1112,7 @@ public class DesktopActivity extends BaseActivity {
                 for (DeskWindow win : new ArrayList<>(desk.windows)) {
                     if (win.id.equals(winId)) {
                         desk.flagAccount(accountId);
+                        Toast.makeText(desk, "Page flagged: " + reasonText(reason), Toast.LENGTH_SHORT).show();
                         desk.removeWindow(win);
                         return;
                     }
@@ -1061,11 +1144,61 @@ public class DesktopActivity extends BaseActivity {
                             });
                         }
                         desk.checkBatch();
+                        desk.refreshTaskbar();
                         return;
                     }
                 }
             }
         });
+    }
+
+    /** A run window that ended without a Follow (login, error, no confirmation). Not counted; the batch goes on. */
+    static void failRunWindow(final String winId, final String reason) {
+        final DesktopActivity desk = current;
+        if (desk == null) {
+            return;
+        }
+        desk.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                for (DeskWindow win : new ArrayList<>(desk.windows)) {
+                    if (win.id.equals(winId)) {
+                        win.runDone = true;
+                        win.runFailed = reason;
+                        Toast.makeText(desk, "Not followed: " + reasonText(reason), Toast.LENGTH_SHORT).show();
+                        desk.checkBatch();
+                        desk.refreshTaskbar();
+                        return;
+                    }
+                }
+            }
+        });
+    }
+
+    /** Plain words for a reason, shown in the window list and in notices. */
+    static String reasonText(String reason) {
+        if (reason == null) {
+            return "unknown";
+        }
+        switch (reason) {
+            case "wrong-page":
+            case "notfound":
+                return "a page without the Follow button opened";
+            case "login":
+                return "sign-in is needed";
+            case "checkpoint":
+                return "Facebook asked for a security check";
+            case "error":
+                return "Facebook showed an error";
+            case "covered":
+                return "the Follow button is covered";
+            case "timeout":
+                return "the page took too long";
+            case "not-confirmed":
+                return "Follow was not confirmed";
+            default:
+                return reason;
+        }
     }
 
     private void applyBounds(DeskWindow win) {

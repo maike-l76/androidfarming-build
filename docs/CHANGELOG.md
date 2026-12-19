@@ -1,6 +1,23 @@
-# Android Farming: changelog (1.10.80 to 1.10.219)
+# Android Farming: changelog (1.10.80 to 1.10.239)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.239
+
+- Follow now reports why a page could not be followed, instead of sitting open or silently giving up:
+  a page without a Follow button (wrong page), a sign-in page, a security checkpoint, an error shown by
+  Facebook (before or after the click), a button that is covered, a Follow that never shows as Following,
+  or a page that takes longer than 3 minutes. Account problems (wrong page, sign-in, checkpoint) flag the
+  page as before; other failures close the window without counting the page, so it is tried again later.
+- A page that opens without a Follow button at all is now detected after a short wait (it used to be
+  missed when the page never showed the button). The Follow click tries a second, event-based press when
+  the first two touch presses do not register, which helps in small windows.
+- Desktop: "Stop all" in the side panel. Windows that are running finish their page, then close, and
+  nothing new opens; runs waiting their turn are dropped. "Close all" still closes everything at once.
+- Window list: each page window shows its state as a chip (Running, Stopping, Done, or Failed with a
+  notice) and updates as the state changes.
+- Window buttons (reload, flag, minimise, close) on the desktop windows and the floating windows are
+  smaller and evenly spaced, so they fit small windows.
 
 ## 1.10.219
 
