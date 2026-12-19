@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.267)
+# Android Farming: changelog (1.10.80 to 1.10.268)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.268
+
+- Main screens (New order, Accounts, Pages, Settings, ...) have no minimise or close buttons. Account windows keep theirs.
+- Opening a main screen from the left rail replaces the one that is open, which is removed automatically.
 
 ## 1.10.267
 

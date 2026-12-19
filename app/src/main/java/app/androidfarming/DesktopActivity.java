@@ -994,6 +994,12 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void openWindow(App app) {
+        // Only one main screen is open at a time: the previous one is removed when another is opened.
+        for (DeskWindow w : new ArrayList<>(this.windows)) {
+            if (!w.run && w.accountId == null && w.app.type != app.type) {
+                removeWindow(w);
+            }
+        }
         Intent intent = new Intent(this, app.type);
         if (app.tab != null) {
             intent.putExtra("tab", app.tab);
@@ -1076,24 +1082,28 @@ public class DesktopActivity extends BaseActivity {
                 }
             }
         }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
-        bar.addView(windowButton(R.drawable.ic_minimize, false, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                DeskWindow win = findById(root);
-                if (win != null) {
-                    minimize(win);
+        // Main screens have no minimise or close buttons: opening another screen replaces them.
+        // Account windows keep both.
+        if (accountWindow) {
+            bar.addView(windowButton(R.drawable.ic_minimize, false, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    DeskWindow win = findById(root);
+                    if (win != null) {
+                        minimize(win);
+                    }
                 }
-            }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
-        bar.addView(windowButton(R.drawable.ic_close, true, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                DeskWindow win = findById(root);
-                if (win != null) {
-                    removeWindow(win);
+            }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+            bar.addView(windowButton(R.drawable.ic_close, true, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    DeskWindow win = findById(root);
+                    if (win != null) {
+                        removeWindow(win);
+                    }
                 }
-            }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+            }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+        }
         bar.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View view) {
