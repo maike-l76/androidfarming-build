@@ -49,35 +49,16 @@ abstract class BaseActivity extends Activity {
 
     private View readable(View view) {
         // Normal mode: the frame decides from the real window size (tall when the phone is sideways).
-        boolean tall = phoneFrame() && !Prefs.landscape(this);
-        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-        String info = "tall=" + tall + " landscapePref=" + Prefs.landscape(this)
-                + " display=" + m.widthPixels + "x" + m.heightPixels + " density=" + m.density;
-        if (tall) {
-            return new PhoneFrame(this, view, readableMaxDp(), info);
+        if (phoneFrame() && !Prefs.landscape(this)) {
+            return new PhoneFrame(this, view, readableMaxDp());
         }
         int max = readableMaxDp();
-        FrameLayout column = new FrameLayout(this);
         if (max <= 0) {
-            column.addView(view, new FrameLayout.LayoutParams(-1, -1));
-        } else {
-            ReadableWidthFrame readable = new ReadableWidthFrame(this, Ui.dp(this, max));
-            readable.addView(view, new FrameLayout.LayoutParams(-1, -1));
-            column.addView(readable, new FrameLayout.LayoutParams(-1, -1));
+            return view;
         }
-        column.addView(debugLabel(info), new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP | android.view.Gravity.START));
+        ReadableWidthFrame column = new ReadableWidthFrame(this, Ui.dp(this, max));
+        column.addView(view, new FrameLayout.LayoutParams(-1, -1));
         return column;
-    }
-
-    /** Temporary, on-screen: shows which layout path this screen took (for checking on a phone). */
-    android.widget.TextView debugLabel(String text) {
-        android.widget.TextView label = new android.widget.TextView(this);
-        label.setText(text);
-        label.setTextSize(11.0f);
-        label.setTextColor(0xFFFF0000);
-        label.setBackgroundColor(0xDDFFFFFF);
-        label.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 2.0f), Ui.dp(this, 4.0f), Ui.dp(this, 2.0f));
-        return label;
     }
 
     @Override // android.app.Activity

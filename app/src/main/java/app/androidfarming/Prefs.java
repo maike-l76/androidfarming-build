@@ -294,7 +294,8 @@ final class Prefs {
     }
 
     public static void setLandscape(Context context, boolean z) {
-        sp(context).edit().putBoolean(LANDSCAPE, z).apply();
+        // commit(), not apply(): the app restarts straight after this, and the new mode must be on disk first.
+        sp(context).edit().putBoolean(LANDSCAPE, z).commit();
     }
 
     public static boolean secureScreen(Context context) {

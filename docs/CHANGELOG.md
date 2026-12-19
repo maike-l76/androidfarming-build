@@ -1,6 +1,12 @@
-# Android Farming: changelog (1.10.80 to 1.10.245)
+# Android Farming: changelog (1.10.80 to 1.10.246)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.246
+
+- Fix: switching the Landscape mode setting off did not stick. The new value is now written to disk
+  before the app restarts, so the app opens in normal mode. The diagnostic labels of 1.10.244 and 1.10.245
+  are removed.
 
 ## 1.10.245
 
