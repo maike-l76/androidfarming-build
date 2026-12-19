@@ -280,7 +280,11 @@ final class OrderPanelView extends ScrollView {
         }
         bindHeader();
         refresh();
-        renderHistory();
+        // The history cards are built only when they are on screen (or on the desktop, which shows both columns):
+        // opening New order no longer waits for every past order to be drawn.
+        if (DesktopActivity.isOpen() || SEC_HISTORY.equals(section)) {
+            renderHistory();
+        }
         enlargeForDesktop();
     }
 

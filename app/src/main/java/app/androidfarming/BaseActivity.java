@@ -63,7 +63,9 @@ abstract class BaseActivity extends Activity {
 
     @Override // android.app.Activity
     public void setContentView(View view) {
-        if (!useLoader()) {
+        // A screen that is ready at once gets no cover at all: the cover used to swallow the first taps and
+        // looked like a black flash. Only screens that wait for a web page keep the loading cover.
+        if (!useLoader() || !holdLoading()) {
             super.setContentView(readable(view));
             if (animateEntrance()) {
                 Motion.stagger(view);
@@ -73,6 +75,7 @@ abstract class BaseActivity extends Activity {
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.addView(readable(view), new FrameLayout.LayoutParams(-1, -1));
         final LoadingView loadingView = new LoadingView(this);
+        loadingView.setCaption("Connecting to server");
         this.loading = loadingView;
         frameLayout.addView(loadingView, new FrameLayout.LayoutParams(-1, -1));
         super.setContentView(frameLayout);

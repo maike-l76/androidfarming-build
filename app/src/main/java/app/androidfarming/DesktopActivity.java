@@ -526,95 +526,104 @@ public class DesktopActivity extends BaseActivity {
             send.setType("application/pdf");
             send.putExtra(Intent.EXTRA_STREAM, uri);
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(send, "Share run report"));
+            startActivity(Intent.createChooser(send, "Share order report"));
         } catch (Exception e) {
             Toast.makeText(this, "Could not create the PDF report.", Toast.LENGTH_LONG).show();
         }
     }
 
+    /** One branded page: Android Farming, "Order completed", the order link and the totals. No list of pages. */
     private java.io.File buildReportPdf() throws java.io.IOException {
         final int width = 595;
         final int height = 842;
-        final int margin = 40;
-        final int bottom = height - 50;
         android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
-
-        android.graphics.Paint heading = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        heading.setTextSize(20.0f);
-        heading.setFakeBoldText(true);
-        heading.setColor(0xFF0F172A);
-        android.graphics.Paint body = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        body.setTextSize(11.0f);
-        body.setColor(0xFF1E293B);
-        android.graphics.Paint bold = new android.graphics.Paint(body);
-        bold.setFakeBoldText(true);
-        android.graphics.Paint muted = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        muted.setTextSize(10.0f);
-        muted.setColor(0xFF64748B);
-        android.graphics.Paint linkPaint = new android.graphics.Paint(muted);
-        linkPaint.setColor(0xFF4F46E5);
-        linkPaint.setUnderlineText(true);
-
         int followed = 0;
-        int flagged = 0;
-        int failed = 0;
         for (RunRow r : runRows) {
             if ("Followed".equals(r.status)) {
                 followed++;
-            } else if ("Flagged".equals(r.status)) {
-                flagged++;
-            } else {
-                failed++;
             }
         }
         long took = Math.max(0L, System.currentTimeMillis() - runStartedAt) / 1000L;
-        java.text.SimpleDateFormat clock = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm:ss", java.util.Locale.US);
-
-        int pageNo = 1;
-        android.graphics.pdf.PdfDocument.Page page = doc.startPage(
-                new android.graphics.pdf.PdfDocument.PageInfo.Builder(width, height, pageNo).create());
-        android.graphics.Canvas canvas = page.getCanvas();
-        float y = margin + 18.0f;
-        canvas.drawText("Android Farming: run report", margin, y, heading);
-        y += 18.0f;
-        canvas.drawText("Created " + clock.format(new java.util.Date()), margin, y, muted);
-        y += 22.0f;
+        java.text.SimpleDateFormat clock = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.US);
         String link = runUrl == null ? "" : runUrl;
-        if (link.length() > 95) {
-            link = link.substring(0, 92) + "...";
+        if (link.length() > 70) {
+            link = link.substring(0, 67) + "...";
         }
-        canvas.drawText("Order link: " + link, margin, y, linkPaint);
-        y += 26.0f;
-        canvas.drawText("Followed " + followed + "     Flagged " + flagged + "     Not followed " + failed
-                + "     Time " + (took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L), margin, y, bold);
-        y += 26.0f;
-        drawRowHeader(canvas, y, margin, bold);
-        y += 16.0f;
 
-        int n = 0;
-        for (RunRow r : runRows) {
-            n++;
-            if (y > bottom) {
-                doc.finishPage(page);
-                pageNo++;
-                page = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(width, height, pageNo).create());
-                canvas = page.getCanvas();
-                y = margin + 18.0f;
-                drawRowHeader(canvas, y, margin, bold);
-                y += 16.0f;
-            }
-            canvas.drawText(String.valueOf(n), margin, y, body);
-            canvas.drawText(clip(r.name, 34), margin + 30.0f, y, body);
-            canvas.drawText(r.status, margin + 250.0f, y, body);
-            canvas.drawText(clip(r.detail == null ? "" : r.detail, 26), margin + 330.0f, y, body);
-            canvas.drawText(clock.format(new java.util.Date(r.at)), margin + 455.0f, y, body);
-            y += 16.0f;
-        }
+        android.graphics.pdf.PdfDocument.Page page = doc.startPage(
+                new android.graphics.pdf.PdfDocument.PageInfo.Builder(width, height, 1).create());
+        android.graphics.Canvas canvas = page.getCanvas();
+        android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        android.graphics.Paint text = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        text.setTextAlign(android.graphics.Paint.Align.CENTER);
+
+        // Header band with the company name
+        fill.setColor(0xFF2563EB);
+        canvas.drawRect(0, 0, width, 150, fill);
+        text.setColor(0xFFFFFFFF);
+        text.setFakeBoldText(true);
+        text.setTextSize(30.0f);
+        canvas.drawText("ANDROID FARMING", width / 2f, 82, text);
+        text.setFakeBoldText(false);
+        text.setTextSize(12.0f);
+        text.setColor(0xCCFFFFFF);
+        canvas.drawText("Order report", width / 2f, 108, text);
+
+        // Green seal with a check mark
+        float cx = width / 2f;
+        float cy = 250;
+        fill.setColor(0x1F16A34A);
+        canvas.drawCircle(cx, cy, 62, fill);
+        fill.setColor(0xFF16A34A);
+        canvas.drawCircle(cx, cy, 46, fill);
+        android.graphics.Paint tick = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        tick.setColor(0xFFFFFFFF);
+        tick.setStyle(android.graphics.Paint.Style.STROKE);
+        tick.setStrokeWidth(8.0f);
+        tick.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+        tick.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        android.graphics.Path path = new android.graphics.Path();
+        path.moveTo(cx - 20, cy + 2);
+        path.lineTo(cx - 6, cy + 17);
+        path.lineTo(cx + 22, cy - 15);
+        canvas.drawPath(path, tick);
+
+        text.setColor(0xFF0F172A);
+        text.setFakeBoldText(true);
+        text.setTextSize(34.0f);
+        canvas.drawText("Order completed", cx, 370, text);
+
+        // Details card
+        fill.setColor(0xFFF1F5F9);
+        canvas.drawRoundRect(new android.graphics.RectF(70, 410, width - 70, 600), 16, 16, fill);
+        text.setFakeBoldText(false);
+        text.setTextSize(11.0f);
+        text.setColor(0xFF64748B);
+        canvas.drawText("ORDER LINK", cx, 442, text);
+        text.setColor(0xFF4F46E5);
+        text.setTextSize(12.0f);
+        canvas.drawText(link, cx, 462, text);
+        text.setColor(0xFF64748B);
+        text.setTextSize(11.0f);
+        canvas.drawText("COMPLETED", cx - 110, 508, text);
+        canvas.drawText("TIME TAKEN", cx + 110, 508, text);
+        text.setColor(0xFF0F172A);
+        text.setFakeBoldText(true);
+        text.setTextSize(26.0f);
+        canvas.drawText(String.valueOf(followed), cx - 110, 542, text);
+        canvas.drawText((took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L), cx + 110, 542, text);
+        text.setFakeBoldText(false);
+        text.setTextSize(11.0f);
+        text.setColor(0xFF64748B);
+        canvas.drawText(clock.format(new java.util.Date()), cx, 580, text);
+
+        text.setTextSize(10.0f);
+        canvas.drawText("Android Farming", cx, height - 40, text);
         doc.finishPage(page);
 
         java.io.File dir = new java.io.File(getCacheDir(), "reports");
         dir.mkdirs();
-        java.io.File out = new java.io.File(dir, "run-report-" + System.currentTimeMillis() + ".pdf");
+        java.io.File out = new java.io.File(dir, "order-completed-" + System.currentTimeMillis() + ".pdf");
         try (java.io.FileOutputStream stream = new java.io.FileOutputStream(out)) {
             doc.writeTo(stream);
         } finally {
