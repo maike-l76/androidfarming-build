@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.264)
+# Android Farming: changelog (1.10.80 to 1.10.265)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.265
+
+- Window strips: "Window N" in white, status in a bright colour (blue Running, green Done, red Failed, orange Stopping), at 16 sp on a darker pill.
+- Run report: a phone-sized sheet with a header, four stat tiles (Followed, Flagged, Not followed, Time), and a per-window list with a coloured status badge.
 
 ## 1.10.264
 

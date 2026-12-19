@@ -410,43 +410,98 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         long took = Math.max(0L, System.currentTimeMillis() - runStartedAt) / 1000L;
+        String time = (took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L);
         java.text.SimpleDateFormat clock = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US);
+
+        // A phone-sized sheet: header, four stat tiles, then the per-window list.
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(this, Ui.RADIUS_L));
-        int pad = Ui.dp(this, 20.0f);
+        int pad = Ui.dp(this, 18.0f);
         card.setPadding(pad, pad, pad, pad);
-        card.addView(Ui.text(this, "Run report", Ui.TEXT_LARGE, R.color.text, true),
-                new LinearLayout.LayoutParams(-1, -2));
-        String summary = "Followed " + followed + "   ·   Flagged " + flagged + "   ·   Not followed " + failed
-                + "   ·   Took " + (took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L);
-        TextView summaryText = Ui.text(this, summary, Ui.TEXT_SMALL, R.color.muted, false);
-        LinearLayout.LayoutParams summaryLp = new LinearLayout.LayoutParams(-1, -2);
-        summaryLp.topMargin = Ui.dp(this, 6.0f);
-        card.addView(summaryText, summaryLp);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView title = Ui.text(this, "Run report", 20.0f, R.color.text, true);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView x = Ui.text(this, "\u2715", 18.0f, R.color.muted, true);
+        x.setPadding(Ui.dp(this, 10.0f), 0, 0, 0);
+        x.setOnClickListener(v -> hideReport());
+        header.addView(x, new LinearLayout.LayoutParams(-2, -2));
+        card.addView(header, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout tiles = new LinearLayout(this);
+        tiles.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tilesLp = new LinearLayout.LayoutParams(-1, -2);
+        tilesLp.topMargin = Ui.dp(this, 14.0f);
+        tiles.addView(statTile(String.valueOf(followed), "Followed", 0xFF16A34A), tileParams(0));
+        tiles.addView(statTile(String.valueOf(flagged), "Flagged", 0xFFD97706), tileParams(6));
+        tiles.addView(statTile(String.valueOf(failed), "Not followed", 0xFFDC2626), tileParams(6));
+        tiles.addView(statTile(time, "Time", 0xFF4F46E5), tileParams(6));
+        card.addView(tiles, tilesLp);
+
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
+        int n = 0;
         for (RunRow r : runRows) {
-            String line = r.name + "  —  " + r.status + (r.detail.isEmpty() ? "" : " (" + r.detail + ")")
-                    + "   " + clock.format(new java.util.Date(r.at));
-            TextView row = Ui.text(this, line, Ui.TEXT_SMALL, R.color.text, false);
-            row.setPadding(0, Ui.dp(this, 6.0f), 0, Ui.dp(this, 6.0f));
-            list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            n++;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 10.0f), Ui.dp(this, 12.0f), Ui.dp(this, 10.0f));
+            row.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            texts.addView(Ui.text(this, "Window " + n, 14.0f, R.color.text, true), new LinearLayout.LayoutParams(-1, -2));
+            String detail = r.name + (r.detail.isEmpty() ? "" : "  ·  " + r.detail);
+            texts.addView(Ui.text(this, detail, 12.0f, R.color.muted, false), new LinearLayout.LayoutParams(-1, -2));
+            row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            int color = "Followed".equals(r.status) ? 0xFF16A34A : "Flagged".equals(r.status) ? 0xFFD97706 : 0xFFDC2626;
+            TextView badge = Ui.text(this, r.status, 12.0f, R.color.text, true);
+            badge.setTextColor(color);
+            badge.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 3.0f), Ui.dp(this, 8.0f), Ui.dp(this, 3.0f));
+            badge.setBackground(Ui.shape(0x1F000000 | (color & 0x00FFFFFF), Ui.dp(this, 8.0f)));
+            row.addView(badge, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+            rowLp.topMargin = Ui.dp(this, 8.0f);
+            list.addView(row, rowLp);
         }
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(list);
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 260.0f));
-        scrollLp.topMargin = Ui.dp(this, 12.0f);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 300.0f));
+        scrollLp.topMargin = Ui.dp(this, 14.0f);
         card.addView(scroll, scrollLp);
-        TextView close = Ui.tonalButton(this, "Close report");
+
+        TextView close = Ui.tonalButton(this, "Done");
         close.setOnClickListener(v -> hideReport());
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(-1, -2);
         closeLp.topMargin = Ui.dp(this, 14.0f);
         card.addView(close, closeLp);
-        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(Ui.dp(this, 520.0f), -2);
+
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(Ui.dp(this, 400.0f), -2);
         cardLp.gravity = android.view.Gravity.CENTER;
         this.desk.addView(card, cardLp);
         this.reportView = card;
+    }
+
+    private LinearLayout.LayoutParams tileParams(int leftDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        lp.leftMargin = Ui.dp(this, leftDp);
+        return lp;
+    }
+
+    private LinearLayout statTile(String value, String label, int color) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(android.view.Gravity.CENTER);
+        tile.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 10.0f), Ui.dp(this, 4.0f), Ui.dp(this, 10.0f));
+        tile.setBackground(Ui.shape(0x1F000000 | (color & 0x00FFFFFF), Ui.dp(this, 12.0f)));
+        TextView valueView = Ui.text(this, value, 18.0f, R.color.text, true);
+        valueView.setTextColor(color);
+        tile.addView(valueView, new LinearLayout.LayoutParams(-2, -2));
+        tile.addView(Ui.text(this, label, 10.0f, R.color.muted, false), new LinearLayout.LayoutParams(-2, -2));
+        return tile;
     }
 
     private int runWindowCount() {
@@ -792,16 +847,24 @@ public class DesktopActivity extends BaseActivity {
         }
         String status = win.run ? runStatus(win) : "";
         String reason = win.runFailed != null ? "  ·  " + reasonText(win.runFailed) : "";
-        win.statusView.setText("Window " + index + "  ·  " + status + reason);
-        int color;
+        int statusColor;
         if ("Failed".equals(status)) {
-            color = Ui.color(this, R.color.danger);
+            statusColor = 0xFFFCA5A5;
         } else if ("Done".equals(status)) {
-            color = Ui.color(this, R.color.muted);
+            statusColor = 0xFF86EFAC;
+        } else if ("Stopping".equals(status)) {
+            statusColor = 0xFFFDBA74;
         } else {
-            color = Ui.color(this, R.color.primary);
+            statusColor = 0xFF93C5FD;
         }
-        win.statusView.setTextColor(color);
+        String head = "Window " + index;
+        String tail = "  " + status + reason;
+        android.text.SpannableString text = new android.text.SpannableString(head + tail);
+        text.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), 0, head.length(), 0);
+        text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, head.length(), 0);
+        text.setSpan(new android.text.style.ForegroundColorSpan(statusColor), head.length(), head.length() + tail.length(), 0);
+        text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), head.length(), head.length() + tail.length(), 0);
+        win.statusView.setText(text);
     }
 
     /** Page windows are named by position, never by the account or page ID. Their state is the chip beside it. */
@@ -1064,11 +1127,11 @@ public class DesktopActivity extends BaseActivity {
             strip = new TextView(this);
             strip.setSingleLine(true);
             strip.setEllipsize(TextUtils.TruncateAt.END);
-            strip.setTextSize(15.0f);
+            strip.setTextSize(16.0f);
             strip.setTypeface(null, android.graphics.Typeface.BOLD);
             strip.setGravity(Gravity.CENTER_VERTICAL);
             strip.setPadding(Ui.dp(this, 14.0f), 0, Ui.dp(this, 14.0f), 0);
-            strip.setBackground(Ui.shape(android.graphics.Color.argb(215, 10, 14, 22), Ui.dp(this, 12.0f)));
+            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 12.0f)));
             FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 34.0f), Gravity.TOP | Gravity.START);
             stripParams.setMargins(Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), 0, 0);
             root.addView(strip, stripParams);
