@@ -1,6 +1,13 @@
-# Android Farming: changelog (1.10.80 to 1.10.263)
+# Android Farming: changelog (1.10.80 to 1.10.264)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.264
+
+- Removed the right-hand window panel (the window list with its own buttons). The floating windows already have their own controls.
+- Stop all, Close all and a Restore all (only when a window is minimised) now sit at the bottom of the left rail, and show only while windows are open.
+- The live counts (running / done / failed) moved into the left rail above those buttons.
+- Window status strips are larger and easier to read.
 
 ## 1.10.263
 

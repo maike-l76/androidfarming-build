@@ -116,8 +116,9 @@ public class DesktopActivity extends BaseActivity {
 
     private LocalActivityManager manager;
     private FrameLayout desk;
-    private LinearLayout taskbarWindows;
     private TextView runSummary;
+    private View runBox;
+    private View restoreButton;
     private final List<DeskWindow> windows = new ArrayList<>();
     private int sequence;
     private int slotSeq;
@@ -144,9 +145,7 @@ public class DesktopActivity extends BaseActivity {
     /** The canvas and its panels, so the side panels can be sized to the free width. */
     private LinearLayout canvasView;
     private View navView;
-    private View controlsView;
     private int navWidthPx;
-    private int controlsWidthPx;
     /** Scale of the side panels' items: 1 at the normal width, up to 1.8 when the windows leave room. */
     private float sideScale = 1f;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
@@ -562,7 +561,6 @@ public class DesktopActivity extends BaseActivity {
     /** The desktop is laid out at this fixed size (dp) and scaled to fit the phone screen, so every size and font stays in proportion. */
     private static final int CANVAS_H_DP = 720;
     private static final int NAV_DP = 150;
-    private static final int CONTROL_DP = 168;
 
     private View buildUi() {
         final LinearLayout canvas = new LinearLayout(this);
@@ -574,20 +572,14 @@ public class DesktopActivity extends BaseActivity {
         // Both panels are built (the window list uses them); upright they are not shown.
         boolean sideways = Prefs.landscape(this);
         View nav = buildNav();
-        View controls = buildControls();
         this.canvasView = canvas;
         this.navView = nav;
-        this.controlsView = controls;
         this.navWidthPx = Ui.dp(this, NAV_DP);
-        this.controlsWidthPx = Ui.dp(this, CONTROL_DP);
         if (sideways) {
             canvas.addView(nav, new LinearLayout.LayoutParams(this.navWidthPx, -1));
         }
         this.desk = new FrameLayout(this);
         canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        if (sideways) {
-            canvas.addView(controls, new LinearLayout.LayoutParams(this.controlsWidthPx, -1));
-        }
 
         FrameLayout stage = new FrameLayout(this) {
             @Override
@@ -652,44 +644,38 @@ public class DesktopActivity extends BaseActivity {
         for (App app : APPS) {
             nav.addView(launcher(app), pillParams(this.sideScale));
         }
-        return nav;
-    }
-
-    /** The right panel: the open windows with their own buttons and the window actions. */
-    private View buildControls() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
-        panel.setBackground(panelBackground());
-
+        // Run controls sit at the bottom of the rail and show only while windows are open.
+        nav.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        LinearLayout runBox = new LinearLayout(this);
+        runBox.setOrientation(LinearLayout.VERTICAL);
         this.runSummary = new TextView(this);
         this.runSummary.setTextSize(12.0f);
         this.runSummary.setTypeface(null, android.graphics.Typeface.BOLD);
         this.runSummary.setTextColor(Ui.color(this, R.color.muted));
-        this.runSummary.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
-        panel.addView(this.runSummary, new LinearLayout.LayoutParams(-1, -2));
-
-        this.taskbarWindows = new LinearLayout(this);
-        this.taskbarWindows.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(this.taskbarWindows, new LinearLayout.LayoutParams(-1, -2));
-        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-
-        panel.addView(actionButton(R.drawable.ic_stop, "Stop all", new View.OnClickListener() {
+        this.runSummary.setPadding(Ui.dp(this, 8.0f), 0, Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
+        runBox.addView(this.runSummary, new LinearLayout.LayoutParams(-1, -2));
+        runBox.addView(actionButton(R.drawable.ic_stop, "Stop all", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 stopAll();
             }
         }), pillParams());
-        panel.addView(actionButton(R.drawable.ic_close, "Close all", new View.OnClickListener() {
+        runBox.addView(actionButton(R.drawable.ic_close, "Close all", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 closeAllWindows();
             }
         }), pillParams());
-
-        return panel;
+        this.restoreButton = actionButton(R.drawable.ic_minimize, "Restore all", new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                restoreAll();
+            }
+        });
+        runBox.addView(this.restoreButton, pillParams());
+        this.runBox = runBox;
+        nav.addView(runBox, new LinearLayout.LayoutParams(-1, -2));
+        return nav;
     }
 
     private View actionButton(int iconRes, CharSequence text, View.OnClickListener listener) {
@@ -755,14 +741,13 @@ public class DesktopActivity extends BaseActivity {
         return pill;
     }
 
-    /** Rebuilds the window list: one row per open window, with its own minimise and close buttons. */
+    /** Refreshes the run counts, each window's strip, and the run controls in the left rail. */
     private void refreshTaskbar() {
-        this.taskbarWindows.removeAllViews();
-        DeskWindow focused = topVisible();
         int index = 0;
         int running = 0;
         int done = 0;
         int failed = 0;
+        boolean anyMinimized = false;
         for (final DeskWindow win : this.windows) {
             index++;
             if (win.run) {
@@ -775,58 +760,28 @@ public class DesktopActivity extends BaseActivity {
                     running++;
                 }
             }
+            if (win.minimized) {
+                anyMinimized = true;
+            }
             paintStatusStrip(win, index);
-            final boolean active = win == focused;
-            int textColor = Ui.color(this, active ? R.color.on_primary : (win.minimized ? R.color.muted : R.color.text));
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 4.0f), 0);
-            row.setBackground(Ui.shape(Ui.color(this, active ? R.color.primary : R.color.chip), Ui.dp(this, 10.0f)));
-
-            TextView label = new TextView(this);
-            label.setText(windowLabel(win, index));
-            label.setSingleLine(true);
-            label.setEllipsize(TextUtils.TruncateAt.END);
-            label.setTextColor(textColor);
-            label.setTextSize(13.0f * this.sideScale);
-            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1.0f));
-
-            if (win.run) {
-                row.addView(statusChip(win, active), chipParams());
-            }
-
-            if (!win.minimized) {
-                row.addView(rowButton(R.drawable.ic_minimize, textColor, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        minimize(win);
-                    }
-                }));
-            }
-            row.addView(rowButton(R.drawable.ic_close, textColor, new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    removeWindow(win);
-                }
-            }));
-            row.setClickable(true);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    if (win.minimized) {
-                        focus(win);
-                    } else if (win == topVisible()) {
-                        minimize(win);
-                    } else {
-                        focus(win);
-                    }
-                }
-            });
-            this.taskbarWindows.addView(row, pillParams(this.sideScale));
         }
         if (this.runSummary != null) {
             this.runSummary.setText(running + " running  ·  " + done + " done  ·  " + failed + " failed");
+        }
+        if (this.restoreButton != null) {
+            this.restoreButton.setVisibility(anyMinimized ? View.VISIBLE : View.GONE);
+        }
+        if (this.runBox != null) {
+            this.runBox.setVisibility(this.windows.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    /** Brings every minimised window back. */
+    private void restoreAll() {
+        for (DeskWindow win : new ArrayList<>(this.windows)) {
+            if (win.minimized) {
+                focus(win);
+            }
         }
     }
 
@@ -1109,13 +1064,13 @@ public class DesktopActivity extends BaseActivity {
             strip = new TextView(this);
             strip.setSingleLine(true);
             strip.setEllipsize(TextUtils.TruncateAt.END);
-            strip.setTextSize(11.0f);
+            strip.setTextSize(15.0f);
             strip.setTypeface(null, android.graphics.Typeface.BOLD);
             strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 10.0f), 0);
+            strip.setPadding(Ui.dp(this, 14.0f), 0, Ui.dp(this, 14.0f), 0);
             strip.setBackground(Ui.shape(android.graphics.Color.argb(215, 10, 14, 22), Ui.dp(this, 12.0f)));
-            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 22.0f), Gravity.TOP | Gravity.START);
-            stripParams.setMargins(Ui.dp(this, 6.0f), Ui.dp(this, 6.0f), 0, 0);
+            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 34.0f), Gravity.TOP | Gravity.START);
+            stripParams.setMargins(Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), 0, 0);
             root.addView(strip, stripParams);
         }
 
@@ -1465,7 +1420,7 @@ public class DesktopActivity extends BaseActivity {
         boolean sideways = Prefs.landscape(this) && this.canvasView != null && this.navView != null
                 && this.canvasView.getWidth() > 0;
         int navMin = Ui.dp(this, NAV_DP);
-        int ctlMin = Ui.dp(this, CONTROL_DP);
+        int ctlMin = 0;
         int deskH = this.desk.getHeight();
         // Sideways, the window area can use everything the side panels do not need at their smallest.
         int deskW = sideways ? this.canvasView.getWidth() - navMin - ctlMin : this.desk.getWidth();
@@ -1506,12 +1461,9 @@ public class DesktopActivity extends BaseActivity {
         int total = this.canvasView.getWidth();
         // The panels keep their compact size; everything else is the window area, so the display is as large as it can be.
         int nav = navMin;
-        int ctl = total - deskUsed - nav;
         setWidth(this.desk, deskUsed);
         setWidth(this.navView, nav);
-        setWidth(this.controlsView, ctl);
         this.navWidthPx = nav;
-        this.controlsWidthPx = ctl;
         if (Math.abs(this.sideScale - 1f) > 0.05f) {
             this.sideScale = 1f;
             rebuildSides();
@@ -1531,9 +1483,6 @@ public class DesktopActivity extends BaseActivity {
         this.canvasView.removeView(this.navView);
         this.navView = buildNav();
         this.canvasView.addView(this.navView, 0, new LinearLayout.LayoutParams(this.navWidthPx, -1));
-        this.canvasView.removeView(this.controlsView);
-        this.controlsView = buildControls();
-        this.canvasView.addView(this.controlsView, new LinearLayout.LayoutParams(this.controlsWidthPx, -1));
         refreshTaskbar();
     }
 
