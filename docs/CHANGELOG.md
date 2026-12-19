@@ -1,6 +1,10 @@
-# Android Farming: changelog (1.10.80 to 1.10.269)
+# Android Farming: changelog (1.10.80 to 1.10.270)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.270
+
+- New order header: removed the backup and settings icons. Settings is still in the left rail, and backup still runs automatically.
 
 ## 1.10.269
 

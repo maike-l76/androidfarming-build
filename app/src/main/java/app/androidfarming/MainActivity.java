@@ -275,18 +275,6 @@ public class MainActivity extends BaseActivity {
             }
         });
         this.linkIcon = plainIcon;
-        linearLayout2.addView(plainIcon(R.drawable.ic_backup, R.string.backup_now, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                MainActivity.this.backupNow();
-            }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        linearLayout2.addView(plainIcon(R.drawable.ic_settings, R.string.settings, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.5
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) SettingsActivity.class));
-            }
-        }), new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 64.0f)));
         linearLayout.addView(Ui.divider(this));
         View tabsView = buildTabs();
