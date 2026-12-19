@@ -1,6 +1,15 @@
-# Android Farming: changelog (1.10.80 to 1.10.256)
+# Android Farming: changelog (1.10.80 to 1.10.257)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.257
+
+Crash fixes (run windows):
+- When a window's page process is killed (low memory), only that window reports an error. Before, Android closed
+  the whole app.
+- A closed window ignores late results and late cookie loads.
+- A window that cannot start no longer crashes the desktop; the batch moves on to the next account.
+- Closing the desktop no longer tries to close windows it has already closed.
 
 ## 1.10.256
 

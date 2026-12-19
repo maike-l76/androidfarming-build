@@ -76,6 +76,21 @@ public class AccountWebActivity extends Activity {
         }
         this.web.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                // The page's process was killed (for example under low memory). Without this the whole app
+                // would be killed with it; instead this window reports a failure and the others go on.
+                if (!AccountWebActivity.this.gone) {
+                    AccountWebActivity.this.handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            AccountWebActivity.this.failed("error");
+                        }
+                    });
+                }
+                return true;
+            }
+
+            @Override
             public void onPageFinished(WebView view, String pageUrl) {
                 fitPage();
                 if (AccountWebActivity.this.run && !AccountWebActivity.this.finished) {
@@ -112,7 +127,9 @@ public class AccountWebActivity extends Activity {
         SessionManager.restoreTo(ProfileWebs.cookies(accountId), Platform.FACEBOOK, cookies, new Runnable() {
             @Override
             public void run() {
-                AccountWebActivity.this.web.loadUrl(url);
+                if (!AccountWebActivity.this.gone && AccountWebActivity.this.web != null) {
+                    AccountWebActivity.this.web.loadUrl(url);
+                }
             }
         });
         if (this.run) {
@@ -173,7 +190,7 @@ public class AccountWebActivity extends Activity {
 
     /** Ends a run window once: reports to the desktop, which closes it and opens the next account. */
     private void done(String result) {
-        if (this.finished || !this.run) {
+        if (this.gone || this.finished || !this.run) {
             return;
         }
         this.finished = true;
@@ -188,7 +205,7 @@ public class AccountWebActivity extends Activity {
 
     /** Ends a run window that could not finish. Only a Follow counts; the desktop decides what happens next. */
     private void failed(String reason) {
-        if (this.finished || !this.run) {
+        if (this.gone || this.finished || !this.run) {
             return;
         }
         // The click did not register: reload the page once and try again, before giving up on it.

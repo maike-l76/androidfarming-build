@@ -366,6 +366,11 @@ public class DesktopActivity extends BaseActivity {
         // A "Remove followers" run presses Unfollow in its windows instead of Follow.
         intent.putExtra("unfollow", this.activeLinkId != null && this.activeLinkId.startsWith(RunStore.UNFOLLOW_PREFIX));
         DeskWindow win = openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
+        if (win == null) {
+            // This account's window could not open: move the batch on instead of waiting for it forever.
+            checkBatch();
+            return;
+        }
         win.run = true;
         win.accountId = a.id;
         win.linkId = this.activeLinkId;
@@ -872,6 +877,10 @@ public class DesktopActivity extends BaseActivity {
         String id = "win" + (++this.sequence);
         intent.putExtra("winId", id);
         Window window = this.manager.startActivity(id, intent);
+        if (window == null) {
+            // The window's activity did not start (it may have finished at once): nothing to show, nothing to track.
+            return null;
+        }
         View content = window.getDecorView();
         ViewGroup oldParent = (ViewGroup) content.getParent();
         if (oldParent != null) {
@@ -1012,6 +1021,9 @@ public class DesktopActivity extends BaseActivity {
         }
         this.manager.destroyActivity(win.id, true);
         Window window = this.manager.startActivity(win.id, win.intent);
+        if (window == null) {
+            return;
+        }
         View content = window.getDecorView();
         ViewGroup oldParent = (ViewGroup) content.getParent();
         if (oldParent != null) {
@@ -1532,6 +1544,10 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void finishRemoval(DeskWindow win) {
+        // When the desktop itself is closing, its manager already destroyed every window.
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
         this.manager.destroyActivity(win.id, true);
         this.desk.removeView(win.root);
     }
