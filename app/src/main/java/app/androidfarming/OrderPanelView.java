@@ -399,8 +399,24 @@ final class OrderPanelView extends ScrollView {
         return pane;
     }
 
-    private TextView fieldLabel(String text) {
-        return Ui.text(host, text, 14.0f, R.color.text, true);
+    /** A step heading: a numbered badge and the step's name, e.g. "2.  Link". */
+    private View fieldLabel(String text) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)\\.\\s+(.*)$").matcher(text);
+        if (!m.matches()) {
+            return Ui.text(host, text, 14.0f, R.color.text, true);
+        }
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView badge = Ui.text(host, m.group(1), 12.0f, R.color.on_primary, true);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 11.0f)));
+        row.addView(badge, new LinearLayout.LayoutParams(Ui.dp(host, 22.0f), Ui.dp(host, 22.0f)));
+        TextView name = Ui.text(host, m.group(2), 14.0f, R.color.text, true);
+        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-2, -2);
+        nameLp.leftMargin = Ui.dp(host, 10.0f);
+        row.addView(name, nameLp);
+        return row;
     }
 
     private LinearLayout buildHistoryPane() {

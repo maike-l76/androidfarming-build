@@ -1,6 +1,10 @@
-# Android Farming: changelog (1.10.80 to 1.10.265)
+# Android Farming: changelog (1.10.80 to 1.10.266)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.266
+
+- Design step 1 (New order screen): the numbered steps (Service, Link, WhatsApp number) show a coloured number badge instead of plain "1.", for a clearer, more mobile-like layout.
 
 ## 1.10.265
 
