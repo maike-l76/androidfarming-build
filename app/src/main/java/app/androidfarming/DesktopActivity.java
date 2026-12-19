@@ -1314,7 +1314,7 @@ public class DesktopActivity extends BaseActivity {
     /** Landscape proportion of a main screen window (New order, Accounts, Settings, ...). */
     private static final float BIG_RATIO = 1.6f;
     /** Most run windows open at once: each is a full web page, and more makes the phone hot and unstable. */
-    static final int MAX_RUN_WINDOWS = 8;
+    static final int MAX_RUN_WINDOWS = 12;
     /** Windows glide between places only when there are this many windows or fewer. */
     private static final int ANIMATE_MAX_WINDOWS = 6;
 

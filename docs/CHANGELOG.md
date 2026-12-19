@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.255)
+# Android Farming: changelog (1.10.80 to 1.10.256)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.256
+
+- Up to 12 run windows open at once (was 8). Account windows fill the display at any size.
+- A notice shows when a higher "Open at once" is set than the limit.
 
 ## 1.10.255
 
