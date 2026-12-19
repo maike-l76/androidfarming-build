@@ -243,6 +243,9 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void beginRun(String linkId, List<Account> accounts, String url, int atOnce) {
+        runRows.clear();
+        runStartedAt = System.currentTimeMillis();
+        hideReport();
         if (this.activeLinkId != null) {
             // A run is already going: this one waits its turn instead of cutting the first one off.
             this.linkQueue.add(new PendingRun(linkId, new ArrayList<>(accounts), url, atOnce));
@@ -337,6 +340,9 @@ public class DesktopActivity extends BaseActivity {
         this.activeLinkId = null;
         this.stopping = false;
         finishLink(linkId);
+        if (this.linkQueue.isEmpty()) {
+            renderReport();
+        }
         if (!this.linkQueue.isEmpty()) {
             PendingRun next = this.linkQueue.remove(0);
             beginRun(next.linkId, next.accounts, next.url, next.atOnce);
@@ -361,6 +367,101 @@ public class DesktopActivity extends BaseActivity {
     private boolean closingBatch;
     /** Stop all was pressed: the windows still open finish their page, and nothing new opens after them. */
     private boolean stopping;
+
+    /** One account's result in the run report. */
+    private static final class RunRow {
+        final String name;
+        final String status;
+        final String detail;
+        final long at;
+
+        RunRow(String name, String status, String detail, long at) {
+            this.name = name;
+            this.status = status;
+            this.detail = detail;
+            this.at = at;
+        }
+    }
+
+    private static final List<RunRow> runRows = new ArrayList<>();
+    private static long runStartedAt;
+    private View reportView;
+    private View watermarkView;
+
+    private static void addRunRow(DeskWindow win, String status, String detail) {
+        runRows.add(new RunRow(String.valueOf(win.title), status, detail, System.currentTimeMillis()));
+    }
+
+    private void hideReport() {
+        if (this.reportView != null) {
+            this.desk.removeView(this.reportView);
+            this.reportView = null;
+        }
+        if (this.watermarkView != null) {
+            this.watermarkView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** The finished run's report, shown on the empty desktop in place of the watermark. */
+    private void renderReport() {
+        hideReport();
+        if (runRows.isEmpty()) {
+            return;
+        }
+        if (this.watermarkView != null) {
+            this.watermarkView.setVisibility(View.GONE);
+        }
+        int followed = 0;
+        int flagged = 0;
+        int failed = 0;
+        for (RunRow r : runRows) {
+            if ("Followed".equals(r.status)) {
+                followed++;
+            } else if ("Flagged".equals(r.status)) {
+                flagged++;
+            } else {
+                failed++;
+            }
+        }
+        long took = Math.max(0L, System.currentTimeMillis() - runStartedAt) / 1000L;
+        java.text.SimpleDateFormat clock = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.card(this, Ui.RADIUS_L));
+        int pad = Ui.dp(this, 20.0f);
+        card.setPadding(pad, pad, pad, pad);
+        card.addView(Ui.text(this, "Run report", Ui.TEXT_LARGE, R.color.text, true),
+                new LinearLayout.LayoutParams(-1, -2));
+        String summary = "Followed " + followed + "   ·   Flagged " + flagged + "   ·   Not followed " + failed
+                + "   ·   Took " + (took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L);
+        TextView summaryText = Ui.text(this, summary, Ui.TEXT_SMALL, R.color.muted, false);
+        LinearLayout.LayoutParams summaryLp = new LinearLayout.LayoutParams(-1, -2);
+        summaryLp.topMargin = Ui.dp(this, 6.0f);
+        card.addView(summaryText, summaryLp);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (RunRow r : runRows) {
+            String line = r.name + "  —  " + r.status + (r.detail.isEmpty() ? "" : " (" + r.detail + ")")
+                    + "   " + clock.format(new java.util.Date(r.at));
+            TextView row = Ui.text(this, line, Ui.TEXT_SMALL, R.color.text, false);
+            row.setPadding(0, Ui.dp(this, 6.0f), 0, Ui.dp(this, 6.0f));
+            list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(list);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 260.0f));
+        scrollLp.topMargin = Ui.dp(this, 12.0f);
+        card.addView(scroll, scrollLp);
+        TextView close = Ui.tonalButton(this, "Close report");
+        close.setOnClickListener(v -> hideReport());
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(-1, -2);
+        closeLp.topMargin = Ui.dp(this, 14.0f);
+        card.addView(close, closeLp);
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(Ui.dp(this, 520.0f), -2);
+        cardLp.gravity = android.view.Gravity.CENTER;
+        this.desk.addView(card, cardLp);
+        this.reportView = card;
+    }
 
     private int runWindowCount() {
         int n = 0;
@@ -510,6 +611,7 @@ public class DesktopActivity extends BaseActivity {
         FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(-2, -2);
         markParams.gravity = android.view.Gravity.CENTER;
         this.desk.addView(watermark, markParams);
+        this.watermarkView = watermark;
         if (sideways) {
             canvas.addView(controls, new LinearLayout.LayoutParams(this.controlsWidthPx, -1));
         }
@@ -1190,6 +1292,7 @@ public class DesktopActivity extends BaseActivity {
             public void run() {
                 for (DeskWindow win : new ArrayList<>(desk.windows)) {
                     if (win.id.equals(winId)) {
+                        addRunRow(win, "Flagged", reasonText(reason));
                         desk.flagAccount(accountId);
                         Toast.makeText(desk, "Page flagged: " + reasonText(reason), Toast.LENGTH_SHORT).show();
                         desk.removeWindow(win);
@@ -1213,6 +1316,7 @@ public class DesktopActivity extends BaseActivity {
                     if (win.id.equals(winId)) {
                         // The window stays until every window of its batch is done, then the batch closes together.
                         win.runDone = true;
+                        addRunRow(win, "Followed", "");
                         if (win.linkId != null && win.accountId != null) {
                             final android.content.Context app = desk.getApplicationContext();
                             final String link = win.linkId;
@@ -1244,6 +1348,7 @@ public class DesktopActivity extends BaseActivity {
                     if (win.id.equals(winId)) {
                         win.runDone = true;
                         win.runFailed = reason;
+                        addRunRow(win, "Not followed", reasonText(reason));
                         Toast.makeText(desk, "Not followed: " + reasonText(reason), Toast.LENGTH_SHORT).show();
                         desk.checkBatch();
                         desk.refreshTaskbar();

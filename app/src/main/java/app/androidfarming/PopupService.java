@@ -1483,8 +1483,15 @@ public abstract class PopupService extends Service {
             "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0"
             + "&&el.getAttribute('aria-disabled')!=='true'&&!el.disabled)return el;}\n" +
             "return null;}\n" +
-            "function find(list){var main=document.querySelector('[role=main]');\n" +
-            "var el=main?scan(main,list):null;return el||scan(document,list);}\n" +
+            "function score(el){var r=el.getBoundingClientRect();var s=-r.top/100;\n" +
+            "if(typeof el.closest==='function'&&el.closest('[role=complementary],[role=navigation],[role=dialog],nav,aside,footer'))s-=100;\n" +
+            "if(r.top<0||r.top>innerHeight*0.6)s-=20;return s;}\n" +
+            "function find(list){var main=document.querySelector('[role=main]')||document.body;var best=null,bs=-1e9;\n" +
+            "var pools=[main,document];for(var p=0;p<pools.length;p++){var els=pools[p].querySelectorAll('[role=button],button,a');\n" +
+            "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent)||norm(el.getAttribute('aria-label'));\n" +
+            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0&&el.getAttribute('aria-disabled')!=='true'&&!el.disabled){var s=score(el);if(s>bs){bs=s;best=el;}}}\n" +
+            "if(best)return best;}\n" +
+            "return null;}\n" +
             "function onTop(el){var r=el.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2;\n" +
             "if(cx<0||cy<0||cx>innerWidth||cy>innerHeight)return false;\n" +
             "var top=document.elementFromPoint(cx,cy);return top===el||(top&&(el.contains(top)||top.contains(el)));}\n" +

@@ -1,6 +1,12 @@
-# Android Farming: changelog (1.10.80 to 1.10.258)
+# Android Farming: changelog (1.10.80 to 1.10.259)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.259
+
+- Follow: the page's Follow button is now chosen from the main content area first, and navigation, sidebars, dialogs and footers are penalised. Fixes pages where Follow was sometimes clicked in the wrong place.
+- Run report: when a run finishes, the empty desktop shows a report card in place of the watermark, with Followed / Flagged / Not followed counts, total time, and a per-account list with status, reason and time. Close report hides it.
+- Start dialog and window sizing unchanged from 1.10.258.
 
 ## 1.10.258
 
