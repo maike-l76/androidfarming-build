@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.253)
+# Android Farming: changelog (1.10.80 to 1.10.254)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.254
+
+- Account windows cover the whole display: rows and columns share all the width and height, so no empty
+  strip is left on either side, however many windows are open.
 
 ## 1.10.253
 
