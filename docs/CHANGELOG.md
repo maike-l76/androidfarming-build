@@ -1,6 +1,13 @@
-# Android Farming: changelog (1.10.80 to 1.10.249)
+# Android Farming: changelog (1.10.80 to 1.10.250)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.250
+
+- A Facebook page opens centred in its window. In a wide window it is laid out at the window's full width
+  (it no longer sits on one side); in a narrow window it is shrunk to fit exactly.
+- New windows ease in (fade and grow) when they open.
+- Window buttons give a small press response.
 
 ## 1.10.249
 

@@ -983,6 +983,12 @@ public class DesktopActivity extends BaseActivity {
         win.intent = intent;
         this.windows.add(win);
         this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
+        // A new window eases in instead of appearing at once.
+        root.setAlpha(0f);
+        root.setScaleX(0.94f);
+        root.setScaleY(0.94f);
+        root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         focus(win);
         tile();
         return win;
@@ -1078,6 +1084,22 @@ public class DesktopActivity extends BaseActivity {
     }
 
     /** A visible, easy-to-hit title-bar button: an icon on its own round chip, not a bare dim glyph. */
+    /** A small press response: the control sinks slightly while touched and springs back. Clicks still work. */
+    private void pressFeedback(final View view) {
+        view.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                int action = event.getActionMasked();
+                if (action == android.view.MotionEvent.ACTION_DOWN) {
+                    v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).start();
+                } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(180).start();
+                }
+                return false;
+            }
+        });
+    }
+
     private View windowButton(int iconRes, boolean danger, View.OnClickListener listener) {
         FrameLayout wrap = new FrameLayout(this);
         wrap.setPadding(Ui.dp(this, 2.0f), Ui.dp(this, 2.0f), Ui.dp(this, 2.0f), Ui.dp(this, 2.0f));
@@ -1090,6 +1112,7 @@ public class DesktopActivity extends BaseActivity {
         button.setBackground(Ui.shape(Ui.color(this, danger ? R.color.danger : R.color.chip), Ui.dp(this, 7.0f)));
         button.setClickable(true);
         button.setOnClickListener(listener);
+        pressFeedback(button);
         wrap.addView(button, new FrameLayout.LayoutParams(Ui.dp(this, WIN_BUTTON_DP), Ui.dp(this, WIN_BUTTON_DP)));
         return wrap;
     }
