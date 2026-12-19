@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.260)
+# Android Farming: changelog (1.10.80 to 1.10.262)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.262
+
+- Restored the desktop (landscape) window layout and its Landscape mode switch in Settings. 1.10.261 turned them off by mistake.
+- Kept from 1.10.260: no empty-desktop watermark, no clock, no extra headings.
 
 ## 1.10.260
 
