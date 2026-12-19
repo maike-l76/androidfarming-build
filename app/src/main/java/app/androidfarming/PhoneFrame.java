@@ -61,6 +61,7 @@ final class PhoneFrame extends FrameLayout {
             this.stage.setScaleY(1f);
             this.stage.setTranslationX(0f);
             this.stage.setTranslationY(0f);
+            this.stage.setBackgroundColor(0x00000000);
             this.stage.layout((w - uw) / 2, 0, (w - uw) / 2 + uw, h);
             return;
         }
@@ -74,5 +75,7 @@ final class PhoneFrame extends FrameLayout {
         this.stage.setScaleY(scale);
         this.stage.setTranslationX((w - pw * scale) / 2f);
         this.stage.setTranslationY((h - ph * scale) / 2f);
+        // Visible mark while the tall phone screen is active (kept until the layout is confirmed on a phone).
+        this.stage.setBackgroundColor(0xFFDDEBFF);
     }
 }

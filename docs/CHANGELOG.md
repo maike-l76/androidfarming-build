@@ -1,6 +1,11 @@
-# Android Farming: changelog (1.10.80 to 1.10.243)
+# Android Farming: changelog (1.10.80 to 1.10.244)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.244
+
+- Diagnostic: while the tall normal-mode screen is active, its background is light blue, so it can be
+  confirmed on a phone. This is temporary.
 
 ## 1.10.243
 
