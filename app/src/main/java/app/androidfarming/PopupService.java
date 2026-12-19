@@ -639,6 +639,7 @@ public abstract class PopupService extends Service {
         this.progress = new ProgressLine(this.ui);
         this.content.addView(this.progress, new FrameLayout.LayoutParams(-1, Ui.dp(this.ui, 3.0f)));
         this.loader = new LoadingView(this.ui, 52, true);
+        this.loader.setCaption("Connecting to server");
         this.content.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
         this.loader.show(12000L);
         column.addView(this.content, new LinearLayout.LayoutParams(-1, 0, 1.0f));
@@ -1799,6 +1800,8 @@ public abstract class PopupService extends Service {
             @Override // android.webkit.WebViewClient
             public void onPageStarted(WebView webView, String str, android.graphics.Bitmap bitmap) {
                 CrashLog.trace(PopupService.this.getApplicationContext(), "page started: slot " + PopupService.this.slot() + " url " + str);
+                // Every load and every reload shows the Connecting to server animation until the page is ready.
+                PopupService.this.loader.show(20000L);
             }
 
             @Override // android.webkit.WebViewClient

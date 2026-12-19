@@ -8,11 +8,16 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.Property;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 /* JADX INFO: Access modifiers changed from: package-private */
 /* loaded from: classes.dex */
@@ -23,6 +28,20 @@ public final class LoadingView extends FrameLayout {
     private ObjectAnimator pulseY;
     private final Ring ring;
     private ValueAnimator spin;
+    private TextView caption;
+    private String captionText;
+    private int dots;
+    private final Runnable dotTick = new Runnable() {
+        @Override
+        public void run() {
+            if (caption == null) {
+                return;
+            }
+            dots = (dots + 1) % 4;
+            drawCaption();
+            postDelayed(this, 380L);
+        }
+    };
 
     /* loaded from: classes.dex */
     private static final class Ring extends View {
@@ -96,7 +115,37 @@ public final class LoadingView extends FrameLayout {
         setVisibility(8);
     }
 
+    /** A short line under the ring ("Connecting to server...") whose dots count up while the view is shown. */
+    void setCaption(String text) {
+        captionText = text;
+        if (caption == null) {
+            caption = Ui.text(getContext(), text, 13.0f, R.color.muted, true);
+            caption.setGravity(Gravity.CENTER);
+            caption.setLetterSpacing(0.02f);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, 17);
+            lp.topMargin = ring.getLayoutParams().height / 2 + Ui.dp(getContext(), 26.0f);
+            addView(caption, lp);
+        }
+        drawCaption();
+    }
+
+    private void drawCaption() {
+        if (caption == null || captionText == null) {
+            return;
+        }
+        SpannableString sp = new SpannableString(captionText + "...");
+        int from = captionText.length() + dots;
+        if (from < sp.length()) {
+            sp.setSpan(new ForegroundColorSpan(0), from, sp.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        caption.setText(sp);
+    }
+
     private void startAnim() {
+        if (caption != null) {
+            removeCallbacks(dotTick);
+            postDelayed(dotTick, 380L);
+        }
         if (this.spin == null) {
             this.spin = ValueAnimator.ofFloat(0.0f, 360.0f);
             this.spin.setDuration(1000L);
@@ -126,6 +175,7 @@ public final class LoadingView extends FrameLayout {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void stopAnim() {
+        removeCallbacks(dotTick);
         if (this.spin != null) {
             this.spin.cancel();
             this.pulseX.cancel();

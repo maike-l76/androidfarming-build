@@ -429,8 +429,21 @@ public class MainActivity extends BaseActivity {
                             MainActivity.this.tab = str;
                             Prefs.setTab(MainActivity.this, str);
                             MainActivity.this.animateTiles = true;
-                            MainActivity.this.exitSelectionQuiet();
-                            MainActivity.this.refresh();
+                            // The pressed tab lights up at once; the page itself is built on the next frame and fades in.
+                            MainActivity.this.styleTabs();
+                            final View shown = "order".equals(str) ? MainActivity.this.orderView : MainActivity.this.listScroll;
+                            shown.animate().cancel();
+                            shown.setAlpha(0f);
+                            view.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    MainActivity.this.exitSelectionQuiet();
+                                    MainActivity.this.refresh();
+                                    View now = "order".equals(MainActivity.this.tab) ? MainActivity.this.orderView : MainActivity.this.listScroll;
+                                    now.setAlpha(0f);
+                                    now.animate().alpha(1f).setDuration(140L).start();
+                                }
+                            });
                             return;
                         }
                         return;
@@ -670,9 +683,10 @@ public class MainActivity extends BaseActivity {
             }
         });
         final List<String> emptyIds = new ArrayList<>();
-        for (Account account : this.store.all()) {
+        final List<Account> all = this.store.all();
+        for (Account account : all) {
             if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
-                    && (account.isPage() || this.store.pageCountOf(account.id) == 0)) {
+                    && (account.isPage() || pageCountIn(all, account.id) == 0)) {
                 emptyIds.add(account.id);
             }
         }
@@ -685,7 +699,6 @@ public class MainActivity extends BaseActivity {
                 runOnUiThread(() -> MainActivity.this.refresh());
             });
         }
-        List<Account> all = this.store.all();
         this.counts.clear();
         for (Account account2 : all) {
             if (account2.isPage() && account2.parentId != null) {
@@ -1087,6 +1100,16 @@ public class MainActivity extends BaseActivity {
         }
         padRow(row, columns);
         this.animateTiles = false;
+    }
+
+    private static int pageCountIn(List<Account> list, String accountId) {
+        int n = 0;
+        for (Account a : list) {
+            if (a.isPage() && accountId.equals(a.parentId)) {
+                n++;
+            }
+        }
+        return n;
     }
 
     /** Keeps every card the same width when a row is not full: empty weighted cells fill the rest. */
