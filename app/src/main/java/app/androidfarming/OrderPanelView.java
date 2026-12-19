@@ -792,8 +792,8 @@ final class OrderPanelView extends ScrollView {
 
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 22.0f);
-        box.setPadding(pad, pad, pad, Ui.dp(host, 22.0f));
+        int pad = Ui.dp(host, 20.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(host, 12.0f));
         box.setBackground(Ui.card(host, 22.0f));
         box.addView(CardUi.label(host, heading, 20.0f, R.color.text, true));
         TextView linkText = CardUi.label(host, linkLine == null ? "" : linkLine, 12.0f, R.color.muted, false);
@@ -802,8 +802,6 @@ final class OrderPanelView extends ScrollView {
         box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
 
         box.addView(CardUi.label(host, stats, 14.0f, R.color.text, true), lp(-1, -2, 0, 14, 0, 0));
-        box.addView(CardUi.label(host, "Pages not signed in are skipped when the run opens them.", 12.0f, R.color.muted, false),
-                lp(-1, -2, 0, 4, 0, 0));
 
         box.addView(CardUi.label(host, "Pages to open  (1 to " + total + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 20, 0, 0));
         final EditText toOpen = numberField(String.valueOf(startWith));
@@ -860,8 +858,6 @@ final class OrderPanelView extends ScrollView {
         box.addView(choiceRow, lp(-1, -2, 0, 6, 0, 0));
 
         repaint.run();
-        final TextView summary = CardUi.label(host, "", 13.0f, R.color.muted, false);
-        box.addView(summary, lp(-1, -2, 0, 14, 0, 0));
 
         // The body scrolls and the buttons stay pinned at the bottom, so Start / Restart is always reachable.
         ScrollView body = new ScrollView(host);
@@ -878,8 +874,6 @@ final class OrderPanelView extends ScrollView {
             int k = intOf(toOpen, -1);
             int a2 = picked[0];
             boolean ok = k >= 1 && k <= total && a2 >= 1 && a2 <= cap;
-            summary.setText(ok ? "Will open " + k + " of " + total + " pages, " + a2 + " at a time."
-                    : "Enter a number in the ranges above.");
             go.setEnabled(ok);
             go.setAlpha(ok ? 1.0f : 0.5f);
         };
@@ -907,7 +901,7 @@ final class OrderPanelView extends ScrollView {
         buttons.setPadding(footPad, Ui.dp(host, 8.0f), footPad, footPad);
         outer.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
         // Tall enough for the content, but never taller than the screen: the body scrolls beyond that.
-        int dialogH = Math.min(host.getResources().getDisplayMetrics().heightPixels - Ui.dp(host, 40.0f), Ui.dp(host, 640.0f));
+        int dialogH = Math.min(host.getResources().getDisplayMetrics().heightPixels - Ui.dp(host, 24.0f), Ui.dp(host, 720.0f));
         modal.getWindow().setLayout(modal.getWindow().getAttributes().width, dialogH);
         modal.show();
     }

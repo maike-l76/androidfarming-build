@@ -1,6 +1,10 @@
-# Android Farming: changelog (1.10.80 to 1.10.266)
+# Android Farming: changelog (1.10.80 to 1.10.267)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.267
+
+- Run dialog: removed the extra explanation lines and the "Will open ..." sentence, so the page count, "Open at once" choices and buttons all fit without being cut off.
 
 ## 1.10.266
 
