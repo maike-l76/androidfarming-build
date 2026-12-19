@@ -1476,6 +1476,8 @@ public abstract class PopupService extends Service {
     private static final String ACTION_SCRIPT = "(function(){\n" +
             "if(window.__afFollow)return;window.__afFollow=true;\n" +
             "var done=false,reported=false,covered=0,armedAt=Date.now()+@ARM@,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now(),loadedAt=0;\n" +
+            "var RELOADS=3,reloads=0;try{reloads=parseInt(sessionStorage.getItem('__afRel')||'0',10)||0;var st=parseInt(sessionStorage.getItem('__afT0')||'0',10);if(st>0&&Date.now()-st<180000)startedAt=st;else sessionStorage.setItem('__afT0',String(startedAt));}catch(e){}\n" +
+            "function reloadPage(){try{sessionStorage.setItem('__afRel',String(reloads+1));}catch(e){}stop();location.reload();}\n" +
             "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function scan(root,list){var els=root.querySelectorAll('[role=button],button,a');\n" +
@@ -1535,6 +1537,7 @@ public abstract class PopupService extends Service {
             "if(done)return;\n" +
             "if(find(FOLLOWING)){report('follow');return;}\n" +
             "var p=problem();if(p){report(p);return;}\n" +
+            "if(reloads<RELOADS){reloadPage();return;}\n" +
             "var again=find(FOLLOW);\n" +
             "if(!again){setTimeout(function(){if(done)return;report(find(FOLLOWING)?'follow':'not-confirmed');},@VERIFY@);return;}\n" +
             "if(n<5)attempt(again,n+1);else report('not-confirmed');\n" +
