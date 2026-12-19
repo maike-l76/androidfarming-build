@@ -71,6 +71,7 @@ public class AccountWebActivity extends Activity {
                 if (AccountWebActivity.this.run && !AccountWebActivity.this.finished) {
                     // Clicks in this window are sent as page events, which do not depend on screen coordinates.
                     view.evaluateJavascript("window.__afJsClick=true;", null);
+                    view.evaluateJavascript("window.__afTok='" + AccountWebActivity.this.afToken + "';", null);
                     view.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
                     view.evaluateJavascript(AccountWebActivity.this.unfollow
                             ? PopupService.unfollowScriptFor(AccountWebActivity.this)
@@ -174,10 +175,21 @@ public class AccountWebActivity extends Activity {
         setContentView(message);
     }
 
+    /** A secret for this page: only the page's own Follow script is given it, so a frame cannot report a result. */
+    private final String afToken = java.util.UUID.randomUUID().toString();
+
     /** The bridge the Follow script calls: taps and the result. Calls come from a background thread. */
     private final class Bridge {
         @JavascriptInterface
-        public void done(final String result) {
+        public void doneSafe(final String result, final String token) {
+            // Only a call carrying this page's token counts; a frame without it is ignored.
+            if (token == null || !AccountWebActivity.this.afToken.equals(token)) {
+                return;
+            }
+            report(result);
+        }
+
+        private void report(final String result) {
             final String r = result == null ? "" : result;
             boolean followed = !AccountWebActivity.this.unfollow && "follow".equals(r);
             boolean unfollowed = AccountWebActivity.this.unfollow
@@ -198,12 +210,12 @@ public class AccountWebActivity extends Activity {
 
         @JavascriptInterface
         public void tap(double x, double y) {
-            final float vx = (float) (x * AccountWebActivity.this.web.getScale());
-            final float vy = (float) (y * AccountWebActivity.this.web.getScale());
             AccountWebActivity.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    sendTap(vx, vy);
+                    // The scale is read on the UI thread, where the WebView may be used.
+                    float scale = AccountWebActivity.this.web.getScale();
+                    sendTap((float) (x * scale), (float) (y * scale));
                 }
             });
         }

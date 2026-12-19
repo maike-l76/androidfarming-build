@@ -828,8 +828,25 @@ public final class AccountStore {
         return restored[0];
     }
 
-    public void updateSession(final String str, final String str2, final String str3) {
-        edit(new Edit() { // from class: app.androidfarming.AccountStore.4
+    /** Saves a new login for the account. Returns false when it could not be saved after a few tries. */
+    public boolean updateSession(final String str, final String str2, final String str3) {
+        for (int attempt = 0; attempt < 3; attempt++) {
+            if (updateSessionOnce(str, str2, str3)) {
+                return true;
+            }
+            try {
+                Thread.sleep(150L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        Log.e("AccountStore", "a login could not be saved");
+        return false;
+    }
+
+    private boolean updateSessionOnce(final String str, final String str2, final String str3) {
+        return edit(new Edit() { // from class: app.androidfarming.AccountStore.4
             @Override // app.androidfarming.AccountStore.Edit
             public boolean apply(List<Account> list) {
                 String str4;

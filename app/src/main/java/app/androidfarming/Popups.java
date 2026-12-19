@@ -155,17 +155,41 @@ final class Popups {
      * same free slot. If the lock file cannot be opened, the work still runs under the in-process lock.
      */
     private static <T> T withSlotLock(Context context, Work<T> work) {
+        return lockSlots(context, null, false, work);
+    }
+
+    /** As withSlotLock, but when another process holds the lock this round is skipped; the next tick tries again. */
+    private static <T> T withSlotLockOrSkip(Context context, T skipped, Work<T> work) {
+        return lockSlots(context, skipped, true, work);
+    }
+
+    private static <T> T lockSlots(Context context, T skipped, boolean skipWhenBusy, Work<T> work) {
         synchronized (SLOT_MONITOR) {
             RandomAccessFile raf = null;
             FileLock lock = null;
+            boolean busy = false;
             try {
                 raf = new RandomAccessFile(new File(context.getCacheDir(), "popup_slots.lock"), "rw");
                 lock = FileLocks.tryAcquire(raf.getChannel());
                 if (lock == null) {
-                    Log.w("Popups", "slot lock busy; continuing without it");
+                    busy = true;
                 }
             } catch (Throwable th) {
                 Log.e("Popups", "slot lock unavailable", th);
+            }
+            if (busy && skipWhenBusy) {
+                Log.w("Popups", "slot lock busy; this round is skipped");
+                if (raf != null) {
+                    try {
+                        raf.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+                return skipped;
+            }
+            if (busy) {
+                // Stop and close must still happen, so they run even when the lock is held elsewhere.
+                Log.w("Popups", "slot lock busy; continuing without it");
             }
             try {
                 return work.run();
@@ -285,7 +309,7 @@ final class Popups {
      * Also announces runs that have just finished.
      */
     static void pump(Context context, final int i) {
-        withSlotLock(context, () -> {
+        withSlotLockOrSkip(context, null, () -> {
             pumpLocked(context, i);
             return null;
         });
@@ -950,7 +974,7 @@ final class Popups {
     }
 
     private static int[] openInternal(final Context context, final List<Account> list, final String str, final int i, final String str2, final boolean z) {
-        return withSlotLock(context, () -> openLocked(context, list, str, i, str2, z));
+        return withSlotLockOrSkip(context, new int[3], () -> openLocked(context, list, str, i, str2, z));
     }
 
     /**
@@ -1101,8 +1125,19 @@ final class Popups {
             } else {
                 // The start is delayed for the stagger; a failure then is handled on the background thread.
                 started = true;
+                final boolean recordHistory = str2 != null && safe != null;
+                final String historyLink = str2;
+                final String historyName = next.name;
                 HANDLER.postDelayed(() -> {
-                    if (!start(applicationContext, intent)) {
+                    if (start(applicationContext, intent)) {
+                        // History and the account's last-used time are recorded only once the window really opened.
+                        BgWork.run(() -> {
+                            AccountStore.get(applicationContext).touch(accountId);
+                            if (recordHistory) {
+                                LinkHistory.record(applicationContext, historyLink, accountId, historyName, System.currentTimeMillis());
+                            }
+                        });
+                    } else {
                         BgWork.run(() -> startFailed(applicationContext, slotNo, runId, accountId));
                     }
                 }, delay);
@@ -1114,9 +1149,11 @@ final class Popups {
                 continue;
             }
             CrashLog.trace(context, "opened: slot " + slot + " (" + (delay == 0 ? "now" : "staggered") + ")");
-            AccountStore.get(context).touch(next.id);
-            if (str2 != null && safe != null) {
-                LinkHistory.record(context, str2, next.id, next.name, System.currentTimeMillis());
+            if (delay == 0) {
+                AccountStore.get(context).touch(next.id);
+                if (str2 != null && safe != null) {
+                    LinkHistory.record(context, str2, next.id, next.name, System.currentTimeMillis());
+                }
             }
             launchedNow = true;
             // The line is held only briefly, so the next window starts in turn. Windows run side by side;

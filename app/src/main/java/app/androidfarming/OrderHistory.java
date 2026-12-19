@@ -49,6 +49,8 @@ final class OrderHistory {
         final List<Entry> list = new ArrayList<>();
         int seq;
         boolean dropped;
+        /** Entries that could not be read: kept as they are, so writing the file never removes them. */
+        final List<Object> kept = new ArrayList<>();
     }
 
     private interface Edit {
@@ -93,8 +95,8 @@ final class OrderHistory {
                     Entry e = o == null ? null : fromJson(o);
                     if (e != null) {
                         out.list.add(e);
-                    } else {
-                        out.dropped = true;
+                    } else if (arr.opt(i) != null) {
+                        out.kept.add(arr.opt(i));
                     }
                 }
                 return out;
@@ -152,6 +154,9 @@ final class OrderHistory {
         for (Entry e : loaded.list) {
             arr.put(toJson(e));
         }
+        for (Object raw : loaded.kept) {
+            arr.put(raw);
+        }
         JSONObject root = new JSONObject();
         root.put("seq", loaded.seq);
         root.put("orders", arr);
@@ -167,7 +172,23 @@ final class OrderHistory {
         }
     }
 
+    /** Retries briefly when the file is busy, so a change (such as an order's final count) is not lost. */
     private static boolean edit(Context c, Edit edit) {
+        for (int attempt = 0; attempt < 4; attempt++) {
+            if (editOnce(c, edit)) {
+                return true;
+            }
+            try {
+                Thread.sleep(120L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static boolean editOnce(Context c, Edit edit) {
         boolean saved = false;
         synchronized (MONITOR) {
             RandomAccessFile raf = null;

@@ -1,6 +1,20 @@
-# Android Farming: changelog (1.10.80 to 1.10.247)
+# Android Farming: changelog (1.10.80 to 1.10.248)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.248
+
+Reliability fixes from the bug audit (high and medium):
+
+- Opened pages are kept in one file that every process writes under a lock (they were kept in preferences,
+  which other processes did not see, so a page could be opened again after a restart).
+- A page is marked opened only if the mark is saved; a busy file is retried, and the page is put back in the
+  queue if it cannot be opened.
+- A damaged entry in the run list (or in the order history) is skipped and kept, instead of discarding every run.
+- A Follow result is accepted only from the page's own script (a per-page token), not from embedded frames.
+- A login refresh retries when the account file is busy and reports when it could not be saved.
+- A delayed window start records its History and last-used time only once the window really opened.
+- The window tap reads the page scale on the UI thread.
 
 ## 1.10.247
 

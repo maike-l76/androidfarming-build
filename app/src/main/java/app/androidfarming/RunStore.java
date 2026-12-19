@@ -182,7 +182,12 @@ public final class RunStore {
             ArrayList<Run> arrayList = new ArrayList<>();
             JSONArray jSONArray = new JSONObject(text).getJSONArray("runs");
             for (int i = 0; i < jSONArray.length(); i++) {
-                JSONObject jSONObject = jSONArray.getJSONObject(i);
+                JSONObject jSONObject = jSONArray.optJSONObject(i);
+                if (jSONObject == null || !jSONObject.has("link")) {
+                    // One damaged entry is skipped; the other runs are still read.
+                    Log.w("RunStore", "skipped a damaged run entry");
+                    continue;
+                }
                 Run run = new Run();
                 run.linkId = jSONObject.getString("link");
                 run.title = jSONObject.optString("title", "");
@@ -361,7 +366,7 @@ public final class RunStore {
         // Page by page. The links started together (one batch) open the same page first, one window per link,
         // and move on to the next page only when every window of the page has closed. One batch runs at a time,
         // so only one account's windows are open at once: all windows share one cookie store.
-        edit(context, new Edit() {
+        boolean saved = edit(context, new Edit() {
             @Override
             public boolean apply(List<Run> list) {
                 List<Run> eligible = new ArrayList<>();
@@ -468,6 +473,10 @@ public final class RunStore {
                 return true;
             }
         });
+        if (!saved) {
+            // The opened marks were not saved: no window may open for these pages (it could open them twice).
+            arrayList.clear();
+        }
         return arrayList;
     }
 
@@ -527,8 +536,8 @@ public final class RunStore {
 
     /** Puts one claimed item back in the queue, used when no window could be opened for it. */
     static void unclaim(Context context, final String str, final String str2) {
-        edit(context, new Edit() { // from class: app.androidfarming.RunStore.6
-            @Override // app.androidfarming.RunStore.Edit
+        Edit change = new Edit() {
+            @Override
             public boolean apply(List<Run> list) {
                 boolean changed = false;
                 for (Run run : list) {
@@ -538,7 +547,20 @@ public final class RunStore {
                 }
                 return changed;
             }
-        });
+        };
+        // The file may be busy for a moment: retry, so a page never stays marked opened without a window.
+        for (int attempt = 0; attempt < 4; attempt++) {
+            if (edit(context, change)) {
+                return;
+            }
+            try {
+                Thread.sleep(120L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+        Log.e("RunStore", "a page could not be put back in the queue");
     }
 
     /**

@@ -1489,7 +1489,8 @@ public abstract class PopupService extends Service {
             "if(cx<0||cy<0||cx>innerWidth||cy>innerHeight)return false;\n" +
             "var top=document.elementFromPoint(cx,cy);return top===el||(top&&(el.contains(top)||top.contains(el)));}\n" +
             "function stop(){done=true;if(timer)clearInterval(timer);}\n" +
-            "function report(r){if(reported)return;reported=true;stop();try{if(window.AFField)AFField.done(r);}catch(e){}}\n" +
+            "function sendDone(r){try{if(window.AFField){if(window.__afTok&&AFField.doneSafe)AFField.doneSafe(r,window.__afTok);else AFField.done(r);}}catch(e){}}\n" +
+            "function report(r){if(reported)return;reported=true;stop();sendDone(r);}\n" +
             "function problem(){var p=location.pathname||'';\n" +
             "if(/checkpoint/.test(p))return 'checkpoint';\n" +
             "if(/^\\/(login|recover)/.test(p)||document.querySelector('input[name=pass]'))return 'login';\n" +
@@ -1561,7 +1562,8 @@ public abstract class PopupService extends Service {
             "for(var i=0;i<els.length&&i<3000;i++){var el=els[i];var t=norm(el.textContent);\n" +
             "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0)return el;}\n" +
             "return null;}\n" +
-            "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);try{if(window.AFField)AFField.done(r);}catch(e){}}\n" +
+            "function sendDone(r){try{if(window.AFField){if(window.__afTok&&AFField.doneSafe)AFField.doneSafe(r,window.__afTok);else AFField.done(r);}}catch(e){}}\n" +
+            "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);sendDone(r);}\n" +
             "function hit(el){try{el.scrollIntoView({block:'center'});}catch(e){}\n" +
 "if(window.__afJsClick){lastTap=Date.now();setTimeout(function(){try{el.click();}catch(e){}},@TAP@);return;}\n" +
             "var r=el.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
