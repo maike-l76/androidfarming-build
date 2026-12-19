@@ -1558,10 +1558,12 @@ public abstract class PopupService extends Service {
             "var UPDATE=['update','\\u0986\\u09AA\\u09A1\\u09C7\\u099F'];\n" +
             "var started=Date.now(),lastTap=0,sheetOpened=false,picked=false,updated=false,updatedAt=0,done=false,timer=null;\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
-            "function find(list){var els=document.querySelectorAll('button,a,[role=button],[role=radio],[role=menuitem],[role=option],span,div');\n" +
-            "for(var i=0;i<els.length&&i<3000;i++){var el=els[i];var t=norm(el.textContent);\n" +
+            "function findIn(sel,list,leafOnly){var els=document.querySelectorAll(sel);\n" +
+            "for(var i=0;i<els.length&&i<800;i++){var el=els[i];if(leafOnly&&el.childElementCount>0)continue;var t=norm(el.textContent);\n" +
             "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0)return el;}\n" +
             "return null;}\n" +
+            "function find(list){var hit=findIn('button,a,[role=button],[role=radio],[role=menuitem],[role=option]',list,false);\n" +
+            "return hit||findIn('span,div',list,true);}\n" +
             "function sendDone(r){try{if(window.AFField){if(window.__afTok&&AFField.doneSafe)AFField.doneSafe(r,window.__afTok);else AFField.done(r);}}catch(e){}}\n" +
             "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);sendDone(r);}\n" +
             "function hit(el){try{el.scrollIntoView({block:'center'});}catch(e){}\n" +

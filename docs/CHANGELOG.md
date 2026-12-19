@@ -1,6 +1,17 @@
-# Android Farming: changelog (1.10.80 to 1.10.254)
+# Android Farming: changelog (1.10.80 to 1.10.255)
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.255
+
+Stability and heat (many run windows):
+- A closed account window releases its page. Before, the page stayed in memory, so memory grew with every window
+  opened and closed, which crashed the app with many windows.
+- The Follow search reads buttons and links first, and text only at the ends of the page's element tree. Before, it
+  read the text of thousands of elements several times a second in each window, which heated the phone.
+- Window moves glide only when six windows or fewer are open; with more, the layout changes at once. A page is not
+  laid out again when its size has not changed.
+- At most 8 run windows open at once (the setting is capped and a notice is shown).
 
 ## 1.10.254
 

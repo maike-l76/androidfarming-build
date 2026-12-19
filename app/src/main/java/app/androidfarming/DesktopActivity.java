@@ -255,7 +255,10 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.runUrl = url;
-        this.runAtOnce = Math.max(1, atOnce);
+        this.runAtOnce = Math.max(1, Math.min(atOnce, MAX_RUN_WINDOWS));
+        if (atOnce > MAX_RUN_WINDOWS) {
+            android.widget.Toast.makeText(this, "একসাথে সর্বোচ্চ " + MAX_RUN_WINDOWS + "টি উইন্ডো চলবে (ফোন গরম ও ক্র্যাশ এড়াতে)", android.widget.Toast.LENGTH_LONG).show();
+        }
         fillRunWindows();
     }
 
@@ -1256,7 +1259,8 @@ public class DesktopActivity extends BaseActivity {
      * other windows slide to make room instead of jumping.
      */
     private void applyBounds(final DeskWindow win) {
-        boolean animate = Ui.motionOn() && win.shownW > 0 && !win.removed
+        // Animation re-lays out each window's page every frame, so it is used only for a few windows.
+        boolean animate = Ui.motionOn() && win.shownW > 0 && !win.removed && this.windows.size() <= ANIMATE_MAX_WINDOWS
                 && win.root.getParent() != null && win.root.getVisibility() == View.VISIBLE;
         if (win.boundsAnimator != null) {
             win.boundsAnimator.cancel();
@@ -1309,6 +1313,10 @@ public class DesktopActivity extends BaseActivity {
      */
     /** Landscape proportion of a main screen window (New order, Accounts, Settings, ...). */
     private static final float BIG_RATIO = 1.6f;
+    /** Most run windows open at once: each is a full web page, and more makes the phone hot and unstable. */
+    static final int MAX_RUN_WINDOWS = 8;
+    /** Windows glide between places only when there are this many windows or fewer. */
+    private static final int ANIMATE_MAX_WINDOWS = 6;
 
     /**
      * Lays the open windows out. Main screens (New order, Accounts, Settings, ...) are large landscape

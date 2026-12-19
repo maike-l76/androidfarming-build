@@ -25,6 +25,11 @@ public class AccountWebActivity extends Activity {
     private static final double REFERENCE_WIDTH = 800.0;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Set once the window is closed: its page is gone and late callbacks do nothing. */
+    private volatile boolean gone;
+    private int fitW = -1;
+    private int fitH = -1;
+    private double fitScale = -1;
     private String winId;
     private String accountId;
     private boolean run;
@@ -119,7 +124,7 @@ public class AccountWebActivity extends Activity {
      * to the view, so they land exactly where the page shows them, whatever the window size.
      */
     private void fitPage() {
-        if (this.web == null || this.container == null || this.container.getWidth() <= 0) {
+        if (this.gone || this.web == null || this.container == null || this.container.getWidth() <= 0) {
             return;
         }
         double density = getResources().getDisplayMetrics().density;
@@ -131,6 +136,13 @@ public class AccountWebActivity extends Activity {
         double scale = winW >= phonePx ? 1.0 : winW / (double) phonePx;
         int layoutW = winW >= phonePx ? winW : phonePx;
         int heightPx = (int) Math.round(this.container.getHeight() / scale);
+        // Unchanged size: nothing to do. A new layout makes the whole page render again, which is costly.
+        if (layoutW == this.fitW && heightPx == this.fitH && scale == this.fitScale) {
+            return;
+        }
+        this.fitW = layoutW;
+        this.fitH = heightPx;
+        this.fitScale = scale;
         this.web.setLayoutParams(new FrameLayout.LayoutParams(layoutW, heightPx));
         this.web.setPivotX(0f);
         this.web.setPivotY(0f);
@@ -140,7 +152,22 @@ public class AccountWebActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        this.gone = true;
         this.handler.removeCallbacksAndMessages(null);
+        // A closed window releases its page. A WebView that is only detached keeps the whole page in memory,
+        // which adds up quickly when many windows are opened and closed.
+        if (this.web != null) {
+            try {
+                if (this.container != null) {
+                    this.container.removeView(this.web);
+                }
+                this.web.stopLoading();
+                this.web.loadUrl("about:blank");
+                this.web.destroy();
+            } catch (Throwable ignored) {
+                // Releasing the page must never stop the window from closing.
+            }
+        }
         super.onDestroy();
     }
 
@@ -193,7 +220,7 @@ public class AccountWebActivity extends Activity {
         @JavascriptInterface
         public void doneSafe(final String result, final String token) {
             // Only a call carrying this page's token counts; a frame without it is ignored.
-            if (token == null || !AccountWebActivity.this.afToken.equals(token)) {
+            if (AccountWebActivity.this.gone || token == null || !AccountWebActivity.this.afToken.equals(token)) {
                 return;
             }
             report(result);
