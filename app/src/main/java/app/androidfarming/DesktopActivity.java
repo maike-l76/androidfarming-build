@@ -1715,6 +1715,14 @@ public class DesktopActivity extends BaseActivity {
                 return "the page took too long";
             case "not-confirmed":
                 return "Follow was not confirmed";
+            case "still-following":
+                return "Unfollow was not confirmed: the page still shows Following";
+            case "unverified":
+                return "Unfollow was not confirmed";
+            case "update-disabled":
+                return "Update stayed disabled after choosing Unfollow";
+            case "no-unfollow-option":
+                return "the Unfollow option did not appear";
             default:
                 return reason;
         }

@@ -2,6 +2,12 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.285
+
+- Remove followers: after choosing Unfollow, the window waits until the Update button is enabled before pressing it. If Update stays disabled (the Unfollow choice did not register), Unfollow is chosen again, up to 3 times, before the window reports "update-disabled".
+- Unfollow failures show plain words instead of raw codes (for example "Update stayed disabled after choosing Unfollow").
+- A window that was waiting for its stagger delay is no longer opened after Stop or Close all (it could open 1 to 3 seconds later and stay marked opened).
+
 ## 1.10.273
 
 - The left-rail counts (running / done / failed) keep the run's final numbers after the windows close, and refresh when a run completes.

@@ -1134,6 +1134,10 @@ final class Popups {
                 final String historyLink = str2;
                 final String historyName = next.name;
                 HANDLER.postDelayed(() -> {
+                    // Stop or Close all clears this window's pending mark: a window stopped during the stagger must not open.
+                    if (!accountId.equals(pendingOwner(applicationContext, slotNo))) {
+                        return;
+                    }
                     if (start(applicationContext, intent)) {
                         // History and the account's last-used time are recorded only once the window really opened.
                         BgWork.run(() -> {

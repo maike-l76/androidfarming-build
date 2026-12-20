@@ -1560,14 +1560,15 @@ public abstract class PopupService extends Service {
             "timer=setInterval(check,@CHECK@);\n" +
             "})();\n";
 
-    /** Unfollow window: presses Following on the page button, picks Unfollow in the settings sheet, presses Update, then reports. */
-    static final String UNFOLLOW_SCRIPT = "(function(){\n" +
+    /** Unfollow window: presses Following on the page button, picks Unfollow in the settings sheet, presses Update once it is enabled, then reports. */
+    static final String UNFOLLOW_SCRIPT =
+            "(function(){\n" +
             "if(window.__afUnf)return;window.__afUnf=true;\n" +
             "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'];\n" +
             "var FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "var UNFOLLOW=['unfollow','\\u0986\\u09A8\\u09AB\\u09B2\\u09CB'];\n" +
             "var UPDATE=['update','\\u0986\\u09AA\\u09A1\\u09C7\\u099F'];\n" +
-            "var started=Date.now(),lastTap=0,sheetOpened=false,picked=false,updated=false,updatedAt=0,done=false,timer=null;\n" +
+            "var started=Date.now(),lastTap=0,sheetOpened=false,picked=false,updated=false,updatedAt=0,done=false,timer=null,tries=0;\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function findIn(sel,list,leafOnly){var els=document.querySelectorAll(sel);\n" +
             "for(var i=0;i<els.length&&i<800;i++){var el=els[i];if(leafOnly&&el.childElementCount>0)continue;var t=norm(el.textContent);\n" +
@@ -1577,8 +1578,10 @@ public abstract class PopupService extends Service {
             "return hit||findIn('span,div',list,true);}\n" +
             "function sendDone(r){try{if(window.AFField){if(window.__afTok&&AFField.doneSafe)AFField.doneSafe(r,window.__afTok);else AFField.done(r);}}catch(e){}}\n" +
             "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);sendDone(r);}\n" +
+            "function rowOf(el){return (el.closest&&el.closest('[role=radio],[role=option],label,[role=button]'))||el;}\n" +
+            "function isOff(el){return el.disabled||el.getAttribute('aria-disabled')==='true';}\n" +
             "function hit(el){try{el.scrollIntoView({block:'center'});}catch(e){}\n" +
-"if(window.__afJsClick){lastTap=Date.now();setTimeout(function(){try{el.click();}catch(e){}},@TAP@);return;}\n" +
+            "if(window.__afJsClick){lastTap=Date.now();setTimeout(function(){try{el.click();}catch(e){}},@TAP@);return;}\n" +
             "var r=el.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
             "try{if(window.AFField)AFField.pointer(x,y);}catch(e){}\n" +
             "lastTap=Date.now();\n" +
@@ -1592,9 +1595,11 @@ public abstract class PopupService extends Service {
             "if(now-updatedAt>8000){fire(find(FOLLOWING)?'still-following':'unverified');}\n" +
             "return;}\n" +
             "if(now-lastTap<1200)return;\n" +
-            "if(picked){var up=find(UPDATE);if(up){hit(up);updated=true;updatedAt=Date.now();return;}\n" +
-            "if(find(FOLLOW)&&!find(FOLLOWING)){fire('unfollowed');return;}}\n" +
-            "if(sheetOpened&&!picked){var un=find(UNFOLLOW);if(un){hit(un);picked=true;return;}}\n" +
+            "if(picked){var up=find(UPDATE);\n" +
+            "if(up&&!isOff(up)){hit(up);updated=true;updatedAt=Date.now();return;}\n" +
+            "if(find(FOLLOW)&&!find(FOLLOWING)){fire('unfollowed');return;}\n" +
+            "if(now-lastTap>4000){picked=false;if(++tries>3){fire('update-disabled');return;}}}\n" +
+            "if(sheetOpened&&!picked){var un=find(UNFOLLOW);if(un){hit(rowOf(un));picked=true;return;}}\n" +
             "if(!sheetOpened){var f=find(FOLLOWING);if(f){hit(f);sheetOpened=true;return;}\n" +
             "if(find(FOLLOW)){fire('not-following');return;}\n" +
             "if(now-started>25000){fire('notfound');return;}}\n" +
