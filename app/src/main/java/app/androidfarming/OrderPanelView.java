@@ -397,7 +397,7 @@ final class OrderPanelView extends ScrollView {
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
 
-        formRest.addView(fieldLabel("3.  WhatsApp number (optional)"), lp(-1, -2, 0, 18, 0, 6));
+        formRest.addView(fieldLabel("3.  WhatsApp number (optional)"), lp(-1, -2, 0, 14, 0, 6));
         whatsappField = field("e.g. 8801XXXXXXXXX");
         whatsappField.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         formRest.addView(whatsappField, lp(-1, -2, 0, 0, 0, 0));
@@ -406,7 +406,7 @@ final class OrderPanelView extends ScrollView {
         placeBtn.setTextColor(Color.WHITE);
         placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)), 16.0f));
         placeBtn.setOnClickListener(v -> startSelected());
-        formRest.addView(placeBtn, lp(-1, -2, 0, 22, 0, 0));
+        formRest.addView(placeBtn, lp(-1, -2, 0, 18, 0, 0));
 
         card.addView(formRest);
         pane.addView(card);

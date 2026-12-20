@@ -491,8 +491,11 @@ public class DesktopActivity extends BaseActivity {
         TextView pdf = Ui.tonalButton(this, "Export PDF");
         pdf.setOnClickListener(v -> exportReportPdf());
         actions.addView(pdf, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView close = Ui.primaryButton(this, "Done", R.color.primary);
-        close.setOnClickListener(v -> hideReport());
+        TextView close = Ui.primaryButton(this, "Back to Dashboard", R.color.primary);
+        close.setOnClickListener(v -> {
+            hideReport();
+            openApp(APPS[0]);
+        });
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         closeLp.leftMargin = Ui.dp(this, 10.0f);
         actions.addView(close, closeLp);
@@ -1408,7 +1411,8 @@ public class DesktopActivity extends BaseActivity {
             bar.setLayoutParams(pill);
         }
 
-        if (!accountWindow) {
+        if (!accountWindow && !"order".equals(app.tab)) {
+            // The Dashboard has no title bar of its own: its heading is inside the page.
             column.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f)));
         }
         column.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1.0f));

@@ -250,7 +250,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout linearLayout3 = new LinearLayout(this);
         linearLayout3.setOrientation(1);
         linearLayout3.setGravity(16);
-        TextView text = Ui.text(this, getString(R.string.app_name), inDesktop ? 15.0f : 22.0f, inDesktop ? R.color.muted : R.color.text, true);
+        TextView text = Ui.text(this, getString(inDesktop ? R.string.desk_new_order : R.string.app_name), inDesktop ? 20.0f : 22.0f, R.color.text, true);
         text.setTypeface(Typeface.create("sans-serif-medium", 1));
         text.setSingleLine(true);
         text.setEllipsize(TextUtils.TruncateAt.END);
@@ -300,7 +300,7 @@ public class MainActivity extends BaseActivity {
             }
         });
         this.linkIcon = plainIcon;
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, inDesktop ? 40.0f : 64.0f)));
+        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, inDesktop ? 52.0f : 64.0f)));
         linearLayout.addView(Ui.divider(this));
         View tabsView = buildTabs();
         if (inDesktop) {
