@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.293
+
+- Desktop order screen: text added after the first draw (history cards after a search, link boxes after editing) is now enlarged like the rest. Before, some of these rows stayed small while others were enlarged, and the wider rows were cut off at the right edge.
+
 ## 1.10.292
 
 - Closing one browser tab no longer logs out the other open tabs: the shared cookie store is cleared only when the last browser tab closes. Run windows follow the same rule.

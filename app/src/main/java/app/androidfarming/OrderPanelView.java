@@ -1011,6 +1011,8 @@ final class OrderPanelView extends ScrollView {
                     ? orders.size() + " orders  \u00b7  " + totalOpened + " pages opened in total"
                     : matches + " of " + items.size() + " shown");
         }
+            // New views created here must get the same desktop text size as the rest.
+        enlargeForDesktop();
     }
 
     private static String searchText(String orderId, String title, String url) {
@@ -1622,6 +1624,8 @@ final class OrderPanelView extends ScrollView {
         } finally {
             syncingBoxes = false;
         }
+            // New views created here must get the same desktop text size as the rest.
+        enlargeForDesktop();
     }
 
     private void addLinkBoxView(String text) {
