@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.287
+
+- Cleanup: removed 28 unused icon files (platform logos and older icons) and 53 unused text entries from the resources. No screen changes.
+
 ## 1.10.286
 
 - Flagged pages: each flagged page card shows the account it belongs to ("Under: <name> · ID <Facebook ID>"), so you can find the profile where the problem page sits.
