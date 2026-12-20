@@ -65,12 +65,9 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
+    // Landscape mode is for placing orders only: accounts, pages and settings live in the normal (phone) mode.
     private static final App[] APPS = {
         new App(MainActivity.class, R.string.desk_new_order, "order", R.drawable.ic_plus),
-        new App(MainActivity.class, R.string.desk_accounts, "accounts", R.drawable.ic_s_user),
-        new App(MainActivity.class, R.string.desk_pages, "pages", R.drawable.ic_s_card),
-        new App(AccountCheckActivity.class, R.string.desk_account_check, null, R.drawable.ic_shield),
-        new App(SettingsActivity.class, R.string.desk_settings, null, R.drawable.ic_settings),
     };
 
     /** One open window. The list is in focus order: the last item is the focused one. */

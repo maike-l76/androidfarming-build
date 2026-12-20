@@ -169,9 +169,9 @@ public class MainActivity extends BaseActivity {
             this.pendingCredentials = findSaved(bundle.getString(STATE_PENDING_CREDENTIALS));
         }
         DriveSync.startPeriodic(this);
-        this.tab = "order";
+        this.tab = DesktopActivity.isOpen() ? "order" : "accounts";
         String startTab = getIntent() == null ? null : getIntent().getStringExtra("tab");
-        if ("accounts".equals(startTab) || "pages".equals(startTab) || "order".equals(startTab)) {
+        if ("accounts".equals(startTab) || "pages".equals(startTab) || ("order".equals(startTab) && DesktopActivity.isOpen())) {
             this.tab = startTab;
         }
         setContentView(buildUi());
@@ -412,8 +412,8 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         this.tabBar.setLayoutParams(barParams);
-        String[] strArr = {"order", "accounts", "pages"};
-        String[] strArr2 = {getString(R.string.main_panel), getString(R.string.main_accounts), getString(R.string.main_pages)};
+        String[] strArr = {"accounts", "pages", "settings"};
+        String[] strArr2 = {getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.desk_settings)};
         for (int i = 0; i < 3; i++) {
             final String str = strArr[i];
             TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
@@ -424,6 +424,10 @@ public class MainActivity extends BaseActivity {
             text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
                 @Override // android.view.View.OnClickListener
                 public void onClick(View view) {
+                    if ("settings".equals(str)) {
+                        MainActivity.this.startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                        return;
+                    }
                     if (!"links".equals(str)) {
                         if (!MainActivity.this.tab.equals(str)) {
                             MainActivity.this.tab = str;
@@ -460,7 +464,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void styleTabs() {
-        String[] strArr = {"order", "accounts", "pages"};
+        String[] strArr = {"accounts", "pages", "settings"};
         // Bounded by both arrays, so a tab count change can never index past the end.
         int count = Math.min(this.tabViews.length, strArr.length);
         for (int i = 0; i < count; i++) {
