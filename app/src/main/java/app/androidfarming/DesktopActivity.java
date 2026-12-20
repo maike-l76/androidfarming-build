@@ -176,26 +176,9 @@ public class DesktopActivity extends BaseActivity {
         return current != null && current.runWindowCount() > 0;
     }
 
-    /** Restarts the app in the mode chosen in Settings. Only called when no run is going on. */
+    /** Opens the mode chosen in Settings with the switching animation, without leaving the app. */
     static void restartInMode(final android.app.Activity from) {
-        // A real close-and-reopen: switching between the desktop and the phone layout leaves no
-        // view, size or style from the old mode behind, exactly like a fresh launch of the app.
-        final android.content.Context app = from.getApplicationContext();
-        Intent intent = homeIntent(app);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        android.app.PendingIntent pendingIntent = android.app.PendingIntent.getActivity(
-                app, 0, intent,
-                android.app.PendingIntent.FLAG_ONE_SHOT | android.app.PendingIntent.FLAG_IMMUTABLE);
-        android.app.AlarmManager alarm = (android.app.AlarmManager) app.getSystemService(android.content.Context.ALARM_SERVICE);
-        if (alarm != null) {
-            alarm.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 300, pendingIntent);
-        }
-        DesktopActivity desk = current;
-        if (desk != null) {
-            desk.finish();
-        }
-        from.finish();
-        Runtime.getRuntime().exit(0);
+        ModeSwitch.apply(from);
     }
 
     /** True while the desktop is open, so screens can lay themselves out for a large window. */
@@ -474,7 +457,7 @@ public class DesktopActivity extends BaseActivity {
             row.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
-            texts.addView(Ui.text(this, "File " + n, 14.0f, R.color.text, true), new LinearLayout.LayoutParams(-1, -2));
+            texts.addView(Ui.text(this, "Agent " + n, 14.0f, R.color.text, true), new LinearLayout.LayoutParams(-1, -2));
             String detail = r.name + (r.detail.isEmpty() ? "" : "  ·  " + r.detail);
             texts.addView(Ui.text(this, detail, 12.0f, R.color.muted, false), new LinearLayout.LayoutParams(-1, -2));
             row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
@@ -871,16 +854,25 @@ public class DesktopActivity extends BaseActivity {
         for (App app : APPS) {
             nav.addView(launcher(app), pillParams(this.sideScale));
         }
-        // Run controls sit at the bottom of the rail and show only while windows are open.
-        nav.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        // The control panel sits right under New order and shows only while windows are open.
         LinearLayout runBox = new LinearLayout(this);
         runBox.setOrientation(LinearLayout.VERTICAL);
-        this.runSummary = new TextView(this);
-        this.runSummary.setTextSize(12.0f);
-        this.runSummary.setTypeface(null, android.graphics.Typeface.BOLD);
-        this.runSummary.setTextColor(Ui.color(this, R.color.muted));
-        this.runSummary.setPadding(Ui.dp(this, 8.0f), 0, Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
-        runBox.addView(this.runSummary, new LinearLayout.LayoutParams(-1, -2));
+        int cp = Ui.dp(this, 10.0f * this.sideScale);
+        runBox.setPadding(cp, cp, cp, cp);
+        runBox.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 14.0f)));
+        TextView cpTitle = new TextView(this);
+        cpTitle.setText("CONTROL PANEL");
+        cpTitle.setTextSize(10.0f * this.sideScale);
+        cpTitle.setLetterSpacing(0.12f);
+        cpTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        cpTitle.setTextColor(Ui.color(this, R.color.muted));
+        cpTitle.setPadding(0, 0, 0, Ui.dp(this, 6.0f * this.sideScale));
+        runBox.addView(cpTitle, new LinearLayout.LayoutParams(-1, -2));
+        this.statRunning = statRow(runBox, "Running", 0xFF3B82F6);
+        this.statDone = statRow(runBox, "Done", 0xFF16A34A);
+        this.statFailed = statRow(runBox, "Failed", 0xFFDC2626);
+        View gap = new View(this);
+        runBox.addView(gap, new LinearLayout.LayoutParams(-1, Ui.dp(this, 6.0f * this.sideScale)));
         runBox.addView(actionButton(R.drawable.ic_stop, "Stop all", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -901,8 +893,50 @@ public class DesktopActivity extends BaseActivity {
         });
         runBox.addView(this.restoreButton, pillParams());
         this.runBox = runBox;
-        nav.addView(runBox, new LinearLayout.LayoutParams(-1, -2));
+        runBox.setVisibility(View.GONE);
+        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(-1, -2);
+        boxLp.topMargin = Ui.dp(this, 4.0f * this.sideScale);
+        nav.addView(runBox, boxLp);
+        // The admin panel switch sits at the bottom of the rail.
+        nav.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        nav.addView(actionButton(R.drawable.ic_users, "Admin panel", new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                ModeSwitch.to(DesktopActivity.this, false);
+            }
+        }), pillParams());
         return nav;
+    }
+
+    private TextView statRunning;
+    private TextView statDone;
+    private TextView statFailed;
+
+    /** One line of the control panel: a coloured dot, the label and the number on the right. */
+    private TextView statRow(LinearLayout parent, String label, int color) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        View dot = new View(this);
+        dot.setBackground(Ui.shape(color, Ui.dp(this, 8.0f)));
+        row.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 8.0f * this.sideScale), Ui.dp(this, 8.0f * this.sideScale)));
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextSize(13.0f * this.sideScale);
+        name.setTextColor(Ui.color(this, R.color.text));
+        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        nameLp.leftMargin = Ui.dp(this, 8.0f * this.sideScale);
+        row.addView(name, nameLp);
+        TextView value = new TextView(this);
+        value.setText("0");
+        value.setTextSize(16.0f * this.sideScale);
+        value.setTypeface(null, android.graphics.Typeface.BOLD);
+        value.setTextColor(color);
+        row.addView(value, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = Ui.dp(this, 3.0f * this.sideScale);
+        parent.addView(row, lp);
+        return value;
     }
 
     private View actionButton(int iconRes, CharSequence text, View.OnClickListener listener) {
@@ -998,14 +1032,25 @@ public class DesktopActivity extends BaseActivity {
                 failed++;
             }
         }
-        if (this.runSummary != null) {
-            this.runSummary.setText(running + " running  ·  " + done + " done  ·  " + failed + " failed");
+        if (this.statRunning != null) {
+            this.statRunning.setText(String.valueOf(running));
+            this.statDone.setText(String.valueOf(done));
+            this.statFailed.setText(String.valueOf(failed));
         }
         if (this.restoreButton != null) {
             this.restoreButton.setVisibility(anyMinimized ? View.VISIBLE : View.GONE);
         }
         if (this.runBox != null) {
-            this.runBox.setVisibility(this.windows.isEmpty() && runRows.isEmpty() ? View.GONE : View.VISIBLE);
+            boolean show = !(this.windows.isEmpty() && runRows.isEmpty());
+            if (show && this.runBox.getVisibility() != View.VISIBLE) {
+                this.runBox.setAlpha(0f);
+                this.runBox.setTranslationY(-Ui.dp(this, 14.0f));
+                this.runBox.setVisibility(View.VISIBLE);
+                this.runBox.animate().alpha(1f).translationY(0f).setDuration(320L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            } else if (!show) {
+                this.runBox.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -1035,13 +1080,14 @@ public class DesktopActivity extends BaseActivity {
         } else {
             statusColor = 0xFF93C5FD;
         }
-        String head = "File " + index;
+        String head = "Agent " + index;
         String tail = "  " + status + reason;
         android.text.SpannableString text = new android.text.SpannableString(head + tail);
         text.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), 0, head.length(), 0);
         text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, head.length(), 0);
         text.setSpan(new android.text.style.ForegroundColorSpan(statusColor), head.length(), head.length() + tail.length(), 0);
         text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), head.length(), head.length() + tail.length(), 0);
+        text.setSpan(new android.text.style.RelativeSizeSpan(1.12f), head.length(), head.length() + tail.length(), 0);
         win.statusView.setText(text);
     }
 
@@ -1050,7 +1096,7 @@ public class DesktopActivity extends BaseActivity {
         if (!win.run) {
             return String.valueOf(win.title);
         }
-        return "File " + index;
+        return "Agent " + index;
     }
 
     /** The run state of a page window: Running, Stopping, Done, or Failed with its reason. */
@@ -1317,12 +1363,12 @@ public class DesktopActivity extends BaseActivity {
             strip = new TextView(this);
             strip.setSingleLine(true);
             strip.setEllipsize(TextUtils.TruncateAt.END);
-            strip.setTextSize(16.0f);
+            strip.setTextSize(21.0f);
             strip.setTypeface(null, android.graphics.Typeface.BOLD);
             strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setPadding(Ui.dp(this, 14.0f), 0, Ui.dp(this, 14.0f), 0);
-            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 12.0f)));
-            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 34.0f), Gravity.TOP | Gravity.START);
+            strip.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), 0);
+            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 14.0f)));
+            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 46.0f), Gravity.TOP | Gravity.START);
             stripParams.setMargins(Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), 0, 0);
             root.addView(strip, stripParams);
         }

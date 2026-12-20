@@ -258,6 +258,29 @@ public class MainActivity extends BaseActivity {
         this.subtitleView.setSingleLine(true);
         linearLayout3.addView(this.subtitleView);
         linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        if (!DesktopActivity.isOpen()) {
+            LinearLayout modePill = new LinearLayout(this);
+            modePill.setOrientation(0);
+            modePill.setGravity(16);
+            modePill.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 14.0f), 0);
+            modePill.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 18.0f)), 18.0f));
+            ImageView modeIcon = new ImageView(this);
+            modeIcon.setImageResource(R.drawable.ic_desktop);
+            modeIcon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
+            modePill.addView(modeIcon, new LinearLayout.LayoutParams(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f)));
+            TextView modeText = Ui.text(this, "Landscape", 13.0f, R.color.primary, true);
+            LinearLayout.LayoutParams modeTextLp = new LinearLayout.LayoutParams(-2, -2);
+            modeTextLp.leftMargin = Ui.dp(this, 6.0f);
+            modePill.addView(modeText, modeTextLp);
+            modePill.setClickable(true);
+            modePill.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    ModeSwitch.to(MainActivity.this, true);
+                }
+            });
+            linearLayout2.addView(modePill, new LinearLayout.LayoutParams(-2, Ui.dp(this, 36.0f)));
+        }
         this.usersIcon = plainIcon(R.drawable.ic_users, R.string.page_control_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.3
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
