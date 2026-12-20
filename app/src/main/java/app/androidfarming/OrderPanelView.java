@@ -39,7 +39,6 @@ import java.util.Set;
  * open them. The services are the built-in entries plus your own services from Settings → Own services.
  */
 final class OrderPanelView extends ScrollView {
-    private static final int VIOLET = Color.parseColor("#8B5CF6");
     private static final int MAX_HISTORY = 5;
     /** How many history cards are shown now; "Show more" raises it by MAX_HISTORY. */
     private int historyLimit = MAX_HISTORY;
@@ -48,8 +47,6 @@ final class OrderPanelView extends ScrollView {
     private static final String NOT_READY = "The steps for this option are not set up yet. Start is off until they are.";
 
     private static final int KIND_BANGLA = 0;
-    private static final int KIND_SYLHET_SERVER = 1;
-    private static final int KIND_DIRECT_SYLHET = 2;
     private static final int KIND_SETTINGS = 3;
 
     /** One entry of the service box. Own services from Settings carry their service. */
@@ -182,8 +179,6 @@ final class OrderPanelView extends ScrollView {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final LinearLayout content;
 
-    private final Choice sylhetServer = new Choice(KIND_SYLHET_SERVER, "Sylhet server", null);
-    private final Choice directSylhet = new Choice(KIND_DIRECT_SYLHET, "Direct Sylhet service", null);
 
     private Choice selected;
     private String section = SEC_NEW;
@@ -1599,15 +1594,6 @@ final class OrderPanelView extends ScrollView {
                 startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, chosen, atOnce, null, carryWhatsapp));
     }
 
-    private LinearLayout summaryRow(String label, String value) {
-        LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(CardUi.label(host, label, 14.0f, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        row.addView(CardUi.label(host, value, 16.0f, R.color.text, true));
-        return row;
-    }
-
     // ---------- link boxes ----------
 
     /** Rebuilds the boxes from the link text (after a paste, a restore or a clear). */
@@ -1767,20 +1753,6 @@ final class OrderPanelView extends ScrollView {
 
     private void showText(String text) {
         Toast.makeText(host, text, Toast.LENGTH_LONG).show();
-    }
-
-    private GradientDrawable gradient(int from, int to, float radiusDp) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(from);
-        g.setCornerRadius(Ui.dp(host, radiusDp));
-        return g;
-    }
-
-    private static int blend(int accent, int base, float t) {
-        int r = Math.round(Color.red(accent) * t + Color.red(base) * (1 - t));
-        int g = Math.round(Color.green(accent) * t + Color.green(base) * (1 - t));
-        int b = Math.round(Color.blue(accent) * t + Color.blue(base) * (1 - t));
-        return Color.rgb(r, g, b);
     }
 
     private LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int b) {

@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.294
+
+- Cleanup: removed unused code from the order screen (three helpers and three fields that nothing called). No change to what the screen shows or does.
+
 ## 1.10.293
 
 - Desktop order screen: text added after the first draw (history cards after a search, link boxes after editing) is now enlarged like the rest. Before, some of these rows stayed small while others were enlarged, and the wider rows were cut off at the right edge.
