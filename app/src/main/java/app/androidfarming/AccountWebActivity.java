@@ -66,7 +66,8 @@ public class AccountWebActivity extends Activity {
             + "return s==='follow'||s==='following'||s==='follow back'||s==='add friend'||s==='friends'"
             + "||s==='\\u09ab\\u09b2\\u09cb'||s==='\\u09ab\\u09b2\\u09cb\\u09af\\u09bc\\u09bf\\u0982';}"
             + "var n=document.querySelectorAll('[role=button],button,a');"
-            + "for(var i=0;i<n.length;i++){if(ok(n[i].getAttribute('aria-label'))||ok(n[i].innerText))return 1;}return 0;})()";
+            + "for(var i=0;i<n.length;i++){var e=n[i];if(e.disabled||e.getAttribute('aria-disabled')==='true'||e.getClientRects().length===0)continue;"
+            + "if(ok(e.getAttribute('aria-label'))||ok(e.innerText))return 1;}return 0;})()";
 
     /** Keeps the "Connecting to server" cover on until the page has its Follow button (or 25 seconds passed). */
     private void waitUntilReady() {

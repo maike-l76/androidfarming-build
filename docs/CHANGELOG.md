@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.290
+
+- The "connecting" cover of an account window now lifts only when a visible, enabled Follow button is on the page. Before, a hidden or disabled Follow button could lift it too early.
+
 ## 1.10.289
 
 - Landscape (desktop) mode shows the Accounts, Pages and Settings tabs again, so all functions are available there.
