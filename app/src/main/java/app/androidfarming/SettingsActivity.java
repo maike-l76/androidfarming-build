@@ -43,10 +43,8 @@ public class SettingsActivity extends BaseActivity {
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
+        followPhoneRotation(this);
         super.onCreate(bundle);
-        if (getParent() == null && !Prefs.landscape(this)) {
-            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        }
         // This screen holds the Drive backup passphrase and the account list: no screenshot or
         // screen recording of it, the same protection the PIN lock screen already has.
         getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE,

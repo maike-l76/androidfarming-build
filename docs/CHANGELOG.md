@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.300
+
+- Fixed the screen turning sideways when opening Settings or switching to Computer. Each screen now takes the orientation of the chosen mode before its first frame, instead of the manifest lock being overridden after it opened.
+- Rotating the phone no longer reloads the Accounts, Pages and Settings screens, so they do not break mid-turn.
+
 ## 1.10.299
 
 - The order screen (New order and history) now opens at its full, centred width on the first draw, not only after a tap. The side padding is worked out from the real width during layout, so the card is no longer cut off on the right.

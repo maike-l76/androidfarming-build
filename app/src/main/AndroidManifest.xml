@@ -85,7 +85,8 @@
             android:name="app.androidfarming.MainActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:screenOrientation="sensorLandscape"/>
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:screenOrientation="unspecified"/>
         <activity
             android:name="app.androidfarming.BrowserActivity1"
             android:exported="false"
@@ -165,7 +166,8 @@
         <activity
             android:name="app.androidfarming.SettingsActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:screenOrientation="unspecified"/>
         <activity
             android:name="app.androidfarming.OwnServicesActivity"
             android:exported="false"

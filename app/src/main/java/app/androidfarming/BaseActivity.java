@@ -18,8 +18,10 @@ abstract class BaseActivity extends Activity {
      * the desktop are never changed here: the desktop sets the orientation for them.
      */
     static void followPhoneRotation(Activity activity) {
-        if (activity.getParent() == null && !Prefs.landscape(activity)) {
-            activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        if (activity.getParent() == null) {
+            activity.setRequestedOrientation(Prefs.landscape(activity)
+                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         }
     }
 
