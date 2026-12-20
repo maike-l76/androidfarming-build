@@ -377,7 +377,7 @@ public abstract class PopupService extends Service {
         if (savedId != null) {
             others.remove(savedId);
         }
-        if (others.isEmpty()) {
+        if (others.isEmpty() && BrowserActivity.openTabs == 0) {
             try {
                 SessionManager.restore(null, null);
             } catch (Throwable th) {

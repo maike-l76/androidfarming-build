@@ -61,7 +61,7 @@ public class AuthenticatorActivity extends BaseActivity {
         @Override
         public void run() {
             refreshCodes();
-            handler.postDelayed(this, 250L);
+            handler.postDelayed(this, 500L);
         }
     };
     private String focusAccountId;

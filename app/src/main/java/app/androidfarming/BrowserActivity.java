@@ -123,8 +123,12 @@ public abstract class BrowserActivity extends BaseActivity {
         super.styleSystemBars();
     }
 
+    /** Browser tabs open now. They share one cookie store, so it is cleared only when the last one closes. */
+    static int openTabs;
+
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
+        openTabs++;
         Compat.dataSuffix("acc" + slot());
         super.onCreate(bundle);
         this.store = AccountStore.get(this);
@@ -242,11 +246,15 @@ public abstract class BrowserActivity extends BaseActivity {
 
     @Override // android.app.Activity
     protected void onDestroy() {
+        openTabs = Math.max(0, openTabs - 1);
         if (isFinishing() && this.web != null) {
             // Closing the tab always clears its HTTP cache. Logins and cookies are kept.
             clearHttpCache();
             SessionManager.clearOwner(this, "acc" + slot());
-            SessionManager.restore(null, null);
+            // Clearing the shared cookie store here would log out the other tabs still open.
+            if (openTabs == 0) {
+                SessionManager.restore(null, null);
+            }
         }
         if (this.fileCallback != null) {
             this.fileCallback.onReceiveValue(null);

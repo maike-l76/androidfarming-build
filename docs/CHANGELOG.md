@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.292
+
+- Closing one browser tab no longer logs out the other open tabs: the shared cookie store is cleared only when the last browser tab closes. Run windows follow the same rule.
+- Authenticator refreshes its codes twice a second instead of four times, so it uses less battery.
+
 ## 1.10.291
 
 - Fixes "Session ended. Please sign in again." on logged-in accounts. Run windows and the background account check used the phone's one shared cookie store and wiped it, which logged out the account open in the browser. Each account now has its own cookie store in run windows and in the account check, and the check no longer clears the shared store.
