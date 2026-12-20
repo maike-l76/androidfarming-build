@@ -40,6 +40,8 @@ import java.util.Set;
  */
 final class OrderPanelView extends ScrollView {
     private static final int MAX_HISTORY = 5;
+    /** How many history cards have already glided in, so a refresh does not replay the animation. */
+    private int historyAnimated;
     /** How many history cards are shown now; "Show more" raises it by MAX_HISTORY. */
     private int historyLimit = MAX_HISTORY;
     private static final String SEC_NEW = "new";
@@ -1009,8 +1011,14 @@ final class OrderPanelView extends ScrollView {
                 continue;
             }
             shown++;
-            historyList.addView((View) item[1], lp(-1, -2, 0, 0, 0, 10));
+            View card = (View) item[1];
+            historyList.addView(card, lp(-1, -2, 0, 0, 0, 10));
+            // Only cards that are new on screen (first draw, Load more) glide in; live refreshes redraw quietly.
+            if (shown > historyAnimated) {
+                Motion.enter(card, shown - historyAnimated - 1);
+            }
         }
+        historyAnimated = Math.max(historyAnimated, shown);
         // Nothing is hidden silently: older orders stay one tap away.
         if (matches > shown) {
             TextView more = Ui.textButton(host, "Load more (" + (matches - shown) + " older)", R.color.primary);
