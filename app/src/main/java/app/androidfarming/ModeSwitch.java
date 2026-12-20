@@ -47,6 +47,7 @@ final class ModeSwitch {
         Haptics.click(from.getWindow().getDecorView());
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
+                DesktopActivity.detach();
                 Intent intent = DesktopActivity.homeIntent(from.getApplicationContext());
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 from.startActivity(intent);

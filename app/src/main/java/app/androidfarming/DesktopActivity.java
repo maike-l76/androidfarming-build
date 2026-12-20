@@ -187,7 +187,12 @@ public class DesktopActivity extends BaseActivity {
 
     /** True while the desktop is open, so screens can lay themselves out for a large window. */
     static boolean isOpen() {
-        return current != null;
+        return current != null && !current.isFinishing();
+    }
+
+    /** Called when the app switches mode: the old desktop no longer counts as open, so the new screen lays itself out for its own mode. */
+    static void detach() {
+        current = null;
     }
 
     /**
