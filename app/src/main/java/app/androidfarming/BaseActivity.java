@@ -74,7 +74,7 @@ abstract class BaseActivity extends Activity {
         }
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.addView(readable(view), new FrameLayout.LayoutParams(-1, -1));
-        final LoadingView loadingView = new LoadingView(this);
+        final LoadingView loadingView = new LoadingView(this).textOnly();
         loadingView.setCaption("Connecting to server");
         this.loading = loadingView;
         frameLayout.addView(loadingView, new FrameLayout.LayoutParams(-1, -1));

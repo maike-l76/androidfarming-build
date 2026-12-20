@@ -181,7 +181,7 @@ public class AccountWebActivity extends Activity {
         this.web.setBackgroundColor(Ui.color(this, R.color.bg));
         this.container.addView(this.web, new FrameLayout.LayoutParams(-2, -2));
         // Never a black window: "Connecting to server" covers the page until its Follow button is there.
-        this.loader = new LoadingView(this);
+        this.loader = new LoadingView(this).textOnly();
         this.loader.setCaption("Connecting to server");
         this.container.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
         this.loadStartedAt = System.currentTimeMillis();

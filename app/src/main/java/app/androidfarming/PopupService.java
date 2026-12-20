@@ -638,7 +638,7 @@ public abstract class PopupService extends Service {
         this.content = new FrameLayout(this.ui);
         this.progress = new ProgressLine(this.ui);
         this.content.addView(this.progress, new FrameLayout.LayoutParams(-1, Ui.dp(this.ui, 3.0f)));
-        this.loader = new LoadingView(this.ui, 52, true);
+        this.loader = new LoadingView(this.ui, 52, true).textOnly();
         this.loader.setCaption("Connecting to server");
         this.content.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
         this.loader.show(12000L);
