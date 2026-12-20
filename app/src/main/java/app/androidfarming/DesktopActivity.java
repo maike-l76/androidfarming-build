@@ -395,7 +395,17 @@ public class DesktopActivity extends BaseActivity {
     private boolean reportPending;
 
     private static void addRunRow(DeskWindow win, String status, String detail) {
-        runRows.add(new RunRow(String.valueOf(win.title), status, detail, System.currentTimeMillis()));
+        // A page is listed with the profile it sits under, so a problem page can be found and fixed.
+        String owner = "";
+        DesktopActivity desk = current;
+        if (desk != null && win.accountId != null) {
+            Account page = AccountStore.get(desk).find(win.accountId);
+            Account parent = page == null || page.parentId == null ? null : AccountStore.get(desk).find(page.parentId);
+            if (parent != null && parent.name != null && !parent.name.isEmpty()) {
+                owner = "  \u00b7  under " + parent.name;
+            }
+        }
+        runRows.add(new RunRow(String.valueOf(win.title) + owner, status, detail, System.currentTimeMillis()));
     }
 
     private void hideReport() {

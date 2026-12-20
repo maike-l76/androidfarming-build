@@ -1572,8 +1572,10 @@ public abstract class PopupService extends Service {
             "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);sendDone(r);}\n" +
             "function rowOf(el){return (el.closest&&el.closest('[role=radio],[role=option],label,[role=button]'))||el;}\n" +
             "function isOff(el){return el.disabled||el.getAttribute('aria-disabled')==='true';}\n" +
+            "function press(t){var b=t.getBoundingClientRect();var o={bubbles:true,cancelable:true,view:window,clientX:b.left+b.width/2,clientY:b.top+b.height/2,button:0};\n" +
+            "try{['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(n){var E=(n.indexOf('pointer')===0&&window.PointerEvent)?PointerEvent:MouseEvent;t.dispatchEvent(new E(n,o));});}catch(e){try{t.click();}catch(e2){}}}\n" +
             "function hit(el){try{el.scrollIntoView({block:'center'});}catch(e){}\n" +
-            "if(window.__afJsClick){lastTap=Date.now();setTimeout(function(){try{el.click();}catch(e){}},@TAP@);return;}\n" +
+            "if(window.__afJsClick){lastTap=Date.now();setTimeout(function(){press(el);var rd=el.querySelector&&el.querySelector('input[type=radio],[role=radio]');if(rd&&rd!==el)press(rd);},@TAP@);return;}\n" +
             "var r=el.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
             "try{if(window.AFField)AFField.pointer(x,y);}catch(e){}\n" +
             "lastTap=Date.now();\n" +
@@ -1586,7 +1588,7 @@ public abstract class PopupService extends Service {
             "if(find(FOLLOW)){fire('unfollowed');return;}\n" +
             "if(now-updatedAt>8000){fire(find(FOLLOWING)?'still-following':'unverified');}\n" +
             "return;}\n" +
-            "if(now-lastTap<1200)return;\n" +
+            "if(now-lastTap<700)return;\n" +
             "if(picked){var up=find(UPDATE);\n" +
             "if(up&&!isOff(up)){hit(up);updated=true;updatedAt=Date.now();return;}\n" +
             "if(find(FOLLOW)&&!find(FOLLOWING)){fire('unfollowed');return;}\n" +
@@ -1597,7 +1599,7 @@ public abstract class PopupService extends Service {
             "if(now-started>25000){fire('notfound');return;}}\n" +
             "if(sheetOpened&&!picked&&now-lastTap>8000){fire('no-unfollow-option');}\n" +
             "}\n" +
-            "timer=setInterval(tick,1500);\n" +
+            "timer=setInterval(tick,800);\n" +
             "})();\n";
 
     private ImageView pointerView() {
