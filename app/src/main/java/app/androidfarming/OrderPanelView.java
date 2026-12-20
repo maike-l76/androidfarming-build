@@ -796,17 +796,20 @@ final class OrderPanelView extends ScrollView {
         return pool;
     }
 
+    private View runPanel;
+
     private void showRunDialog(String heading, String linkLine, final List<Account> pool, String stats, final RunAction action) {
         final int total = pool.size();
         final int cap = Math.min(total, DesktopActivity.MAX_RUN_WINDOWS);
         final int startWith = wantedPages > 0 ? Math.min(wantedPages, total) : total;
         wantedPages = 0;
 
+        // The run form is a card inside this screen (not a popup): it sits at the top until Start or Cancel.
+        closeRunPanel();
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(host, 20.0f);
         box.setPadding(pad, pad, pad, Ui.dp(host, 12.0f));
-        box.setBackground(Ui.card(host, 22.0f));
         box.addView(CardUi.label(host, heading, 20.0f, R.color.text, true));
         TextView linkText = CardUi.label(host, linkLine == null ? "" : linkLine, 12.0f, R.color.muted, false);
         linkText.setSingleLine(true);
@@ -871,17 +874,13 @@ final class OrderPanelView extends ScrollView {
 
         repaint.run();
 
-        // The body scrolls and the buttons stay pinned at the bottom, so Start / Restart is always reachable.
-        ScrollView body = new ScrollView(host);
-        body.setVerticalScrollBarEnabled(false);
-        body.addView(box, new android.view.ViewGroup.LayoutParams(-1, -2));
         LinearLayout outer = new LinearLayout(host);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.addView(body, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        final Dialog modal = Ui.modal(host, outer);
+        outer.setBackground(Ui.card(host, 22.0f));
+        outer.addView(box, new LinearLayout.LayoutParams(-1, -2));
         final TextView cancel = Ui.tonalButton(host, "Cancel");
         final TextView go = Ui.primaryButton(host, "Start run", R.color.primary);
-        cancel.setOnClickListener(v -> modal.dismiss());
+        cancel.setOnClickListener(v -> closeRunPanel());
         final Runnable check = () -> {
             int k = intOf(toOpen, -1);
             int a2 = picked[0];
@@ -899,7 +898,7 @@ final class OrderPanelView extends ScrollView {
                 return;
             }
             ownAtOnce = a2;
-            modal.dismiss();
+            closeRunPanel();
             action.run(pool.subList(0, k), a2);
         });
 
@@ -912,10 +911,17 @@ final class OrderPanelView extends ScrollView {
         int footPad = Ui.dp(host, 22.0f);
         buttons.setPadding(footPad, Ui.dp(host, 8.0f), footPad, footPad);
         outer.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
-        // Tall enough for the content, but never taller than the screen: the body scrolls beyond that.
-        int dialogH = Math.min(host.getResources().getDisplayMetrics().heightPixels - Ui.dp(host, 24.0f), Ui.dp(host, 720.0f));
-        modal.getWindow().setLayout(modal.getWindow().getAttributes().width, dialogH);
-        modal.show();
+        runPanel = outer;
+        content.addView(outer, 0, lp(-1, -2, 0, 0, 0, 14));
+        smoothScrollTo(0, 0);
+    }
+
+    /** Takes the run form off the screen (after Start, Cancel, or before a new one opens). */
+    private void closeRunPanel() {
+        if (runPanel != null) {
+            content.removeView(runPanel);
+            runPanel = null;
+        }
     }
 
     /** The page totals shown above the run inputs. linkId is null for a new link. */
