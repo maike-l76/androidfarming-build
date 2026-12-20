@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.299
+
+- The order screen (New order and history) now opens at its full, centred width on the first draw, not only after a tap. The side padding is worked out from the real width during layout, so the card is no longer cut off on the right.
+
 ## 1.10.298
 
 - Start run and Restart run open inside the order screen, as a card at the top, instead of a popup. Start or Cancel closes it.

@@ -141,6 +141,40 @@ final class OrderPanelView extends ScrollView {
         }
     }
 
+    /**
+     * The single centred column that holds the order form and the history.
+     * Its side padding is worked out in onMeasure from the exact width it is given, so it is
+     * correct on the very first layout and after every resize, and text can never push it wider
+     * than the screen. On the desktop the column is capped at 640dp and centred.
+     */
+    private static final class Column extends LinearLayout {
+        private final Activity host;
+        private int appliedPad = -1;
+
+        Column(Activity host) {
+            super(host);
+            this.host = host;
+            setOrientation(LinearLayout.VERTICAL);
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int full = MeasureSpec.getSize(widthSpec);
+            int side = Ui.dp(host, 16.0f);
+            int pad = side;
+            if (DesktopActivity.isOpen() && full > 0) {
+                int cap = Ui.dp(host, 640.0f);
+                int colW = Math.min(cap, Math.max(0, full - 2 * side));
+                pad = Math.max(side, (full - colW) / 2);
+            }
+            if (pad != appliedPad) {
+                appliedPad = pad;
+                setPadding(pad, Ui.dp(host, 12.0f), pad, Ui.dp(host, 32.0f));
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
+    }
+
     /** A scroll area that wraps its content up to a maximum height and keeps scroll gestures to itself. */
     private static final class MaxScroll extends ScrollView {
         private final int maxPx;
@@ -177,7 +211,7 @@ final class OrderPanelView extends ScrollView {
 
     private final Activity host;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final LinearLayout content;
+    private final Column content;
 
 
     private Choice selected;
@@ -214,10 +248,7 @@ final class OrderPanelView extends ScrollView {
         setVerticalScrollBarEnabled(false);
         setFillViewport(true);
 
-        content = new LinearLayout(host);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int side = Ui.dp(host, 16.0f);
-        content.setPadding(side, Ui.dp(host, 12.0f), side, Ui.dp(host, 32.0f));
+        content = new Column(host);
         addView(content, new ScrollView.LayoutParams(-1, -2));
 
         LinearLayout segments = buildSegments();
@@ -237,17 +268,6 @@ final class OrderPanelView extends ScrollView {
             historyPane.setVisibility(VISIBLE);
         }
         select(SEC_NEW);
-    }
-
-    @Override
-    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        super.onSizeChanged(w, h, oldw, oldh);
-        if (DesktopActivity.isOpen() && w > 0) {
-            // A wide window keeps the form and the history in one tidy, centred column.
-            int min = Ui.dp(host, 16.0f);
-            int pad = Math.max(min, (w - Ui.dp(host, 640.0f)) / 2);
-            content.setPadding(pad, Ui.dp(host, 12.0f), pad, Ui.dp(host, 32.0f));
-        }
     }
 
     /** On the desktop the text is made larger, so it can be read in a big window. */
