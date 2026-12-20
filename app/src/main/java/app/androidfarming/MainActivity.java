@@ -302,11 +302,8 @@ public class MainActivity extends BaseActivity {
         this.linkIcon = plainIcon;
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, inDesktop ? 52.0f : 64.0f)));
         linearLayout.addView(Ui.divider(this));
+        // Landscape shows the same tabs as portrait (Accounts, Pages, Settings), so every function is available.
         View tabsView = buildTabs();
-        if (inDesktop) {
-            // Landscape shows the order screen only: no Accounts / Pages / Settings tabs here.
-            tabsView.setVisibility(8);
-        }
         LinearLayout.LayoutParams tabsParams = new LinearLayout.LayoutParams(-1, -2);
         tabsParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         linearLayout.addView(tabsView, tabsParams);
