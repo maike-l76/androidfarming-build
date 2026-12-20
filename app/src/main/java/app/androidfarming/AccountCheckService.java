@@ -10,7 +10,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.webkit.CookieManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -65,14 +64,25 @@ public class AccountCheckService extends Service {
         total = queue.size();
         AccountCheck.setProgress(this, 0, total);
         try {
-            web = new WebView(getApplicationContext());
-            web.getSettings().setJavaScriptEnabled(true);
-            web.getSettings().setDomStorageEnabled(true);
-            web.getSettings().setAllowFileAccess(false);
-            web.getSettings().setAllowContentAccess(false);
-            web.getSettings().setAllowFileAccessFromFileURLs(false);
-            web.getSettings().setAllowUniversalAccessFromFileURLs(false);
-            web.setWebViewClient(new WebViewClient() {
+            web = newCheckWeb();
+        } catch (Throwable th) {
+            finishAll();
+            return START_NOT_STICKY;
+        }
+        next();
+        return START_NOT_STICKY;
+    }
+
+    /** A fresh WebView for one account: it takes that account's own cookie jar before it loads anything. */
+    private WebView newCheckWeb() {
+        WebView w = new WebView(getApplicationContext());
+            w.getSettings().setJavaScriptEnabled(true);
+            w.getSettings().setDomStorageEnabled(true);
+            w.getSettings().setAllowFileAccess(false);
+            w.getSettings().setAllowContentAccess(false);
+            w.getSettings().setAllowFileAccessFromFileURLs(false);
+            w.getSettings().setAllowUniversalAccessFromFileURLs(false);
+            w.setWebViewClient(new WebViewClient() {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     onLoaded(url);
@@ -85,12 +95,7 @@ public class AccountCheckService extends Service {
                     }
                 }
             });
-        } catch (Throwable th) {
-            finishAll();
-            return START_NOT_STICKY;
-        }
-        next();
-        return START_NOT_STICKY;
+        return w;
     }
 
     @Override
@@ -123,6 +128,20 @@ public class AccountCheckService extends Service {
             settle(my, AccountCheck.LOGGED_OUT);
             return;
         }
+        // Each account is checked in its own WebView and cookie jar, so the check never logs out
+        // another account or a window that is open on the phone.
+        if (!ProfileWebs.supported()) {
+            settle(my, AccountCheck.ERROR);
+            return;
+        }
+        destroyWeb();
+        try {
+            web = newCheckWeb();
+            ProfileWebs.attach(web, current.id);
+        } catch (RuntimeException e) {
+            settle(my, AccountCheck.ERROR);
+            return;
+        }
         ui.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -130,7 +149,7 @@ public class AccountCheckService extends Service {
             }
         }, TIMEOUT_MS);
         final Account account = current;
-        SessionManager.restore(account.plat(), account.cookies, new Runnable() {
+        SessionManager.restoreTo(ProfileWebs.cookies(account.id), account.plat(), account.cookies, new Runnable() {
             @Override
             public void run() {
                 if (my == token && web != null) {
@@ -205,10 +224,6 @@ public class AccountCheckService extends Service {
 
     private void finishAll() {
         destroyWeb();
-        try {
-            CookieManager.getInstance().removeAllCookies(null);
-        } catch (Throwable ignored) {
-        }
         AccountCheck.end(this);
         notifySummary();
         stopSelf();

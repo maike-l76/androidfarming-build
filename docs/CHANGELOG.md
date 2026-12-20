@@ -2,6 +2,11 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.291
+
+- Fixes "Session ended. Please sign in again." on logged-in accounts. Run windows and the background account check used the phone's one shared cookie store and wiped it, which logged out the account open in the browser. Each account now has its own cookie store in run windows and in the account check, and the check no longer clears the shared store.
+- The account check needs a phone whose WebView supports separate profiles. Other phones are reported as an error for each account instead of mixing accounts.
+
 ## 1.10.290
 
 - The "connecting" cover of an account window now lifts only when a visible, enabled Follow button is on the page. Before, a hidden or disabled Follow button could lift it too early.

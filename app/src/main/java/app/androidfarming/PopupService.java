@@ -1708,6 +1708,10 @@ public abstract class PopupService extends Service {
 
     private void createWeb() {
         this.web = new WebView(this.ui);
+        if (this.accountId != null && ProfileWebs.supported()) {
+            // Each account has its own cookie jar: this window cannot log out another account.
+            ProfileWebs.attach(this.web, this.accountId);
+        }
         this.web.setBackgroundColor(Ui.color(this.ui, R.color.bg));
         configureWeb();
         this.web.addJavascriptInterface(new FieldBridge(), "AFField");
@@ -1724,7 +1728,9 @@ public abstract class PopupService extends Service {
     private void startSession() {
         final WebView webView = this.web;
         final String resume = takeResume();
-        SessionManager.restore(this.cookies, new Runnable() { // from class: app.androidfarming.PopupService.10
+        CookieManager jar = (this.accountId != null && ProfileWebs.supported())
+                ? ProfileWebs.cookies(this.accountId) : CookieManager.getInstance();
+        SessionManager.restoreTo(jar, Platform.FACEBOOK, this.cookies, new Runnable() { // from class: app.androidfarming.PopupService.10
             @Override // java.lang.Runnable
             public void run() {
                 String homeUrl;
