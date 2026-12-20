@@ -102,14 +102,6 @@ public final class Platform {
         return false;
     }
 
-    public String toDesktop(String str) {
-        return this == FACEBOOK ? str.replace("//m.facebook.com", "//www.facebook.com") : str;
-    }
-
-    public String toMobile(String str) {
-        return this == FACEBOOK ? str.replace("//www.facebook.com", "//m.facebook.com") : str;
-    }
-
     public String initial() {
         return this.name.substring(0, 1);
     }

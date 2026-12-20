@@ -373,23 +373,7 @@ final class OrderHistory {
         return 0;
     }
 
-    /** Every order as CSV text, oldest first, for sharing or backing up outside the app. */
-    static String toCsv(Context context) {
-        List<Entry> list = new ArrayList<>(all(context));
-        java.util.Collections.reverse(list);
-        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US);
-        StringBuilder sb = new StringBuilder("order_id,title,link,status,requested,opened,skipped,started,finished\n");
-        for (Entry e : list) {
-            sb.append(csv(e.orderId)).append(',').append(csv(e.title)).append(',').append(csv(e.url)).append(',')
-                    .append(e.finished() ? "completed" : "stopped").append(',')
-                    .append(e.total).append(',').append(e.opened).append(',').append(e.failed).append(',')
-                    .append(fmt.format(new java.util.Date(e.startedAt))).append(',')
-                    .append(e.finished() ? fmt.format(new java.util.Date(e.finishedAt)) : "").append('\n');
-        }
-        return sb.toString();
-    }
-
-    private static String csv(String v) {
+        private static String csv(String v) {
         String t = v == null ? "" : v;
         // A value starting with = + - @ would run as a formula in a spreadsheet: it is prefixed with an apostrophe.
         if (!t.isEmpty() && "=+-@".indexOf(t.charAt(0)) >= 0) {

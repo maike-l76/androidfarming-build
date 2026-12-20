@@ -632,14 +632,6 @@ public class DesktopActivity extends BaseActivity {
         return out;
     }
 
-    private static void drawRowHeader(android.graphics.Canvas canvas, float y, int margin, android.graphics.Paint bold) {
-        canvas.drawText("#", margin, y, bold);
-        canvas.drawText("Account / page", margin + 30.0f, y, bold);
-        canvas.drawText("Status", margin + 250.0f, y, bold);
-        canvas.drawText("Detail", margin + 330.0f, y, bold);
-        canvas.drawText("Time", margin + 455.0f, y, bold);
-    }
-
     private static String clip(String text, int max) {
         if (text == null) {
             return "";
@@ -1158,15 +1150,7 @@ public class DesktopActivity extends BaseActivity {
         win.statusView.setText(text);
     }
 
-    /** Page windows are named by position, never by the account or page ID. Their state is the chip beside it. */
-    private String windowLabel(DeskWindow win, int index) {
-        if (!win.run) {
-            return String.valueOf(win.title);
-        }
-        return "Agent " + index;
-    }
-
-    /** The run state of a page window: Running, Stopping, Done, or Failed with its reason. */
+        /** The run state of a page window: Running, Stopping, Done, or Failed with its reason. */
     private String runStatus(DeskWindow win) {
         if (win.runFailed != null) {
             return "Failed";
@@ -1175,48 +1159,6 @@ public class DesktopActivity extends BaseActivity {
             return "Done";
         }
         return this.stopping ? "Stopping" : "Running";
-    }
-
-    private TextView statusChip(DeskWindow win, boolean active) {
-        String status = runStatus(win);
-        TextView chip = new TextView(this);
-        chip.setText(status);
-        chip.setSingleLine(true);
-        chip.setGravity(Gravity.CENTER);
-        chip.setTypeface(null, android.graphics.Typeface.BOLD);
-        chip.setTextSize(10.0f * this.sideScale);
-        int color;
-        if ("Failed".equals(status)) {
-            color = Ui.color(this, R.color.danger);
-        } else if ("Done".equals(status)) {
-            color = Ui.color(this, R.color.muted);
-        } else {
-            color = Ui.color(this, active ? R.color.on_primary : R.color.primary);
-        }
-        chip.setTextColor(color);
-        int pad = Ui.dp(this, 6.0f);
-        chip.setPadding(pad, Ui.dp(this, 2.0f), pad, Ui.dp(this, 2.0f));
-        chip.setBackground(Ui.shape(active ? 0x33FFFFFF : 0x1F000000, Ui.dp(this, 8.0f)));
-        return chip;
-    }
-
-    private LinearLayout.LayoutParams chipParams() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
-        params.rightMargin = Ui.dp(this, 4.0f);
-        return params;
-    }
-
-    private ImageView rowButton(int iconRes, int tint, View.OnClickListener listener) {
-        ImageView button = new ImageView(this);
-        button.setImageResource(iconRes);
-        button.setImageTintList(ColorStateList.valueOf(tint));
-        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = Ui.dp(this, 7.0f);
-        button.setPadding(pad, pad, pad, pad);
-        button.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 34.0f * this.sideScale), Ui.dp(this, 34.0f * this.sideScale)));
-        button.setClickable(true);
-        button.setOnClickListener(listener);
-        return button;
     }
 
     /**

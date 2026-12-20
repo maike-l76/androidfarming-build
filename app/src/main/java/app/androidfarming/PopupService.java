@@ -1077,10 +1077,6 @@ public abstract class PopupService extends Service {
         return iconButton;
     }
 
-    public int minWidth() {
-        return Ui.dp(this.ui, 280.0f);
-    }
-
     public int minHeight() {
         return Ui.dp(this.ui, 200.0f);
     }

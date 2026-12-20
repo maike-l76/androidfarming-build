@@ -139,19 +139,7 @@ final class AccountTransfer {
 
     // ------------------------------------------------------------------ import
 
-    /** Opens the phone's file picker. The result comes back to {@link #onResult}. */
-    static void pickFile(Activity host) {
-        try {
-            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            pick.addCategory(Intent.CATEGORY_OPENABLE);
-            pick.setType("*/*");
-            host.startActivityForResult(pick, REQ_IMPORT_FILE);
-        } catch (Throwable th) {
-            Ui.toast(host, R.string.transfer_failed);
-        }
-    }
-
-    /** Handles the file the user picked. Returns true when the request code was ours. */
+        /** Handles the file the user picked. Returns true when the request code was ours. */
     static boolean onResult(final Activity host, int request, int result, Intent data, final Runnable refresh) {
         if (request != REQ_IMPORT_FILE) {
             return false;

@@ -355,29 +355,6 @@ public class SettingsActivity extends BaseActivity {
         return linearLayout;
     }
 
-    public void chooseMode(boolean z) {
-        if (Prefs.desktopMode(this) != z) {
-            Prefs.setDesktopMode(this, z);
-            setContentView(buildUi());
-        }
-    }
-
-    private View modeRow(String str, String str2, boolean z, View.OnClickListener onClickListener) {
-        FrameLayout frameLayout = new FrameLayout(this);
-        int color = Ui.color(this, R.color.primary);
-        GradientDrawable shape = Ui.shape(0, Ui.dp(this, 12.0f));
-        shape.setStroke(Ui.dp(this, 2.0f), z ? color : Ui.color(this, R.color.muted));
-        frameLayout.setBackground(shape);
-        if (z) {
-            View view = new View(this);
-            view.setBackground(Ui.shape(color, Ui.dp(this, 7.0f)));
-            frameLayout.addView(view, new FrameLayout.LayoutParams(Ui.dp(this, 12.0f), Ui.dp(this, 12.0f), 17));
-        }
-        frameLayout.setMinimumWidth(Ui.dp(this, 24.0f));
-        frameLayout.setMinimumHeight(Ui.dp(this, 24.0f));
-        return row(str, str2, frameLayout, onClickListener);
-    }
-
     private TextView sectionTitleText(String str) {
         return Ui.sectionTitle(this, str);
     }

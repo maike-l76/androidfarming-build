@@ -161,18 +161,7 @@ final class Prefs {
         FloatState.setLinkHeld(context, id, held);
     }
 
-    public static void setFloatPaused(Context context, boolean z) {
-        sp(context).edit().putBoolean(FLOAT_PAUSED, z).commit();
-    }
-
-    /** Takes the next order number (1, 2, 3 …) and saves the counter. Never gives the same number twice. */
-    public static synchronized int takeOrderNumber(Context context) {
-        int next = sp(context).getInt("order_seq", 0) + 1;
-        sp(context).edit().putInt("order_seq", next).commit();
-        return next;
-    }
-
-    /** Windows of one link that were stopped (their pages go back to waiting until Restart). */
+        /** Windows of one link that were stopped (their pages go back to waiting until Restart). */
     public static Set<String> stoppedIds(Context context, String linkId) {
         return new HashSet(sp(context).getStringSet("stopped_" + linkId, new HashSet()));
     }
@@ -356,10 +345,6 @@ final class Prefs {
     /** The Follow / close speed: 0 Fast (default), 1 Normal, 2 Slow. */
     public static int followMode(Context context) {
         return Math.max(0, Math.min(2, sp(context).getInt(FOLLOW_MODE, 0)));
-    }
-
-    public static void setFollowMode(Context context, int mode) {
-        sp(context).edit().putInt(FOLLOW_MODE, Math.max(0, Math.min(2, mode))).commit();
     }
 
     public static void setFloatMax(Context context, int i) {

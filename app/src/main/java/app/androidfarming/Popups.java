@@ -335,29 +335,7 @@ final class Popups {
         return out;
     }
 
-    /** Restarts a window: its page is loaded again from the start. */
-    static void restartWindow(Context context, String accountId) {
-        for (int s = 1; s <= SLOTS; s++) {
-            if (accountId.equals(ownerOf(context, s))) {
-                Intent it = new Intent(context, cls(s));
-                it.putExtra("id", accountId);
-                it.putExtra("restart", true);
-                start(context, it);
-                return;
-            }
-        }
-    }
-
-    /** Closes a window the user chose to close: its page stays closed for its link, as with its X button. */
-    static void closeByUser(Context context, String accountId) {
-        String linkId = linkOf(context, accountId);
-        if (linkId != null) {
-            OpenedStore.add(context, linkId, java.util.Collections.singletonList(accountId));
-        }
-        close(context, accountId);
-    }
-
-    /** Shows the control panel while any floating window is open. */
+            /** Shows the control panel while any floating window is open. */
     /** The links that have windows open or pages waiting: what the floating button closes and later reopens. */
     static Set<String> activeLinks(Context context) {
         Set<String> out = new HashSet<>(busyLinks(context));

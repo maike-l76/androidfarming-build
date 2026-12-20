@@ -194,15 +194,7 @@ final class OwnServices {
         return arr;
     }
 
-    /** Price text as shown in the list: whole numbers without decimals, otherwise two places. */
-    static String priceText(double price) {
-        if (price == Math.rint(price)) {
-            return String.format(Locale.US, "%.0f", price);
-        }
-        return String.format(Locale.US, "%.2f", price);
-    }
-
-    private static void write(Context c, List<Service> list) {
+        private static void write(Context c, List<Service> list) {
         DriveSync.onChanged(c); // own services are part of the Drive backup
         JSONArray arr = new JSONArray();
         try {

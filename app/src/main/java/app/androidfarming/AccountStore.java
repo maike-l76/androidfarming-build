@@ -1058,21 +1058,6 @@ public final class AccountStore {
         rename(str, null);
     }
 
-    public void setDesktop(final String str, final boolean z) {
-        Prefs.setDesktopMode(this.f0app, z);
-        edit(new Edit() { // from class: app.androidfarming.AccountStore.8
-            @Override // app.androidfarming.AccountStore.Edit
-            public boolean apply(List<Account> list) {
-                Account byId = AccountStore.byId(list, str);
-                if (byId == null || byId.desktop == z) {
-                    return false;
-                }
-                byId.desktop = z;
-                return true;
-            }
-        });
-    }
-
     /** Same real login: same platform + user (+ same page of that user). */
     private static Account sameLogin(List<Account> list, Account x) {
         for (Account o : list) {

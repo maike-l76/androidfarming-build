@@ -1657,31 +1657,7 @@ public class MainActivity extends BaseActivity {
         return box;
     }
 
-    /** A full-width section title: small upper-case label, a count pill and a hairline. */
-    private View sectionHeader(String title, int count, int accentText, int accentBg) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 14.0f), Ui.dp(this, 4.0f), Ui.dp(this, 8.0f));
-        TextView label = CardUi.label(this, title.toUpperCase(java.util.Locale.ENGLISH), 12.0f, R.color.muted, true);
-        label.setLetterSpacing(0.08f);
-        row.addView(label);
-        TextView pill = CardUi.label(this, String.valueOf(count), 11.0f, accentText, true);
-        pill.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 2.0f), Ui.dp(this, 8.0f), Ui.dp(this, 2.0f));
-        pill.setBackground(Ui.shape(Ui.color(this, accentBg), Ui.dp(this, 10.0f)));
-        LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(-2, -2);
-        pillParams.leftMargin = Ui.dp(this, 8.0f);
-        row.addView(pill, pillParams);
-        View line = new View(this);
-        line.setBackgroundColor(Ui.color(this, R.color.outline));
-        LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 1.0f), 1.0f);
-        lineParams.leftMargin = Ui.dp(this, 10.0f);
-        row.addView(line, lineParams);
-        this.wideViews.add(row);
-        return row;
-    }
-
-    /**
+        /**
      * A compact card for the Safe area and Servers sections: avatar, name with a quiet subtitle,
      * and one pill on the right (page count, or the status). The whole row opens the account.
      */
@@ -1828,33 +1804,7 @@ public class MainActivity extends BaseActivity {
         popup.show();
     }
 
-    /** Long-press on a Safe area account: move it to the active Accounts area, or switch Disabled. */
-    private void showSafeMenu(final Account account, View anchor) {
-        PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, 1, 0, "Move to Accounts");
-        popup.getMenu().add(0, 2, 1, account.disabled ? "Enable account" : "Disable account");
-        popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
-            @Override
-            public boolean onMenuItemClick(MenuItem item) {
-                if (item.getItemId() == 1) {
-                    if (MainActivity.this.isSuspended(account)) {
-                        Toast.makeText(MainActivity.this, "A suspended account cannot be moved. Fix it first.", Toast.LENGTH_LONG).show();
-                        return true;
-                    }
-                    MainActivity.this.store.setLimited(account.id, 0L);
-                    MainActivity.this.store.setDisabled(account.id, false);
-                    MainActivity.this.activeSection = "accounts";
-                } else {
-                    MainActivity.this.store.setDisabled(account.id, !account.disabled);
-                }
-                MainActivity.this.refresh();
-                return true;
-            }
-        });
-        popup.show();
-    }
-
-    /** Long-press on a server: add a page, disable it, take it off the server list, or remove the account. */
+        /** Long-press on a server: add a page, disable it, take it off the server list, or remove the account. */
     private void showServerMenu(final Account account, View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add(0, 1, 0, "Add new page");
