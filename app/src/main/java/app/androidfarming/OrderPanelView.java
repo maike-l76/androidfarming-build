@@ -946,7 +946,7 @@ final class OrderPanelView extends ScrollView {
         }
         historyList.removeAllViews();
         List<RunStore.Run> runs = RunStore.all(host);
-        List<Account> pages = OwnPages.list(host);
+        List<Account> pages = OwnPages.listAll(host);
         List<OrderHistory.Entry> orders = OrderHistory.all(host);
         Set<String> matched = new HashSet<>();
         List<Object[]> items = new ArrayList<>();
@@ -1056,9 +1056,15 @@ final class OrderPanelView extends ScrollView {
             actions.addView(whatsappButton(order, r.title, done, opened), lp(-2, -2, 0, 0, 16, 0));
         }
         if (available > 0 && !held) {
-            TextView more = Ui.textButton(host, "Open more", R.color.primary);
+            // Restart takes every page this link has not followed yet, the skipped ones included.
+            TextView more = Ui.textButton(host, "Restart (" + available + ")", R.color.primary);
             more.setOnClickListener(v -> showRestartDialog(r));
             actions.addView(more, lp(-2, -2, 0, 0, 16, 0));
+        }
+        if (opened > 0) {
+            TextView unfollow = Ui.textButton(host, "Remove followers", R.color.primary);
+            unfollow.setOnClickListener(v -> removeFollowers(r, openedIds));
+            actions.addView(unfollow, lp(-2, -2, 0, 0, 16, 0));
         }
         TextView details = Ui.textButton(host, "Details", R.color.primary);
         details.setOnClickListener(v -> showRunDetails(r));

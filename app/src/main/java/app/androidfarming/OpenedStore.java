@@ -210,7 +210,7 @@ final class OpenedStore {
 
     /** Pages (the same list as New Order) that this link has not opened yet. */
     static List<Account> pending(Context c, String linkId) {
-        return pending(linkId, opened(c, linkId), OwnPages.list(c));
+        return pending(linkId, opened(c, linkId), OwnPages.listAll(c));
     }
 
     /** Same as pending(), using data the caller already read. Reads no files and no accounts itself. */

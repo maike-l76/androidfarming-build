@@ -1648,6 +1648,11 @@ public class DesktopActivity extends BaseActivity {
                             BgWork.run(() -> {
                                 OpenedStore.add(app, link, Collections.singletonList(account));
                                 RunStore.recordFollow(app, link, account);
+                                // A page that followed is healthy: a flag from an earlier skip is lifted.
+                                Account followed = AccountStore.get(app).find(account);
+                                if (followed != null && followed.flagged) {
+                                    AccountStore.get(app).setFlagged(account, false);
+                                }
                             });
                         }
                         desk.checkBatch();

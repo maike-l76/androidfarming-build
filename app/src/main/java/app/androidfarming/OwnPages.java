@@ -34,6 +34,17 @@ final class OwnPages {
         return out;
     }
 
+    /** Every Facebook page, flagged ones too: what a Restart can take, so no skipped page is ever lost. */
+    static List<Account> listAll(Context c) {
+        List<Account> out = list(c);
+        for (Account a : AccountStore.get(c).all()) {
+            if (a.plat() == Platform.FACEBOOK && a.isPage() && a.flagged && !out.contains(a)) {
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
     /**
      * Kept for callers that count skipped pages. Emergency safe only stops new pages being added under a
      * profile: its existing pages keep working and are opened by runs as normal, so nothing is skipped.
