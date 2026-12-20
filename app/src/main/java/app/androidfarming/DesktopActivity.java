@@ -235,6 +235,7 @@ public class DesktopActivity extends BaseActivity {
     private void beginRun(String linkId, List<Account> accounts, String url, int atOnce) {
         runRows.clear();
         runStartedAt = System.currentTimeMillis();
+        this.reportPending = false;
         hideReport();
         if (this.activeLinkId != null) {
             // A run is already going: this one waits its turn instead of cutting the first one off.
@@ -345,8 +346,9 @@ public class DesktopActivity extends BaseActivity {
         this.activeLinkId = null;
         this.stopping = false;
         finishLink(linkId);
+        this.reportPending = this.linkQueue.isEmpty();
         refreshTaskbar();
-        if (this.linkQueue.isEmpty()) {
+        if (this.reportPending) {
             renderReport();
         }
         if (!this.linkQueue.isEmpty()) {
@@ -392,6 +394,8 @@ public class DesktopActivity extends BaseActivity {
     private static final List<RunRow> runRows = new ArrayList<>();
     private static long runStartedAt;
     private View reportView;
+    /** True from the end of the last run until its report is closed: only the report is shown then. */
+    private boolean reportPending;
 
     private static void addRunRow(DeskWindow win, String status, String detail) {
         runRows.add(new RunRow(String.valueOf(win.title), status, detail, System.currentTimeMillis()));
@@ -402,6 +406,13 @@ public class DesktopActivity extends BaseActivity {
             this.desk.removeView(this.reportView);
             this.reportView = null;
         }
+    }
+
+    /** Closing the report brings the Dashboard back. */
+    private void closeReport() {
+        hideReport();
+        this.reportPending = false;
+        openApp(APPS[0]);
     }
 
     /** The finished run's report, shown on the empty desktop. */
@@ -440,7 +451,7 @@ public class DesktopActivity extends BaseActivity {
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
         TextView x = Ui.text(this, "\u2715", 18.0f, R.color.muted, true);
         x.setPadding(Ui.dp(this, 10.0f), 0, 0, 0);
-        x.setOnClickListener(v -> hideReport());
+        x.setOnClickListener(v -> closeReport());
         header.addView(x, new LinearLayout.LayoutParams(-2, -2));
         card.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
@@ -492,10 +503,7 @@ public class DesktopActivity extends BaseActivity {
         pdf.setOnClickListener(v -> exportReportPdf());
         actions.addView(pdf, new LinearLayout.LayoutParams(0, -2, 1.0f));
         TextView close = Ui.primaryButton(this, "Back to Dashboard", R.color.primary);
-        close.setOnClickListener(v -> {
-            hideReport();
-            openApp(APPS[0]);
-        });
+        close.setOnClickListener(v -> closeReport());
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         closeLp.leftMargin = Ui.dp(this, 10.0f);
         actions.addView(close, closeLp);
@@ -1817,8 +1825,8 @@ public class DesktopActivity extends BaseActivity {
                     win.root.setVisibility(View.GONE);
                 }
             }
-        } else if (runNow == 0 && this.lastRunCount > 0) {
-            // The run is over: the Dashboard comes back.
+        } else if (runNow == 0 && this.lastRunCount > 0 && !this.reportPending) {
+            // The run is over and its report is closed: the Dashboard comes back.
             boolean back = false;
             for (DeskWindow win : this.windows) {
                 if (!win.run && win.minimized) {
