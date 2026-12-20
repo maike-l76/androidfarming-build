@@ -1361,6 +1361,15 @@ public class MainActivity extends BaseActivity {
         }
         if (account.isPage() && account.flagged) {
             CardUi.addFooter(this, build, getString(R.string.card_flagged), R.color.danger);
+            // Show which account (profile ID) this flagged page belongs to, so the user can find it.
+            Account owner = AccountStore.byId(list, account.parentId);
+            if (owner == null) {
+                CardUi.addFooter(this, build, getString(R.string.card_under_removed), R.color.primary_text);
+            } else {
+                String ownerId = (owner.userId == null || owner.userId.length() == 0) ? "—" : owner.userId;
+                String ownerName = (owner.name == null || owner.name.length() == 0) ? "Facebook account" : owner.name;
+                CardUi.addFooter(this, build, getString(R.string.card_under_owner, ownerName, ownerId), R.color.primary_text);
+            }
         }
         if (!account.isPage() && isSuspended(account)) {
             CardUi.addFooter(this, build, AccountCheck.label(this, AccountCheck.status(this, account.id)), R.color.danger);

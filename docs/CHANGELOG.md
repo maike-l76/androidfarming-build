@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.286
+
+- Flagged pages: each flagged page card shows the account it belongs to ("Under: <name> · ID <Facebook ID>"), so you can find the profile where the problem page sits.
+
 ## 1.10.285
 
 - Remove followers: after choosing Unfollow, the window waits until the Update button is enabled before pressing it. If Update stays disabled (the Unfollow choice did not register), Unfollow is chosen again, up to 3 times, before the window reports "update-disabled".

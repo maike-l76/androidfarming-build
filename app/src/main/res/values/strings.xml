@@ -75,6 +75,8 @@
     <string name="page_id_copied">Page ID %s copied and flagged</string>
     <string name="search_pages_hint">Search by page ID or name</string>
     <string name="card_flagged">Flagged for fixing. Open ⋮ and choose Unflag page after you fix it.</string>
+    <string name="card_under_owner">Under: %1$s  ·  ID %2$s</string>
+    <string name="card_under_removed">Under: account removed from the list</string>
     <string name="menu_flag_page">Flag page (copy ID)</string>
     <string name="menu_unflag_page">Unflag page</string>
     <string name="save_page_done">This page was saved in our server. It stays in its own new session.</string>
