@@ -142,6 +142,10 @@ public class DesktopActivity extends BaseActivity {
     /** The canvas and its panels, so the side panels can be sized to the free width. */
     private LinearLayout canvasView;
     private View navView;
+    /** The rail shows icons only while pages are running and the Dashboard window is tucked away. */
+    private boolean navCollapsed;
+    private boolean navBuiltCollapsed;
+    private int lastRunCount;
     private int navWidthPx;
     /** Scale of the side panels' items: 1 at the normal width, up to 1.8 when the windows leave room. */
     private float sideScale = 1f;
@@ -771,6 +775,7 @@ public class DesktopActivity extends BaseActivity {
     /** The desktop is laid out at this fixed size (dp) and scaled to fit the phone screen, so every size and font stays in proportion. */
     private static final int CANVAS_H_DP = 720;
     private static final int NAV_DP = 150;
+    private static final int NAV_SLIM_DP = 64;
 
     private View buildUi() {
         final LinearLayout canvas = new LinearLayout(this);
@@ -847,9 +852,11 @@ public class DesktopActivity extends BaseActivity {
 
     /** The left rail: the screens the desktop opens, each with its icon. */
     private View buildNav() {
+        this.navBuiltCollapsed = this.navCollapsed;
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.VERTICAL);
-        nav.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f));
+        int navPad = Ui.dp(this, this.navBuiltCollapsed ? 6.0f : 8.0f);
+        nav.setPadding(navPad, Ui.dp(this, 10.0f), navPad, Ui.dp(this, 10.0f));
         nav.setBackground(panelBackground());
         for (App app : APPS) {
             nav.addView(launcher(app), pillParams(this.sideScale));
@@ -867,7 +874,9 @@ public class DesktopActivity extends BaseActivity {
         cpTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         cpTitle.setTextColor(Ui.color(this, R.color.muted));
         cpTitle.setPadding(0, 0, 0, Ui.dp(this, 6.0f * this.sideScale));
-        runBox.addView(cpTitle, new LinearLayout.LayoutParams(-1, -2));
+        if (!this.navBuiltCollapsed) {
+            runBox.addView(cpTitle, new LinearLayout.LayoutParams(-1, -2));
+        }
         this.statRunning = statRow(runBox, "Running", 0xFF3B82F6);
         this.statDone = statRow(runBox, "Done", 0xFF16A34A);
         this.statFailed = statRow(runBox, "Failed", 0xFFDC2626);
@@ -914,6 +923,26 @@ public class DesktopActivity extends BaseActivity {
 
     /** One line of the control panel: a coloured dot, the label and the number on the right. */
     private TextView statRow(LinearLayout parent, String label, int color) {
+        if (this.navBuiltCollapsed) {
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            TextView num = new TextView(this);
+            num.setText("0");
+            num.setTextSize(16.0f);
+            num.setTypeface(null, android.graphics.Typeface.BOLD);
+            num.setTextColor(color);
+            cell.addView(num, new LinearLayout.LayoutParams(-2, -2));
+            TextView tiny = new TextView(this);
+            tiny.setText(label);
+            tiny.setTextSize(9.0f);
+            tiny.setTextColor(Ui.color(this, R.color.muted));
+            cell.addView(tiny, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(-1, -2);
+            cellLp.bottomMargin = Ui.dp(this, 4.0f);
+            parent.addView(cell, cellLp);
+            return num;
+        }
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -949,13 +978,19 @@ public class DesktopActivity extends BaseActivity {
         icon.setImageResource(iconRes);
         icon.setImageTintList(ColorStateList.valueOf(Ui.color(this, R.color.text)));
         pill.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f)));
-        TextView label = new TextView(this);
-        label.setText(text);
-        label.setTextColor(Ui.color(this, R.color.text));
-        label.setTextSize(13.0f);
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
-        labelParams.leftMargin = Ui.dp(this, 10.0f);
-        pill.addView(label, labelParams);
+        if (this.navBuiltCollapsed) {
+            pill.setGravity(Gravity.CENTER);
+            pill.setPadding(0, 0, 0, 0);
+            pill.setContentDescription(text);
+        } else {
+            TextView label = new TextView(this);
+            label.setText(text);
+            label.setTextColor(Ui.color(this, R.color.text));
+            label.setTextSize(13.0f);
+            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
+            labelParams.leftMargin = Ui.dp(this, 10.0f);
+            pill.addView(label, labelParams);
+        }
         pill.setClickable(true);
         pill.setOnClickListener(v -> {
             Haptics.click(v);
@@ -988,18 +1023,34 @@ public class DesktopActivity extends BaseActivity {
         badge.setPadding(pad, pad, pad, pad);
         badge.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 9.0f)));
         pill.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 30.0f * this.sideScale), Ui.dp(this, 30.0f * this.sideScale)));
+        if (this.navBuiltCollapsed) {
+            pill.setGravity(Gravity.CENTER);
+            pill.setPadding(0, 0, 0, 0);
+            pill.setContentDescription(getString(app.titleRes));
+        }
         TextView label = new TextView(this);
         label.setText(app.titleRes);
         label.setTextColor(Ui.color(this, R.color.text));
         label.setTextSize(13.0f * this.sideScale);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
         labelParams.leftMargin = Ui.dp(this, 8.0f * this.sideScale);
-        pill.addView(label, labelParams);
+        if (!this.navBuiltCollapsed) {
+            pill.addView(label, labelParams);
+        }
         pill.setClickable(true);
         pill.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 Haptics.click(view);
+                DeskWindow shown = find(app.type);
+                if (shown != null && !shown.minimized && runWindowCount() > 0) {
+                    // While pages run, the Dashboard button opens and tucks away the Dashboard.
+                    shown.minimized = true;
+                    shown.root.setVisibility(View.GONE);
+                    tile();
+                    refreshTaskbar();
+                    return;
+                }
                 openApp(app);
             }
         });
@@ -1018,7 +1069,7 @@ public class DesktopActivity extends BaseActivity {
             if (win.run && !win.runDone) {
                 running++;
             }
-            if (win.minimized) {
+            if (win.minimized && win.run) {
                 anyMinimized = true;
             }
             paintStatusStrip(win, index);
@@ -1735,12 +1786,41 @@ public class DesktopActivity extends BaseActivity {
         if (deskW <= 0 || deskH <= 0) {
             return;
         }
+        int runNow = runWindowCount();
+        if (runNow > 0 && this.lastRunCount == 0) {
+            // Pages started: they take the whole display and the menu closes to its slim rail.
+            for (DeskWindow win : this.windows) {
+                if (!win.run && !win.minimized) {
+                    win.minimized = true;
+                    win.root.setVisibility(View.GONE);
+                }
+            }
+        } else if (runNow == 0 && this.lastRunCount > 0) {
+            // The run is over: the Dashboard comes back.
+            boolean back = false;
+            for (DeskWindow win : this.windows) {
+                if (!win.run && win.minimized) {
+                    win.minimized = false;
+                    win.root.setVisibility(View.VISIBLE);
+                    back = true;
+                }
+            }
+            if (!back && find(MainActivity.class) == null) {
+                this.desk.post(() -> openApp(APPS[0]));
+            }
+        }
+        this.lastRunCount = runNow;
         List<DeskWindow> apps = new ArrayList<>();
         List<DeskWindow> runs = new ArrayList<>();
         for (DeskWindow win : this.windows) {
             if (!win.minimized) {
                 (win.run ? runs : apps).add(win);
             }
+        }
+        this.navCollapsed = apps.isEmpty() && !runs.isEmpty();
+        if (sideways && this.navCollapsed) {
+            navMin = Ui.dp(this, NAV_SLIM_DP);
+            deskW = this.canvasView.getWidth() - navMin - ctlMin;
         }
         Collections.sort(apps, (a, b) -> a.slot - b.slot);
         Collections.sort(runs, (a, b) -> a.slot - b.slot);
@@ -1772,7 +1852,7 @@ public class DesktopActivity extends BaseActivity {
         setWidth(this.desk, deskUsed);
         setWidth(this.navView, nav);
         this.navWidthPx = nav;
-        if (Math.abs(this.sideScale - 1f) > 0.05f) {
+        if (Math.abs(this.sideScale - 1f) > 0.05f || this.navBuiltCollapsed != this.navCollapsed) {
             this.sideScale = 1f;
             rebuildSides();
         }

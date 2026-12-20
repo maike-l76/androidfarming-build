@@ -244,6 +244,17 @@ final class OrderPanelView extends ScrollView {
         select(SEC_NEW);
     }
 
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (DesktopActivity.isOpen() && w > 0) {
+            // A wide window keeps the form and the history in one tidy, centred column.
+            int min = Ui.dp(host, 16.0f);
+            int pad = Math.max(min, (w - Ui.dp(host, 640.0f)) / 2);
+            content.setPadding(pad, Ui.dp(host, 12.0f), pad, Ui.dp(host, 32.0f));
+        }
+    }
+
     /** On the desktop the text is made larger, so it can be read in a big window. */
     private void enlargeForDesktop() {
         if (DesktopActivity.isOpen()) {
@@ -549,6 +560,7 @@ final class OrderPanelView extends ScrollView {
         } else {
             linkCount.setText("");
         }
+        linkCount.setVisibility(count > 1 ? VISIBLE : GONE);
 
         boolean runnable = picked && selected.runnable();
         boolean valid = runnable && count >= 1;

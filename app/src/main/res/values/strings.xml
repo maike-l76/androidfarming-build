@@ -222,7 +222,7 @@
     <string name="account_check_problem_list">Accounts with problems (%1$d)</string>
     <string name="account_check_repair">Repair</string>
     <string name="open_account">Open</string>
-    <string name="desk_new_order">New order</string>
+    <string name="desk_new_order">Dashboard</string>
     <string name="desk_accounts">Accounts</string>
     <string name="desk_pages">Pages</string>
     <string name="desk_account_check">Account check</string>

@@ -43,6 +43,23 @@ public class AccountWebActivity extends Activity {
     private LoadingView loader;
     private long loadStartedAt;
     private boolean polling;
+    /** The follow script is put on a page only once, and only after "Connecting to server" has gone. */
+    private boolean injected;
+
+    private void injectRunScripts() {
+        if (this.injected || this.gone || this.web == null || !this.run || this.finished) {
+            return;
+        }
+        this.injected = true;
+        WebView view = this.web;
+        // Clicks in this window are sent as page events, which do not depend on screen coordinates.
+        view.evaluateJavascript("window.__afJsClick=true;", null);
+        view.evaluateJavascript("window.__afTok='" + this.afToken + "';", null);
+        view.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
+        view.evaluateJavascript(this.unfollow
+                ? PopupService.unfollowScriptFor(this)
+                : PopupService.actionScriptFor(this), null);
+    }
 
     /** 1 once the page shows a Follow / Following (or friend) button, so the window is really ready. */
     private static final String READY_JS = "(function(){function ok(s){s=(s||'').trim().toLowerCase();"
@@ -76,6 +93,8 @@ public class AccountWebActivity extends Activity {
                             if (AccountWebActivity.this.loader != null) {
                                 AccountWebActivity.this.loader.hide();
                             }
+                            // Only now does the window look at the page: find Follow, press it, then close.
+                            AccountWebActivity.this.injectRunScripts();
                         } else {
                             AccountWebActivity.this.handler.postDelayed(AccountWebActivity.this.pollAgain, 350L);
                         }
@@ -145,6 +164,7 @@ public class AccountWebActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap icon) {
                 AccountWebActivity.this.loadStartedAt = System.currentTimeMillis();
+                AccountWebActivity.this.injected = false;
                 if (AccountWebActivity.this.loader != null) {
                     AccountWebActivity.this.loader.show(30000L);
                 }
@@ -154,15 +174,6 @@ public class AccountWebActivity extends Activity {
             public void onPageFinished(WebView view, String pageUrl) {
                 waitUntilReady();
                 fitPage();
-                if (AccountWebActivity.this.run && !AccountWebActivity.this.finished) {
-                    // Clicks in this window are sent as page events, which do not depend on screen coordinates.
-                    view.evaluateJavascript("window.__afJsClick=true;", null);
-                    view.evaluateJavascript("window.__afTok='" + AccountWebActivity.this.afToken + "';", null);
-                    view.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
-                    view.evaluateJavascript(AccountWebActivity.this.unfollow
-                            ? PopupService.unfollowScriptFor(AccountWebActivity.this)
-                            : PopupService.actionScriptFor(AccountWebActivity.this), null);
-                }
             }
         });
         this.container = new FrameLayout(this);
