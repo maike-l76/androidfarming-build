@@ -239,7 +239,9 @@ public class MainActivity extends BaseActivity {
         });
         this.backButton.setVisibility(8);
         linearLayout2.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        final boolean inDesktop = DesktopActivity.isOpen();
         ImageView appLogo = new ImageView(this);
+        appLogo.setVisibility(inDesktop ? 8 : 0);
         appLogo.setImageResource(R.mipmap.ic_launcher);
         appLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
@@ -248,7 +250,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout linearLayout3 = new LinearLayout(this);
         linearLayout3.setOrientation(1);
         linearLayout3.setGravity(16);
-        TextView text = Ui.text(this, getString(R.string.app_name), 22.0f, R.color.text, true);
+        TextView text = Ui.text(this, getString(R.string.app_name), inDesktop ? 15.0f : 22.0f, inDesktop ? R.color.muted : R.color.text, true);
         text.setTypeface(Typeface.create("sans-serif-medium", 1));
         text.setSingleLine(true);
         text.setEllipsize(TextUtils.TruncateAt.END);
@@ -298,9 +300,13 @@ public class MainActivity extends BaseActivity {
             }
         });
         this.linkIcon = plainIcon;
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 64.0f)));
+        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, inDesktop ? 40.0f : 64.0f)));
         linearLayout.addView(Ui.divider(this));
         View tabsView = buildTabs();
+        if (inDesktop) {
+            // Landscape shows the order screen only: no Accounts / Pages / Settings tabs here.
+            tabsView.setVisibility(8);
+        }
         LinearLayout.LayoutParams tabsParams = new LinearLayout.LayoutParams(-1, -2);
         tabsParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
         linearLayout.addView(tabsView, tabsParams);
@@ -690,6 +696,7 @@ public class MainActivity extends BaseActivity {
                 this.orderActive = true;
                 this.orderView.activate();
             }
+            this.tabBar.setVisibility(8);
             styleTabs();
             return;
         }

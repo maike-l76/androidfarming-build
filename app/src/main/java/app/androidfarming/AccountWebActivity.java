@@ -40,6 +40,58 @@ public class AccountWebActivity extends Activity {
     private int retries;
     private WebView web;
     private FrameLayout container;
+    private LoadingView loader;
+    private long loadStartedAt;
+    private boolean polling;
+
+    /** 1 once the page shows a Follow / Following (or friend) button, so the window is really ready. */
+    private static final String READY_JS = "(function(){function ok(s){s=(s||'').trim().toLowerCase();"
+            + "return s==='follow'||s==='following'||s==='follow back'||s==='add friend'||s==='friends'"
+            + "||s==='\\u09ab\\u09b2\\u09cb'||s==='\\u09ab\\u09b2\\u09cb\\u09af\\u09bc\\u09bf\\u0982';}"
+            + "var n=document.querySelectorAll('[role=button],button,a');"
+            + "for(var i=0;i<n.length;i++){if(ok(n[i].getAttribute('aria-label'))||ok(n[i].innerText))return 1;}return 0;})()";
+
+    /** Keeps the "Connecting to server" cover on until the page has its Follow button (or 25 seconds passed). */
+    private void waitUntilReady() {
+        if (this.polling || this.gone) {
+            return;
+        }
+        this.polling = true;
+        this.handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (AccountWebActivity.this.gone || AccountWebActivity.this.web == null) {
+                    AccountWebActivity.this.polling = false;
+                    return;
+                }
+                AccountWebActivity.this.web.evaluateJavascript(READY_JS, new android.webkit.ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String value) {
+                        boolean timeout = System.currentTimeMillis() - AccountWebActivity.this.loadStartedAt > 25000L;
+                        if (AccountWebActivity.this.gone) {
+                            return;
+                        }
+                        if ("1".equals(value) || timeout) {
+                            AccountWebActivity.this.polling = false;
+                            if (AccountWebActivity.this.loader != null) {
+                                AccountWebActivity.this.loader.hide();
+                            }
+                        } else {
+                            AccountWebActivity.this.handler.postDelayed(AccountWebActivity.this.pollAgain, 350L);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private final Runnable pollAgain = new Runnable() {
+        @Override
+        public void run() {
+            AccountWebActivity.this.polling = false;
+            AccountWebActivity.this.waitUntilReady();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle bundle) {
@@ -91,7 +143,16 @@ public class AccountWebActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap icon) {
+                AccountWebActivity.this.loadStartedAt = System.currentTimeMillis();
+                if (AccountWebActivity.this.loader != null) {
+                    AccountWebActivity.this.loader.show(30000L);
+                }
+            }
+
+            @Override
             public void onPageFinished(WebView view, String pageUrl) {
+                waitUntilReady();
                 fitPage();
                 if (AccountWebActivity.this.run && !AccountWebActivity.this.finished) {
                     // Clicks in this window are sent as page events, which do not depend on screen coordinates.
@@ -105,7 +166,15 @@ public class AccountWebActivity extends Activity {
             }
         });
         this.container = new FrameLayout(this);
+        this.container.setBackgroundColor(Ui.color(this, R.color.bg));
+        this.web.setBackgroundColor(Ui.color(this, R.color.bg));
         this.container.addView(this.web, new FrameLayout.LayoutParams(-2, -2));
+        // Never a black window: "Connecting to server" covers the page until its Follow button is there.
+        this.loader = new LoadingView(this);
+        this.loader.setCaption("Connecting to server");
+        this.container.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
+        this.loadStartedAt = System.currentTimeMillis();
+        this.loader.show(30000L);
         setContentView(this.container);
         // Whenever the window changes size (windows opened or closed, or resized) the page is fitted again.
         this.container.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {

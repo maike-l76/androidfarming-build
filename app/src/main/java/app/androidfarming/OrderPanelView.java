@@ -40,7 +40,7 @@ import java.util.Set;
  */
 final class OrderPanelView extends ScrollView {
     private static final int VIOLET = Color.parseColor("#8B5CF6");
-    private static final int MAX_HISTORY = 100;
+    private static final int MAX_HISTORY = 5;
     /** How many history cards are shown now; "Show more" raises it by MAX_HISTORY. */
     private int historyLimit = MAX_HISTORY;
     private static final String SEC_NEW = "new";
@@ -232,14 +232,12 @@ final class OrderPanelView extends ScrollView {
         historyPane = buildHistoryPane();
         content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
         if (DesktopActivity.isOpen()) {
-            // Desktop: the form and the history sit side by side, so the tabs are not needed.
+            // Landscape: the order form on top, the order history right below it. No tabs are needed.
             segments.setVisibility(GONE);
-            content.setOrientation(LinearLayout.HORIZONTAL);
             content.removeAllViews();
-            LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1.0f);
-            left.rightMargin = Ui.dp(host, 16.0f);
-            content.addView(orderPane, left);
-            content.addView(historyPane, new LinearLayout.LayoutParams(0, -2, 1.4f));
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.addView(orderPane, lp(-1, -2, 0, 0, 0, 18));
+            content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
             orderPane.setVisibility(VISIBLE);
             historyPane.setVisibility(VISIBLE);
         }
@@ -358,6 +356,7 @@ final class OrderPanelView extends ScrollView {
         card.setPadding(pad, pad, pad, pad);
 
         card.addView(CardUi.label(host, "New order", 20.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
+        card.addView(CardUi.label(host, "Choose a service, paste the link and start.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 16));
         card.addView(fieldLabel("1.  Service"), lp(-1, -2, 0, 0, 0, 6));
         serviceDd = new Dropdown(this::buildServiceList);
         card.addView(serviceDd.root, lp(-1, -2, 0, 0, 0, 0));
@@ -428,6 +427,8 @@ final class OrderPanelView extends ScrollView {
         pane.setOrientation(LinearLayout.VERTICAL);
         pane.setVisibility(GONE);
 
+        TextView historyTitle = CardUi.label(host, "Order history", 18.0f, R.color.text, true);
+        pane.addView(historyTitle, lp(-1, -2, 2, 0, 0, 10));
         LinearLayout bar = new LinearLayout(host);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -979,7 +980,7 @@ final class OrderPanelView extends ScrollView {
         }
         // Nothing is hidden silently: older orders stay one tap away.
         if (matches > shown) {
-            TextView more = Ui.textButton(host, "Show more (" + (matches - shown) + " older)", R.color.primary);
+            TextView more = Ui.textButton(host, "Load more (" + (matches - shown) + " older)", R.color.primary);
             more.setGravity(Gravity.CENTER);
             more.setOnClickListener(v -> {
                 historyLimit += MAX_HISTORY;
