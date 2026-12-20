@@ -269,7 +269,7 @@ public class MainActivity extends BaseActivity {
             modeIcon.setImageResource(R.drawable.ic_desktop);
             modeIcon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
             modePill.addView(modeIcon, new LinearLayout.LayoutParams(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f)));
-            TextView modeText = Ui.text(this, "Landscape", 13.0f, R.color.primary, true);
+            TextView modeText = Ui.text(this, "Computer", 13.0f, R.color.primary, true);
             LinearLayout.LayoutParams modeTextLp = new LinearLayout.LayoutParams(-2, -2);
             modeTextLp.leftMargin = Ui.dp(this, 6.0f);
             modePill.addView(modeText, modeTextLp);

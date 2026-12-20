@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.297
+
+- The top button that switches to the computer (landscape) layout now reads "Computer" instead of "Landscape".
+
 ## 1.10.296
 
 - Cleanup: removed 18 unused fields and constants and 27 unused imports across 22 files. No screen or feature changes.
