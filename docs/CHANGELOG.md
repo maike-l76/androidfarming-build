@@ -2,6 +2,10 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.296
+
+- Cleanup: removed 18 unused fields and constants and 27 unused imports across 22 files. No screen or feature changes.
+
 ## 1.10.295
 
 - Cleanup across the app: removed 22 methods that nothing calls (in DesktopActivity, MainActivity, Popups, PopupService, Prefs, SettingsActivity, Platform, AccountStore, AccountTransfer, OrderHistory, OwnServices). No screen or feature changes.

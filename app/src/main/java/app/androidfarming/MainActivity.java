@@ -72,7 +72,6 @@ public class MainActivity extends BaseActivity {
     private ImageButton usersIcon;
     private List<Account> headerAll = new ArrayList();
     private final HashMap<String, Integer> counts = new HashMap<>();
-    private ImageButton[] headerIcons = new ImageButton[3];
     private boolean animateTiles = true;
     /** Which section of the accounts list is shown: "accounts", "safe" or "servers". */
     private String activeSection = "accounts";

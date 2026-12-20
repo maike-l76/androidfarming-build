@@ -30,7 +30,6 @@ final class Popups {
     private static final Object SLOT_MONITOR = new Object();
     private static final long PENDING_MS = 4000;
     static final int SLOTS = 20;
-    private static final long STAGGER_MS = 700;
     static volatile int forceFree;
 
     private interface Work<T> {

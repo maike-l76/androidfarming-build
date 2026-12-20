@@ -31,11 +31,9 @@ final class Ui {
     static final int WRAP = -2;
 
     // Design tokens (dp / sp). Mirrored in res/values/dimens.xml.
-    static final float SPACE_XS = 4f;
     static final float SPACE_S = 8f;
     static final float SPACE_M = 12f;
     static final float SPACE_L = 16f;
-    static final float RADIUS_S = 8f;
     static final float RADIUS_M = 10f;
     static final float RADIUS_CARD = 14f;
     static final float RADIUS_L = 18f;

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -20,18 +19,9 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import app.androidfarming.Dialogs;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
 
 /* loaded from: classes.dex */
 public class SettingsActivity extends BaseActivity {
-    private static final int MAX_BACKUP_BYTES = 8388608;
     private static final int REQ_DRIVE_SIGN_IN = 85;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean created = false;

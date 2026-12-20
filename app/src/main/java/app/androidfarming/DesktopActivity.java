@@ -6,8 +6,6 @@ import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -113,7 +111,6 @@ public class DesktopActivity extends BaseActivity {
 
     private LocalActivityManager manager;
     private FrameLayout desk;
-    private TextView runSummary;
     private View runBox;
     private View restoreButton;
     private final List<DeskWindow> windows = new ArrayList<>();

@@ -7,7 +7,6 @@ package app.androidfarming;
  */
 final class FollowSpeed {
     static final int FAST = 0;
-    static final int NORMAL = 1;
     static final int SLOW = 2;
     static final String[] LABELS = {"Fast", "Normal", "Slow"};
 

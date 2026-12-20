@@ -4,7 +4,6 @@ import android.app.Dialog;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.ClipboardManager;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
@@ -47,10 +46,6 @@ public class LinksActivity extends BaseActivity {
     private View emptyView;
     private LinkStore links;
     private LinearLayout list;
-    private TextView runButton;
-    private TextView runNote;
-    private final List<Account> runAccounts = new ArrayList();
-    private final List<Boolean> runChecked = new ArrayList();
     private final HashMap<String, TextView> statusViews = new HashMap<>();
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() { // from class: app.androidfarming.LinksActivity.1

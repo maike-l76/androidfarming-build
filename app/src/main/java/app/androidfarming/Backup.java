@@ -38,7 +38,6 @@ import org.json.JSONObject;
  */
 final class Backup {
     /** Password of backups made by older versions (they used a fixed built-in password). */
-    static final String LEGACY_KEY = "switchly.backup.v3";
     private static final int IV = 12;
     private static final int SALT = 16;
     private static final int MAX_ENTRIES = 50000;

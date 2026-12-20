@@ -34,8 +34,6 @@ public final class AccountStore {
     private final File lockFile;
     private final File tmpFile;
     private static final Object MONITOR = new Object();
-    private static long cacheStamp = -1;
-    private static long cacheLen = -1;
 
     /* loaded from: classes.dex */
     public interface Edit {

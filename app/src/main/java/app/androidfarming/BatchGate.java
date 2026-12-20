@@ -9,7 +9,6 @@ import java.io.File;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileLock;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Set;
 
 /**

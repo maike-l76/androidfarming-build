@@ -2,7 +2,6 @@ package app.androidfarming;
 
 import android.app.Dialog;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;

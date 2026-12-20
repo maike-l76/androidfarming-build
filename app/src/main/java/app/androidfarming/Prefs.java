@@ -9,9 +9,6 @@ import java.util.Set;
 /* loaded from: classes.dex */
 final class Prefs {
     private static final String DATA_SAVER = "data_saver";
-    private static final String FLOAT_PAUSED = "float_paused";
-    private static final String HELD_LINKS = "held_links";
-    private static final String DESKTOP_MODE = "desktop_mode";
     private static final String FILE = "settings";
     private static final String FLOAT_MAX = "float_max";
     private static final String FOLLOW_MODE = "follow_mode";
