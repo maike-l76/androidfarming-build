@@ -358,7 +358,7 @@ public abstract class PopupService extends Service {
         String captured = null;
         if (savedId != null && this.web != null) {
             try {
-                captured = SessionManager.capture(Platform.FACEBOOK);
+                captured = SessionManager.captureFrom(ProfileWebs.jarFor(savedId), Platform.FACEBOOK);
             } catch (Throwable ignored) {
             }
             try {
@@ -1749,7 +1749,7 @@ public abstract class PopupService extends Service {
                     try {
                         // Diagnostic: is the saved login there, and did the browser accept it before the page loads?
                         boolean saved = PopupService.this.cookies != null && Platform.FACEBOOK.loggedIn(PopupService.this.cookies);
-                        boolean live = Platform.FACEBOOK.loggedIn(SessionManager.capture(Platform.FACEBOOK));
+                        boolean live = Platform.FACEBOOK.loggedIn(SessionManager.captureFrom(ProfileWebs.jarFor(PopupService.this.accountId), Platform.FACEBOOK));
                         CrashLog.trace(PopupService.this.getApplicationContext(), "session: saved login " + (saved ? "ok" : "missing")
                                 + ", browser " + (live ? "logged in" : "not logged in"));
                     } catch (Throwable ignored) {
@@ -1837,8 +1837,10 @@ public abstract class PopupService extends Service {
                 long currentTimeMillis = System.currentTimeMillis();
                 if (str != null && !str.startsWith("about:") && currentTimeMillis - PopupService.this.lastCapture > PopupService.SAVE_GAP_MS) {
                     PopupService.this.lastCapture = currentTimeMillis;
-                    String capture = SessionManager.capture();
-                    if (capture.length() > 0) {
+                    String capture = PopupService.this.accountId == null ? SessionManager.capture()
+                            : SessionManager.captureFrom(ProfileWebs.jarFor(PopupService.this.accountId), Platform.FACEBOOK);
+                    Account owner = PopupService.this.accountId == null ? null : AccountStore.get(PopupService.this).find(PopupService.this.accountId);
+                    if (capture.length() > 0 && SessionManager.belongsTo(capture, Platform.FACEBOOK, owner == null ? null : owner.userId)) {
                         PopupService.this.cookies = capture;
                         // keep the saved login fresh if this window refreshed it
                         PopupService.this.saveLogin(PopupService.this.accountId, capture);

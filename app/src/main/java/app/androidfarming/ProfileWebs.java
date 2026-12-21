@@ -33,6 +33,14 @@ final class ProfileWebs {
         return ProfileStore.getInstance().getOrCreateProfile(PREFIX + accountId).getCookieManager();
     }
 
+    /** The cookie jar an account's pages use: its own profile when the phone supports it, else the shared store. */
+    static CookieManager jarFor(String accountId) {
+        if (accountId != null && supported()) {
+            return cookies(accountId);
+        }
+        return CookieManager.getInstance();
+    }
+
     /** Removes an account's profile and its cookies. */
     static void delete(String accountId) {
         ProfileStore.getInstance().deleteProfile(PREFIX + accountId);

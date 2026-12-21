@@ -147,6 +147,10 @@ public abstract class BrowserActivity extends BaseActivity {
         }
         try {
             this.web = new WebView(this);
+            if (this.accountId != null && ProfileWebs.supported()) {
+                // Like the popup windows: this account's cookies live in its own profile.
+                ProfileWebs.attach(this.web, this.accountId);
+            }
         } catch (Throwable th) {
             // Only a real WebView problem gets the "WebView is not available" message.
             CrashLog.record("WebView could not start in an account window", th);
@@ -251,7 +255,7 @@ public abstract class BrowserActivity extends BaseActivity {
             clearHttpCache();
             SessionManager.clearOwner(this, "acc" + slot());
             // Clearing the shared cookie store here would log out the other tabs still open.
-            if (openTabs == 0) {
+            if (openTabs == 0 && Popups.floatingOwners(this).isEmpty()) {
                 SessionManager.restore(null, null);
             }
         }
@@ -882,7 +886,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 }
                 this.web.loadUrl("about:blank");
                 armLoadWatchdog();
-                SessionManager.restore(this.plat, str, new Runnable() { // from class: app.androidfarming.BrowserActivity.9
+                SessionManager.restore(ProfileWebs.jarFor(this.accountId), this.plat, str, new Runnable() { // from class: app.androidfarming.BrowserActivity.9
                     @Override // java.lang.Runnable
                     public void run() {
                         String homeUrl;
@@ -928,7 +932,7 @@ public abstract class BrowserActivity extends BaseActivity {
             if (SessionManager.ownedByOther(this, "acc" + slot(), this.accountId)) {
                 return;
             }
-            String capture = SessionManager.capture(this.plat);
+            String capture = SessionManager.captureFrom(ProfileWebs.jarFor(this.accountId), this.plat);
             boolean hadLogin = this.savedCookies != null && this.plat.loggedIn(this.savedCookies);
             boolean hasLogin = this.plat.loggedIn(capture);
             if (hasLogin) {
@@ -955,7 +959,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 this.savedCookies = capture.length() == 0 ? null : capture;
                 this.store.updateSession(this.accountId, this.savedCookies, SessionManager.value(capture, this.plat.userCookie));
             }
-            CookieManager.getInstance().flush();
+            ProfileWebs.jarFor(this.accountId).flush();
         }
     }
 
@@ -971,7 +975,8 @@ public abstract class BrowserActivity extends BaseActivity {
         final String url = this.web == null ? null : this.web.getUrl();
         final String str2 = "acc" + slot();
         this.sessionReady = false;
-        SessionManager.restore(this.plat, cookies, new Runnable() { // from class: app.androidfarming.BrowserActivity.heal
+        // Written into this account's own cookie jar only, so the other open windows keep their logins.
+        SessionManager.restoreTo(ProfileWebs.jarFor(this.accountId), this.plat, cookies, new Runnable() { // from class: app.androidfarming.BrowserActivity.heal
             @Override // java.lang.Runnable
             public void run() {
                 if (BrowserActivity.this.web != null) {

@@ -23,7 +23,11 @@ public final class SessionManager {
     }
 
     public static String capture(Platform platform) {
-        CookieManager cookieManager = CookieManager.getInstance();
+        return captureFrom(CookieManager.getInstance(), platform);
+    }
+
+    /** Reads the login from the given cookie jar (an account's own jar, see ProfileWebs.jarFor). */
+    public static String captureFrom(CookieManager cookieManager, Platform platform) {
         // Write pending cookies to disk first, so the newest login survives if the app is closed right after.
         cookieManager.flush();
         LinkedHashMap<String, String> linkedHashMap = new LinkedHashMap<>();
@@ -92,7 +96,12 @@ public final class SessionManager {
     }
 
     public static void restore(final Platform platform, final String str, final Runnable runnable) {
-        final CookieManager cookieManager = CookieManager.getInstance();
+        restore(CookieManager.getInstance(), platform, str, runnable);
+    }
+
+    /** Restores into the given jar: an account's own profile jar, so other accounts' cookies are left alone. */
+    public static void restore(final CookieManager jar, final Platform platform, final String str, final Runnable runnable) {
+        final CookieManager cookieManager = jar;
         final int i = generation + 1;
         generation = i;
         final boolean[] applied = new boolean[1];
@@ -109,9 +118,12 @@ public final class SessionManager {
                     @Override
                     public void run() {
                         cookieManager.flush();
-                        try {
-                            WebStorage.getInstance().deleteAllData();
-                        } catch (Throwable ignored) {
+                        // Only a full reset (no account) clears the shared storage; one account's restore never touches the others.
+                        if (platform == null) {
+                            try {
+                                WebStorage.getInstance().deleteAllData();
+                            } catch (Throwable ignored) {
+                            }
                         }
                         if (runnable != null) {
                             runnable.run();
@@ -135,14 +147,19 @@ public final class SessionManager {
                 });
             }
         };
-        cookieManager.removeAllCookies(new ValueCallback<Boolean>() { // from class: app.androidfarming.SessionManager.1
-            @Override // android.webkit.ValueCallback
-            public void onReceiveValue(Boolean bool) {
-                if (i == SessionManager.generation) {
-                    apply.run();
+        if (platform == null) {
+            cookieManager.removeAllCookies(new ValueCallback<Boolean>() { // from class: app.androidfarming.SessionManager.1
+                @Override // android.webkit.ValueCallback
+                public void onReceiveValue(Boolean bool) {
+                    if (i == SessionManager.generation) {
+                        apply.run();
+                    }
                 }
-            }
-        });
+            });
+        } else {
+            // One account's login is written over its own cookies only; other windows keep theirs.
+            apply.run();
+        }
         // Watchdog: if the cookie callback never arrives, the saved login is still written and the page still opens.
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override
@@ -189,6 +206,15 @@ public final class SessionManager {
                 }
             });
         }
+    }
+
+    /** False when a captured login is another account's: its user id differs from the account's saved one. */
+    public static boolean belongsTo(String capture, Platform platform, String userId) {
+        if (userId == null || userId.isEmpty()) {
+            return true;
+        }
+        String live = value(capture, platform.userCookie);
+        return live == null || live.equals(userId);
     }
 
     public static boolean allowedCookie(Platform platform, String str) {
