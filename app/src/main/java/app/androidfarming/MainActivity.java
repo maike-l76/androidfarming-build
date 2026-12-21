@@ -152,7 +152,8 @@ public class MainActivity extends BaseActivity {
         super.onCreate(bundle);
         AuthenticatorActivity.migrateAccountKeys(this);
         this.store = AccountStore.get(this);
-        AppUpdate.check(this, false, new AppUpdate.Callback() {
+        // Asked on every launch (one request), so the offer shows as soon as the app opens.
+        AppUpdate.check(this, true, new AppUpdate.Callback() {
             @Override
             public void done(AppUpdate.Found found) {
                 AppUpdate.offerOnce(MainActivity.this, found);
