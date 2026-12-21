@@ -1568,6 +1568,9 @@ public abstract class PopupService extends Service {
             "return null;}\n" +
             "function find(list){var hit=findIn('button,a,[role=button],[role=radio],[role=menuitem],[role=option]',list,false);\n" +
             "return hit||findIn('span,div',list,true);}\n" +
+            "function findUn(){var u=find(UNFOLLOW);if(u)return u;var rs=document.querySelectorAll('[role=radio],[role=option],label,input[type=radio]');\n" +
+            "for(var i=0;i<rs.length&&i<200;i++){var t=norm(rs[i].textContent);if(rs[i].getClientRects().length>0&&(t.indexOf('unfollow')===0||t.indexOf('\\u0986\\u09A8\\u09AB\\u09B2\\u09CB')===0))return rs[i];}return null;}\n" +
+            "var sheetSeen=0;\n" +
             "function sendDone(r){try{if(window.AFField){if(window.__afTok&&AFField.doneSafe)AFField.doneSafe(r,window.__afTok);else AFField.done(r);}}catch(e){}}\n" +
             "function fire(r){if(done)return;done=true;if(timer)clearInterval(timer);sendDone(r);}\n" +
             "function rowOf(el){return (el.closest&&el.closest('[role=radio],[role=option],label,[role=button]'))||el;}\n" +
@@ -1580,7 +1583,7 @@ public abstract class PopupService extends Service {
             "try{if(window.AFField)AFField.pointer(x,y);}catch(e){}\n" +
             "lastTap=Date.now();\n" +
             "setTimeout(function(){try{if(window.AFField){AFField.tap(x,y);AFField.clickPointer();return;}}catch(e){}try{el.click();}catch(e){}},@TAP@);}\n" +
-            "var pickTries=0;\n" +
+            "var pickTries=0,reopen=0;\n" +
             "function isChecked(r){try{if(r.getAttribute('aria-checked')==='true')return true;var i=r.querySelector('input[type=radio]');if(i&&i.checked)return true;var c=r.querySelector('[aria-checked=true]');return !!c;}catch(e){return false;}}\n" +
             "function choose(r,n){lastTap=Date.now()-400;try{r.scrollIntoView({block:'center'});}catch(e){}var m=n%4;var inner=r.querySelector('input[type=radio],[role=radio]')||r.lastElementChild||r;\n" +
             "if(m===1)press(r);else if(m===2)press(inner);else if(m===3){try{r.click();}catch(e){}try{inner.click();}catch(e){}}else{try{r.focus();['keydown','keyup'].forEach(function(k){r.dispatchEvent(new KeyboardEvent(k,{key:' ',code:'Space',keyCode:32,which:32,bubbles:true}));});}catch(e){}press(r);}}\n" +
@@ -1597,11 +1600,11 @@ public abstract class PopupService extends Service {
             "if(up&&!isOff(up)){hit(up);updated=true;updatedAt=Date.now();return;}\n" +
             "if(find(FOLLOW)&&!find(FOLLOWING)){fire('unfollowed');return;}\n" +
             "if(now-lastTap>4000){picked=false;if(++tries>3){fire('update-disabled');return;}}}\n" +
-            "if(sheetOpened&&!picked){var un=find(UNFOLLOW);if(un){var ur=rowOf(un);if(isChecked(ur)){picked=true;lastTap=Date.now();return;}if(++pickTries>12){fire('no-unfollow-option');return;}choose(ur,pickTries);return;}}\n" +
+            "if(sheetOpened&&!picked){var un=findUn();if(un){sheetSeen=now;var ur=rowOf(un);if(isChecked(ur)){picked=true;lastTap=Date.now();return;}if(++pickTries>12){fire('no-unfollow-option');return;}choose(ur,pickTries);return;}}\n" +
             "if(!sheetOpened){var f=find(FOLLOWING);if(f){hit(f);sheetOpened=true;return;}\n" +
             "if(find(FOLLOW)){fire('not-following');return;}\n" +
             "if(now-started>25000){fire('notfound');return;}}\n" +
-            "if(sheetOpened&&!picked&&now-lastTap>8000){fire('no-unfollow-option');}\n" +
+            "if(sheetOpened&&!picked){if(!sheetSeen)sheetSeen=now;if(now-lastTap>3500&&!findUn()){sheetOpened=false;sheetSeen=0;if(++reopen>4){fire('no-unfollow-option');return;}}else if(now-sheetSeen>25000){fire('no-unfollow-option');}}\n" +
             "}\n" +
             "timer=setInterval(tick,800);\n" +
             "})();\n";
