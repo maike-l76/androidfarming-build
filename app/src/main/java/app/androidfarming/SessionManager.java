@@ -208,6 +208,13 @@ public final class SessionManager {
         }
     }
 
+    /** True when both logins are the same Facebook user (or one of them has no user yet). */
+    public static boolean sameUser(String a, String b) {
+        String ua = value(a, "c_user");
+        String ub = value(b, "c_user");
+        return ua == null || ub == null || ua.equals(ub);
+    }
+
     /** False when a captured login is another account's: its user id differs from the account's saved one. */
     public static boolean belongsTo(String capture, Platform platform, String userId) {
         if (userId == null || userId.isEmpty()) {

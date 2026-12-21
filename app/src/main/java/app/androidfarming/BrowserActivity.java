@@ -949,11 +949,12 @@ public abstract class BrowserActivity extends BaseActivity {
                     }
                     return;
                 }
-                // Restore failed too: the session really ended. Tell the user once, clearly.
+                // Restore failed too. Keep the saved login anyway (a transient gap must not erase it); tell the user once.
                 if (!this.sessionLostShown) {
                     this.sessionLostShown = true;
                     Ui.toast(this, R.string.session_lost);
                 }
+                return;
             }
             if (!capture.equals(this.savedCookies == null ? "" : this.savedCookies)) {
                 this.savedCookies = capture.length() == 0 ? null : capture;

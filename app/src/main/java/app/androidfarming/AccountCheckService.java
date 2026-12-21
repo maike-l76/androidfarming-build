@@ -192,6 +192,7 @@ public class AccountCheckService extends Service {
         if (AccountCheck.LOGGED_OUT.equals(status) && current.goodCookies != null
                 && !retried.contains(current.id)
                 && current.plat().loggedIn(current.goodCookies)
+                && SessionManager.sameUser(current.goodCookies, current.cookies)
                 && !current.goodCookies.equals(current.cookies)) {
             retried.add(current.id);
             current.cookies = current.goodCookies;

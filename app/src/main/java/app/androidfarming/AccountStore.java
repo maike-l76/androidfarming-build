@@ -489,6 +489,10 @@ public final class AccountStore {
             if (otherUser != null && !otherUser.equals(user)) {
                 continue; // a different Facebook user: never mix logins
             }
+            if (otherUser != null && Platform.FACEBOOK.loggedIn(other.cookies)) {
+                // It has its own live login (Facebook rotates its tokens per window): an older copy from here would log it out.
+                continue;
+            }
             other.cookies = other.isPage() ? SessionManager.withPage(base, other.pageId) : base;
             other.userId = user;
         }
@@ -790,7 +794,7 @@ public final class AccountStore {
                         continue;
                     }
                     Platform platform = Platform.get(a.platform);
-                    if (platform.loggedIn(a.goodCookies) && !platform.loggedIn(a.cookies)) {
+                    if (platform.loggedIn(a.goodCookies) && !platform.loggedIn(a.cookies) && SessionManager.sameUser(a.goodCookies, a.cookies)) {
                         a.cookies = a.goodCookies;
                         count[0]++;
                     }
@@ -815,7 +819,7 @@ public final class AccountStore {
                     return false;
                 }
                 Platform platform = Platform.get(byId.platform);
-                if (!platform.loggedIn(byId.goodCookies) || platform.loggedIn(byId.cookies)) {
+                if (!platform.loggedIn(byId.goodCookies) || platform.loggedIn(byId.cookies) || !SessionManager.sameUser(byId.goodCookies, byId.cookies)) {
                     return false;
                 }
                 byId.cookies = byId.goodCookies;
