@@ -35,8 +35,8 @@ final class Ui {
     static final float SPACE_M = 12f;
     static final float SPACE_L = 16f;
     static final float RADIUS_M = 10f;
-    static final float RADIUS_CARD = 14f;
-    static final float RADIUS_L = 18f;
+    static final float RADIUS_CARD = 16f;
+    static final float RADIUS_L = 22f;
     static final float TOUCH_MIN = 44f;
     static final float TEXT_CAPTION = 12f;
     static final float TEXT_SMALL = 13f;
@@ -233,8 +233,18 @@ final class Ui {
         text.setMinHeight(dp(context, 50.0f));
         text.setLetterSpacing(0.01f);
         text.setPadding(dp(context, 20.0f), dp(context, SPACE_S), dp(context, 20.0f), dp(context, SPACE_S));
-        text.setBackground(ripple(context, shape(color(context, fillColor), dp(context, 14.0f)), 14.0f));
-        text.setElevation(0.0f);
+        GradientDrawable fill = shape(color(context, fillColor), dp(context, 16.0f));
+        if (fillColor == R.color.primary) {
+            // Main buttons get a soft top-to-bottom sheen and a little lift.
+            int base = color(context, fillColor);
+            int top = android.graphics.Color.rgb(Math.min(255, android.graphics.Color.red(base) + 22), Math.min(255, android.graphics.Color.green(base) + 22), Math.min(255, android.graphics.Color.blue(base) + 22));
+            fill = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, base});
+            fill.setCornerRadius(dp(context, 16.0f));
+            text.setElevation(dp(context, 2.0f));
+        } else {
+            text.setElevation(0.0f);
+        }
+        text.setBackground(ripple(context, fill, 16.0f));
         pressFeedback(text);
         return text;
     }
@@ -359,7 +369,10 @@ final class Ui {
     }
 
     public static Dialog modal(Context context, View view) {
-        view.setBackground(shape(color(context, R.color.surface), dp(context, RADIUS_L)));
+        GradientDrawable modalBg = shape(color(context, R.color.surface), dp(context, RADIUS_L));
+        modalBg.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
+        view.setBackground(modalBg);
+        view.setElevation(dp(context, 8.0f));
         Dialog dialog = new Dialog(context, R.style.CenterDialog);
         dialog.setContentView(view);
         Window window = dialog.getWindow();
@@ -373,7 +386,7 @@ final class Ui {
     public static Dialog sheet(Context context, View view) {
         LinearLayout linearLayout = new LinearLayout(context);
         linearLayout.setOrientation(1);
-        float dp = dp(context, 24.0f);
+        float dp = dp(context, 28.0f);
         GradientDrawable shape = shape(color(context, R.color.surface), 0.0f);
         shape.setCornerRadii(new float[]{dp, dp, dp, dp, 0.0f, 0.0f, 0.0f, 0.0f});
         linearLayout.setBackground(shape);

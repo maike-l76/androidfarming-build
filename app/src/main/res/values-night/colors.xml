@@ -2,10 +2,10 @@
 <!-- Dark palette, used when the phone is in dark mode. Same names as values/colors.xml. -->
 <resources>
     <!-- Surfaces -->
-    <color name="bg">#FF070B14</color>
-    <color name="surface">#FF111827</color>
+    <color name="bg">#FF0A0F1C</color>
+    <color name="surface">#FF131B2E</color>
     <color name="chip">#FF1B2435</color>
-    <color name="outline">#FF263247</color>
+    <color name="outline">#FF25304A</color>
     <color name="outline_strong">#FF3A4A63</color>
     <color name="scrim">#B3070B14</color>
     <!-- Text -->

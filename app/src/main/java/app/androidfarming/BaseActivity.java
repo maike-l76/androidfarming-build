@@ -11,6 +11,7 @@ import android.widget.FrameLayout;
 abstract class BaseActivity extends Activity {
     protected LoadingView loading;
     private int localeVersion;
+    private NetGuard netGuard;
 
     /**
      * The manifest locks most screens to landscape. In normal (phone) mode a screen that is
@@ -116,6 +117,23 @@ abstract class BaseActivity extends Activity {
             getWindow().setFlags(8192, 8192);
         }
         styleSystemBars();
+    }
+
+    @Override // android.app.Activity
+    protected void onStart() {
+        super.onStart();
+        if (netGuard == null) {
+            netGuard = new NetGuard(this);
+        }
+        netGuard.start();
+    }
+
+    @Override // android.app.Activity
+    protected void onStop() {
+        super.onStop();
+        if (netGuard != null) {
+            netGuard.stop();
+        }
     }
 
     @Override // android.app.Activity

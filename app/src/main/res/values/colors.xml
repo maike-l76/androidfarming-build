@@ -2,10 +2,10 @@
 <!-- Light palette, used when the phone is in light mode. Same names as values-night/colors.xml. -->
 <resources>
     <!-- Surfaces -->
-    <color name="bg">#FFF4F6FB</color>
+    <color name="bg">#FFF3F5FA</color>
     <color name="surface">#FFFFFFFF</color>
     <color name="chip">#FFEEF2FA</color>
-    <color name="outline">#FFE3E9F3</color>
+    <color name="outline">#FFE6EBF4</color>
     <color name="outline_strong">#FFC5D0E2</color>
     <color name="scrim">#B3F4F6FB</color>
 
