@@ -215,9 +215,27 @@ public class DesktopActivity extends BaseActivity {
      * Starts a run inside the desktop: one window per account, all opening the same link, up to atOnce
      * at a time. A new window opens when one of them is closed. Returns false when no desktop is open.
      */
-    public static boolean startRun(final String linkId, final List<Account> accounts, final String url, final int atOnce) {
+    public static boolean startRun(final String linkId, final List<Account> allAccounts, final String url, final int atOnce) {
         final DesktopActivity desk = current;
         if (desk == null) {
+            return false;
+        }
+        // Disabled accounts, and pages under a disabled account, never open a window.
+        final List<Account> accounts = new ArrayList<>();
+        List<Account> store = AccountStore.get(desk).all();
+        for (Account a : allAccounts) {
+            Account root = a;
+            if (a.isPage() && a.parentId != null) {
+                Account parent = AccountStore.byId(store, a.parentId);
+                if (parent != null) {
+                    root = parent;
+                }
+            }
+            if (!a.disabled && !root.disabled) {
+                accounts.add(a);
+            }
+        }
+        if (accounts.isEmpty()) {
             return false;
         }
         desk.runOnUiThread(new Runnable() {

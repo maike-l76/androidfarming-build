@@ -18,7 +18,8 @@ final class OwnPages {
         List<Account> out = new ArrayList<>();
         // Flagged pages have a problem: they are kept in the Flagged group and are not opened by runs.
         for (Account a : all) {
-            if (a.plat() == Platform.FACEBOOK && !a.isPage()) {
+            // A disabled account keeps its pages closed: they never enter a run.
+            if (a.plat() == Platform.FACEBOOK && !a.isPage() && !a.disabled) {
                 for (Account p : all) {
                     if (p.plat() == Platform.FACEBOOK && p.isPage() && !p.flagged && a.id.equals(p.parentId) && !out.contains(p)) {
                         out.add(p);
