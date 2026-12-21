@@ -677,6 +677,10 @@ public abstract class BrowserActivity extends BaseActivity {
             @Override // android.webkit.WebChromeClient
             public boolean onCreateWindow(WebView webView, boolean z, boolean z2, Message message) {
                 WebView webView2 = new WebView(BrowserActivity.this);
+                if (accountId != null && ProfileWebs.supported()) {
+                    // A popup opened by this account (login, dialogs) must share its cookies.
+                    ProfileWebs.attach(webView2, accountId);
+                }
                 webView2.setWebViewClient(new WebViewClient() { // from class: app.androidfarming.BrowserActivity.7.2
                     @Override // android.webkit.WebViewClient
                     public boolean shouldOverrideUrlLoading(final WebView webView3, String str) {
@@ -1453,6 +1457,11 @@ public abstract class BrowserActivity extends BaseActivity {
                     BrowserActivity.this.sessionReady = false;
                     BrowserActivity.this.store.remove(find.id);
                     SessionManager.clearOwner(BrowserActivity.this, "acc" + BrowserActivity.this.slot());
+                    try {
+                        ProfileWebs.delete(find.id);
+                    } catch (Throwable ignored) {
+                        // The profile may still be in use by this window; its cookies are cleared below.
+                    }
                     SessionManager.restore(null, new Runnable() { // from class: app.androidfarming.BrowserActivity.14.1
                         @Override // java.lang.Runnable
                         public void run() {

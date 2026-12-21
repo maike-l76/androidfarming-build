@@ -92,7 +92,8 @@ public final class SessionManager {
     }
 
     public static void restore(String str, Runnable runnable) {
-        restore(Platform.FACEBOOK, str, runnable);
+        // No account (str == null) means a full reset of the shared store; a login means Facebook.
+        restore(str == null ? null : Platform.FACEBOOK, str, runnable);
     }
 
     public static void restore(final Platform platform, final String str, final Runnable runnable) {
