@@ -829,7 +829,14 @@ public class MainActivity extends BaseActivity {
                 arrayList2.add(buildCard(hit, ordered));
             }
         } else if (z) {
-            arrayList2.addAll(buildGrouped(ordered, ordered));
+            // Pages of a disabled account leave this list and come back when the account is enabled.
+            List<Account> visible = new ArrayList<>();
+            for (Account a : ordered) {
+                if (!pageUnderDisabled(all, a)) {
+                    visible.add(a);
+                }
+            }
+            arrayList2.addAll(buildGrouped(visible, visible));
             this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
         } else if (byId == null) {
             // Sections, in order: Safe area, Servers, then Accounts.
@@ -857,7 +864,7 @@ public class MainActivity extends BaseActivity {
             // One section at a time, chosen with the three-part bar at the top of the list.
             arrayList2.add(segmentBar(normal.size(), safe.size(), disabled.size(), servers.size()));
             if ("disabled".equals(this.activeSection)) {
-                // Disabled accounts: tap to enter the account; its pages stay closed until it is enabled again.
+                // Only disabled accounts. Tapping one enters the account; its pages stay closed until it is enabled.
                 for (final Account a : disabled) {
                     View row = sectionRow(a, "Disabled", a.name, "Pages closed", R.color.warn, R.color.warn_soft, null);
                     row.setOnClickListener(new View.OnClickListener() {
@@ -871,8 +878,7 @@ public class MainActivity extends BaseActivity {
                 if (disabled.isEmpty()) {
                     arrayList2.add(emptyNote("No disabled accounts."));
                 }
-            }
-            if ("safe".equals(this.activeSection)) {
+            } else if ("safe".equals(this.activeSection)) {
                 // The limit area keeps every account feature: each card is the same as in Accounts.
                 for (Account a : safe) {
                     arrayList2.add(buildCard(a, ordered));
@@ -1731,6 +1737,15 @@ public class MainActivity extends BaseActivity {
         return row;
     }
 
+    /** A page whose account is disabled: it stays closed and out of the Pages list. */
+    static boolean pageUnderDisabled(List<Account> all, Account a) {
+        if (!a.isPage() || a.parentId == null) {
+            return false;
+        }
+        Account parent = AccountStore.byId(all, a.parentId);
+        return parent != null && parent.disabled;
+    }
+
     /** The three-part bar: Accounts, Safe area and Servers, each with its count, and the ⋮ controls. */
     private View segmentBar(int accounts, int safe, int disabled, int servers) {
         LinearLayout bar = new LinearLayout(this);
@@ -1760,18 +1775,27 @@ public class MainActivity extends BaseActivity {
         return bar;
     }
 
+    /** One section of the bar: a small caption above a bold count, so the names never get cut short. */
     private void addSegment(LinearLayout track, final String key, String label, int count) {
         boolean on = key.equals(this.activeSection);
-        TextView segment = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH) + "  \u00b7  " + count, 10.0f, on ? R.color.on_primary : R.color.muted, true);
-        segment.setGravity(Gravity.CENTER);
-        segment.setSingleLine(true);
-        segment.setEllipsize(TextUtils.TruncateAt.END);
-        int padV = Ui.dp(this, 10.0f);
-        segment.setPadding(Ui.dp(this, 6.0f), padV, Ui.dp(this, 6.0f), padV);
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        int padV = Ui.dp(this, 8.0f);
+        cell.setPadding(Ui.dp(this, 4.0f), padV, Ui.dp(this, 4.0f), padV);
+        TextView caption = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH), 10.0f, on ? R.color.on_primary : R.color.muted, true);
+        caption.setGravity(Gravity.CENTER);
+        caption.setSingleLine(true);
+        caption.setEllipsize(TextUtils.TruncateAt.END);
+        caption.setLetterSpacing(0.04f);
+        cell.addView(caption, new LinearLayout.LayoutParams(-1, -2));
+        TextView number = CardUi.label(this, String.valueOf(count), 15.0f, on ? R.color.on_primary : R.color.text, true);
+        number.setGravity(Gravity.CENTER);
+        cell.addView(number, new LinearLayout.LayoutParams(-1, -2));
         if (on) {
-            segment.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 10.0f)));
+            cell.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 10.0f)));
         }
-        segment.setOnClickListener(new View.OnClickListener() {
+        cell.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 MainActivity.this.activeSection = key;
@@ -1779,7 +1803,7 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.refresh();
             }
         });
-        track.addView(segment, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        track.addView(cell, new LinearLayout.LayoutParams(0, -2, 1.0f));
     }
 
     /** A muted note shown when the chosen section is empty. */
