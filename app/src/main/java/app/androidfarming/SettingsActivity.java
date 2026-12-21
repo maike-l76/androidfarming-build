@@ -339,6 +339,26 @@ public class SettingsActivity extends BaseActivity {
         layoutParams2.leftMargin = Ui.dp(this, 14.0f);
         linearLayout4.addView(linearLayout5, layoutParams2);
         group7.addView(linearLayout4);
+        group7.addView(Ui.divider(this));
+        group7.addView(row("Check for updates", "Download and install the newest version from inside the app", null, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Toast.makeText(SettingsActivity.this, "Checking for updates...", Toast.LENGTH_SHORT).show();
+                AppUpdate.check(SettingsActivity.this, true, new AppUpdate.Callback() {
+                    @Override
+                    public void done(AppUpdate.Found found) {
+                        if (isFinishing()) {
+                            return;
+                        }
+                        if (found != null) {
+                            AppUpdate.offer(SettingsActivity.this, found);
+                        } else {
+                            Toast.makeText(SettingsActivity.this, "You have the latest version.", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+            }
+        }));
         linearLayout3.addView(group7);
         return linearLayout;
     }

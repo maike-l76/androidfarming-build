@@ -152,6 +152,12 @@ public class MainActivity extends BaseActivity {
         super.onCreate(bundle);
         AuthenticatorActivity.migrateAccountKeys(this);
         this.store = AccountStore.get(this);
+        AppUpdate.check(this, false, new AppUpdate.Callback() {
+            @Override
+            public void done(AppUpdate.Found found) {
+                AppUpdate.offerOnce(MainActivity.this, found);
+            }
+        });
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
         this.store.discardDrafts();
         // Sessions lost since the last run come back from their last working login, automatically.
