@@ -1659,7 +1659,6 @@ public abstract class BrowserActivity extends BaseActivity {
 
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
-        AuthenticatorActivity.handlePinResult(this, i, i2, intent);
         if (i == REQ_FILE) {
             if (this.fileCallback != null) {
                 this.fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(i2, intent));

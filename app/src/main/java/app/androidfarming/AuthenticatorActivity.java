@@ -34,18 +34,14 @@ import java.util.Map;
  * Login codes (6 digits, every 30 seconds) for the user's own accounts.
  * Entries are kept in the encrypted authenticator store, not inside the account, so they stay
  * with the phone and in the encrypted backup. Opened from an account's menu or the browser menu;
- * the app PIN (when set) is asked first through {@link #open}.
+ * opened through {@link #open}.
  */
 public class AuthenticatorActivity extends BaseActivity {
     static final String EXTRA_ACCOUNT_ID = "account_id";
-    /** Request code for the app PIN that guards this screen. */
-    static final int REQ_PIN = 93;
     private static final int WARN_SECONDS = 5;
     private static final int NO_ACCOUNT = 0;
     /** How long a copied code stays on the clipboard before it is cleared. */
     private static final long CLIPBOARD_CLEAR_MS = 30000L;
-
-    private static final String PIN_ACCOUNT = "afAccount";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** The code most recently copied from this screen; null once it has been cleared or replaced. */
@@ -86,31 +82,9 @@ public class AuthenticatorActivity extends BaseActivity {
         }
     }
 
-    /** Opens the screen, asking for the app PIN first when one is set. */
+    /** Opens the screen. */
     static void open(Activity from, String accountId) {
-        if (!AppLock.enabled(from)) {
-            start(from, accountId);
-            return;
-        }
-        android.content.Intent pin = AppLock.pinIntent(from);
-        pin.putExtra(PIN_ACCOUNT, accountId == null ? "" : accountId);
-        try {
-            from.startActivityForResult(pin, REQ_PIN);
-        } catch (Exception e) {
-            // The PIN screen could not open: nothing is started.
-        }
-    }
-
-    /** Call from the caller's onActivityResult. Returns true when the request was this screen's PIN. */
-    static boolean handlePinResult(Activity from, int requestCode, int resultCode, android.content.Intent data) {
-        if (requestCode != REQ_PIN) {
-            return false;
-        }
-        String id = data == null ? null : data.getStringExtra(PIN_ACCOUNT);
-        if (resultCode == Activity.RESULT_OK && id != null) {
-            start(from, id.isEmpty() ? null : id);
-        }
-        return true;
+        start(from, accountId);
     }
 
     /**

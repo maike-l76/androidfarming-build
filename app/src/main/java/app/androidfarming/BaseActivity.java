@@ -113,9 +113,6 @@ abstract class BaseActivity extends Activity {
         followPhoneRotation(this);
         super.onCreate(bundle);
         this.localeVersion = LocaleHelper.version;
-        if (Prefs.secureScreen(this)) {
-            getWindow().setFlags(8192, 8192);
-        }
         styleSystemBars();
     }
 
@@ -137,26 +134,8 @@ abstract class BaseActivity extends Activity {
     }
 
     @Override // android.app.Activity
-    public void onPause() {
-        super.onPause();
-        if (AppLock.enabled(this) && !AppLock.needsUnlock(this)) {
-            AppLock.touch(this);
-        }
-    }
-
-    @Override // android.app.Activity
     public void onResume() {
         super.onResume();
-        if (!(this instanceof SplashActivity) && !(this instanceof OnboardingActivity) && AppLock.needsUnlock(this)) {
-            getWindow().getDecorView().setVisibility(4);
-            final Context app = getApplicationContext();
-            BgWork.run(() -> Popups.closeAll(app));
-            Intent intent = new Intent(this, (Class<?>) LockActivity.class);
-            intent.putExtra("mode", "verify");
-            startActivity(intent);
-        } else {
-            getWindow().getDecorView().setVisibility(0);
-        }
         if (this.localeVersion != LocaleHelper.version) {
             this.localeVersion = LocaleHelper.version;
             refreshScreen();

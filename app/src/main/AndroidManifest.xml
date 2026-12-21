@@ -55,11 +55,6 @@
             android:exported="false"
             android:screenOrientation="sensorLandscape"/>
         <activity
-            android:name="app.androidfarming.LockActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:screenOrientation="sensorLandscape"/>
-        <activity
             android:name="app.androidfarming.AccountCheckActivity"
             android:exported="false"
             android:screenOrientation="sensorLandscape"/>

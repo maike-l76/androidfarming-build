@@ -17,7 +17,6 @@ final class Prefs {
     private static final String POP_H = "popup_h_dp";
     private static final String POP_W = "popup_w_dp";
     private static final String PRELOAD_MAX = "preload_max";
-    private static final String SECURE = "secure_screen";
     private static final String LANDSCAPE = "landscape_mode";
     private static final String TAB = "home_tab";
     private static final String TOUR_SEEN = "tour_seen";
@@ -282,14 +281,6 @@ final class Prefs {
     public static void setLandscape(Context context, boolean z) {
         // commit(), not apply(): the app restarts straight after this, and the new mode must be on disk first.
         sp(context).edit().putBoolean(LANDSCAPE, z).commit();
-    }
-
-    public static boolean secureScreen(Context context) {
-        return sp(context).getBoolean(SECURE, true);
-    }
-
-    public static void setSecureScreen(Context context, boolean z) {
-        sp(context).edit().putBoolean(SECURE, z).apply();
     }
 
     public static int popupW(Context context) {

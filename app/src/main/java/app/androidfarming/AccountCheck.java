@@ -33,14 +33,9 @@ final class AccountCheck {
         return context.getSharedPreferences(PREFS, 0);
     }
 
-    /** The automatic check interval in millis (0 = off). */
+    /** The automatic check always runs every 6 hours; it cannot be turned off in the app. */
     static long interval(Context context) {
-        return sp(context).getLong("interval_ms", 6L * 3600000L);
-    }
-
-    static void setInterval(Context context, long millis) {
-        sp(context).edit().putLong("interval_ms", millis).commit();
-        schedule(context);
+        return 6L * 3600000L;
     }
 
     /** Sets (or cancels) the repeating alarm that starts a background check. */

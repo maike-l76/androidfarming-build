@@ -31,12 +31,8 @@ import java.util.List;
 
 /* loaded from: classes.dex */
 public class MainActivity extends BaseActivity {
-    static final int REQ_PIN_REMOVE = 91;
     static final int REQ_CREDENTIALS = 92;
-    /** Saved across process death, so a PIN screen that returns later still finds its account. */
-    private static final String STATE_PENDING_REMOVE = "pending_remove";
     private static final String STATE_PENDING_CREDENTIALS = "pending_credentials";
-    private Account pendingRemove;
     private Account pendingCredentials;
     private TextView addButton;
     private ImageButton backButton;
@@ -168,8 +164,7 @@ public class MainActivity extends BaseActivity {
         // Ask for notification permission once, on the first start (Android 13+).
         Perms.autoAskNotifications(this);
         if (bundle != null) {
-            // The process was killed while a PIN screen was open: find the accounts it was acting on again
-            this.pendingRemove = findSaved(bundle.getString(STATE_PENDING_REMOVE));
+            // The process was killed while a credentials screen was open: find the account it was acting on again
             this.pendingCredentials = findSaved(bundle.getString(STATE_PENDING_CREDENTIALS));
         }
         DriveSync.startPeriodic(this);
@@ -207,9 +202,6 @@ public class MainActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        if (this.pendingRemove != null) {
-            outState.putString(STATE_PENDING_REMOVE, this.pendingRemove.id);
-        }
         if (this.pendingCredentials != null) {
             outState.putString(STATE_PENDING_CREDENTIALS, this.pendingCredentials.id);
         }
@@ -1539,18 +1531,9 @@ public class MainActivity extends BaseActivity {
                     Dialogs.confirmRemove(MainActivity.this, account, new Runnable() { // from class: app.androidfarming.MainActivity.14.2
                         @Override // java.lang.Runnable
                         public void run() {
-                            // Asks for the app PIN only when the user has set one.
-                            if (!AppLock.enabled(MainActivity.this)) {
-                                MainActivity.this.store.remove(account.id);
-                                MainActivity.this.refresh();
-                                return;
-                            }
-                            MainActivity.this.pendingRemove = account;
-                            try {
-                                MainActivity.this.startActivityForResult(AppLock.pinIntent(MainActivity.this), MainActivity.REQ_PIN_REMOVE);
-                            } catch (Exception e) {
-                                MainActivity.this.pendingRemove = null;
-                            }
+                            MainActivity.this.store.remove(account.id);
+                            MainActivity.this.refresh();
+                        }
                         }
                     });
                 }
@@ -1563,21 +1546,12 @@ public class MainActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
         super.onActivityResult(i, i2, intent);
-        AuthenticatorActivity.handlePinResult(this, i, i2, intent);
         AccountTransfer.onResult(this, i, i2, intent, new Runnable() {
             @Override
             public void run() {
                 refresh();
             }
         });
-        if (i == REQ_PIN_REMOVE) {
-            Account account = this.pendingRemove;
-            this.pendingRemove = null;
-            if (i2 == -1 && account != null) {
-                this.store.remove(account.id);
-                refresh();
-            }
-        }
         if (i == REQ_CREDENTIALS) {
             Account account = this.pendingCredentials;
             this.pendingCredentials = null;

@@ -23,9 +23,6 @@ public class AccountCheckActivity extends BaseActivity {
     private TextView hint;
     /** Keeps the list refreshing for a little while after a check starts, even before the service flag is set. */
     private int ticksLeft;
-    private static final int REQ_PIN_REMOVE = 4311;
-    /** The account waiting for the app PIN before it is removed. */
-    private Account pendingRemove;
 
     private final Runnable refresh = new Runnable() {
         @Override
@@ -285,17 +282,7 @@ public class AccountCheckActivity extends BaseActivity {
         Dialogs.confirmRemove(this, account, new Runnable() {
             @Override
             public void run() {
-                // Asks for the app PIN only when the user has set one.
-                if (!AppLock.enabled(AccountCheckActivity.this)) {
-                    removeNow(account);
-                    return;
-                }
-                pendingRemove = account;
-                try {
-                    startActivityForResult(AppLock.pinIntent(AccountCheckActivity.this), REQ_PIN_REMOVE);
-                } catch (Exception e) {
-                    pendingRemove = null;
-                }
+                removeNow(account);
             }
         });
     }
@@ -304,18 +291,6 @@ public class AccountCheckActivity extends BaseActivity {
     private void removeNow(Account account) {
         AccountStore.get(this).remove(account.id);
         render();
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PIN_REMOVE) {
-            Account account = pendingRemove;
-            pendingRemove = null;
-            if (resultCode == RESULT_OK && account != null) {
-                removeNow(account);
-            }
-        }
     }
 
     private View card(Account account) {

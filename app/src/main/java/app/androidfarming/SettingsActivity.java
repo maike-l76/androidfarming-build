@@ -45,10 +45,6 @@ public class SettingsActivity extends BaseActivity {
     public void onCreate(Bundle bundle) {
         followPhoneRotation(this);
         super.onCreate(bundle);
-        // This screen holds the Drive backup passphrase and the account list: no screenshot or
-        // screen recording of it, the same protection the PIN lock screen already has.
-        getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE,
-                android.view.WindowManager.LayoutParams.FLAG_SECURE);
         setContentView(buildUi());
     }
 
@@ -96,64 +92,6 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout3.addView(group);
-        linearLayout3.addView(sectionTitleText(getString(R.string.st_security)));
-        LinearLayout group2 = group();
-        final boolean enabled = AppLock.enabled(this);
-        Switch r6 = new Switch(this);
-        r6.setChecked(enabled);
-        r6.setClickable(false);
-        group2.addView(row(getString(R.string.st_app_lock), getString(R.string.st_app_lock_desc), r6, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.5
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                if (enabled) {
-                    Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
-                    intent.putExtra("mode", "disable");
-                    SettingsActivity.this.startActivity(intent);
-                } else {
-                    pickPinLengthThen("setup");
-                }
-            }
-        }));
-        if (enabled) {
-            group2.addView(Ui.divider(this));
-            group2.addView(row(getString(R.string.st_change_pin), null, null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.6
-                @Override // android.view.View.OnClickListener
-                public void onClick(View view) {
-                    pickPinLengthThen("change");
-                }
-            }));
-            if (AppLock.biometricHardware(this)) {
-                group2.addView(Ui.divider(this));
-                final Switch r5 = new Switch(this);
-                r5.setChecked(AppLock.biometric(this));
-                r5.setClickable(false);
-                group2.addView(row(getString(R.string.st_biometric), getString(R.string.st_biometric_desc), r5, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.7
-                    @Override // android.view.View.OnClickListener
-                    public void onClick(View view) {
-                        boolean z = !AppLock.biometric(SettingsActivity.this);
-                        AppLock.setBiometric(SettingsActivity.this, z);
-                        r5.setChecked(z);
-                    }
-                }));
-            }
-        }
-        group2.addView(Ui.divider(this));
-        final Switch r52 = new Switch(this);
-        r52.setChecked(Prefs.secureScreen(this));
-        r52.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: app.androidfarming.SettingsActivity.8
-            @Override // android.widget.CompoundButton.OnCheckedChangeListener
-            public void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                Prefs.setSecureScreen(SettingsActivity.this, z);
-                SettingsActivity.this.refreshScreen();
-            }
-        });
-        group2.addView(row(getString(R.string.screen_protect), getString(R.string.screen_protect_desc), r52, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.9
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                r52.toggle();
-            }
-        }));
-        linearLayout3.addView(group2);
         linearLayout3.addView(sectionTitle(R.string.section_general));
         LinearLayout group4 = group();
         final Switch r53 = new Switch(this);
@@ -214,20 +152,6 @@ public class SettingsActivity extends BaseActivity {
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 r53.toggle();
-            }
-        }));
-        group4.addView(Ui.divider(this));
-        final long[] intervals = {0L, 6L * 3600000L, 24L * 3600000L};
-        final String[] names = {getString(R.string.account_check_auto_off), getString(R.string.account_check_auto_6h), getString(R.string.account_check_auto_24h)};
-        long current = AccountCheck.interval(this);
-        String currentName = current == intervals[1] ? names[1] : current == intervals[2] ? names[2] : names[0];
-        group4.addView(row(getString(R.string.account_check_auto), currentName + "  ·  " + lastCheckText(), null, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Prompt.choose(SettingsActivity.this, getString(R.string.account_check_auto_pick), names, which -> {
-                            AccountCheck.setInterval(SettingsActivity.this, intervals[which]);
-                            refreshScreen();
-                        }).show();
             }
         }));
         group4.addView(Ui.divider(this));
@@ -550,15 +474,6 @@ public class SettingsActivity extends BaseActivity {
         return getString(R.string.st_backup_now_desc);
     }
 
-    /** When the account check last ran for any account. */
-    private String lastCheckText() {
-        long last = 0L;
-        for (Account a : AccountStore.get(this).all()) {
-            last = Math.max(last, AccountCheck.time(this, a.id));
-        }
-        return last > 0 ? getString(R.string.auto_last_check, Dialogs.lastLoginAgo(this, last)) : getString(R.string.auto_never);
-    }
-
     private void backupNow() {
         driveToast(getString(R.string.st_backing_up));
         final Context appContext = getApplicationContext();
@@ -590,17 +505,6 @@ public class SettingsActivity extends BaseActivity {
     }
 
     /** Forgets the passphrase on this device; the next backup or restore asks for it again. */
-    /** Asks whether the new PIN should be 4 or 6 digits, then opens the PIN screen in the given mode. */
-    private void pickPinLengthThen(final String mode) {
-        Prompt.choose(this, getString(R.string.pin_length_title),
-                new String[]{getString(R.string.pin_length_4), getString(R.string.pin_length_6)}, which -> {
-                    Intent intent = new Intent(SettingsActivity.this, (Class<?>) LockActivity.class);
-                    intent.putExtra("mode", mode);
-                    intent.putExtra("len", which == 0 ? AppLock.PIN_LEN_SHORT : AppLock.PIN_LEN);
-                    SettingsActivity.this.startActivity(intent);
-                }).show();
-    }
-
     private void lockDrive() {
         DriveSync.forgetPassphrase(this);
         driveToast(getString(R.string.st_drive_locked));
