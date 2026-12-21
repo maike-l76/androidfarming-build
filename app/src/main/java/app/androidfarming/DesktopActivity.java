@@ -955,6 +955,19 @@ public class DesktopActivity extends BaseActivity {
     private TextView statFailed;
 
     /** One line of the control panel: a coloured dot, the label and the number on the right. */
+    /**
+     * Width of the slim side rail: as wide as its longest label needs, so no label wraps.
+     */
+    private int slimWidthPx() {
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10.0f, getResources().getDisplayMetrics()));
+        float widest = 0f;
+        for (String label : new String[]{"Running", "Done", "Failed", "Stop all", "Close all", "0"}) {
+            widest = Math.max(widest, paint.measureText(label));
+        }
+        return Math.max(Ui.dp(this, NAV_SLIM_DP), (int) Math.ceil(widest) + Ui.dp(this, 24.0f));
+    }
+
     private TextView statRow(LinearLayout parent, String label, int color) {
         if (this.navBuiltCollapsed) {
             LinearLayout cell = new LinearLayout(this);
@@ -968,7 +981,8 @@ public class DesktopActivity extends BaseActivity {
             cell.addView(num, new LinearLayout.LayoutParams(-2, -2));
             TextView tiny = new TextView(this);
             tiny.setText(label);
-            tiny.setTextSize(9.0f);
+            tiny.setSingleLine(true);
+            tiny.setTextSize(10.0f);
             tiny.setTextColor(Ui.color(this, R.color.muted));
             cell.addView(tiny, new LinearLayout.LayoutParams(-2, -2));
             LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(-1, -2);
@@ -1823,7 +1837,7 @@ public class DesktopActivity extends BaseActivity {
         }
         this.navCollapsed = apps.isEmpty() && !runs.isEmpty();
         if (sideways && this.navCollapsed) {
-            navMin = Ui.dp(this, NAV_SLIM_DP);
+            navMin = slimWidthPx();
             deskW = this.canvasView.getWidth() - navMin - ctlMin;
         }
         Collections.sort(apps, (a, b) -> a.slot - b.slot);
