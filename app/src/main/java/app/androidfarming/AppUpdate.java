@@ -37,6 +37,8 @@ final class AppUpdate {
     private static final long EVERY_MS = 6L * 60 * 60 * 1000;
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static String lastOffered = "";
+    /** Why the last check found nothing, or null when the check itself worked. */
+    static volatile String lastError = null;
 
     static final class Found {
         final String version;
@@ -115,6 +117,7 @@ final class AppUpdate {
                 return;
             }
             Found found = null;
+            String error = null;
             try {
                 HttpURLConnection con = (HttpURLConnection) new URL("https://api.github.com/repos/" + REPO + "/contents?ref=" + BRANCH).openConnection();
                 con.setConnectTimeout(10000);
@@ -148,7 +151,9 @@ final class AppUpdate {
             } catch (Throwable th) {
                 // Offline or GitHub unreachable: nothing to offer now, the next check tries again.
                 found = null;
+                error = th.getMessage() == null ? th.toString() : th.getMessage();
             }
+            lastError = error;
             post(cb, found);
         });
     }

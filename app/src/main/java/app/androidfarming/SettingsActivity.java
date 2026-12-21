@@ -353,7 +353,11 @@ public class SettingsActivity extends BaseActivity {
                         if (found != null) {
                             AppUpdate.offer(SettingsActivity.this, found);
                         } else {
-                            Toast.makeText(SettingsActivity.this, "You have the latest version.", Toast.LENGTH_SHORT).show();
+                            if (AppUpdate.lastError != null) {
+                                Toast.makeText(SettingsActivity.this, "Could not check for updates. Check the internet and try again.", Toast.LENGTH_LONG).show();
+                            } else {
+                                Toast.makeText(SettingsActivity.this, "You have the latest version (" + AppUpdate.installed(SettingsActivity.this) + ").", Toast.LENGTH_LONG).show();
+                            }
                         }
                     }
                 });
