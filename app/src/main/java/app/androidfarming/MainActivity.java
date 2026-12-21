@@ -436,7 +436,10 @@ public class MainActivity extends BaseActivity {
         this.tabBar = new LinearLayout(this);
         this.tabBar.setOrientation(0);
         this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        this.tabBar.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 18.0f)));
+        GradientDrawable barBg = Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 18.0f));
+        barBg.setStroke(Math.max(1, Ui.dp(this, 1.0f)), Ui.color(this, R.color.outline));
+        this.tabBar.setBackground(barBg);
+        this.tabBar.setElevation(Ui.dp(this, 1.0f));
         this.tabBar.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f));
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
@@ -502,10 +505,12 @@ public class MainActivity extends BaseActivity {
             }
             boolean equals = strArr[i].equals(this.tab);
             this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.on_primary : R.color.muted));
+            // The selected tab is a raised pill; the others sit flat on the bar.
             this.tabViews[i].setBackground(equals
                     ? Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 14.0f))
                     : Ui.shape(0, Ui.dp(this, 12.0f)));
-            this.tabViews[i].setElevation(0f);
+            this.tabViews[i].setElevation(equals ? Ui.dp(this, 4.0f) : 0f);
+            this.tabViews[i].setTextSize(2, equals ? 14.0f : 13.0f);
         }
     }
 
