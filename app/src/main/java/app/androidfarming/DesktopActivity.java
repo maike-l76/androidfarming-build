@@ -1603,6 +1603,13 @@ public class DesktopActivity extends BaseActivity {
                             final String link = win.linkId;
                             final String account = win.accountId;
                             BgWork.run(() -> {
+                                if (link.startsWith(RunStore.UNFOLLOW_PREFIX)) {
+                                    // Unfollowed: the page can follow this link again.
+                                    String base = link.substring(RunStore.UNFOLLOW_PREFIX.length());
+                                    OpenedStore.remove(app, base, account);
+                                    RunStore.forgetFollow(app, base, account);
+                                    return;
+                                }
                                 OpenedStore.add(app, link, Collections.singletonList(account));
                                 RunStore.recordFollow(app, link, account);
                                 // A page that followed is healthy: a flag from an earlier skip is lifted.

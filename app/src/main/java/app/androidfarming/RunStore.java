@@ -113,6 +113,22 @@ public final class RunStore {
         });
     }
 
+    /** The page was unfollowed: it no longer counts as opened in this link's runs. */
+    static void forgetFollow(final Context context, final String linkId, final String accountId) {
+        edit(context, new Edit() {
+            @Override
+            public boolean apply(List<Run> list) {
+                boolean changed = false;
+                for (Run run : list) {
+                    if (linkId.equals(run.linkId)) {
+                        changed |= run.opened.remove(accountId);
+                    }
+                }
+                return changed;
+            }
+        });
+    }
+
     /** The desktop run of this link has no window and nothing queued: it is finished. Returns it, or null. */
     static Run finishFromDesktop(final Context context, final String linkId) {
         final Run[] out = new Run[1];

@@ -233,4 +233,17 @@ final class OpenedStore {
             }
         });
     }
+
+    /** Pages that were unfollowed: they count as not opened again, so the link can be given to them once more. */
+    static void remove(final Context c, final String linkId, final String accountId) {
+        change(c, new Change() {
+            @Override
+            public void apply(Map<String, Set<String>> map) {
+                Set<String> s = map.get(linkId);
+                if (s != null) {
+                    s.remove(accountId);
+                }
+            }
+        });
+    }
 }
