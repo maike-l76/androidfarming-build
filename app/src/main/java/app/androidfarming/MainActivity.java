@@ -836,9 +836,14 @@ public class MainActivity extends BaseActivity {
             List<Account> normal = new ArrayList<>();
             List<Account> safe = new ArrayList<>();
             List<Account> servers = new ArrayList<>();
+            List<Account> disabled = new ArrayList<>();
             for (Object item : arrayList) {
                 Account a = (Account) item;
-                boolean problem = a.disabled || isSuspended(a);
+                if (Servers.isDisabled(a)) {
+                    disabled.add(a);
+                    continue;
+                }
+                boolean problem = isSuspended(a);
                 if (!problem && Servers.isServer(all, a)) {
                     servers.add(a);
                 } else if (problem || Servers.isSafe(all, a)) {
@@ -850,7 +855,23 @@ public class MainActivity extends BaseActivity {
             // Back on the top-level list, no server session is open any more.
             Servers.serverSession = null;
             // One section at a time, chosen with the three-part bar at the top of the list.
-            arrayList2.add(segmentBar(normal.size(), safe.size(), servers.size()));
+            arrayList2.add(segmentBar(normal.size(), safe.size(), disabled.size(), servers.size()));
+            if ("disabled".equals(this.activeSection)) {
+                // Disabled accounts: tap to enter the account; its pages stay closed until it is enabled again.
+                for (final Account a : disabled) {
+                    View row = sectionRow(a, "Disabled", a.name, "Pages closed", R.color.warn, R.color.warn_soft, null);
+                    row.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            MainActivity.this.open(a);
+                        }
+                    });
+                    arrayList2.add(row);
+                }
+                if (disabled.isEmpty()) {
+                    arrayList2.add(emptyNote("No disabled accounts."));
+                }
+            }
             if ("safe".equals(this.activeSection)) {
                 // The limit area keeps every account feature: each card is the same as in Accounts.
                 for (Account a : safe) {
@@ -1689,11 +1710,11 @@ public class MainActivity extends BaseActivity {
         row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
-        TextView titleView = CardUi.label(this, title, 15.0f, R.color.text, true);
+        TextView titleView = CardUi.label(this, title, 14.0f, R.color.text, true);
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(titleView);
-        TextView subtitleView = CardUi.label(this, subtitle, 12.0f, R.color.muted, false);
+        TextView subtitleView = CardUi.label(this, subtitle, 11.0f, R.color.muted, false);
         subtitleView.setSingleLine(true);
         subtitleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(subtitleView);
@@ -1711,7 +1732,7 @@ public class MainActivity extends BaseActivity {
     }
 
     /** The three-part bar: Accounts, Safe area and Servers, each with its count, and the ⋮ controls. */
-    private View segmentBar(int accounts, int safe, int servers) {
+    private View segmentBar(int accounts, int safe, int disabled, int servers) {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -1722,6 +1743,7 @@ public class MainActivity extends BaseActivity {
         track.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 14.0f)));
         addSegment(track, "accounts", "Accounts", accounts);
         addSegment(track, "safe", "Safe area", safe);
+        addSegment(track, "disabled", "Disabled", disabled);
         addSegment(track, "servers", "Servers", servers);
         bar.addView(track, new LinearLayout.LayoutParams(0, -2, 1.0f));
         android.widget.ImageButton more = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.text);
@@ -1740,7 +1762,7 @@ public class MainActivity extends BaseActivity {
 
     private void addSegment(LinearLayout track, final String key, String label, int count) {
         boolean on = key.equals(this.activeSection);
-        TextView segment = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH) + "  \u00b7  " + count, 11.0f, on ? R.color.on_primary : R.color.muted, true);
+        TextView segment = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH) + "  \u00b7  " + count, 10.0f, on ? R.color.on_primary : R.color.muted, true);
         segment.setGravity(Gravity.CENTER);
         segment.setSingleLine(true);
         segment.setEllipsize(TextUtils.TruncateAt.END);

@@ -34,7 +34,9 @@ final class Browsers {
             return;
         }
         String status = AccountCheck.status(context, root.id);
-        if (root.disabled || AccountCheck.SUSPENDED.equals(status) || AccountCheck.CHECKPOINT.equals(status)) {
+        // A disabled account can still be entered; only its pages stay closed.
+        boolean pageOfDisabled = account.isPage() && root.disabled;
+        if (pageOfDisabled || AccountCheck.SUSPENDED.equals(status) || AccountCheck.CHECKPOINT.equals(status)) {
             android.widget.Toast.makeText(context, "This account is disabled or suspended. Its pages cannot open.", android.widget.Toast.LENGTH_LONG).show();
             return;
         }

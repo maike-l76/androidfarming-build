@@ -1814,6 +1814,11 @@ public abstract class PopupService extends Service {
                 CrashLog.trace(PopupService.this.getApplicationContext(), "page started: slot " + PopupService.this.slot() + " url " + str);
                 // Every load and every reload shows the Connecting to server animation until the page is ready.
                 PopupService.this.loader.show(20000L);
+                // A page that opens now is in use now: its "last used" time moves forward.
+                final String usedId = PopupService.this.accountId;
+                if (usedId != null) {
+                    BgWork.run(() -> AccountStore.get(PopupService.this.getApplicationContext()).touch(usedId));
+                }
             }
 
             @Override // android.webkit.WebViewClient

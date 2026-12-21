@@ -15,6 +15,7 @@ public final class Servers {
     /** Filter keys for the two section buttons on the accounts list. */
     public static final String FILTER_SERVERS = "__servers__";
     public static final String FILTER_SAFE = "__safe__";
+    public static final String FILTER_DISABLED = "__disabled__";
 
     /** The server account opened from the Servers area. Only its pages may open a window. */
     public static volatile String serverSession;
@@ -23,7 +24,12 @@ public final class Servers {
     }
 
     public static boolean isSection(String filter) {
-        return FILTER_SERVERS.equals(filter) || FILTER_SAFE.equals(filter);
+        return FILTER_SERVERS.equals(filter) || FILTER_SAFE.equals(filter) || FILTER_DISABLED.equals(filter);
+    }
+
+    /** A disabled personal account: its own section, its pages stay closed until it is enabled again. */
+    public static boolean isDisabled(Account a) {
+        return a.disabled && !a.isPage();
     }
 
     /** How many pages belong to the account with this id. */
@@ -50,7 +56,7 @@ public final class Servers {
         if (a.isPage() || isServer(all, a)) {
             return false;
         }
-        return a.disabled || a.limitedSince > 0 || SAFE_AREA.equals(a.group);
+        return !isDisabled(a) && (a.limitedSince > 0 || SAFE_AREA.equals(a.group));
     }
 
     /** The accounts that belong to one section. */
@@ -60,6 +66,8 @@ public final class Servers {
             if (FILTER_SERVERS.equals(filter) && isServer(all, a)) {
                 out.add(a);
             } else if (FILTER_SAFE.equals(filter) && isSafe(all, a)) {
+                out.add(a);
+            } else if (FILTER_DISABLED.equals(filter) && isDisabled(a)) {
                 out.add(a);
             }
         }

@@ -165,6 +165,10 @@ public class AccountWebActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap icon) {
                 AccountWebActivity.this.loadStartedAt = System.currentTimeMillis();
+                final String usedId = AccountWebActivity.this.accountId;
+                if (usedId != null) {
+                    BgWork.run(() -> AccountStore.get(AccountWebActivity.this.getApplicationContext()).touch(usedId));
+                }
                 AccountWebActivity.this.injected = false;
                 if (AccountWebActivity.this.loader != null) {
                     AccountWebActivity.this.loader.show(30000L);
