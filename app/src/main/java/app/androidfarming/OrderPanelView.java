@@ -1605,8 +1605,20 @@ final class OrderPanelView extends ScrollView {
                 OpenedStore.add(host, id, old.opened);
             }
         }
-        RunStore.start(host, id, "Remove followers: " + (r.title == null ? safe : r.title), safe, null, ids, 0, ownAtOnce, null);
-        DesktopActivity.launchRun(host, id, pages, safe, ownAtOnce);
+        final String fid = id;
+        final String fsafe = safe;
+        final String ftitle = "Remove followers: " + (r.title == null ? safe : r.title);
+        showRunDialog("Remove followers", safe, pages, pages.size() + " pages followed this link", new RunAction() {
+            @Override
+            public void run(List<Account> chosen, int atOnce) {
+                List<String> cids = new ArrayList<>();
+                for (Account a : chosen) {
+                    cids.add(a.id);
+                }
+                RunStore.start(host, fid, ftitle, fsafe, null, cids, 0, atOnce, null);
+                DesktopActivity.launchRun(host, fid, chosen, fsafe, atOnce);
+            }
+        });
     }
 
     /** Restart: only the pages this link has not opened yet, chosen by count and speed. */

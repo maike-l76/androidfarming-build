@@ -1580,6 +1580,10 @@ public abstract class PopupService extends Service {
             "try{if(window.AFField)AFField.pointer(x,y);}catch(e){}\n" +
             "lastTap=Date.now();\n" +
             "setTimeout(function(){try{if(window.AFField){AFField.tap(x,y);AFField.clickPointer();return;}}catch(e){}try{el.click();}catch(e){}},@TAP@);}\n" +
+            "var pickTries=0;\n" +
+            "function isChecked(r){try{if(r.getAttribute('aria-checked')==='true')return true;var i=r.querySelector('input[type=radio]');if(i&&i.checked)return true;var c=r.querySelector('[aria-checked=true]');return !!c;}catch(e){return false;}}\n" +
+            "function choose(r,n){lastTap=Date.now()-400;try{r.scrollIntoView({block:'center'});}catch(e){}var m=n%4;var inner=r.querySelector('input[type=radio],[role=radio]')||r.lastElementChild||r;\n" +
+            "if(m===1)press(r);else if(m===2)press(inner);else if(m===3){try{r.click();}catch(e){}try{inner.click();}catch(e){}}else{try{r.focus();['keydown','keyup'].forEach(function(k){r.dispatchEvent(new KeyboardEvent(k,{key:' ',code:'Space',keyCode:32,which:32,bubbles:true}));});}catch(e){}press(r);}}\n" +
             "function tick(){\n" +
             "if(done)return;\n" +
             "var now=Date.now();\n" +
@@ -1593,7 +1597,7 @@ public abstract class PopupService extends Service {
             "if(up&&!isOff(up)){hit(up);updated=true;updatedAt=Date.now();return;}\n" +
             "if(find(FOLLOW)&&!find(FOLLOWING)){fire('unfollowed');return;}\n" +
             "if(now-lastTap>4000){picked=false;if(++tries>3){fire('update-disabled');return;}}}\n" +
-            "if(sheetOpened&&!picked){var un=find(UNFOLLOW);if(un){hit(rowOf(un));picked=true;return;}}\n" +
+            "if(sheetOpened&&!picked){var un=find(UNFOLLOW);if(un){var ur=rowOf(un);if(isChecked(ur)){picked=true;lastTap=Date.now();return;}if(++pickTries>12){fire('no-unfollow-option');return;}choose(ur,pickTries);return;}}\n" +
             "if(!sheetOpened){var f=find(FOLLOWING);if(f){hit(f);sheetOpened=true;return;}\n" +
             "if(find(FOLLOW)){fire('not-following');return;}\n" +
             "if(now-started>25000){fire('notfound');return;}}\n" +
