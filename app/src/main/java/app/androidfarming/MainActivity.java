@@ -1534,7 +1534,6 @@ public class MainActivity extends BaseActivity {
                             MainActivity.this.store.remove(account.id);
                             MainActivity.this.refresh();
                         }
-                        }
                     });
                 }
                 return true;
