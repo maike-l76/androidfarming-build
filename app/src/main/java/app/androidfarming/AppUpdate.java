@@ -116,7 +116,7 @@ final class AppUpdate {
             }
             Found found = null;
             try {
-                HttpURLConnection con = (HttpURLConnection) new URL("https://api.github.com/repos/" + REPO + "/contents/?ref=" + BRANCH).openConnection();
+                HttpURLConnection con = (HttpURLConnection) new URL("https://api.github.com/repos/" + REPO + "/contents?ref=" + BRANCH).openConnection();
                 con.setConnectTimeout(10000);
                 con.setReadTimeout(10000);
                 con.setRequestProperty("Accept", "application/vnd.github+json");
