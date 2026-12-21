@@ -1949,8 +1949,10 @@ public abstract class PopupService extends Service {
                 Account stored = AccountStore.get(this).find(id);
                 String storedUser = stored == null ? null : SessionManager.value(stored.cookies, "c_user");
                 String user = SessionManager.value(capture, "c_user");
-                if (stored != null && stored.signedIn() && Platform.FACEBOOK.loggedIn(capture)
-                        && !capture.equals(stored.cookies) && user != null && user.equals(storedUser)) {
+                // A signed-out account may take its new login back (the same person, or no person known yet).
+                boolean samePerson = user != null && (storedUser == null ? (stored != null && (stored.userId == null || user.equals(stored.userId))) : user.equals(storedUser));
+                if (stored != null && Platform.FACEBOOK.loggedIn(capture)
+                        && !capture.equals(stored.cookies) && samePerson && !SessionManager.wouldDowngrade(stored.cookies, capture)) {
                     AccountStore.get(this).updateSession(id, capture, null);
                 }
             } catch (Throwable ignored) {

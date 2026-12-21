@@ -216,6 +216,14 @@ public final class SessionManager {
         return ua == null || ub == null || ua.equals(ub);
     }
 
+    /**
+     * True when a new capture would throw away a working session token: the saved login had the token (xs),
+     * the new one does not. Such a capture is a half-finished page state, so it must never replace the saved login.
+     */
+    public static boolean wouldDowngrade(String saved, String fresh) {
+        return value(saved, "xs") != null && value(fresh, "xs") == null;
+    }
+
     /** False when a captured login is another account's: its user id differs from the account's saved one. */
     public static boolean belongsTo(String capture, Platform platform, String userId) {
         if (userId == null || userId.isEmpty()) {

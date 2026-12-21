@@ -960,7 +960,11 @@ public abstract class BrowserActivity extends BaseActivity {
                 }
                 return;
             }
-            if (!capture.equals(this.savedCookies == null ? "" : this.savedCookies)) {
+            Account owner = this.store.find(this.accountId);
+            boolean otherUser = owner != null && owner.userId != null && !SessionManager.belongsTo(capture, this.plat, owner.userId);
+            boolean downgrade = SessionManager.wouldDowngrade(this.savedCookies, capture);
+            // Never save another person's login into this account, or a capture that lost its session token.
+            if (!otherUser && !downgrade && !capture.equals(this.savedCookies == null ? "" : this.savedCookies)) {
                 this.savedCookies = capture.length() == 0 ? null : capture;
                 this.store.updateSession(this.accountId, this.savedCookies, SessionManager.value(capture, this.plat.userCookie));
             }
