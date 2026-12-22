@@ -39,7 +39,7 @@ import org.json.JSONObject;
  * folder of the team's Google account. Only the encrypted file is uploaded; session cookies stay
  * inside it, locked with the team passphrase, which is never sent to Drive.
  */
-final class DriveSync {
+public final class DriveSync {
     static final String SCOPE_DRIVE = "https://www.googleapis.com/auth/drive.file";
     private static final String TOKEN_SCOPE = "oauth2:" + SCOPE_DRIVE;
     private static final String FOLDER_NAME = "AndroidFarming Backup";
@@ -169,7 +169,7 @@ final class DriveSync {
      * this is a WorkManager job rather than a timer kept only in memory, it still runs even if the
      * app is closed, the process is killed, or the phone restarts before the delay is up.
      */
-    static void onChanged(Context c) {
+    public static void onChanged(Context c) {
         try {
             if (signedIn(c) == null || !hasPassphrase(c) || !autoBackup(c)) {
                 return;
