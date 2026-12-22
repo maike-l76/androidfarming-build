@@ -231,6 +231,13 @@ public final class Dialogs {
         final AccountStore store = AccountStore.get(activity);
         LinearLayout box = box(activity);
         box.addView(Ui.text(activity, activity.getString(R.string.credentials_title), 19.0f, R.color.text, true));
+        // Shows at once what is saved for this account, so an unsaved one is easy to spot and fix.
+        boolean hasPassword = account.password != null && !account.password.isEmpty();
+        boolean hasNumber = (account.phone != null && !account.phone.isEmpty()) || (account.email != null && !account.email.isEmpty());
+        TextView saved = Ui.text(activity, (hasNumber ? "নাম্বার সেভ আছে" : "নাম্বার নট সেভ") + "  ·  " + (hasPassword ? "পাসওয়ার্ড সেভ আছে" : "পাসওয়ার্ড নট সেভ"), 13.0f, (hasNumber && hasPassword) ? R.color.muted : R.color.warn, true);
+        LinearLayout.LayoutParams savedParams = new LinearLayout.LayoutParams(-1, -2);
+        savedParams.topMargin = Ui.dp(activity, 6.0f);
+        box.addView(saved, savedParams);
 
         String idValue = account.isPage() ? account.pageId : account.userId;
         if (idValue == null || idValue.length() == 0) {

@@ -1492,7 +1492,9 @@ public class MainActivity extends BaseActivity {
             menu.add(0, 14, 2, "Send to a server");
         }
         menu.add(0, 10, 2, R.string.menu_authenticator);
-        menu.add(0, 5, 2, R.string.menu_credentials);
+        // An account saved without its number or password is offered as "set", so the saved one is clear.
+        boolean hasLogin = (account.password != null && !account.password.isEmpty()) && ((account.phone != null && !account.phone.isEmpty()) || (account.email != null && !account.email.isEmpty()));
+        menu.add(0, 5, 2, hasLogin ? getString(R.string.menu_credentials) : "Set number & password");
         menu.add(0, 1, 3, R.string.menu_rename);
         menu.add(0, 16, 3, account.disabled ? "Enable account" : "Disable account");
         if (account.limitedSince > 0 || account.disabled) {
