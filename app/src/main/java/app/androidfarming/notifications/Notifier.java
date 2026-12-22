@@ -1,5 +1,6 @@
 package app.androidfarming.notifications;
 
+import app.androidfarming.R;
 import app.androidfarming.AccountCheck;
 import app.androidfarming.DriveSync;
 import android.app.Notification;
