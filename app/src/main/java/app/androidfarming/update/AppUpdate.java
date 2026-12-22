@@ -1,4 +1,4 @@
-package app.androidfarming;
+package app.androidfarming.update;
 
 import android.app.Activity;
 import android.app.Dialog;
@@ -14,6 +14,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
+import app.androidfarming.BgWork;
+import app.androidfarming.R;
+import app.androidfarming.Ui;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -29,7 +32,7 @@ import org.json.JSONObject;
  * In-app update. The public build repo keeps every APK on its dist branch as AndroidFarming-x.y.z.apk.
  * The app looks there for the newest one, offers it, downloads it and opens the system installer.
  */
-final class AppUpdate {
+public final class AppUpdate {
     static final String REPO = "maike-l76/androidfarming-build";
     static final String BRANCH = "dist";
     private static final Pattern NAME = Pattern.compile("AndroidFarming-(\\d+)\\.(\\d+)\\.(\\d+)\\.apk");
@@ -38,9 +41,9 @@ final class AppUpdate {
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static String lastOffered = "";
     /** Why the last check found nothing, or null when the check itself worked. */
-    static volatile String lastError = null;
+    public static volatile String lastError = null;
 
-    static final class Found {
+    public static final class Found {
         final String version;
         final String url;
 
@@ -50,11 +53,11 @@ final class AppUpdate {
         }
     }
 
-    interface Callback {
+    public interface Callback {
         void done(Found found);
     }
 
-    static String installed(Context c) {
+    public static String installed(Context c) {
         try {
             return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
         } catch (Exception e) {
@@ -108,7 +111,7 @@ final class AppUpdate {
     }
 
     /** Looks for a newer APK. Without force it asks GitHub at most every six hours. Calls back on the UI thread. */
-    static void check(Context c, final boolean force, final Callback cb) {
+    public static void check(Context c, final boolean force, final Callback cb) {
         final Context app = c.getApplicationContext();
         BgWork.run(() -> {
             SharedPreferences p = app.getSharedPreferences(PREFS, 0);
@@ -166,7 +169,7 @@ final class AppUpdate {
     }
 
     /** Shows the offer once per version in this process. */
-    static void offerOnce(final Activity a, Found f) {
+    public static void offerOnce(final Activity a, Found f) {
         if (f == null || a.isFinishing() || f.version.equals(lastOffered)) {
             return;
         }
@@ -175,7 +178,7 @@ final class AppUpdate {
     }
 
     /** The "Update available" card: version, and an Update button that downloads and installs it. */
-    static void offer(final Activity a, final Found f) {
+    public static void offer(final Activity a, final Found f) {
         int pad = Ui.dp(a, 24.0f);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
