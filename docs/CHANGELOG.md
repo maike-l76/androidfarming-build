@@ -2,6 +2,14 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.326 (final build of this round)
+
+- Removed the app lock (PIN and fingerprint), the screen protection switch and the Automatic check interval picker. Account checks run automatically every 6 hours.
+- Account updates (last used, login) are no longer dropped when the account file is busy: the write retries briefly.
+- Code moved into sector packages: `update` (in-app updater), `authenticator` (two-factor codes), `backup` (encrypted backup) and `notifications`. The rest is still in the main package and will move later. See `docs/ARCHITECTURE.md`.
+- Removed 34 unused string resources for the removed features.
+- Added `docs/ARCHITECTURE.md`, a map of the code by sector for new developers.
+
 ## 1.10.300
 
 - Fixed the screen turning sideways when opening Settings or switching to Computer. Each screen now takes the orientation of the chosen mode before its first frame, instead of the manifest lock being overridden after it opened.
