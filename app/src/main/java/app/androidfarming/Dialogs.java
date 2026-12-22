@@ -228,6 +228,11 @@ public final class Dialogs {
      * Callers must unlock the phone first (see MainActivity.askToUnlockCredentials).
      */
     public static void credentials(final Activity activity, final Account account, final Runnable runnable) {
+        credentials(activity, account, runnable, null);
+    }
+
+    /** Same dialog; onCancel runs when it is cancelled (Cancel or Back), not after Save. */
+    public static void credentials(final Activity activity, final Account account, final Runnable runnable, final Runnable onCancel) {
         final AccountStore store = AccountStore.get(activity);
         LinearLayout box = box(activity);
         box.addView(Ui.text(activity, activity.getString(R.string.credentials_title), 19.0f, R.color.text, true));
@@ -305,6 +310,14 @@ public final class Dialogs {
         box.addView(buttonRow);
 
         final Dialog modal = Ui.modal(activity, box);
+        modal.setOnCancelListener(new DialogInterface.OnCancelListener() {
+            @Override
+            public void onCancel(DialogInterface dialog) {
+                if (onCancel != null) {
+                    onCancel.run();
+                }
+            }
+        });
         save.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -318,83 +331,6 @@ public final class Dialogs {
                 modal.dismiss();
                 if (runnable != null) {
                     runnable.run();
-                }
-            }
-        });
-        cancel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                modal.cancel();
-            }
-        });
-        modal.show();
-    }
-
-    /**
-     * Add account: asks for the phone number (or email) and the password first. Save keeps them in the
-     * encrypted accounts file and then runs onSaved (the login opens). Cancel runs onCancel.
-     */
-    public static void newLogin(final Activity activity, final Account account, final Runnable onSaved, final Runnable onCancel) {
-        final AccountStore store = AccountStore.get(activity);
-        LinearLayout box = box(activity);
-        box.addView(Ui.text(activity, activity.getString(R.string.add_account), 19.0f, R.color.text, true));
-
-        final EditText idField = plainField(activity, null, R.string.credentials_email, InputType.TYPE_CLASS_TEXT);
-        idField.setHint("Phone number or email");
-        LinearLayout.LayoutParams idParams = new LinearLayout.LayoutParams(-1, -2);
-        idParams.topMargin = Ui.dp(activity, 14.0f);
-        box.addView(idField, idParams);
-
-        final EditText passwordField = new EditText(activity);
-        passwordField.setHint(R.string.credentials_password);
-        passwordField.setSingleLine(true);
-        passwordField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        passwordField.setTextSize(16.0f);
-        passwordField.setTextColor(Ui.color(activity, R.color.text));
-        passwordField.setHintTextColor(Ui.color(activity, R.color.muted));
-        int pad = Ui.dp(activity, 14.0f);
-        passwordField.setPadding(pad, Ui.dp(activity, 12.0f), pad, Ui.dp(activity, 12.0f));
-        passwordField.setBackground(Ui.card(activity, 14.0f));
-        LinearLayout.LayoutParams passParams = new LinearLayout.LayoutParams(-1, -2);
-        passParams.topMargin = Ui.dp(activity, 10.0f);
-        box.addView(passwordField, passParams);
-
-        LinearLayout buttonRow = buttonRow(activity);
-        TextView cancel = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
-        TextView save = Ui.primaryButton(activity, activity.getString(R.string.save), R.color.primary);
-        buttonRow.addView(cancel);
-        buttonRow.addView(save);
-        box.addView(buttonRow);
-
-        final Dialog modal = Ui.modal(activity, box);
-        // Cancel and the back button both end here; a successful Save dismisses without this.
-        modal.setOnCancelListener(new DialogInterface.OnCancelListener() {
-            @Override
-            public void onCancel(DialogInterface dialog) {
-                if (onCancel != null) {
-                    onCancel.run();
-                }
-            }
-        });
-        save.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                String typed = idField.getText().toString().trim();
-                String value = passwordField.getText().toString();
-                if (typed.isEmpty() || value.isEmpty()) {
-                    Toast.makeText(activity, "নাম্বার ও পাসওয়ার্ড দুটোই দিন", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                boolean isEmail = typed.contains("@");
-                String phone = isEmail ? "" : typed;
-                String email = isEmail ? typed : "";
-                store.setCredentials(account.id, phone, email, value);
-                account.phone = phone.isEmpty() ? null : phone;
-                account.email = email.isEmpty() ? null : email;
-                account.password = value;
-                modal.dismiss();
-                if (onSaved != null) {
-                    onSaved.run();
                 }
             }
         });

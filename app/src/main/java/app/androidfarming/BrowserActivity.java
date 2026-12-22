@@ -1028,6 +1028,13 @@ public abstract class BrowserActivity extends BaseActivity {
         if (a == null) {
             return;
         }
+        // A page is signed in with its account's login, so the account's saved number and password are used.
+        if (a.isPage() && a.parentId != null) {
+            Account root = this.store.find(a.parentId);
+            if (root != null) {
+                a = root;
+            }
+        }
         String who = (a.email != null && !a.email.isEmpty()) ? a.email : a.phone;
         String pass = a.password;
         if ((who == null || who.isEmpty()) && (pass == null || pass.isEmpty())) {
@@ -1636,7 +1643,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 Account create = BrowserActivity.this.store.create(BrowserActivity.this, BrowserActivity.this.plat.id);
                 if (create != null) {
                     // Number and password first; the login opens only after Save.
-                    Dialogs.newLogin(BrowserActivity.this, create, new Runnable() {
+                    Dialogs.credentials(BrowserActivity.this, create, new Runnable() {
                         @Override
                         public void run() {
                             Browsers.open(BrowserActivity.this, create);

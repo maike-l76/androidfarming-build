@@ -1492,9 +1492,7 @@ public class MainActivity extends BaseActivity {
             menu.add(0, 14, 2, "Send to a server");
         }
         menu.add(0, 10, 2, R.string.menu_authenticator);
-        // An account saved without its number or password is offered as "set", so the saved one is clear.
-        boolean hasLogin = (account.password != null && !account.password.isEmpty()) && ((account.phone != null && !account.phone.isEmpty()) || (account.email != null && !account.email.isEmpty()));
-        menu.add(0, 5, 2, hasLogin ? getString(R.string.menu_credentials) : "Set number & password");
+        menu.add(0, 5, 2, R.string.menu_credentials);
         menu.add(0, 1, 3, R.string.menu_rename);
         menu.add(0, 16, 3, account.disabled ? "Enable account" : "Disable account");
         if (account.limitedSince > 0 || account.disabled) {
@@ -1983,7 +1981,8 @@ public class MainActivity extends BaseActivity {
             Ui.toast(this, R.string.account_limit);
         } else {
             // Number and password first; the login opens only after Save.
-            Dialogs.newLogin(this, create, new Runnable() {
+            // The same "ID & password" dialog as the menu: Save opens the login, Cancel drops the new account.
+            Dialogs.credentials(this, create, new Runnable() {
                 @Override
                 public void run() {
                     open(create);
