@@ -26,7 +26,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /* loaded from: classes.dex */
-final class Ui {
+public final class Ui {
     static final int MATCH = -1;
     static final int WRAP = -2;
 
