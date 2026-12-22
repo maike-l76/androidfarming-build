@@ -149,14 +149,24 @@ public class AccountCheckService extends Service {
             }
         }, TIMEOUT_MS);
         final Account account = current;
-        SessionManager.restoreTo(ProfileWebs.cookies(account.id), account.plat(), account.cookies, new Runnable() {
+        Runnable open = new Runnable() {
             @Override
             public void run() {
                 if (my == token && web != null) {
                     web.loadUrl(account.plat().homeMobile);
                 }
             }
-        });
+        };
+        // Facebook rotates the cookies of a live login. When this profile is already logged in as the same
+        // user, keep those fresh cookies; writing the older saved copy over them can log the account out.
+        String live = SessionManager.captureFrom(ProfileWebs.cookies(account.id), account.plat());
+        boolean alreadyIn = account.cookies != null && account.plat().loggedIn(live)
+                && SessionManager.sameUser(live, account.cookies);
+        if (alreadyIn) {
+            open.run();
+        } else {
+            SessionManager.restoreTo(ProfileWebs.cookies(account.id), account.plat(), account.cookies, open);
+        }
     }
 
     private void onLoaded(final String url) {

@@ -139,7 +139,7 @@ public final class SessionManager {
                     @Override
                     public void run() {
                         // Check the login really landed in the browser; if not, write it once more before the page opens.
-                        if (platform.loggedIn(str) && !platform.loggedIn(capture(platform))) {
+                        if (platform.loggedIn(str) && !platform.loggedIn(captureFrom(cookieManager, platform))) {
                             SessionManager.writeCookies(cookieManager, platform, str, finish);
                         } else {
                             finish.run();
