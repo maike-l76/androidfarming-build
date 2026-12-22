@@ -1003,8 +1003,24 @@ public abstract class BrowserActivity extends BaseActivity {
      * password has to be typed. The password itself is never filled in here.
      */
     private void prefillLogin(String url) {
-        // The login form can be drawn after the page reports done, and Facebook may keep its address
-        // unchanged, so the URL is not checked: the script fills only an empty login form.
+        // Automatic: a few tries, because the form can be drawn after the page reports done.
+        // Only empty fields are filled, so a login the user is typing is never overwritten.
+        for (long delay : new long[] {700L, 1800L, 3500L, 6000L}) {
+            this.web.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    fillSavedLogin(false, false);
+                }
+            }, delay);
+        }
+    }
+
+    /** The "Fill saved login" menu item: fills now, overwriting, and says what happened. */
+    public void fillSavedLogin() {
+        fillSavedLogin(true, true);
+    }
+
+    private void fillSavedLogin(final boolean force, final boolean tell) {
         if (this.web == null || this.plat != Platform.FACEBOOK) {
             return;
         }
@@ -1015,26 +1031,34 @@ public abstract class BrowserActivity extends BaseActivity {
         String who = (a.email != null && !a.email.isEmpty()) ? a.email : a.phone;
         String pass = a.password;
         if ((who == null || who.isEmpty()) && (pass == null || pass.isEmpty())) {
+            if (tell) {
+                android.widget.Toast.makeText(this, "এই অ্যাকাউন্টে নাম্বার বা পাসওয়ার্ড সেভ নেই", android.widget.Toast.LENGTH_LONG).show();
+            }
             return;
         }
-        // Only empty fields are filled. The user presses Log in; nothing is submitted here.
+        // Fills only when the password box is on the page, so other pages are never touched.
+        // The user still presses Log in; nothing is submitted here.
         String js = "(function(){var set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;"
-                + "function fill(f,v){if(!f||f.value||!v)return;set.call(f,v);f.dispatchEvent(new Event('input',{bubbles:true}));}"
-                + "fill(document.querySelector('input[name=email],input#email'),"
-                + JSONObject.quote(who == null ? "" : who) + ");"
-                + "fill(document.querySelector('input[name=pass],input#pass,input[type=password]'),"
-                + JSONObject.quote(pass == null ? "" : pass) + ");})();";
-        // Try a few times: the form may appear a moment later.
-        for (long delay : new long[] {700L, 1800L, 3500L, 6000L}) {
-            this.web.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (BrowserActivity.this.web != null) {
-                        BrowserActivity.this.web.evaluateJavascript(js, null);
-                    }
+                + "function fill(f,v){if(!f||!v)return false;if(f.value&&!" + force + ")return true;"
+                + "set.call(f,v);f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));return true;}"
+                + "var p=document.querySelector('input[type=password]');if(!p)return 'nofield';"
+                + "var e=document.querySelector('input[name=email],input#email,input[autocomplete=username],input[type=tel],input[type=text]');"
+                + "var a=fill(e," + JSONObject.quote(who == null ? "" : who) + ");"
+                + "var b=fill(p," + JSONObject.quote(pass == null ? "" : pass) + ");"
+                + "return (a&&b)?'both':(b?'password':(a?'number':'nothing'));})();";
+        this.web.evaluateJavascript(js, new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String result) {
+                if (!tell) {
+                    return;
                 }
-            }, delay);
-        }
+                if (result == null || result.contains("nofield")) {
+                    android.widget.Toast.makeText(BrowserActivity.this, "লগইন ফর্ম এই পেজে পাওয়া যায়নি। লগইন পেজ খুলে আবার চেষ্টা করুন", android.widget.Toast.LENGTH_LONG).show();
+                } else {
+                    android.widget.Toast.makeText(BrowserActivity.this, "সেভ করা নাম্বার ও পাসওয়ার্ড বসানো হয়েছে। Log in চাপুন", android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+        });
     }
 
     public void onLoaded(String str) {
@@ -1281,6 +1305,7 @@ public abstract class BrowserActivity extends BaseActivity {
         menu.add(0, 14, 0, R.string.menu_save_page);
         menu.add(0, 1, 1, R.string.switch_account);
         menu.add(0, 15, 2, R.string.menu_authenticator);
+        menu.add(0, 18, 2, "Fill saved login");
         menu.add(0, 6, 2, R.string.menu_rename);
         // Rarely used actions live in one submenu, so the main menu stays short.
         menu.add(0, 7, 4, R.string.menu_settings);
@@ -1310,6 +1335,9 @@ public abstract class BrowserActivity extends BaseActivity {
                         break;
                     case 6:
                         BrowserActivity.this.renameCurrent();
+                        break;
+                    case 18:
+                        BrowserActivity.this.fillSavedLogin();
                         break;
                     case 15:
                         BrowserActivity.this.openAuthenticator();
