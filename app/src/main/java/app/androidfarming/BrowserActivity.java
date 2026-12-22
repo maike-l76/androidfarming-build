@@ -1049,7 +1049,10 @@ public abstract class BrowserActivity extends BaseActivity {
                 + "function fill(f,v){if(!f||!v)return false;if(f.value&&!" + force + ")return true;"
                 + "set.call(f,v);f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));return true;}"
                 + "var p=document.querySelector('input[type=password]');if(!p)return 'nofield';"
-                + "var e=document.querySelector('input[name=email],input#email,input[autocomplete=username],input[type=tel],input[type=text]');"
+                // Only the real login email/number box is used, never any other text box on the page.
+                + "var e=document.querySelector('input[name=email],input#email,input[autocomplete=username]');"
+                // Automatic fill runs only on a real login form; a manual tap may fill a lone password box.
+                + "if(!e&&!" + force + ")return 'nologin';"
                 + "var a=fill(e," + JSONObject.quote(who == null ? "" : who) + ");"
                 + "var b=fill(p," + JSONObject.quote(pass == null ? "" : pass) + ");"
                 + "return (a&&b)?'both':(b?'password':(a?'number':'nothing'));})();";
