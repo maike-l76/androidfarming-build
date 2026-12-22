@@ -38,8 +38,8 @@ public final class LinkStore {
 
     /** The links read from disk. dropped is true when a stored entry failed validation (it is not in list). */
     private static final class Loaded {
-        final List<SavedLink> list = new ArrayList<>();
-        boolean dropped;
+        public final List<SavedLink> list = new ArrayList<>();
+        public boolean dropped;
     }
 
     public static synchronized LinkStore get(Context context) {

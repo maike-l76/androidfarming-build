@@ -26,15 +26,15 @@ public final class WorkPlaceStore {
     private static final Object LOCK = new Object();
 
     public static final class WorkPlace {
-        String id;
-        String name;
-        long created;
+        public String id;
+        public String name;
+        public long created;
     }
 
     /** The Work Places as read from disk. dropped is true when a stored entry failed validation (it is not in list). */
     private static final class Loaded {
-        final List<WorkPlace> list = new ArrayList<>();
-        boolean dropped;
+        public final List<WorkPlace> list = new ArrayList<>();
+        public boolean dropped;
     }
 
     private WorkPlaceStore() {

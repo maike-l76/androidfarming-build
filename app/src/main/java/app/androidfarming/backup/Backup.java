@@ -56,21 +56,21 @@ public final class Backup {
 
     /** What a backup holds. */
     public static final class Data {
-        final List<Account> accounts = new ArrayList<>();
-        final Set<String> marked = new HashSet<>();
+        public final List<Account> accounts = new ArrayList<>();
+        public final Set<String> marked = new HashSet<>();
         /** App settings saved with the backup, or null for backups made before settings were included. */
-        JSONObject settings;
+        public JSONObject settings;
         /** Work Places and target links, or null for backups made before they were included. */
-        JSONArray workPlaces;
-        JSONArray links;
+        public JSONArray workPlaces;
+        public JSONArray links;
         /** Authenticator entries (label, account, secret), or null for backups made before they existed. */
-        JSONArray authenticator;
+        public JSONArray authenticator;
         /** Which page opened which target link (so restored links do not open the same pages again). */
-        JSONArray history;
+        public JSONArray history;
         /** Own services (name, min, max, price), or null for backups made before they existed. */
-        JSONArray ownServices;
+        public JSONArray ownServices;
         /** Permanent order records (order id, counts, WhatsApp number), or null for older backups. */
-        JSONArray orders;
+        public JSONArray orders;
     }
 
     private Backup() {
