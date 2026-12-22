@@ -36,7 +36,7 @@ public class DesktopActivity extends BaseActivity {
     private static final float CARD_W_RATIO = 9f;
     private static final float CARD_H_RATIO = 16f;
     /** Window buttons: the icon chip and the slot it sits in (dp). Small and even, so they stay tidy on any window size. */
-    private static final int WIN_BUTTON_DP = 26;
+    private static final int WIN_BUTTON_DP = 40;
     private static final int WIN_SLOT_DP = 30;
 
     @Override
@@ -1556,9 +1556,9 @@ public class DesktopActivity extends BaseActivity {
         button.setImageResource(iconRes);
         button.setImageTintList(ColorStateList.valueOf(Ui.color(this, danger ? R.color.on_primary : R.color.text)));
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int pad = Ui.dp(this, 5.0f);
+        int pad = Ui.dp(this, 9.0f);
         button.setPadding(pad, pad, pad, pad);
-        button.setBackground(Ui.shape(Ui.color(this, danger ? R.color.danger : R.color.chip), Ui.dp(this, 7.0f)));
+        button.setBackground(Ui.shape(Ui.color(this, danger ? R.color.danger : R.color.chip), Ui.dp(this, 10.0f)));
         button.setClickable(true);
         button.setOnClickListener(listener);
         pressFeedback(button);
@@ -1720,6 +1720,8 @@ public class DesktopActivity extends BaseActivity {
                 return "Update stayed disabled after choosing Unfollow";
             case "no-unfollow-option":
                 return "the Unfollow option did not appear";
+            case "suspended":
+                return "Facebook suspended this page (flagged)";
             default:
                 return reason;
         }

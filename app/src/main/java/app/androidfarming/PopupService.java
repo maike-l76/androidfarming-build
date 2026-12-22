@@ -1365,6 +1365,18 @@ public abstract class PopupService extends Service {
                         CrashLog.trace(app, "page result ignored: not a Facebook page, slot " + PopupService.this.slot());
                         return;
                     }
+                    if ("suspended".equals(what)) {
+                        // Facebook suspended this page: flag it at once, so it is seen and not run again unnoticed.
+                        Account suspended = PopupService.this.accountId == null ? null
+                                : AccountStore.get(app).find(PopupService.this.accountId);
+                        if (suspended != null && suspended.isPage()) {
+                            AccountStore.get(app).setFlagged(suspended.id, true);
+                        }
+                        CrashLog.trace(app, "page suspended by Facebook: flagged, slot " + PopupService.this.slot());
+                        android.widget.Toast.makeText(app, "Facebook suspended this page. It is flagged.",
+                                android.widget.Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     // A Follow window finishes only when Following is seen; an unfollow window only on a finished Unfollow.
                     boolean ok = "follow".equals(what)
                             || (PopupService.this.unfollowMode
@@ -1589,6 +1601,7 @@ public abstract class PopupService extends Service {
             "if(m===1)press(r);else if(m===2)press(inner);else if(m===3){try{r.click();}catch(e){}try{inner.click();}catch(e){}}else{try{r.focus();['keydown','keyup'].forEach(function(k){r.dispatchEvent(new KeyboardEvent(k,{key:' ',code:'Space',keyCode:32,which:32,bubbles:true}));});}catch(e){}press(r);}}\n" +
             "function tick(){\n" +
             "if(done)return;\n" +
+            "var tx=(document.body&&document.body.innerText)||'';if(tx.indexOf('suspended your Page')>=0||tx.indexOf('Page has been suspended')>=0){fire('suspended');return;}\n" +
             "var now=Date.now();\n" +
             "if(now-started>120000){fire(find(FOLLOW)&&!find(FOLLOWING)?'unfollowed':'timeout');return;}\n" +
             "if(updated){\n" +
