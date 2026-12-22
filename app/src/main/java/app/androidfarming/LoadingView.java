@@ -117,7 +117,7 @@ public final class LoadingView extends FrameLayout {
     private boolean textOnly;
 
     /** Only the caption: no logo, no ring, and touches pass through, so it is purely a loading effect. */
-    LoadingView textOnly() {
+    public LoadingView textOnly() {
         textOnly = true;
         ring.setVisibility(GONE);
         logo.setVisibility(GONE);
@@ -136,7 +136,7 @@ public final class LoadingView extends FrameLayout {
     }
 
     /** A short line under the ring ("Connecting to server...") whose dots count up while the view is shown. */
-    void setCaption(String text) {
+    public void setCaption(String text) {
         captionText = text;
         if (caption == null) {
             caption = Ui.text(getContext(), text, 13.0f, R.color.muted, true);

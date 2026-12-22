@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.authenticator.AuthenticatorActivity;
 import android.app.ActivityManager;
 import android.app.Dialog;
 import android.app.DownloadManager;

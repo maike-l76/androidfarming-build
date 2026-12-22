@@ -27,25 +27,25 @@ import android.widget.Toast;
 
 /* loaded from: classes.dex */
 public final class Ui {
-    static final int MATCH = -1;
-    static final int WRAP = -2;
+    public static final int MATCH = -1;
+    public static final int WRAP = -2;
 
     // Design tokens (dp / sp). Mirrored in res/values/dimens.xml.
-    static final float SPACE_S = 8f;
-    static final float SPACE_M = 12f;
-    static final float SPACE_L = 16f;
-    static final float RADIUS_M = 10f;
-    static final float RADIUS_CARD = 16f;
-    static final float RADIUS_L = 22f;
-    static final float TOUCH_MIN = 44f;
-    static final float TEXT_CAPTION = 12f;
-    static final float TEXT_SMALL = 13f;
-    static final float TEXT_BODY = 14f;
-    static final float TEXT_LARGE = 16f;
-    static final float TEXT_TITLE = 17f;
-    static final float TEXT_HEADLINE = 20f;
-    static final float TEXT_SCREEN = 22f;
-    static final float TEXT_DISPLAY = 26f;
+    public static final float SPACE_S = 8f;
+    public static final float SPACE_M = 12f;
+    public static final float SPACE_L = 16f;
+    public static final float RADIUS_M = 10f;
+    public static final float RADIUS_CARD = 16f;
+    public static final float RADIUS_L = 22f;
+    public static final float TOUCH_MIN = 44f;
+    public static final float TEXT_CAPTION = 12f;
+    public static final float TEXT_SMALL = 13f;
+    public static final float TEXT_BODY = 14f;
+    public static final float TEXT_LARGE = 16f;
+    public static final float TEXT_TITLE = 17f;
+    public static final float TEXT_HEADLINE = 20f;
+    public static final float TEXT_SCREEN = 22f;
+    public static final float TEXT_DISPLAY = 26f;
 
     private Ui() {
     }
@@ -81,13 +81,13 @@ public final class Ui {
     }
 
     /** True when the phone is in dark mode. The colour tokens switch with it (values-night); this is for system bar icons. */
-    static boolean isNight(Context context) {
+    public static boolean isNight(Context context) {
         return (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
 
     /** False when the user turned animations off in system settings (or the device is in a test harness). */
-    static boolean motionOn() {
+    public static boolean motionOn() {
         return ValueAnimator.areAnimatorsEnabled();
     }
 
@@ -287,7 +287,7 @@ public final class Ui {
         return view;
     }
 
-    static LinearLayout.LayoutParams lp(int i, int i2, float f) {
+    public static LinearLayout.LayoutParams lp(int i, int i2, float f) {
         return new LinearLayout.LayoutParams(i, i2, f);
     }
 
@@ -338,7 +338,7 @@ public final class Ui {
     }
 
     /** Busy dialog: a spinner with a message that can be changed while work runs. */
-    static final class Busy {
+    public static final class Busy {
         private final Dialog dialog;
         private final TextView message;
 
@@ -412,7 +412,7 @@ public final class Ui {
      * Colours the status and navigation bars for the current theme: dark icons on the light
      * background, light icons on the night one. Every activity that shows the app's surface calls this.
      */
-    static void styleBars(Activity activity) {
+    public static void styleBars(Activity activity) {
         Window window = activity.getWindow();
         int bg = color(activity, R.color.bg);
         window.setStatusBarColor(bg);

@@ -1,4 +1,4 @@
-package app.androidfarming;
+package app.androidfarming.authenticator;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
@@ -11,13 +11,13 @@ import javax.crypto.spec.SecretKeySpec;
  * Other digits (6 or 8), algorithms (SHA1, SHA256, SHA512) and periods come from an otpauth:// link.
  * This class has no Android dependency, so it can be checked with plain Java.
  */
-final class Totp {
-    static final int DIGITS = 6;
-    static final long STEP_SECONDS = 30L;
-    static final String DEFAULT_ALGORITHM = "SHA1";
+public final class Totp {
+    public static final int DIGITS = 6;
+    public static final long STEP_SECONDS = 30L;
+    public static final String DEFAULT_ALGORITHM = "SHA1";
 
     /** The settings of one code: how many digits, which hash, and how long each code lasts. */
-    static final class Spec {
+    public static final class Spec {
         String secret;
         String issuer = "";
         String label = "";
@@ -32,7 +32,7 @@ final class Totp {
     }
 
     /** Turns a user-typed secret into the raw key bytes. Spaces, dashes and case are ignored. */
-    static byte[] decodeSecret(String secret) {
+    public static byte[] decodeSecret(String secret) {
         if (secret == null) {
             throw new IllegalArgumentException("secret is empty");
         }
@@ -68,7 +68,7 @@ final class Totp {
     }
 
     /** True when the text can be used as a secret key. */
-    static boolean validSecret(String secret) {
+    public static boolean validSecret(String secret) {
         try {
             decodeSecret(secret);
             return true;
@@ -78,7 +78,7 @@ final class Totp {
     }
 
     /** Reads an otpauth://totp/ link. Returns null when the text is not one. Unknown values fall back to defaults. */
-    static Spec parseUri(String text) {
+    public static Spec parseUri(String text) {
         if (text == null) {
             return null;
         }
@@ -132,19 +132,19 @@ final class Totp {
     }
 
     /** The default code for the given time in milliseconds, zero-padded to 6 digits. */
-    static String code(byte[] key, long timeMillis) {
+    public static String code(byte[] key, long timeMillis) {
         return code(key, timeMillis, DIGITS, DEFAULT_ALGORITHM, (int) STEP_SECONDS);
     }
 
-    static String code(byte[] key, long timeMillis, int digits, String algorithm, int period) {
+    public static String code(byte[] key, long timeMillis, int digits, String algorithm, int period) {
         return codeForCounter(key, Math.floorDiv(timeMillis / 1000L, (long) period), digits, algorithm);
     }
 
-    static String codeForCounter(byte[] key, long counter) {
+    public static String codeForCounter(byte[] key, long counter) {
         return codeForCounter(key, counter, DIGITS, DEFAULT_ALGORITHM);
     }
 
-    static String codeForCounter(byte[] key, long counter, int digits, String algorithm) {
+    public static String codeForCounter(byte[] key, long counter, int digits, String algorithm) {
         try {
             String mac = "Hmac" + (algorithm == null ? DEFAULT_ALGORITHM : algorithm);
             Mac hmac = Mac.getInstance(mac);
@@ -168,11 +168,11 @@ final class Totp {
     }
 
     /** Seconds left before the current code changes, from 1 to 30. */
-    static int secondsLeft(long timeMillis) {
+    public static int secondsLeft(long timeMillis) {
         return secondsLeft(timeMillis, (int) STEP_SECONDS);
     }
 
-    static int secondsLeft(long timeMillis, int period) {
+    public static int secondsLeft(long timeMillis, int period) {
         long seconds = timeMillis / 1000L;
         return (int) (period - (seconds % period));
     }

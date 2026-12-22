@@ -14,13 +14,13 @@ import java.util.Collection;
 import java.util.List;
 
 /** Account groups (tags): the picker that puts accounts in a group, and the filter chips on the Accounts list. */
-final class GroupUi {
+public final class GroupUi {
     /** Filter value that shows every account. */
-    static final String ALL = null;
+    public static final String ALL = null;
     /** Filter value that shows the accounts that are in no group. */
-    static final String NONE = "";
+    public static final String NONE = "";
 
-    interface Pick {
+    public interface Pick {
         void onPick(String filter);
     }
 
@@ -28,7 +28,7 @@ final class GroupUi {
     }
 
     /** Bottom sheet: choose an existing group, type a new one, or take the accounts out of their group. */
-    static void choose(final Activity host, final AccountStore store, final Collection<String> ids, final Runnable done) {
+    public static void choose(final Activity host, final AccountStore store, final Collection<String> ids, final Runnable done) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(host, 24.0f);
@@ -112,7 +112,7 @@ final class GroupUi {
      * A row of chips: All, one per group, and "No group" when some accounts have none. Each chip shows its
      * count. Returns null when no account is in a group, so the list stays as clean as before.
      */
-    static View chips(final Activity host, List<Account> accounts, final String current, final Pick pick) {
+    public static View chips(final Activity host, List<Account> accounts, final String current, final Pick pick) {
         java.util.TreeMap<String, Integer> counts = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         int none = 0;
         int total = 0;
@@ -162,7 +162,7 @@ final class GroupUi {
     }
 
     /** The accounts of the list that match the chosen filter (ALL keeps every account). */
-    static List<Account> apply(List<Account> accounts, String filter) {
+    public static List<Account> apply(List<Account> accounts, String filter) {
         if (filter == ALL) {
             return accounts;
         }

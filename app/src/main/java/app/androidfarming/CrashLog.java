@@ -16,7 +16,7 @@ import java.util.Locale;
  * Keeps the last errors in a small file in the app's own storage, so a problem can be read later
  * (Settings > About > Last error). Nothing is sent anywhere.
  */
-final class CrashLog {
+public final class CrashLog {
     private static final String FILE = "last_error.txt";
     private static final String TRACE = "run_trace.txt";
     private static final int TRACE_LINES = 300;
@@ -27,7 +27,7 @@ final class CrashLog {
     }
 
     /** Installs the handler for errors on the main thread and any other thread. */
-    static void install(final Context context) {
+    public static void install(final Context context) {
         appContext = context.getApplicationContext();
         dropStale(appContext);
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
@@ -40,7 +40,7 @@ final class CrashLog {
     }
 
     /** An error written before the current version was installed is old news: it is removed, so Settings shows only current problems. */
-    static void dropStale(Context context) {
+    public static void dropStale(Context context) {
         try {
             File file = new File(context.getFilesDir(), FILE);
             if (!file.exists()) {
@@ -55,7 +55,7 @@ final class CrashLog {
         }
     }
 
-    static synchronized void record(String where, Throwable error) {
+    public static synchronized void record(String where, Throwable error) {
         if (appContext == null) {
             return;
         }
@@ -75,14 +75,14 @@ final class CrashLog {
      * Hides account ids, long numbers and login-like values before the log is written, so the
      * file never holds data that could identify an account or a session.
      */
-    static String redact(String text) {
+    public static String redact(String text) {
         return text
                 .replaceAll("(?i)(c_user|i_user|xs|token|cookie|secret|pass(word)?|pin)=[^;\\s\"']+", "$1=[hidden]")
                 .replaceAll("\\d{6,}", "[number]");
     }
 
     /** The last recorded error, or null when there is none. */
-    static String last(Context context) {
+    public static String last(Context context) {
         try {
             File file = new File(context.getFilesDir(), FILE);
             if (!file.exists()) {
@@ -96,7 +96,7 @@ final class CrashLog {
     }
 
     /** Records why a floating window was or was not opened. The newest lines are kept, nothing identifying. */
-    static synchronized void trace(Context context, String text) {
+    public static synchronized void trace(Context context, String text) {
         try {
             File file = new File(context.getApplicationContext().getFilesDir(), TRACE);
             String line = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + "  " + redact(text) + "\n";
@@ -127,7 +127,7 @@ final class CrashLog {
     }
 
     /** The recent trace lines, or an empty string. */
-    static String traceText(Context context) {
+    public static String traceText(Context context) {
         try {
             File file = new File(context.getFilesDir(), TRACE);
             if (!file.exists()) {

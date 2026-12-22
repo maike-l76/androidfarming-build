@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.authenticator.AuthStore;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;

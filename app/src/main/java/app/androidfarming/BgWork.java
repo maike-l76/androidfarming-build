@@ -24,7 +24,7 @@ public final class BgWork {
     private BgWork() {
     }
 
-    static void runNow(final Runnable r) {
+    public static void runNow(final Runnable r) {
         URGENT.execute(() -> {
             try {
                 r.run();

@@ -1,5 +1,6 @@
-package app.androidfarming;
+package app.androidfarming.authenticator;
 
+import app.androidfarming.SecureStore;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
@@ -16,13 +17,13 @@ import org.json.JSONObject;
  * Secrets are stored encrypted with the Android Keystore (SecureStore), one value per entry.
  * The backup carries them inside the PIN-encrypted .swbk file, in plain form, like the cookies.
  */
-final class AuthStore {
+public final class AuthStore {
     private static final String FILE = "authenticator";
     private static final String KEY = "entries";
-    static final int MAX = 200;
+    public static final int MAX = 200;
 
     /** One authenticator entry. */
-    static final class Entry {
+    public static final class Entry {
         String id;
         String label;
         String accountId;
@@ -49,7 +50,7 @@ final class AuthStore {
     }
 
     /** All entries, in the order they were added. Empty when the list cannot be read. */
-    static synchronized List<Entry> all(Context context) {
+    public static synchronized List<Entry> all(Context context) {
         List<Entry> list = new ArrayList<>();
         JSONArray array = readArray(context);
         if (array == null) {
@@ -65,7 +66,7 @@ final class AuthStore {
     }
 
     /** Entries that belong to one account. */
-    static List<Entry> forAccount(Context context, String accountId) {
+    public static List<Entry> forAccount(Context context, String accountId) {
         List<Entry> out = new ArrayList<>();
         for (Entry entry : all(context)) {
             if (accountId != null && accountId.equals(entry.accountId)) {
@@ -79,14 +80,14 @@ final class AuthStore {
      * Adds an entry. The secret must already be checked with Totp.validSecret.
      * Returns false when the list is full, the secret is already saved, the list cannot be read, or nothing was saved.
      */
-    static synchronized boolean add(Context context, String accountId, String label, String secret) {
+    public static synchronized boolean add(Context context, String accountId, String label, String secret) {
         Totp.Spec spec = new Totp.Spec();
         spec.secret = secret;
         return add(context, accountId, label, spec);
     }
 
     /** Adds an entry with its own digits, algorithm and period (from an otpauth link). */
-    static synchronized boolean add(Context context, String accountId, String label, Totp.Spec spec) {
+    public static synchronized boolean add(Context context, String accountId, String label, Totp.Spec spec) {
         String secret = spec.secret;
         if (!Totp.validSecret(secret)) {
             return false;
@@ -117,7 +118,7 @@ final class AuthStore {
     }
 
     /** Removes one entry. Returns false when the list cannot be read or nothing was saved. */
-    static synchronized boolean remove(Context context, String id) {
+    public static synchronized boolean remove(Context context, String id) {
         JSONArray array = readArray(context);
         if (array == null) {
             return false;
@@ -140,7 +141,7 @@ final class AuthStore {
      * Entries as they go into a backup: plain secrets, inside the encrypted backup file only.
      * Throws when the stored list is damaged, so a backup never replaces the entries with an empty list.
      */
-    static JSONArray toBackupJson(Context context) throws JSONException {
+    public static JSONArray toBackupJson(Context context) throws JSONException {
         if (readArray(context) == null) {
             throw new JSONException("authenticator entries could not be read");
         }
@@ -163,7 +164,7 @@ final class AuthStore {
      * Entries already here are kept as they are. Entries with a bad secret are skipped.
      * Returns false when the list cannot be read or saved; the caller must then stop the restore.
      */
-    static synchronized boolean restoreFromBackup(Context context, JSONArray items) throws JSONException {
+    public static synchronized boolean restoreFromBackup(Context context, JSONArray items) throws JSONException {
         JSONArray array = readArray(context);
         if (array == null) {
             return false;

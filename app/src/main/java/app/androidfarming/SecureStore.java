@@ -11,7 +11,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /* loaded from: classes.dex */
-final class SecureStore {
+public final class SecureStore {
     private static final String ALIAS = "switchly_aes_v1";
     private static final String ENC = "e1:";
     private static final int IV_LEN = 12;

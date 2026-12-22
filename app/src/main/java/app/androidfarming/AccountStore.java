@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /* loaded from: classes.dex */
 public final class AccountStore {
-    static final int MAX = 16;
+    public static final int MAX = 16;
     private static List<Account> cacheList;
     private static AccountStore instance;
     private final File dataFile;
@@ -467,7 +467,7 @@ public final class AccountStore {
      * holds a fresh logged-in session, hand it to the others (each page keeps its own
      * i_user), so signing in once again revives every page and nothing has to be re-added.
      */
-    static void shareLogin(List<Account> list, Account source) {
+    public static void shareLogin(List<Account> list, Account source) {
         if (source.plat() != Platform.FACEBOOK || source.cookies == null || !Platform.FACEBOOK.loggedIn(source.cookies)) {
             return;
         }
@@ -523,7 +523,7 @@ public final class AccountStore {
         return 0;
     }
 
-    Account create(Context context) {
+    public Account create(Context context) {
         return create(context, Platform.FACEBOOK.id);
     }
 
@@ -569,7 +569,7 @@ public final class AccountStore {
      * name and do not take a number. Pages are never renumbered. Returns account id to name, only for
      * accounts whose name would change.
      */
-    static Map<String, String> plannedNames(List<Account> list) {
+    public static Map<String, String> plannedNames(List<Account> list) {
         Map<String, List<Account>> byPlatform = new LinkedHashMap<>();
         for (Account a : list) {
             if (!isAuto(a)) {
@@ -610,7 +610,7 @@ public final class AccountStore {
     }
 
     /** An account whose name is still the default "Platform N" takes its serial number. Custom names are left alone. */
-    static boolean isAuto(Account a) {
+    public static boolean isAuto(Account a) {
         return !a.isPage() && a.name != null && a.name.matches(java.util.regex.Pattern.quote(Platform.get(a.platform).name) + " \\d+");
     }
 
@@ -635,7 +635,7 @@ public final class AccountStore {
         return false;
     }
 
-    static void applyNames(List<Account> list, Map<String, String> plan) {
+    public static void applyNames(List<Account> list, Map<String, String> plan) {
         for (Account a : list) {
             String name = plan.get(a.id);
             if (name != null) {
@@ -1033,7 +1033,7 @@ public final class AccountStore {
     }
 
     /** A page session still on the plain login's own id (not yet matched to a real page). */
-    static boolean isPlaceholder(Account account) {
+    public static boolean isPlaceholder(Account account) {
         return account.isPage() && account.userId != null && account.userId.equals(account.pageId);
     }
 
@@ -1181,7 +1181,7 @@ public final class AccountStore {
         });
     }
 
-    File avatarFile(String str) {
+    public File avatarFile(String str) {
         return new File(this.f0app.getFilesDir(), "avatar_" + str + ".png");
     }
 

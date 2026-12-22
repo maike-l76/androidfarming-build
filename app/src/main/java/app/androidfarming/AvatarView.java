@@ -12,7 +12,7 @@ import android.view.View;
 import java.util.Locale;
 
 /* loaded from: classes.dex */
-final class AvatarView extends View {
+public final class AvatarView extends View {
     private static final int[] PALETTE = {-10193781, -12102295, -11378579, -10785921, -9735552, -11838613, -10982790};
     private Bitmap bitmap;
     private int color;

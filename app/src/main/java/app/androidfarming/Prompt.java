@@ -10,12 +10,12 @@ import android.widget.TextView;
  * Dialogs drawn with the app's own card (Ui.modal), so their colours follow the app's tokens.
  * System AlertDialogs are not used: they ignore the app's colours.
  */
-final class Prompt {
+public final class Prompt {
     private Prompt() {
     }
 
     /** A title, an optional message and one button per action. The last button is the filled one. */
-    static Dialog actions(Context c, String title, String message, String[] labels, Runnable[] runs) {
+    public static Dialog actions(Context c, String title, String message, String[] labels, Runnable[] runs) {
         LinearLayout box = card(c);
         box.addView(Ui.text(c, title, 19.0f, R.color.text, true));
         if (message != null && !message.isEmpty()) {
@@ -40,12 +40,12 @@ final class Prompt {
     }
 
     /** Cancel and a filled confirm button. */
-    static Dialog confirm(Context c, String title, String message, String yes, Runnable onYes) {
+    public static Dialog confirm(Context c, String title, String message, String yes, Runnable onYes) {
         return actions(c, title, message, new String[]{"Cancel", yes}, new Runnable[]{null, onYes});
     }
 
     /** A list of choices; the chosen index is passed to onPick. */
-    static Dialog choose(Context c, String title, String[] labels, final Pick onPick) {
+    public static Dialog choose(Context c, String title, String[] labels, final Pick onPick) {
         LinearLayout box = card(c);
         box.addView(Ui.text(c, title, 19.0f, R.color.text, true));
         final Dialog[] holder = new Dialog[1];
@@ -63,7 +63,7 @@ final class Prompt {
     }
 
     /** A form: custom content (for example an EditText), then Cancel and a filled confirm button. */
-    static Dialog form(Context c, String title, View content, String yes, Runnable onYes) {
+    public static Dialog form(Context c, String title, View content, String yes, Runnable onYes) {
         LinearLayout box = card(c);
         box.addView(Ui.text(c, title, 19.0f, R.color.text, true));
         box.addView(content, margin(c, 12));
@@ -81,7 +81,7 @@ final class Prompt {
         return holder[0];
     }
 
-    interface Pick {
+    public interface Pick {
         void on(int index);
     }
 

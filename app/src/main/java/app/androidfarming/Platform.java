@@ -10,26 +10,26 @@ import java.util.Set;
 
 /* loaded from: classes.dex */
 public final class Platform {
-    final int color;
-    final String domain;
-    final String homeDesktop;
-    final String homeMobile;
-    final String[] hosts;
-    final Set<String> httpOnly;
-    final String id;
-    final String[] loginCookies;
-    final String name;
-    final String[] readUrls;
-    final String tokenCookie;
-    final String userCookie;
-    final String writeUrl;
-    static final Platform FACEBOOK = new Platform("facebook", "Facebook", -15173646, "https://m.facebook.com/", "https://www.facebook.com/", new String[]{"facebook.com", "fb.com", "fb.me", "fb.watch", "fbcdn.net", "fbsbx.com", "messenger.com", "facebook.net"}, new String[]{"https://m.facebook.com", "https://www.facebook.com", "https://facebook.com"}, "https://facebook.com", ".facebook.com", new String[]{"c_user"}, "c_user", "xs", new String[]{"xs", "datr", "sb", "fr", "ps_l", "ps_n"});
-    static final Platform INSTAGRAM = new Platform("instagram", "Instagram", -2019220, "https://www.instagram.com/", "https://www.instagram.com/", new String[]{"instagram.com", "cdninstagram.com", "fbcdn.net", "facebook.com", "facebook.net"}, new String[]{"https://www.instagram.com", "https://instagram.com"}, "https://instagram.com", ".instagram.com", new String[]{"sessionid"}, "ds_user_id", "sessionid", new String[]{"sessionid"});
-    static final Platform TIKTOK = new Platform("tiktok", "TikTok", -119723, "https://www.tiktok.com/", "https://www.tiktok.com/", new String[]{"tiktok.com", "tiktokv.com", "tiktokcdn.com", "tiktokcdn-us.com"}, new String[]{"https://www.tiktok.com", "https://tiktok.com"}, "https://tiktok.com", ".tiktok.com", new String[]{"sessionid", "sid_tt"}, "uid_tt", "sessionid", new String[]{"sessionid", "sid_tt", "sessionid_ss"});
-    static final Platform X = new Platform("x", "X", -14836752, "https://x.com/", "https://x.com/", new String[]{"x.com", "twitter.com", "twimg.com"}, new String[]{"https://x.com", "https://twitter.com"}, "https://x.com", ".x.com", new String[]{"auth_token"}, "twid", "auth_token", new String[]{"auth_token"});
-    static final Platform PINTEREST = new Platform("pinterest", "Pinterest", -1703901, "https://www.pinterest.com/", "https://www.pinterest.com/", new String[]{"pinterest.com", "pinimg.com"}, new String[]{"https://www.pinterest.com", "https://pinterest.com"}, "https://pinterest.com", ".pinterest.com", new String[]{"_pinterest_sess"}, "_pinterest_sess", "_pinterest_sess", new String[]{"_pinterest_sess"});
-    static final Platform REDDIT = new Platform("reddit", "Reddit", -47872, "https://www.reddit.com/", "https://www.reddit.com/", new String[]{"reddit.com", "redd.it", "redditstatic.com", "redditmedia.com"}, new String[]{"https://www.reddit.com", "https://reddit.com"}, "https://reddit.com", ".reddit.com", new String[]{"reddit_session", "token_v2"}, "reddit_session", "reddit_session", new String[]{"reddit_session"});
-    static final Platform LINKEDIN = new Platform("linkedin", "LinkedIn", -16095550, "https://www.linkedin.com/", "https://www.linkedin.com/", new String[]{"linkedin.com", "licdn.com"}, new String[]{"https://www.linkedin.com", "https://linkedin.com"}, "https://linkedin.com", ".linkedin.com", new String[]{"li_at"}, "li_at", "li_at", new String[]{"li_at"});
+    public final int color;
+    public final String domain;
+    public final String homeDesktop;
+    public final String homeMobile;
+    public final String[] hosts;
+    public final Set<String> httpOnly;
+    public final String id;
+    public final String[] loginCookies;
+    public final String name;
+    public final String[] readUrls;
+    public final String tokenCookie;
+    public final String userCookie;
+    public final String writeUrl;
+    public static final Platform FACEBOOK = new Platform("facebook", "Facebook", -15173646, "https://m.facebook.com/", "https://www.facebook.com/", new String[]{"facebook.com", "fb.com", "fb.me", "fb.watch", "fbcdn.net", "fbsbx.com", "messenger.com", "facebook.net"}, new String[]{"https://m.facebook.com", "https://www.facebook.com", "https://facebook.com"}, "https://facebook.com", ".facebook.com", new String[]{"c_user"}, "c_user", "xs", new String[]{"xs", "datr", "sb", "fr", "ps_l", "ps_n"});
+    public static final Platform INSTAGRAM = new Platform("instagram", "Instagram", -2019220, "https://www.instagram.com/", "https://www.instagram.com/", new String[]{"instagram.com", "cdninstagram.com", "fbcdn.net", "facebook.com", "facebook.net"}, new String[]{"https://www.instagram.com", "https://instagram.com"}, "https://instagram.com", ".instagram.com", new String[]{"sessionid"}, "ds_user_id", "sessionid", new String[]{"sessionid"});
+    public static final Platform TIKTOK = new Platform("tiktok", "TikTok", -119723, "https://www.tiktok.com/", "https://www.tiktok.com/", new String[]{"tiktok.com", "tiktokv.com", "tiktokcdn.com", "tiktokcdn-us.com"}, new String[]{"https://www.tiktok.com", "https://tiktok.com"}, "https://tiktok.com", ".tiktok.com", new String[]{"sessionid", "sid_tt"}, "uid_tt", "sessionid", new String[]{"sessionid", "sid_tt", "sessionid_ss"});
+    public static final Platform X = new Platform("x", "X", -14836752, "https://x.com/", "https://x.com/", new String[]{"x.com", "twitter.com", "twimg.com"}, new String[]{"https://x.com", "https://twitter.com"}, "https://x.com", ".x.com", new String[]{"auth_token"}, "twid", "auth_token", new String[]{"auth_token"});
+    public static final Platform PINTEREST = new Platform("pinterest", "Pinterest", -1703901, "https://www.pinterest.com/", "https://www.pinterest.com/", new String[]{"pinterest.com", "pinimg.com"}, new String[]{"https://www.pinterest.com", "https://pinterest.com"}, "https://pinterest.com", ".pinterest.com", new String[]{"_pinterest_sess"}, "_pinterest_sess", "_pinterest_sess", new String[]{"_pinterest_sess"});
+    public static final Platform REDDIT = new Platform("reddit", "Reddit", -47872, "https://www.reddit.com/", "https://www.reddit.com/", new String[]{"reddit.com", "redd.it", "redditstatic.com", "redditmedia.com"}, new String[]{"https://www.reddit.com", "https://reddit.com"}, "https://reddit.com", ".reddit.com", new String[]{"reddit_session", "token_v2"}, "reddit_session", "reddit_session", new String[]{"reddit_session"});
+    public static final Platform LINKEDIN = new Platform("linkedin", "LinkedIn", -16095550, "https://www.linkedin.com/", "https://www.linkedin.com/", new String[]{"linkedin.com", "licdn.com"}, new String[]{"https://www.linkedin.com", "https://linkedin.com"}, "https://linkedin.com", ".linkedin.com", new String[]{"li_at"}, "li_at", "li_at", new String[]{"li_at"});
     private static final List<Platform> ALL = new ArrayList(Arrays.asList(FACEBOOK, INSTAGRAM, TIKTOK, X, PINTEREST, REDDIT, LINKEDIN));
 
     private Platform(String str, String str2, int i, String str3, String str4, String[] strArr, String[] strArr2, String str5, String str6, String[] strArr3, String str7, String str8, String[] strArr4) {

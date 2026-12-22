@@ -12,7 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /* loaded from: classes.dex */
-final class CardUi {
+public final class CardUi {
     private CardUi() {
     }
 
@@ -26,11 +26,11 @@ final class CardUi {
     }
 
     /** Adds a small line under the card's text column (used for "Last login"). The card is built by build(). */
-    static void addFooter(Context context, LinearLayout card, String text) {
+    public static void addFooter(Context context, LinearLayout card, String text) {
         addFooter(context, card, text, R.color.muted);
     }
 
-    static void addFooter(Context context, LinearLayout card, String text, int colorRes) {
+    public static void addFooter(Context context, LinearLayout card, String text, int colorRes) {
         if (card.getChildCount() < 2 || !(card.getChildAt(1) instanceof LinearLayout)) {
             return;
         }

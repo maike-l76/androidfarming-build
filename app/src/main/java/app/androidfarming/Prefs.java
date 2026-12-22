@@ -7,7 +7,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /* loaded from: classes.dex */
-final class Prefs {
+public final class Prefs {
     private static final String DATA_SAVER = "data_saver";
     private static final String FILE = "settings";
     private static final String FLOAT_MAX = "float_max";
@@ -311,7 +311,7 @@ final class Prefs {
     }
 
     /** Bigger screens get more floating windows by default. The user can always change it. */
-    static int defaultFloatMax(Context context) {
+    public static int defaultFloatMax(Context context) {
         int smallestWidthDp = context.getResources().getConfiguration().smallestScreenWidthDp;
         if (smallestWidthDp >= 840) {
             return 10; // tablet

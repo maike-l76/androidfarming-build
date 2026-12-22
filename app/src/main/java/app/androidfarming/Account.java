@@ -5,39 +5,39 @@ import org.json.JSONObject;
 
 /* loaded from: classes.dex */
 public final class Account {
-    String cookies;
+    public String cookies;
     /** The last login that was known to work. Kept when the live cookies are lost, so the session can be brought back. */
-    String goodCookies;
-    long created;
-    boolean desktop;
-    String id;
-    long lastUsed;
-    String name;
-    boolean named;
+    public String goodCookies;
+    public long created;
+    public boolean desktop;
+    public String id;
+    public long lastUsed;
+    public String name;
+    public boolean named;
     /** A new page that is not saved yet. Hidden from lists, counts and backups until the user saves it. */
-    boolean draft;
+    public boolean draft;
     /** Marked by the user for fixing later (shown in the Pages list, found by search). */
-    boolean flagged;
+    public boolean flagged;
     /** When Facebook limited this account (0 = not marked). Saved with the account. */
-    long limitedSince;
+    public long limitedSince;
     /** Disabled: the account keeps its pages closed; no window opens for it. */
-    boolean disabled;
+    public boolean disabled;
     /** Taken off the server list only; the account stays in the app. */
-    boolean offServer;
+    public boolean offServer;
     /** Password the user chose to save for this login. Lives only inside the encrypted accounts file. */
-    String password;
+    public String password;
     /** Phone number and email the user uses to sign in to this login. Saved only inside the encrypted file. */
-    String phone;
-    String email;
+    public String phone;
+    public String email;
     /** Login-code key (base32) for this account. Saved only inside the encrypted accounts file. */
-    String totpSecret;
+    public String totpSecret;
     /** Group (tag) the user put this account in, or null. Used to sort and filter the Accounts list. */
-    String group;
-    String pageId;
-    String parentId;
-    String platform = "facebook";
-    int slot;
-    String userId;
+    public String group;
+    public String pageId;
+    public String parentId;
+    public String platform = "facebook";
+    public int slot;
+    public String userId;
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public Account copy() {

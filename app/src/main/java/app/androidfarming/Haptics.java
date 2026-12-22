@@ -11,21 +11,21 @@ import android.view.View;
  * (stop, close, remove). Uses the vibrator directly, so it works even when the system "touch vibration"
  * is off; the user can switch it off in Settings.
  */
-final class Haptics {
+public final class Haptics {
     private static long last;
 
     private Haptics() {
     }
 
-    static void tick(View view) {
+    public static void tick(View view) {
         fire(view.getContext(), 0);
     }
 
-    static void click(View view) {
+    public static void click(View view) {
         fire(view.getContext(), 1);
     }
 
-    static void heavy(View view) {
+    public static void heavy(View view) {
         fire(view.getContext(), 2);
     }
 

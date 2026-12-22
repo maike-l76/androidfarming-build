@@ -1,5 +1,10 @@
-package app.androidfarming;
+package app.androidfarming.authenticator;
 
+import app.androidfarming.Account;
+import app.androidfarming.AccountStore;
+import app.androidfarming.BaseActivity;
+import app.androidfarming.R;
+import app.androidfarming.Ui;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
@@ -37,7 +42,7 @@ import java.util.Map;
  * opened through {@link #open}.
  */
 public class AuthenticatorActivity extends BaseActivity {
-    static final String EXTRA_ACCOUNT_ID = "account_id";
+    public static final String EXTRA_ACCOUNT_ID = "account_id";
     private static final int WARN_SECONDS = 5;
     private static final int NO_ACCOUNT = 0;
     /** How long a copied code stays on the clipboard before it is cleared. */
@@ -83,7 +88,7 @@ public class AuthenticatorActivity extends BaseActivity {
     }
 
     /** Opens the screen. */
-    static void open(Activity from, String accountId) {
+    public static void open(Activity from, String accountId) {
         start(from, accountId);
     }
 
@@ -91,7 +96,7 @@ public class AuthenticatorActivity extends BaseActivity {
      * Moves the older per-account keys (from the 1.9.24 build) into the authenticator store, once.
      * Keys already in the store are never overwritten.
      */
-    static void migrateAccountKeys(Context context) {
+    public static void migrateAccountKeys(Context context) {
         for (Account account : AccountStore.get(context).all()) {
             if (account.totpSecret == null || account.totpSecret.length() == 0) {
                 continue;

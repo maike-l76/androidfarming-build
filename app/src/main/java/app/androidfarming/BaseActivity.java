@@ -8,7 +8,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 /* loaded from: classes.dex */
-abstract class BaseActivity extends Activity {
+public abstract class BaseActivity extends Activity {
     protected LoadingView loading;
     private int localeVersion;
     private NetGuard netGuard;
@@ -18,7 +18,7 @@ abstract class BaseActivity extends Activity {
      * opened on its own must follow the phone's rotation so it shows upright. Screens inside
      * the desktop are never changed here: the desktop sets the orientation for them.
      */
-    static void followPhoneRotation(Activity activity) {
+    public static void followPhoneRotation(Activity activity) {
         if (activity.getParent() == null) {
             activity.setRequestedOrientation(Prefs.landscape(activity)
                     ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

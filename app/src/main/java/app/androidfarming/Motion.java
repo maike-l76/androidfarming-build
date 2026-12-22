@@ -10,7 +10,7 @@ import android.widget.ScrollView;
  * Only short transforms on the cards themselves, so scrolling and typing stay smooth.
  * Off when the system has animations turned off.
  */
-final class Motion {
+public final class Motion {
     private static final int MAX_ITEMS = 12;
     private static final long STEP_MS = 45L;
     private static final long DURATION_MS = 420L;
@@ -19,7 +19,7 @@ final class Motion {
     }
 
     /** Animates the main content of a screen in: the children of its scrolling list, or of the root. */
-    static void stagger(View root) {
+    public static void stagger(View root) {
         if (root == null || !Ui.motionOn()) {
             return;
         }
@@ -53,7 +53,7 @@ final class Motion {
         return null;
     }
 
-    static void enter(final View v, int index) {
+    public static void enter(final View v, int index) {
         float d = v.getResources().getDisplayMetrics().density;
         v.setCameraDistance(10000f * d);
         v.setPivotY(0f);

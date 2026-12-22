@@ -16,16 +16,16 @@ import java.util.Date;
 import java.util.Locale;
 
 /* loaded from: classes.dex */
-final class Dialogs {
+public final class Dialogs {
 
     /* loaded from: classes.dex */
-    interface CountCallback {
+    public interface CountCallback {
         void onCount(int i);
     }
 
     /* loaded from: classes.dex */
     /* loaded from: classes.dex */
-    interface PlatformCallback {
+    public interface PlatformCallback {
         void onPlatform(Platform platform);
     }
 
