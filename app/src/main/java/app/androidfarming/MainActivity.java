@@ -27,6 +27,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import app.androidfarming.Dialogs;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -625,6 +627,10 @@ public class MainActivity extends BaseActivity {
         return linearLayout;
     }
 
+    private static String text(String value) {
+        return value == null ? "" : value;
+    }
+
     private List<View> buildGrouped(List<Account> list, List<Account> list2) {
         ArrayList arrayList = new ArrayList();
         int i = 0;
@@ -642,7 +648,20 @@ public class MainActivity extends BaseActivity {
                 i++;
             }
         }
-        for (Account account : list) {
+        // Profiles in name order; inside each profile the pages the user used most recently come first.
+        List<Account> parents = new ArrayList<>();
+        for (Account candidate : list) {
+            if (!candidate.isPage()) {
+                parents.add(candidate);
+            }
+        }
+        Collections.sort(parents, new Comparator<Account>() {
+            @Override
+            public int compare(Account a, Account b) {
+                return text(displayName(a, list)).compareToIgnoreCase(text(displayName(b, list)));
+            }
+        });
+        for (Account account : parents) {
             if (!account.isPage()) {
                 ArrayList arrayList2 = new ArrayList();
                 for (Account account2 : list) {
@@ -650,6 +669,13 @@ public class MainActivity extends BaseActivity {
                         arrayList2.add(account2);
                     }
                 }
+                Collections.sort((List<Account>) arrayList2, new Comparator<Account>() {
+                    @Override
+                    public int compare(Account a, Account b) {
+                        int byTime = Long.compare(b.lastUsed, a.lastUsed);
+                        return byTime != 0 ? byTime : text(a.name).compareToIgnoreCase(text(b.name));
+                    }
+                });
                 if (!arrayList2.isEmpty()) {
                     arrayList.add(buildSection(account, arrayList2.size(), list2));
                     Iterator it = arrayList2.iterator();
