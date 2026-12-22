@@ -1,6 +1,6 @@
 # Android Farming: architecture guide
 
-This guide maps the app's code by sector so a new developer can find the right file quickly. It describes the current code, not a plan. Source lives in `app/src/main/java/app/androidfarming/` (package `app.androidfarming`, about 113 files, about 28,000 lines).
+This guide maps the app's code by sector so a new developer can find the right file quickly. It describes the current code, not a plan. Source lives in `app/src/main/java/app/androidfarming/` (package `app.androidfarming`, about 113 files, about 28,000 lines). The package split has started: the updater is in `app.androidfarming.update`. Other sectors are still in the main package and will move one at a time.
 
 ## Ground rules
 
@@ -109,11 +109,11 @@ Rule: a session is saved only if it belongs to the same user and is not weaker t
 | `CrashLog.java` | In-app log (trace lines such as "session: saved login ok"). |
 | `Perms.java`, `Compat.java` | Runtime permissions and Android-version helpers. |
 
-### 9. Updater
+### 9. Updater (package `app.androidfarming.update`)
 
 | File | Role |
 |---|---|
-| `AppUpdate.java` | Checks `dist` for a newer `AndroidFarming-x.y.z.apk` (GitHub contents API, `?ref=dist`). Checks on launch (forced) and then every 6 hours. Downloads to `cacheDir/updates/update.apk` and opens the installer through the FileProvider authority `${applicationId}.reports`. `lastError` records the last failure. |
+| `update/AppUpdate.java` | Package `app.androidfarming.update`. Checks `dist` for a newer `AndroidFarming-x.y.z.apk` (GitHub contents API, `?ref=dist`). Checks on launch (forced) and then every 6 hours. Downloads to `cacheDir/updates/update.apk` and opens the installer through the FileProvider authority `${applicationId}.reports`. `lastError` records the last failure. |
 | `res/xml/file_paths.xml` | FileProvider paths, including `updates/`. |
 
 ### 10. Settings and dialogs
