@@ -1,5 +1,12 @@
-package app.androidfarming;
+package app.androidfarming.backup;
 
+import app.androidfarming.Account;
+import app.androidfarming.App;
+import app.androidfarming.LinkStore;
+import app.androidfarming.Platform;
+import app.androidfarming.Prefs;
+import app.androidfarming.SavedLink;
+import app.androidfarming.WorkPlaceStore;
 import android.content.Context;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -36,7 +43,7 @@ import org.json.JSONObject;
  * Files made by older versions (no envelope, no settings) are still accepted.
  * The file is test-opened before it is handed back, so a backup that cannot be restored is never written.
  */
-final class Backup {
+public final class Backup {
     /** Password of backups made by older versions (they used a fixed built-in password). */
     private static final int IV = 12;
     private static final int SALT = 16;
@@ -48,7 +55,7 @@ final class Backup {
     private static final byte[] MAGIC = {83, 87, 66, 75, 52}; // "SWBK4"
 
     /** What a backup holds. */
-    static final class Data {
+    public static final class Data {
         final List<Account> accounts = new ArrayList<>();
         final Set<String> marked = new HashSet<>();
         /** App settings saved with the backup, or null for backups made before settings were included. */
@@ -70,7 +77,7 @@ final class Backup {
     }
 
     /** The app settings that travel with a backup (not secrets: sizes, modes and limits only). */
-    static JSONObject settingsOf(Context c) throws JSONException {
+    public static JSONObject settingsOf(Context c) throws JSONException {
         return new JSONObject()
                 .put("desktop", Prefs.desktopMode(c))
                 .put("dataSaver", Prefs.dataSaver(c))
@@ -81,7 +88,7 @@ final class Backup {
     }
 
     /** Work Places and their target links, as JSON, for a backup. Throws when they cannot be read. */
-    static JSONArray workPlacesJson(Context c) throws JSONException {
+    public static JSONArray workPlacesJson(Context c) throws JSONException {
         JSONArray array = new JSONArray();
         for (WorkPlaceStore.WorkPlace place : WorkPlaceStore.allForBackup(c)) {
             array.put(new JSONObject().put("id", place.id).put("name", place.name).put("created", place.created));
@@ -89,7 +96,7 @@ final class Backup {
         return array;
     }
 
-    static JSONArray linksJson(Context c) throws JSONException {
+    public static JSONArray linksJson(Context c) throws JSONException {
         JSONArray array = new JSONArray();
         for (SavedLink link : LinkStore.get(c).allForBackup()) {
             array.put(link.toJson());

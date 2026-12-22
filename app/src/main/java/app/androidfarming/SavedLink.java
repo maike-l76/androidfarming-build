@@ -5,12 +5,12 @@ import org.json.JSONObject;
 
 /* loaded from: classes.dex */
 public final class SavedLink {
-    long created;
-    String id;
-    String title;
-    String url;
+    public long created;
+    public String id;
+    public String title;
+    public String url;
     /** The Work Place this link belongs to. Never null after loading. */
-    String workPlace = WorkPlaceStore.DEFAULT_ID;
+    public String workPlace = WorkPlaceStore.DEFAULT_ID;
 
     public String display() {
         return (this.title == null || this.title.length() <= 0) ? Links.label(this.url) : this.title;

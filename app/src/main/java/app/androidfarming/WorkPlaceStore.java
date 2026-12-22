@@ -17,15 +17,15 @@ import org.json.JSONObject;
  * Work Places: named groups. Every Work Place has its own Target Link list.
  * Links saved before Work Places existed belong to the default Work Place.
  */
-final class WorkPlaceStore {
-    static final String DEFAULT_ID = "default";
-    static final int MAX = 20;
+public final class WorkPlaceStore {
+    public static final String DEFAULT_ID = "default";
+    public static final int MAX = 20;
     private static final String FILE = "workplaces_v1.json";
     private static final String PREFS = "workplaces";
     private static final String KEY_CURRENT = "current";
     private static final Object LOCK = new Object();
 
-    static final class WorkPlace {
+    public static final class WorkPlace {
         String id;
         String name;
         long created;
@@ -41,7 +41,7 @@ final class WorkPlaceStore {
     }
 
     /** All Work Places, the default one first. Never returns an empty list. */
-    static List<WorkPlace> all(Context c) {
+    public static List<WorkPlace> all(Context c) {
         synchronized (LOCK) {
             Loaded loaded = load(c);
             // unreadable file: show the default only, never overwrite it
@@ -50,7 +50,7 @@ final class WorkPlaceStore {
     }
 
     /** Every Work Place for a backup. Throws when the file is damaged, so a backup never drops them. */
-    static List<WorkPlace> allForBackup(Context c) {
+    public static List<WorkPlace> allForBackup(Context c) {
         synchronized (LOCK) {
             Loaded loaded = load(c);
             if (loaded == null) {
@@ -60,12 +60,12 @@ final class WorkPlaceStore {
         }
     }
 
-    static WorkPlace find(Context c, String id) {
+    public static WorkPlace find(Context c, String id) {
         return find(all(c), id);
     }
 
     /** Adds a Work Place. Returns null when the name is empty or the limit is reached. */
-    static WorkPlace add(Context c, String name) {
+    public static WorkPlace add(Context c, String name) {
         String clean = clean(name);
         if (clean == null) {
             return null;
@@ -84,7 +84,7 @@ final class WorkPlaceStore {
         }
     }
 
-    static boolean rename(Context c, String id, String name) {
+    public static boolean rename(Context c, String id, String name) {
         String clean = clean(name);
         if (clean == null) {
             return false;
@@ -101,7 +101,7 @@ final class WorkPlaceStore {
     }
 
     /** Removes a Work Place. The default one can never be removed. Links must be removed first. */
-    static boolean remove(Context c, String id) {
+    public static boolean remove(Context c, String id) {
         if (DEFAULT_ID.equals(id)) {
             return false;
         }
@@ -117,7 +117,7 @@ final class WorkPlaceStore {
     }
 
     /** The Work Place used when a link is saved from the browser. */
-    static String currentId(Context c) {
+    public static String currentId(Context c) {
         try {
             String id = prefs(c).getString(KEY_CURRENT, DEFAULT_ID);
             return find(c, id) != null ? id : DEFAULT_ID;
@@ -126,7 +126,7 @@ final class WorkPlaceStore {
         }
     }
 
-    static void setCurrent(Context c, String id) {
+    public static void setCurrent(Context c, String id) {
         try {
             prefs(c).edit().putString(KEY_CURRENT, id).apply();
         } catch (RuntimeException ignored) {
@@ -217,7 +217,7 @@ final class WorkPlaceStore {
     }
 
     /** Replaces every Work Place (used to put back a safety copy after a failed restore). */
-    static boolean replaceAll(Context c, List<WorkPlace> incoming) {
+    public static boolean replaceAll(Context c, List<WorkPlace> incoming) {
         synchronized (LOCK) {
             List<WorkPlace> list = new ArrayList<>();
             for (WorkPlace place : incoming) {
@@ -233,7 +233,7 @@ final class WorkPlaceStore {
      * Adds Work Places from a backup that are not here yet. Returns how many were added.
      * Throws when there are places to add but the file cannot be read or saved, so the restore fails instead of skipping them.
      */
-    static int importAll(Context c, List<WorkPlace> incoming) {
+    public static int importAll(Context c, List<WorkPlace> incoming) {
         if (incoming.isEmpty()) {
             return 0;
         }

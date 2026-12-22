@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.backup.Backup;
 import app.androidfarming.authenticator.AuthenticatorActivity;
 import app.androidfarming.update.AppUpdate;
 import android.app.KeyguardManager;

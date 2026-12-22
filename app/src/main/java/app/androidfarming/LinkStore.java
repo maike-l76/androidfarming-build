@@ -20,10 +20,10 @@ import org.json.JSONObject;
 
 /* loaded from: classes.dex */
 public final class LinkStore {
-    static final int ADDED = 1;
-    static final int EXISTS = 2;
-    static final int FULL = 3;
-    static final int MAX = 100;
+    public static final int ADDED = 1;
+    public static final int EXISTS = 2;
+    public static final int FULL = 3;
+    public static final int MAX = 100;
     private static final Object MONITOR = new Object();
     private static LinkStore instance;
     private final File dataFile;
@@ -144,7 +144,7 @@ public final class LinkStore {
     }
 
     /** The links that belong to one Work Place, in their saved order. */
-    static List<SavedLink> inPlace(List<SavedLink> all, String place) {
+    public static List<SavedLink> inPlace(List<SavedLink> all, String place) {
         ArrayList<SavedLink> out = new ArrayList<>();
         for (SavedLink link : all) {
             if (place.equals(link.workPlace)) {
@@ -180,7 +180,7 @@ public final class LinkStore {
         return true;
     }
 
-    static int countIn(List<SavedLink> all, String place) {
+    public static int countIn(List<SavedLink> all, String place) {
         int n = 0;
         for (SavedLink link : all) {
             if (place.equals(link.workPlace)) {
@@ -191,7 +191,7 @@ public final class LinkStore {
     }
 
     /** Text of a file, or null when it cannot be read. Used by the other small stores. */
-    static String readFile(File file) {
+    public static String readFile(File file) {
         return readText(file);
     }
 
