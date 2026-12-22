@@ -1410,6 +1410,15 @@ public class DesktopActivity extends BaseActivity {
         TextView strip = null;
         if (accountWindow) {
             root.addView(bar);
+            // The buttons always match the window: they grow with it and shrink with it.
+            root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                    if (r - l != or - ol) {
+                        fitWindowButtons(bar, r - l);
+                    }
+                }
+            });
             strip = new TextView(this);
             strip.setSingleLine(true);
             strip.setEllipsize(TextUtils.TruncateAt.END);
@@ -1547,6 +1556,39 @@ public class DesktopActivity extends BaseActivity {
                 return false;
             }
         });
+    }
+
+    /**
+     * Sizes the bottom buttons of an account window to the window: a wider window gets bigger
+     * buttons, a narrower one smaller buttons. Each button keeps a small gap from its neighbours.
+     */
+    private void fitWindowButtons(LinearLayout bar, int windowWidth) {
+        int unit = Math.max(Ui.dp(this, 24.0f), Math.min(Ui.dp(this, 60.0f), windowWidth / 11));
+        int gap = Math.max(Ui.dp(this, 2.0f), unit / 10);
+        int pad = unit / 4;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View slot = bar.getChildAt(i);
+            if (!(slot instanceof FrameLayout)) {
+                continue;
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(unit, unit);
+            lp.setMargins(gap, 0, gap, 0);
+            lp.gravity = Gravity.CENTER_VERTICAL;
+            slot.setLayoutParams(lp);
+            slot.setPadding(0, 0, 0, 0);
+            View icon = ((FrameLayout) slot).getChildAt(0);
+            if (icon != null) {
+                icon.setLayoutParams(new FrameLayout.LayoutParams(unit, unit));
+                icon.setPadding(pad, pad, pad, pad);
+            }
+        }
+        ViewGroup.LayoutParams current = bar.getLayoutParams();
+        if (current instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams pill = (FrameLayout.LayoutParams) current;
+            pill.height = unit + Ui.dp(this, 8.0f);
+            bar.setLayoutParams(pill);
+        }
+        bar.setPadding(0, 0, 0, 0);
     }
 
     private View windowButton(int iconRes, boolean danger, View.OnClickListener listener) {
