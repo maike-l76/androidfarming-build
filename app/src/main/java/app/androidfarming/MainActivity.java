@@ -887,13 +887,22 @@ public class MainActivity extends BaseActivity {
             if ("disabled".equals(this.activeSection)) {
                 // Only disabled accounts. Tapping one enters the account; its pages stay closed until it is enabled.
                 for (final Account a : disabled) {
-                    View row = sectionRow(a, "Disabled", a.name, "Pages closed", R.color.warn, R.color.warn_soft, null);
+                    LinearLayout row = (LinearLayout) sectionRow(a, "Disabled", a.name, "Pages closed", R.color.warn, R.color.warn_soft, null);
                     row.setOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
                             MainActivity.this.open(a);
                         }
                     });
+                    // The three-dot menu holds "Move to Accounts" and "Enable account".
+                    final android.widget.ImageButton more = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.muted);
+                    more.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            MainActivity.this.showMenu(more, a);
+                        }
+                    });
+                    row.addView(more, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
                     arrayList2.add(row);
                 }
                 if (disabled.isEmpty()) {
