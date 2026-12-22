@@ -1011,12 +1011,17 @@ public abstract class BrowserActivity extends BaseActivity {
             return;
         }
         String who = (a.email != null && !a.email.isEmpty()) ? a.email : a.phone;
-        if (who == null || who.isEmpty()) {
+        String pass = a.password;
+        if ((who == null || who.isEmpty()) && (pass == null || pass.isEmpty())) {
             return;
         }
-        String js = "(function(){var f=document.querySelector('input[name=email],input#email');if(!f||f.value)return;"
-                + "var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(f,"
-                + JSONObject.quote(who) + ");f.dispatchEvent(new Event('input',{bubbles:true}));})();";
+        // Only empty fields are filled. The user presses Log in; nothing is submitted here.
+        String js = "(function(){var set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;"
+                + "function fill(f,v){if(!f||f.value||!v)return;set.call(f,v);f.dispatchEvent(new Event('input',{bubbles:true}));}"
+                + "fill(document.querySelector('input[name=email],input#email'),"
+                + JSONObject.quote(who == null ? "" : who) + ");"
+                + "fill(document.querySelector('input[name=pass],input#pass,input[type=password]'),"
+                + JSONObject.quote(pass == null ? "" : pass) + ");})();";
         this.web.evaluateJavascript(js, null);
     }
 
