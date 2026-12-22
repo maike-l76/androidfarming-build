@@ -70,6 +70,48 @@ public abstract class BrowserActivity extends BaseActivity {
     private AvatarView chipAvatar;
     private TextView chipName;
     private boolean clearHistoryPending;
+    /** Set once a wrong login was replaced in this window, so a bad saved login cannot cause a reload loop. */
+    private boolean wrongLoginFixed;
+
+    /**
+     * When this window's browser is signed in as another Facebook user than the account (or its page's
+     * owner), that login is removed and this account's saved login is put back. Returns true when the
+     * page is being reloaded, so the rest of the page-load work is skipped.
+     */
+    private boolean fixWrongLogin() {
+        if (this.wrongLoginFixed || this.web == null || this.accountId == null || !ProfileWebs.supported()) {
+            return false;
+        }
+        Account a = this.store.find(this.accountId);
+        if (a == null) {
+            return false;
+        }
+        Account root = (a.isPage() && a.parentId != null) ? this.store.find(a.parentId) : a;
+        if (root == null || root.userId == null || root.cookies == null || !this.plat.loggedIn(root.cookies)) {
+            return false;
+        }
+        CookieManager jar = ProfileWebs.jarFor(this.accountId);
+        String live = SessionManager.captureFrom(jar, this.plat);
+        String liveUser = SessionManager.value(live, this.plat.userCookie);
+        if (liveUser == null || liveUser.equals(root.userId)) {
+            return false;
+        }
+        this.wrongLoginFixed = true;
+        jar.removeAllCookies(null);
+        jar.flush();
+        final String saved = root.cookies;
+        final String home = homeUrl();
+        SessionManager.restoreTo(jar, this.plat, saved, new Runnable() {
+            @Override
+            public void run() {
+                if (BrowserActivity.this.web != null) {
+                    BrowserActivity.this.web.loadUrl(home);
+                }
+            }
+        });
+        android.widget.Toast.makeText(this, "অন্য অ্যাকাউন্টের লগইন সরিয়ে এই অ্যাকাউন্টের সেভ লগইন বসানো হয়েছে", android.widget.Toast.LENGTH_LONG).show();
+        return true;
+    }
     private WebChromeClient.CustomViewCallback customCallback;
     private View customView;
     private boolean desktop;
@@ -1080,6 +1122,9 @@ public abstract class BrowserActivity extends BaseActivity {
             if (this.clearHistoryPending) {
                 this.clearHistoryPending = false;
                 this.web.clearHistory();
+            }
+            if (fixWrongLogin()) {
+                return;
             }
             // Decide before the session is saved: saving the session must not hide a new page from detection.
             Account beforeSave = this.store.find(this.accountId);
