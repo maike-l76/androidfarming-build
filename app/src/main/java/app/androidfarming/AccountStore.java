@@ -863,6 +863,11 @@ public final class AccountStore {
                 if (byId == null) {
                     return false;
                 }
+                // A logged-out capture (cookies missing for a moment) must never replace a live saved login.
+                Platform plat = Platform.get(byId.platform);
+                if (str2 != null && !plat.loggedIn(str2) && byId.cookies != null && plat.loggedIn(byId.cookies)) {
+                    return true;
+                }
                 byId.cookies = str2;
                 if (str2 != null && Platform.get(byId.platform).loggedIn(str2)) {
                     byId.goodCookies = str2;
