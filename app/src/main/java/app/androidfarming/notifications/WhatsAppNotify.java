@@ -1,5 +1,6 @@
-package app.androidfarming;
+package app.androidfarming.notifications;
 
+import app.androidfarming.CrashLog;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -10,26 +11,26 @@ import android.util.Log;
  * Opens WhatsApp directly with the message pre-filled (api.whatsapp.com/send); the user still
  * presses Send themselves inside WhatsApp, so nothing is sent without them seeing it first.
  */
-final class WhatsAppNotify {
+public final class WhatsAppNotify {
     private WhatsAppNotify() {
     }
 
     /** Opens WhatsApp with a message built for this order, picked by the caller (started or completed). */
-    static void open(Context context, String number, String message) {
+    public static void open(Context context, String number, String message) {
         send(context, number, message);
     }
 
-    static boolean has(String number) {
+    public static boolean has(String number) {
         return number != null && number.trim().length() >= 6;
     }
 
     /** "Order started" message, with the order id and link so the customer knows what it is for. */
-    static void started(Context context, String number, String orderId, String linkTitle) {
+    public static void started(Context context, String number, String orderId, String linkTitle) {
         send(context, number, "Hi, your order " + orderId + " (" + safe(linkTitle) + ") has started.");
     }
 
     /** "Order completed" message, with the order id and the final count. */
-    static void completed(Context context, String number, String orderId, String linkTitle, int opened) {
+    public static void completed(Context context, String number, String orderId, String linkTitle, int opened) {
         send(context, number, "Hi, your order " + orderId + " (" + safe(linkTitle) + ") is complete. " + opened + " delivered.");
     }
 

@@ -8,16 +8,16 @@ import java.util.Locale;
  * Account health check: status values, their labels, and the small store that keeps the last result per account.
  * The work itself is done by AccountCheckService.
  */
-final class AccountCheck {
-    static final String ACTIVE = "active";
-    static final String CHECKPOINT = "checkpoint";
-    static final String SUSPENDED = "suspended";
-    static final String LOGGED_OUT = "logged_out";
-    static final String ERROR = "error";
-    static final String CHECKING = "checking";
+public final class AccountCheck {
+    public static final String ACTIVE = "active";
+    public static final String CHECKPOINT = "checkpoint";
+    public static final String SUSPENDED = "suspended";
+    public static final String LOGGED_OUT = "logged_out";
+    public static final String ERROR = "error";
+    public static final String CHECKING = "checking";
 
-    static final String CHANNEL = "account_check";
-    static final int NOTIFICATION_ID = 4201;
+    public static final String CHANNEL = "account_check";
+    public static final int NOTIFICATION_ID = 4201;
 
     private static final String PREFS = "account_check";
     private static final String KEY_RUNNING = "running";
@@ -34,12 +34,12 @@ final class AccountCheck {
     }
 
     /** The automatic check always runs every 6 hours; it cannot be turned off in the app. */
-    static long interval(Context context) {
+    public static long interval(Context context) {
         return 6L * 3600000L;
     }
 
     /** Sets (or cancels) the repeating alarm that starts a background check. */
-    static void schedule(Context context) {
+    public static void schedule(Context context) {
         try {
             android.app.AlarmManager alarms = (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(context, 4202,
@@ -58,31 +58,31 @@ final class AccountCheck {
         }
     }
 
-    static boolean running(Context context) {
+    public static boolean running(Context context) {
         SharedPreferences prefs = sp(context);
         return prefs.getBoolean(KEY_RUNNING, false)
                 && System.currentTimeMillis() - prefs.getLong(KEY_STARTED, 0L) < STALE_MS;
     }
 
-    static void begin(Context context) {
+    public static void begin(Context context) {
         sp(context).edit()
                 .putBoolean(KEY_RUNNING, true)
                 .putLong(KEY_STARTED, System.currentTimeMillis())
                 .commit();
     }
 
-    static void end(Context context) {
+    public static void end(Context context) {
         sp(context).edit().putBoolean(KEY_RUNNING, false).commit();
     }
 
-    static void save(Context context, String accountId, String status) {
+    public static void save(Context context, String accountId, String status) {
         sp(context).edit()
                 .putString(PREFIX + accountId, status + "|" + System.currentTimeMillis())
                 .commit();
     }
 
     /** The last saved status for an account, or null when it was never checked. */
-    static String status(Context context, String accountId) {
+    public static String status(Context context, String accountId) {
         String raw = sp(context).getString(PREFIX + accountId, null);
         if (raw == null) {
             return null;
@@ -92,25 +92,25 @@ final class AccountCheck {
     }
 
     /** Records how far the running check is: accounts finished out of the total. */
-    static void setProgress(Context context, int done, int total) {
+    public static void setProgress(Context context, int done, int total) {
         sp(context).edit().putInt("progress_done", done).putInt("progress_total", total).commit();
     }
 
-    static int progressDone(Context context) {
+    public static int progressDone(Context context) {
         return sp(context).getInt("progress_done", 0);
     }
 
-    static int progressTotal(Context context) {
+    public static int progressTotal(Context context) {
         return sp(context).getInt("progress_total", 0);
     }
 
     /** Forgets the saved check result of an account, so it shows as not checked yet. */
-    static void clear(Context context, String accountId) {
+    public static void clear(Context context, String accountId) {
         sp(context).edit().remove(PREFIX + accountId).commit();
     }
 
     /** When the account was last checked, in millis, or 0. */
-    static long time(Context context, String accountId) {
+    public static long time(Context context, String accountId) {
         String raw = sp(context).getString(PREFIX + accountId, null);
         if (raw == null) {
             return 0L;
@@ -127,7 +127,7 @@ final class AccountCheck {
      * Decides the status from what the login page showed.
      * url: the address the WebView ended on. body: the visible text of that page.
      */
-    static String classify(Platform platform, String cookies, String url, String body) {
+    public static String classify(Platform platform, String cookies, String url, String body) {
         if (!platform.loggedIn(cookies)) {
             return LOGGED_OUT;
         }
@@ -154,7 +154,7 @@ final class AccountCheck {
         return ACTIVE;
     }
 
-    static String label(Context context, String status) {
+    public static String label(Context context, String status) {
         if (ACTIVE.equals(status)) {
             return context.getString(R.string.acc_status_active);
         }

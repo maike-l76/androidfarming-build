@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.notifications.WhatsAppNotify;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipboardManager;

@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.notifications.Notifier;
 import android.app.ActivityManager;
 import android.util.DisplayMetrics;
 import android.content.Context;

@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.notifications.Notifier;
 import app.androidfarming.backup.Backup;
 import app.androidfarming.authenticator.AuthStore;
 import android.content.Context;
@@ -41,7 +42,7 @@ import org.json.JSONObject;
  * inside it, locked with the team passphrase, which is never sent to Drive.
  */
 public final class DriveSync {
-    static final String SCOPE_DRIVE = "https://www.googleapis.com/auth/drive.file";
+    public static final String SCOPE_DRIVE = "https://www.googleapis.com/auth/drive.file";
     private static final String TOKEN_SCOPE = "oauth2:" + SCOPE_DRIVE;
     private static final String FOLDER_NAME = "AndroidFarming Backup";
     private static final String FILE_NAME = "androidfarming-team.swbk";
@@ -68,7 +69,7 @@ public final class DriveSync {
      * process was restarted. Never throws: a failure is reported through the usual health fields and
      * notification, and the caller (WorkManager) decides whether to retry.
      */
-    static boolean runBackgroundUpload(Context c) {
+    public static boolean runBackgroundUpload(Context c) {
         if (!autoReady(c)) {
             return true; // nothing to back up right now; not a failure
         }
@@ -87,7 +88,7 @@ public final class DriveSync {
         return new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
     }
 
-    static GoogleSignInClient client(Context c) {
+    public static GoogleSignInClient client(Context c) {
         GoogleSignInOptions options = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                 .requestEmail()
                 .requestScopes(new Scope(SCOPE_DRIVE))
@@ -96,7 +97,7 @@ public final class DriveSync {
     }
 
     /** The signed-in team account, or null when not connected to Drive yet. */
-    static GoogleSignInAccount signedIn(Context c) {
+    public static GoogleSignInAccount signedIn(Context c) {
         GoogleSignInAccount account = GoogleSignIn.getLastSignedInAccount(c);
         if (account == null || !GoogleSignIn.hasPermissions(account, new Scope(SCOPE_DRIVE))) {
             return null;
@@ -104,15 +105,15 @@ public final class DriveSync {
         return account;
     }
 
-    static boolean hasPassphrase(Context c) {
+    public static boolean hasPassphrase(Context c) {
         return passphrase(c) != null;
     }
 
-    static void savePassphrase(Context c, String passphrase) {
+    public static void savePassphrase(Context c, String passphrase) {
         prefs(c).edit().putString(KEY_PASS, SecureStore.protect(passphrase)).apply();
     }
 
-    static String passphrase(Context c) {
+    public static String passphrase(Context c) {
         String stored = prefs(c).getString(KEY_PASS, null);
         return stored == null ? null : SecureStore.unprotect(stored);
     }
@@ -122,11 +123,11 @@ public final class DriveSync {
     }
 
     /** Automatic backup is on unless the user switches it off. Manual backup always works. */
-    static boolean autoBackup(Context c) {
+    public static boolean autoBackup(Context c) {
         return prefs(c).getBoolean(KEY_AUTO, true);
     }
 
-    static void setAutoBackup(Context c, boolean on) {
+    public static void setAutoBackup(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_AUTO, on).apply();
     }
 
@@ -135,7 +136,7 @@ public final class DriveSync {
      * running by the system even while the app is closed or the phone has restarted. Safe to call
      * more than once; it does not reset or duplicate the job that is already scheduled.
      */
-    static void startPeriodic(Context c) {
+    public static void startPeriodic(Context c) {
         appCtx = c.getApplicationContext();
         if (!inMainProcess(c)) {
             return; // WorkManager runs only in the main process; it owns the periodic job
@@ -194,7 +195,7 @@ public final class DriveSync {
     }
 
     /** Manual upload: always uploads. Blocking: call off the UI thread. */
-    static void upload(Context c) throws Exception {
+    public static void upload(Context c) throws Exception {
         uploadInternal(c, true);
     }
 
@@ -244,24 +245,24 @@ public final class DriveSync {
     }
 
     /** Records a successful Drive backup, shown in Settings as the backup health. */
-    static void markOk(Context c) {
+    public static void markOk(Context c) {
         prefs(c).edit().putLong("last_ok", System.currentTimeMillis()).putLong("last_fail", 0L).remove("last_fail_msg").apply();
     }
 
     /** Records a failed Drive backup and its reason, shown in Settings until the next success. */
-    static void markFailed(Context c, String reason) {
+    public static void markFailed(Context c, String reason) {
         prefs(c).edit().putLong("last_fail", System.currentTimeMillis()).putString("last_fail_msg", reason == null ? "" : reason).apply();
     }
 
-    static long lastOk(Context c) {
+    public static long lastOk(Context c) {
         return prefs(c).getLong("last_ok", 0L);
     }
 
-    static long lastFail(Context c) {
+    public static long lastFail(Context c) {
         return prefs(c).getLong("last_fail", 0L);
     }
 
-    static String lastFailMessage(Context c) {
+    public static String lastFailMessage(Context c) {
         return prefs(c).getString("last_fail_msg", "");
     }
 
@@ -375,13 +376,13 @@ public final class DriveSync {
     }
 
     /** Thrown when the team passphrase does not open the Drive backup. */
-    static final class WrongPassphrase extends Exception {
+    public static final class WrongPassphrase extends Exception {
         WrongPassphrase() {
             super("wrong passphrase");
         }
     }
 
-    interface Progress {
+    public interface Progress {
         void step(String text);
     }
 
@@ -390,7 +391,7 @@ public final class DriveSync {
      * accounts. The first device creates the backup. Blocking: call off the UI thread.
      * Returns {accounts loaded, 1 if the backup was created here, else 0}.
      */
-    static int[] connectAndLoad(Context c, String pass, Progress progress) throws Exception {
+    public static int[] connectAndLoad(Context c, String pass, Progress progress) throws Exception {
         int[] result;
         try {
             result = connectInternal(c, pass, progress);
@@ -603,12 +604,12 @@ public final class DriveSync {
         Prefs.setPreloadMax(c, s.optInt("preloadMax", Prefs.preloadMax(c)));
     }
 
-    static String email(Context c) {
+    public static String email(Context c) {
         GoogleSignInAccount account = GoogleSignIn.getLastSignedInAccount(c);
         return account == null || account.getEmail() == null ? "" : account.getEmail();
     }
 
-    static void forgetPassphrase(Context c) {
+    public static void forgetPassphrase(Context c) {
         prefs(c).edit().remove(KEY_PASS).apply();
     }
 
@@ -740,7 +741,7 @@ public final class DriveSync {
         return out.toByteArray();
     }
 
-    static Intent signInIntent(Context c) {
+    public static Intent signInIntent(Context c) {
         return client(c).getSignInIntent();
     }
 }

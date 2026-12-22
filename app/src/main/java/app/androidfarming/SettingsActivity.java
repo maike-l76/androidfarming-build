@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.notifications.Notifier;
 import app.androidfarming.update.AppUpdate;
 import android.content.Context;
 import android.content.Intent;

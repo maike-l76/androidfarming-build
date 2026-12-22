@@ -1,5 +1,7 @@
-package app.androidfarming;
+package app.androidfarming.notifications;
 
+import app.androidfarming.AccountCheck;
+import app.androidfarming.DriveSync;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -12,58 +14,58 @@ import android.os.Build;
  * One place for every notification the app shows. Each kind of event has its own channel,
  * so the user can mute one kind (backup, sync, floating windows) from Android settings without losing the others.
  */
-final class Notifier {
-    static final String CH_BACKUP = "backup";
-    static final String CH_SYNC = "sync";
-    static final String CH_WINDOWS = "windows";
-    static final String CH_ALERTS = "alerts";
+public final class Notifier {
+    public static final String CH_BACKUP = "backup";
+    public static final String CH_SYNC = "sync";
+    public static final String CH_WINDOWS = "windows";
+    public static final String CH_ALERTS = "alerts";
 
-    static final int ID_BACKUP = 4101;
-    static final int ID_RESTORE = 4102;
-    static final int ID_DRIVE = 4103;
-    static final int ID_WINDOWS = 4104;
-    static final int ID_ALERT = 4105;
+    public static final int ID_BACKUP = 4101;
+    public static final int ID_RESTORE = 4102;
+    public static final int ID_DRIVE = 4103;
+    public static final int ID_WINDOWS = 4104;
+    public static final int ID_ALERT = 4105;
 
     private Notifier() {
     }
 
     /** A local backup file was written. */
-    static void backupDone(Context context, String detail) {
+    public static void backupDone(Context context, String detail) {
         show(context, CH_BACKUP, ID_BACKUP, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_backup_done), detail, false);
     }
 
-    static void backupFailed(Context context, String reason) {
+    public static void backupFailed(Context context, String reason) {
         show(context, CH_ALERTS, ID_ALERT, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_backup_failed), reason, true);
     }
 
     /** Data was restored from a backup file or from Google Drive. */
-    static void restoreDone(Context context, String detail) {
+    public static void restoreDone(Context context, String detail) {
         show(context, CH_BACKUP, ID_RESTORE, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_restore_done), detail, false);
     }
 
-    static void restoreFailed(Context context, String reason) {
+    public static void restoreFailed(Context context, String reason) {
         show(context, CH_ALERTS, ID_ALERT, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_restore_failed), reason, true);
     }
 
     /** The automatic Google Drive backup finished. */
-    static void driveDone(Context context, String detail) {
+    public static void driveDone(Context context, String detail) {
         show(context, CH_SYNC, ID_DRIVE, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_drive_backup_saved), detail, false);
     }
 
     /** The automatic Google Drive backup did not finish. The next change will try again. */
-    static void driveFailed(Context context, String reason) {
+    public static void driveFailed(Context context, String reason) {
         DriveSync.markFailed(context, reason);
         show(context, CH_ALERTS, ID_ALERT, R.drawable.ic_stat_af,
                 context.getString(R.string.notif_drive_backup_failed), reason, true);
     }
 
     /** Every floating window opened by one run has finished loading or been closed. */
-    static void runDone(Context context, String title, int opened, int failed) {
+    public static void runDone(Context context, String title, int opened, int failed) {
         String text = failed == 0
                 ? opened + (opened == 1 ? " window finished" : " windows finished")
                 : opened + " opened, " + failed + " could not open";
@@ -72,7 +74,7 @@ final class Notifier {
     }
 
     /** Clears the notification for one kind of event. */
-    static void clear(Context context, int id) {
+    public static void clear(Context context, int id) {
         NotificationManager manager = manager(context);
         if (manager != null) {
             manager.cancel(id);

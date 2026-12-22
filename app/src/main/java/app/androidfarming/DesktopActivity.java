@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.notifications.Notifier;
 import android.app.Activity;
 import android.app.LocalActivityManager;
 import android.content.res.ColorStateList;
