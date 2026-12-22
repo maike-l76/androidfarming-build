@@ -998,6 +998,28 @@ public abstract class BrowserActivity extends BaseActivity {
         });
     }
 
+    /**
+     * When Facebook shows its login form for this account, fills in the saved email or phone so only the
+     * password has to be typed. The password itself is never filled in here.
+     */
+    private void prefillLogin(String url) {
+        if (this.web == null || url == null || !url.contains("/login") || this.plat != Platform.FACEBOOK) {
+            return;
+        }
+        Account a = this.store.find(this.accountId);
+        if (a == null) {
+            return;
+        }
+        String who = (a.email != null && !a.email.isEmpty()) ? a.email : a.phone;
+        if (who == null || who.isEmpty()) {
+            return;
+        }
+        String js = "(function(){var f=document.querySelector('input[name=email],input#email');if(!f||f.value)return;"
+                + "var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(f,"
+                + JSONObject.quote(who) + ");f.dispatchEvent(new Event('input',{bubbles:true}));})();";
+        this.web.evaluateJavascript(js, null);
+    }
+
     public void onLoaded(String str) {
         Account find;
         netRetries = 0;
@@ -1012,6 +1034,7 @@ public abstract class BrowserActivity extends BaseActivity {
             Account beforeSave = this.store.find(this.accountId);
             boolean detectPage = beforeSave != null && (beforeSave.draft || isPlaceholderPage(beforeSave));
             saveSession(true);
+            prefillLogin(str);
             if (!isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && detectPage) {
                 autoDetectPage();
             } else if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named && !find.draft) {
