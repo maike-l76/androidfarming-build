@@ -333,6 +333,7 @@ public final class Dialogs {
         box.addView(Ui.text(activity, activity.getString(R.string.add_account), 19.0f, R.color.text, true));
 
         final EditText idField = plainField(activity, null, R.string.credentials_email, InputType.TYPE_CLASS_TEXT);
+        idField.setHint("Phone number or email");
         LinearLayout.LayoutParams idParams = new LinearLayout.LayoutParams(-1, -2);
         idParams.topMargin = Ui.dp(activity, 14.0f);
         box.addView(idField, idParams);

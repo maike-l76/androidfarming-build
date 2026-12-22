@@ -1003,7 +1003,9 @@ public abstract class BrowserActivity extends BaseActivity {
      * password has to be typed. The password itself is never filled in here.
      */
     private void prefillLogin(String url) {
-        if (this.web == null || url == null || !url.contains("/login") || this.plat != Platform.FACEBOOK) {
+        // The login form can be drawn after the page reports done, and Facebook may keep its address
+        // unchanged, so the URL is not checked: the script fills only an empty login form.
+        if (this.web == null || this.plat != Platform.FACEBOOK) {
             return;
         }
         Account a = this.store.find(this.accountId);
@@ -1022,7 +1024,17 @@ public abstract class BrowserActivity extends BaseActivity {
                 + JSONObject.quote(who == null ? "" : who) + ");"
                 + "fill(document.querySelector('input[name=pass],input#pass,input[type=password]'),"
                 + JSONObject.quote(pass == null ? "" : pass) + ");})();";
-        this.web.evaluateJavascript(js, null);
+        // Try a few times: the form may appear a moment later.
+        for (long delay : new long[] {700L, 1800L, 3500L, 6000L}) {
+            this.web.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (BrowserActivity.this.web != null) {
+                        BrowserActivity.this.web.evaluateJavascript(js, null);
+                    }
+                }
+            }, delay);
+        }
     }
 
     public void onLoaded(String str) {
