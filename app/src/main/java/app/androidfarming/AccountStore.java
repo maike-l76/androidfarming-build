@@ -431,6 +431,12 @@ public final class AccountStore {
             try {
                 raf = new RandomAccessFile(this.lockFile, "rw");
                 lock = FileLocks.tryAcquire(raf.getChannel());
+                // A floating window can hold the file for a moment. Retry a few times briefly, so a
+                // "last used" or login update is not silently dropped while the file is busy.
+                for (int retry = 0; lock == null && retry < 2; retry++) {
+                    Thread.sleep(200L);
+                    lock = FileLocks.tryAcquire(raf.getChannel());
+                }
                 if (lock == null) {
                     throw new IOException("account file is busy");
                 }
