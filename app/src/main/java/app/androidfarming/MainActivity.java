@@ -1980,7 +1980,19 @@ public class MainActivity extends BaseActivity {
         if (create == null) {
             Ui.toast(this, R.string.account_limit);
         } else {
-            open(create);
+            // Number and password first; the login opens only after Save.
+            Dialogs.newLogin(this, create, new Runnable() {
+                @Override
+                public void run() {
+                    open(create);
+                }
+            }, new Runnable() {
+                @Override
+                public void run() {
+                    MainActivity.this.store.remove(create.id);
+                    MainActivity.this.refresh();
+                }
+            });
         }
     }
 

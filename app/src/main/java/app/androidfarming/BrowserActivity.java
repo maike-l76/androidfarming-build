@@ -1595,7 +1595,18 @@ public abstract class BrowserActivity extends BaseActivity {
                 dialogArr[0].dismiss();
                 Account create = BrowserActivity.this.store.create(BrowserActivity.this, BrowserActivity.this.plat.id);
                 if (create != null) {
-                    Browsers.open(BrowserActivity.this, create);
+                    // Number and password first; the login opens only after Save.
+                    Dialogs.newLogin(BrowserActivity.this, create, new Runnable() {
+                        @Override
+                        public void run() {
+                            Browsers.open(BrowserActivity.this, create);
+                        }
+                    }, new Runnable() {
+                        @Override
+                        public void run() {
+                            BrowserActivity.this.store.remove(create.id);
+                        }
+                    });
                 } else {
                     Ui.toast(BrowserActivity.this, R.string.account_limit);
                 }
