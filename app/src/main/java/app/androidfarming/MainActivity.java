@@ -903,6 +903,8 @@ public class MainActivity extends BaseActivity {
                         }
                     });
                     TextView openDisabled = Ui.textButton(this, "Open", R.color.primary);
+                    openDisabled.setSingleLine(true);
+                    openDisabled.setMinWidth(Ui.dp(this, 72.0f));
                     openDisabled.setOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
@@ -1395,6 +1397,8 @@ public class MainActivity extends BaseActivity {
             actions.setOrientation(LinearLayout.HORIZONTAL);
             actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
             TextView openButton = Ui.textButton(this, "Open", R.color.primary);
+            openButton.setSingleLine(true);
+            openButton.setMinWidth(Ui.dp(this, 72.0f));
             openButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
