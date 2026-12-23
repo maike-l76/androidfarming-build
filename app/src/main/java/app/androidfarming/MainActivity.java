@@ -1822,13 +1822,23 @@ public class MainActivity extends BaseActivity {
         line.addView(pill, new LinearLayout.LayoutParams(-2, -2));
         int pages = pageCount(account);
         String id = account.userId == null || account.userId.length() == 0 ? "—" : account.userId;
-        TextView sub = CardUi.label(this, id + "  ·  " + pages + (pages == 1 ? " page" : " pages"), 12.0f, R.color.muted, false);
+        // Page count is always on the front of the card, next to the status.
+        TextView sub = CardUi.label(this, pages + (pages == 1 ? " page" : " pages"), 13.0f, R.color.text, true);
         sub.setSingleLine(true);
-        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
         subParams.leftMargin = Ui.dp(this, 8.0f);
         line.addView(sub, subParams);
         text.addView(line);
+        // Last page added: also on the front, in small text under the status line.
+        long added = account.isPage() ? 0L : newestPageAdded(account, all);
+        TextView lastAdded = CardUi.label(this,
+                added > 0 ? getString(R.string.card_page_added, Dialogs.lastLoginAgo(this, added)) : "No pages added yet",
+                12.0f, added > 0 ? pageAgeColor(added) : R.color.muted, false);
+        lastAdded.setSingleLine(true);
+        lastAdded.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams lastParams = new LinearLayout.LayoutParams(-1, -2);
+        lastParams.topMargin = Ui.dp(this, 3.0f);
+        text.addView(lastAdded, lastParams);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
         textParams.leftMargin = Ui.dp(this, 12.0f);
         top.addView(text, textParams);
@@ -1851,10 +1861,6 @@ public class MainActivity extends BaseActivity {
 
         // Small lines at the bottom: last page added, group, limit and suspension.
         if (!account.isPage()) {
-            long added = newestPageAdded(account, all);
-            if (added > 0) {
-                CardUi.addFooter(this, card, getString(R.string.card_page_added, Dialogs.lastLoginAgo(this, added)), pageAgeColor(added));
-            }
             if (account.group != null) {
                 CardUi.addFooter(this, card, "Group: " + account.group, R.color.primary_text);
             }
