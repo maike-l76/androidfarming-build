@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Android Farming: overview</title>
+<style>
+  :root { --bg:#f4f6fb; --card:#fff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --primary:#4f46e5; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:24px max(16px, env(safe-area-inset-left,0px)) 40px max(16px, env(safe-area-inset-right,0px)); }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:20px; }
+  .file { background:var(--primary); color:#fff; border:0; border-radius:10px; padding:10px 16px; font-weight:600; cursor:pointer; }
+  .note { color:var(--muted); font-size:12px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:20px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .stat b { display:block; font-size:24px; }
+  .stat span { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f8fafc; color:var(--muted); font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  tr:last-child td { border-bottom:0; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+  .ok { background:#dcfce7; color:var(--ok); } .warn { background:#fef3c7; color:var(--warn); } .bad { background:#fee2e2; color:var(--bad); } .mute { background:#e2e8f0; color:var(--muted); }
+  .wrap { overflow-x:auto; }
+  .empty { padding:32px; text-align:center; color:var(--muted); background:var(--card); border:1px dashed var(--line); border-radius:14px; }
+</style>
+</head>
+<body>
+  <h1>Android Farming: overview</h1>
+  <p class="sub">Read-only. Opens a summary file exported from the app. Nothing is sent anywhere and no passwords or cookies are read.</p>
+
+  <div class="bar">
+    <label class="file">Open summary file<input id="file" type="file" accept="application/json,.json" hidden></label>
+    <span class="note" id="loaded">No file loaded.</span>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sAcc">0</b><span>Accounts</span></div>
+    <div class="stat"><b id="sPage">0</b><span>Pages</span></div>
+    <div class="stat"><b id="sActive">0</b><span>Active</span></div>
+    <div class="stat"><b id="sAttn">0</b><span>Need attention</span></div>
+  </div>
+
+  <div class="wrap" id="tableWrap">
+    <div class="empty" id="empty">Open a summary file to see accounts and pages.</div>
+    <table id="table" hidden>
+      <thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Pages</th><th>Last page added</th><th>Group</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+<script>
+(function () {
+  var input = document.getElementById('file');
+  var table = document.getElementById('table');
+  var rows = document.getElementById('rows');
+  var empty = document.getElementById('empty');
+
+  function text(v) { return v == null ? '' : String(v); }
+
+  function ago(ms) {
+    if (!ms) return '—';
+    var diff = Date.now() - Number(ms);
+    if (diff < 0) diff = 0;
+    var m = Math.floor(diff / 60000);
+    if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60);
+    if (h < 48) return h + ' hr ago';
+    return Math.floor(h / 24) + ' days ago';
+  }
+
+  function badge(status) {
+    var s = text(status).toLowerCase();
+    var cls = s === 'active' ? 'ok' : (s === 'disabled' || s === 'suspended' ? 'bad' : (s === 'sign in needed' || s === 'attention' ? 'warn' : 'mute'));
+    var span = document.createElement('span');
+    span.className = 'tag ' + cls;
+    span.textContent = text(status) || '—';
+    return span;
+  }
+
+  function cell(content) {
+    var td = document.createElement('td');
+    if (content instanceof Node) td.appendChild(content); else td.textContent = text(content) || '—';
+    return td;
+  }
+
+  function render(items) {
+    rows.textContent = '';
+    var accounts = 0, pages = 0, active = 0, attn = 0;
+    items.forEach(function (it) {
+      var tr = document.createElement('tr');
+      var isPage = text(it.type) === 'page';
+      if (isPage) pages++; else accounts++;
+      var st = text(it.status);
+      if (st.toLowerCase() === 'active') active++;
+      if (st && st.toLowerCase() !== 'active') attn++;
+      tr.appendChild(cell(it.name));
+      tr.appendChild(cell(isPage ? 'Page' : 'Account'));
+      tr.appendChild(cell(badge(st)));
+      tr.appendChild(cell(isPage ? '' : (Number(it.pages) || 0)));
+      tr.appendChild(cell(isPage ? '' : ago(it.lastPageAdded)));
+      tr.appendChild(cell(it.group));
+      rows.appendChild(tr);
+    });
+    document.getElementById('sAcc').textContent = accounts;
+    document.getElementById('sPage').textContent = pages;
+    document.getElementById('sActive').textContent = active;
+    document.getElementById('sAttn').textContent = attn;
+    table.hidden = items.length === 0;
+    empty.hidden = items.length !== 0;
+    if (items.length === 0) empty.textContent = 'The file has no accounts.';
+  }
+
+  input.addEventListener('change', function () {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(reader.result); } catch (e) { data = null; }
+      if (!Array.isArray(data)) {
+        document.getElementById('loaded').textContent = 'This file is not a valid summary.';
+        return;
+      }
+      document.getElementById('loaded').textContent = 'Loaded ' + f.name + ' (' + data.length + ' items).';
+      render(data);
+    };
+    reader.readAsText(f);
+  });
+})();
+</script>
+</body>
+</html>
