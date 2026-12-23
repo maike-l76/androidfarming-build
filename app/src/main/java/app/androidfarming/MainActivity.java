@@ -902,6 +902,14 @@ public class MainActivity extends BaseActivity {
                             MainActivity.this.showMenu(more, a);
                         }
                     });
+                    TextView openDisabled = Ui.textButton(this, "Open", R.color.primary);
+                    openDisabled.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            MainActivity.this.open(a);
+                        }
+                    });
+                    row.addView(openDisabled, new LinearLayout.LayoutParams(-2, -2));
                     row.addView(more, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
                     arrayList2.add(row);
                 }
@@ -1382,7 +1390,20 @@ public class MainActivity extends BaseActivity {
                     MainActivity.this.showMenu(iconButton, account);
                 }
             });
-            check = iconButton;
+            // "Open" sits beside the menu on every account, whatever its state (signed in, disabled, safe area...).
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView openButton = Ui.textButton(this, "Open", R.color.primary);
+            openButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    MainActivity.this.open(account);
+                }
+            });
+            actions.addView(openButton, new LinearLayout.LayoutParams(-2, -2));
+            actions.addView(iconButton, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+            check = actions;
         } else {
             check = z2 ? CardUi.check(this, z3) : new View(this);
         }
