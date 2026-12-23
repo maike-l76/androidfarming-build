@@ -142,6 +142,12 @@ public class SettingsActivity extends BaseActivity {
                 landscapeSwitch.toggle();
             }
         }));
+        group4.addView(row("Export summary", "A file with account and page counts for the overview page. No passwords, numbers or cookies.", Ui.textButton(this, "Export", R.color.primary), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                SummaryExport.export(SettingsActivity.this, AccountStore.get(SettingsActivity.this).all());
+            }
+        }));
         group4.addView(Ui.divider(this));
         group4.addView(row(getString(R.string.vibration), getString(R.string.vibration_desc), vibrationSwitch, new View.OnClickListener() {
             @Override
