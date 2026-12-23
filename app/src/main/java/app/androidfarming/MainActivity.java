@@ -928,7 +928,7 @@ public class MainActivity extends BaseActivity {
             } else if ("safe".equals(this.activeSection)) {
                 // The limit area keeps every account feature: each card is the same as in Accounts.
                 for (Account a : safe) {
-                    arrayList2.add(this.selecting ? buildCard(a, ordered) : accountRow(a));
+                    arrayList2.add(this.selecting ? buildCard(a, ordered) : accountRow(a, all));
                 }
                 if (safe.isEmpty()) {
                     arrayList2.add(emptyNote("No accounts in the safe area."));
@@ -960,7 +960,7 @@ public class MainActivity extends BaseActivity {
                 }
             } else {
                 for (Account a : normal) {
-                    arrayList2.add(this.selecting ? buildCard(a, ordered) : accountRow(a));
+                    arrayList2.add(this.selecting ? buildCard(a, ordered) : accountRow(a, all));
                 }
                 if (normal.isEmpty()) {
                     arrayList2.add(emptyNote("No active accounts."));
@@ -1779,8 +1779,7 @@ public class MainActivity extends BaseActivity {
      * avatar, name, a status pill (Active or Sign in needed), the ID and page count, Open and Details.
      * Tap enters the account (or opens it when it has no pages). Details expands every detail and the actions.
      */
-    private View accountRow(final Account account) {
-        final List<Account> all = this.store.all();
+    private View accountRow(final Account account, List<Account> all) {
         final LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 14.0f);

@@ -130,7 +130,8 @@ public final class CardUi {
             if ((view instanceof ImageView) && !(view instanceof ImageButton)) {
                 view.setPadding(Ui.dp(context, 10.0f), Ui.dp(context, 10.0f), Ui.dp(context, 10.0f), Ui.dp(context, 10.0f));
             }
-            LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(Ui.dp(context, 44.0f), Ui.dp(context, 44.0f));
+            // A plain icon keeps its 44dp square; a group of buttons (Open and ⋮) takes the width it needs.
+            LinearLayout.LayoutParams layoutParams5 = (view instanceof LinearLayout) ? new LinearLayout.LayoutParams(-2, -2) : new LinearLayout.LayoutParams(Ui.dp(context, 44.0f), Ui.dp(context, 44.0f));
             layoutParams5.leftMargin = Ui.dp(context, 2.0f);
             linearLayout.addView(view, layoutParams5);
         }
