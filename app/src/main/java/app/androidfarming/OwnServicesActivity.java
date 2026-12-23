@@ -41,7 +41,7 @@ public class OwnServicesActivity extends BaseActivity {
         back.setOnClickListener(v -> finish());
         top.addView(back);
         ImageView appLogo = new ImageView(this);
-        appLogo.setImageResource(R.mipmap.ic_launcher);
+        Ui.setPrimaryLogo(appLogo, this);
         appLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 28.0f), Ui.dp(this, 28.0f));
         logoLp.rightMargin = Ui.dp(this, 8.0f);

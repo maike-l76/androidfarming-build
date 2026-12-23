@@ -255,7 +255,7 @@ public class SettingsActivity extends BaseActivity {
         linearLayout4.setOrientation(0);
         linearLayout4.setGravity(16);
         ImageView imageView = new ImageView(this);
-        imageView.setImageResource(R.mipmap.ic_launcher);
+        Ui.setPrimaryLogo(imageView, this);
         linearLayout4.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 52.0f), Ui.dp(this, 52.0f)));
         LinearLayout linearLayout5 = new LinearLayout(this);
         linearLayout5.setOrientation(1);

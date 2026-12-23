@@ -254,6 +254,15 @@ public final class Ui {
         return dp(context, (f2 > 640.0f ? (f2 - 640.0f) / 2.0f : 0.0f) + f);
     }
 
+    /** The primary logo: the AF mark on a white disc, used in every header, about and floating button. */
+    public static void setPrimaryLogo(android.widget.ImageView view, Context context) {
+        view.setImageResource(R.drawable.logo_primary);
+        view.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        view.setBackground(shape(0xFFFFFFFF, dp(context, 999.0f)));
+        int pad = dp(context, 5.0f);
+        view.setPadding(pad, pad, pad, pad);
+    }
+
     public static TextView textButton(Context context, CharSequence charSequence, int i) {
         TextView text = text(context, charSequence, TEXT_BODY + 1f, i, true);
         text.setGravity(17);

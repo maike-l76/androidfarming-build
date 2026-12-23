@@ -108,7 +108,7 @@ public class FloatPanelService extends Service {
         buildFrame();
         int size = Ui.dp(this.ui, 56.0f);
         this.fab = new ImageView(this.ui);
-        this.fab.setImageResource(R.mipmap.ic_launcher);
+        Ui.setPrimaryLogo(this.fab, this);
         this.fab.setScaleType(ImageView.ScaleType.CENTER_CROP);
         // A square control with small corners, like a dashboard button.
         this.fab.setBackground(Ui.card(this.ui, Ui.dp(this.ui, 10.0f)));

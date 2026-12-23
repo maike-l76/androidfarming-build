@@ -243,7 +243,7 @@ public class MainActivity extends BaseActivity {
         final boolean inDesktop = DesktopActivity.isOpen();
         ImageView appLogo = new ImageView(this);
         appLogo.setVisibility(inDesktop ? 8 : 0);
-        appLogo.setImageResource(R.mipmap.ic_launcher);
+        Ui.setPrimaryLogo(appLogo, this);
         appLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
         logoLp.rightMargin = Ui.dp(this, 10.0f);
