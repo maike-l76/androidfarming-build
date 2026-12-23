@@ -283,6 +283,7 @@ public final class DriveSync {
         byte[] file = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media",
                 token, null, null, null);
         Backup.Data remote = Backup.open(file, pass);
+        applyRemovals(c, remote);
         java.util.HashSet<String> local = new java.util.HashSet<>();
         for (Account account : AccountStore.get(c).allForBackup()) {
             local.add(account.id);
@@ -457,6 +458,7 @@ public final class DriveSync {
         int linksAdded = 0;
         try {
             // Accounts removed on this phone stay removed, even when the backup file still lists them.
+            applyRemovals(c, data);
             java.util.Set<String> removedHere = AccountStore.removedIds(c);
             List<Account> fresh = new ArrayList<>();
             for (Account item : data.accounts) {
@@ -568,6 +570,30 @@ public final class DriveSync {
     }
 
     /** Work Places, target links, authenticator entries, history and own services, saved next to the accounts. */
+    /** Removals made on any phone are applied here too, and then never come back from Drive. */
+    private static void applyRemovals(Context c, Backup.Data data) {
+        if (data.removed == null) {
+            return;
+        }
+        List<String> gone = new ArrayList<>();
+        for (int i = 0; i < data.removed.length(); i++) {
+            String id = data.removed.optString(i, "");
+            if (!id.isEmpty()) {
+                gone.add(id);
+            }
+        }
+        AccountStore.rememberRemovedAll(c, gone);
+        java.util.HashSet<String> here = new java.util.HashSet<>();
+        for (Account account : AccountStore.get(c).allForBackup()) {
+            here.add(account.id);
+        }
+        for (String id : gone) {
+            if (here.contains(id)) {
+                AccountStore.get(c).remove(id);
+            }
+        }
+    }
+
     private static JSONObject extrasOf(Context c) throws Exception {
         return new JSONObject()
                 .put("workPlaces", Backup.workPlacesJson(c))
@@ -575,7 +601,8 @@ public final class DriveSync {
                 .put("authenticator", AuthStore.toBackupJson(c))
                 .put("history", LinkHistory.toJsonArray(c))
                 .put("ownServices", OwnServices.toBackupJson(c))
-                .put("orders", OrderHistory.toJsonArray(c));
+                .put("orders", OrderHistory.toJsonArray(c))
+                .put("removed", new org.json.JSONArray(new java.util.ArrayList<>(AccountStore.removedIds(c))));
     }
 
     /** The stored account that is this backup entry: same id, or the same login/page on this phone. */

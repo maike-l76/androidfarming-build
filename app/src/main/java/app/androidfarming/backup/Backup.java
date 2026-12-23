@@ -71,6 +71,8 @@ public final class Backup {
         public JSONArray ownServices;
         /** Permanent order records (order id, counts, WhatsApp number), or null for older backups. */
         public JSONArray orders;
+        /** Ids of accounts and pages the user removed, so every phone drops them too; null for older backups. */
+        public JSONArray removed;
     }
 
     private Backup() {
@@ -170,6 +172,7 @@ public final class Backup {
             inner.put("history", extras.optJSONArray("history") != null ? extras.getJSONArray("history") : new JSONArray());
             inner.put("ownServices", extras.optJSONArray("ownServices") != null ? extras.getJSONArray("ownServices") : new JSONArray());
             inner.put("orders", extras.optJSONArray("orders") != null ? extras.getJSONArray("orders") : new JSONArray());
+            inner.put("removed", extras.optJSONArray("removed") != null ? extras.getJSONArray("removed") : new JSONArray());
         }
         String payload = inner.toString();
         JSONObject envelope = new JSONObject();
@@ -292,6 +295,7 @@ public final class Backup {
         data.history = root.optJSONArray("history");
         data.ownServices = root.optJSONArray("ownServices");
         data.orders = root.optJSONArray("orders");
+        data.removed = root.optJSONArray("removed");
         return data;
     }
 

@@ -787,6 +787,21 @@ public final class AccountStore {
         return stored == null ? new java.util.HashSet<String>() : new java.util.HashSet<>(stored);
     }
 
+    /** Adds removals made on another phone (read from the Drive backup) to this phone's list. */
+    public static void rememberRemovedAll(Context context, java.util.Collection<String> ids) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences(REMOVED_PREFS, Context.MODE_PRIVATE);
+        java.util.Set<String> all = removedIds(context);
+        boolean changed = false;
+        for (String id : ids) {
+            if (id != null && !id.isEmpty()) {
+                changed |= all.add(id);
+            }
+        }
+        if (changed) {
+            prefs.edit().putStringSet(REMOVED_KEY, all).apply();
+        }
+    }
+
     private static void rememberRemoved(Context context, String id) {
         if (id == null || id.isEmpty()) {
             return;
