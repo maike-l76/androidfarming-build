@@ -1504,12 +1504,6 @@ public class MainActivity extends BaseActivity {
     public void showMenu(View view, final Account account) {
         PopupMenu popupMenu = new PopupMenu(this, view);
         Menu menu = popupMenu.getMenu();
-        if (account.plat() == Platform.FACEBOOK) {
-            MenuItem add = menu.add(0, 3, 0, R.string.menu_popup);
-            add.setCheckable(true);
-            add.setChecked(Popups.slotOf(this, account.id) != 0);
-            menu.add(0, 4, 1, R.string.menu_select);
-        }
         if (account.isPage()) {
             menu.add(0, 6, 5, account.flagged ? R.string.menu_unflag_page : R.string.menu_flag_page);
         } else {
@@ -1781,25 +1775,65 @@ public class MainActivity extends BaseActivity {
     }
 
     /**
-     * A compact account row for the Accounts and Safe area sections, laid out like Servers and Disabled:
-     * avatar, name, page count, a status pill, Open and the ⋮ menu. Tap or Open enters the account;
-     * long-press or ⋮ opens the full account menu.
+     * An account card for the Accounts and Safe area sections, in the same compact shape as Servers and Disabled:
+     * avatar, name, a status pill (Active or Sign in needed), the ID and page count, Open and Details.
+     * Tap enters the account (or opens it when it has no pages). Details expands every detail and the actions.
      */
     private View accountRow(final Account account) {
-        boolean signed = account.signedIn();
-        String pill = account.disabled ? "Disabled" : getString(signed ? R.string.status_signed_in : R.string.sign_in_needed);
-        int pillText = signed && !account.disabled ? R.color.primary_text : R.color.warn;
-        int pillBg = signed && !account.disabled ? R.color.primary_soft : R.color.warn_soft;
-        int pages = Servers.pagesIn(this.store.all(), account.id);
-        String subtitle = pages + (pages == 1 ? " page" : " pages") + (account.flagged ? " · Flagged" : "");
-        final LinearLayout row = (LinearLayout) sectionRow(account, account.name, subtitle, pill, pillText, pillBg, null);
-        row.setOnLongClickListener(new View.OnLongClickListener() {
+        final List<Account> all = this.store.all();
+        final LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 14.0f);
+        card.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 10.0f));
+        card.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f)), 16.0f));
+        card.setClickable(true);
+        card.setOnClickListener(new View.OnClickListener() {
             @Override
-            public boolean onLongClick(View view) {
-                MainActivity.this.showMenu(view, account);
-                return true;
+            public void onClick(View view) {
+                if (MainActivity.this.pageCount(account) > 0) {
+                    MainActivity.this.enterAccount(account);
+                } else {
+                    MainActivity.this.open(account);
+                }
             }
         });
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        AvatarView avatar = new AvatarView(this);
+        avatar.bind(account.id, account.name, null);
+        top.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(LinearLayout.VERTICAL);
+        TextView name = CardUi.label(this, account.name, 15.0f, R.color.text, true);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.addView(name);
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        boolean signed = account.signedIn();
+        boolean good = signed && !account.disabled;
+        String status = account.disabled ? "Disabled" : signed ? "Active" : getString(R.string.sign_in_needed);
+        TextView pill = CardUi.label(this, status, 11.0f, good ? R.color.primary_text : R.color.warn, true);
+        pill.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 2.0f), Ui.dp(this, 8.0f), Ui.dp(this, 2.0f));
+        pill.setBackground(Ui.shape(Ui.color(this, good ? R.color.primary_soft : R.color.warn_soft), Ui.dp(this, 10.0f)));
+        line.addView(pill, new LinearLayout.LayoutParams(-2, -2));
+        int pages = pageCount(account);
+        String id = account.userId == null || account.userId.length() == 0 ? "—" : account.userId;
+        TextView sub = CardUi.label(this, id + "  ·  " + pages + (pages == 1 ? " page" : " pages"), 12.0f, R.color.muted, false);
+        sub.setSingleLine(true);
+        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        subParams.leftMargin = Ui.dp(this, 8.0f);
+        line.addView(sub, subParams);
+        text.addView(line);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        textParams.leftMargin = Ui.dp(this, 12.0f);
+        top.addView(text, textParams);
+
         TextView openButton = Ui.textButton(this, "Open", R.color.primary);
         openButton.setSingleLine(true);
         openButton.setMinWidth(Ui.dp(this, 72.0f));
@@ -1809,15 +1843,88 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.open(account);
             }
         });
-        final android.widget.ImageButton more = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.muted);
-        more.setOnClickListener(new View.OnClickListener() {
+        final TextView detailsButton = Ui.textButton(this, "Details", R.color.muted);
+        detailsButton.setSingleLine(true);
+        detailsButton.setMinWidth(Ui.dp(this, 72.0f));
+        top.addView(openButton, new LinearLayout.LayoutParams(-2, -2));
+        top.addView(detailsButton, new LinearLayout.LayoutParams(-2, -2));
+        card.addView(top, new LinearLayout.LayoutParams(-1, -2));
+
+        // Small lines at the bottom: last page added, group, limit and suspension.
+        if (!account.isPage()) {
+            long added = newestPageAdded(account, all);
+            if (added > 0) {
+                CardUi.addFooter(this, card, getString(R.string.card_page_added, Dialogs.lastLoginAgo(this, added)), pageAgeColor(added));
+            }
+            if (account.group != null) {
+                CardUi.addFooter(this, card, "Group: " + account.group, R.color.primary_text);
+            }
+            if (account.limitedSince > 0) {
+                CardUi.addFooter(this, card, getString(R.string.card_limited, limitedFor(System.currentTimeMillis() - account.limitedSince)), R.color.danger);
+            }
+            if (isSuspended(account)) {
+                CardUi.addFooter(this, card, AccountCheck.label(this, AccountCheck.status(this, account.id)), R.color.danger);
+            }
+        }
+
+        // Details: every detail of the account, plus its actions. Hidden until Details is tapped.
+        final LinearLayout details = new LinearLayout(this);
+        details.setOrientation(LinearLayout.VERTICAL);
+        details.setPadding(0, Ui.dp(this, 10.0f), 0, 0);
+        details.setVisibility(View.GONE);
+        long checked = AccountCheck.time(this, account.id);
+        details.addView(detailRow("Main ID", id));
+        details.addView(detailRow("Pages", String.valueOf(pages)));
+        details.addView(detailRow("Last checked", checked > 0 ? Dialogs.lastLoginAgo(this, checked) : "—"));
+        details.addView(detailRow("Group", account.group == null ? "—" : account.group));
+        details.addView(detailRow("Safe area", Servers.isSafe(all, account) ? "Yes" : "No"));
+        details.addView(detailRow("Saved login", account.password != null && account.password.length() > 0 ? "Number and password saved" : "Not saved"));
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        TextView addPage = Ui.textButton(this, getString(R.string.main_new_page), R.color.primary);
+        addPage.setSingleLine(true);
+        addPage.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                MainActivity.this.showMenu(more, account);
+                MainActivity.this.parentId = account.id;
+                MainActivity.this.newPage();
             }
         });
-        row.addView(openButton, new LinearLayout.LayoutParams(-2, -2));
-        row.addView(more, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+        TextView allActions = Ui.textButton(this, "All actions", R.color.primary);
+        allActions.setSingleLine(true);
+        allActions.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.showMenu(view, account);
+            }
+        });
+        actions.addView(addPage, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        actions.addView(allActions, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
+        actionParams.topMargin = Ui.dp(this, 8.0f);
+        details.addView(actions, actionParams);
+        card.addView(details, new LinearLayout.LayoutParams(-1, -2));
+
+        detailsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                boolean show = details.getVisibility() != View.VISIBLE;
+                details.setVisibility(show ? View.VISIBLE : View.GONE);
+                detailsButton.setText(show ? "Hide" : "Details");
+            }
+        });
+        return card;
+    }
+
+    /** One label and value line inside the Details panel. */
+    private View detailRow(String label, String value) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, Ui.dp(this, 3.0f), 0, Ui.dp(this, 3.0f));
+        TextView labelView = CardUi.label(this, label, 12.0f, R.color.muted, false);
+        row.addView(labelView, new LinearLayout.LayoutParams(Ui.dp(this, 120.0f), -2));
+        TextView valueView = CardUi.label(this, value, 13.0f, R.color.text, false);
+        row.addView(valueView, new LinearLayout.LayoutParams(0, -2, 1.0f));
         return row;
     }
 
