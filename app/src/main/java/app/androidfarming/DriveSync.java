@@ -459,9 +459,9 @@ public final class DriveSync {
             // Accounts removed on this phone stay removed, even when the backup file still lists them.
             java.util.Set<String> removedHere = AccountStore.removedIds(c);
             List<Account> fresh = new ArrayList<>();
-            for (Account account : data.accounts) {
-                if (!removedHere.contains(account.id)) {
-                    fresh.add(account);
+            for (Account item : data.accounts) {
+                if (!removedHere.contains(item.id)) {
+                    fresh.add(item);
                 }
             }
             progress.step(c.getString(R.string.drv_restoring, fresh.size()));
