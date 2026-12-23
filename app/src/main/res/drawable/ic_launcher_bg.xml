@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Brand background for the launcher icon and the splash screen: deep navy. -->
+<!-- Brand background for the launcher icon and the splash screen: white, with the black AF logo. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#ff0e1420"/>
+    <solid android:color="#ffffffff"/>
 </shape>
