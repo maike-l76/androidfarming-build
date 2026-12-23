@@ -770,6 +770,32 @@ public final class AccountStore {
         for (String pageId : removedPages) {
             avatarFile(pageId).delete();
         }
+        // Remember the removal, so the Drive backup cannot bring the account back on the next sync or restore.
+        rememberRemoved(this.f0app, str);
+        for (String pageId : removedPages) {
+            rememberRemoved(this.f0app, pageId);
+        }
+    }
+
+    private static final String REMOVED_PREFS = "removed_accounts";
+    private static final String REMOVED_KEY = "ids";
+
+    /** Ids of accounts the user removed on this phone. They stay removed on Drive as well. */
+    public static java.util.Set<String> removedIds(Context context) {
+        java.util.Set<String> stored = context.getSharedPreferences(REMOVED_PREFS, Context.MODE_PRIVATE)
+                .getStringSet(REMOVED_KEY, null);
+        return stored == null ? new java.util.HashSet<String>() : new java.util.HashSet<>(stored);
+    }
+
+    private static void rememberRemoved(Context context, String id) {
+        if (id == null || id.isEmpty()) {
+            return;
+        }
+        android.content.SharedPreferences prefs = context.getSharedPreferences(REMOVED_PREFS, Context.MODE_PRIVATE);
+        java.util.Set<String> ids = removedIds(context);
+        if (ids.add(id)) {
+            prefs.edit().putStringSet(REMOVED_KEY, ids).apply();
+        }
     }
 
     /** Number of pages that belong to a main account. */

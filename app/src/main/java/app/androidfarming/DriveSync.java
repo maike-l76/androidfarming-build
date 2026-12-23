@@ -287,9 +287,11 @@ public final class DriveSync {
         for (Account account : AccountStore.get(c).allForBackup()) {
             local.add(account.id);
         }
+        // Accounts removed on this phone are not brought back from the old Drive copy.
+        java.util.Set<String> removed = AccountStore.removedIds(c);
         List<Account> missing = new ArrayList<>();
         for (Account account : remote.accounts) {
-            if (!local.contains(account.id)) {
+            if (!local.contains(account.id) && !removed.contains(account.id)) {
                 missing.add(account);
             }
         }
@@ -454,12 +456,20 @@ public final class DriveSync {
         int placesAdded = 0;
         int linksAdded = 0;
         try {
-            progress.step(c.getString(R.string.drv_restoring, data.accounts.size()));
-            imported = data.accounts.isEmpty()
+            // Accounts removed on this phone stay removed, even when the backup file still lists them.
+            java.util.Set<String> removedHere = AccountStore.removedIds(c);
+            List<Account> fresh = new ArrayList<>();
+            for (Account account : data.accounts) {
+                if (!removedHere.contains(account.id)) {
+                    fresh.add(account);
+                }
+            }
+            progress.step(c.getString(R.string.drv_restoring, fresh.size()));
+            imported = fresh.isEmpty()
                     ? new int[]{0, 0}
-                    : AccountStore.get(c).importAccounts(data.accounts);
+                    : AccountStore.get(c).importAccounts(fresh);
             // Every account in the file must be either restored or refused as invalid.
-            if (imported[0] + imported[1] != data.accounts.size()) {
+            if (imported[0] + imported[1] != fresh.size()) {
                 throw new IllegalStateException("restore count mismatch");
             }
             // Read the list back from disk: every valid account of the file must really be stored.

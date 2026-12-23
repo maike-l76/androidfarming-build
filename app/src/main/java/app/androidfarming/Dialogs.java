@@ -375,7 +375,15 @@ public final class Dialogs {
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
                 modal.dismiss();
-                runnable.run();
+                // Second confirmation: removal is permanent, also from the Drive backup.
+                confirm(activity, R.string.remove_title,
+                        "\"" + account.name + "\" এই ফোন থেকে এবং Google Drive ব্যাকআপ থেকে স্থায়ীভাবে মুছে যাবে, নাম ও সব তথ্যসহ। এটা আর ফেরানো যাবে না। আবার নিশ্চিত করুন।",
+                        R.string.remove, new Runnable() {
+                            @Override
+                            public void run() {
+                                runnable.run();
+                            }
+                        });
             }
         });
         modal.show();
