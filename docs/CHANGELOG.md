@@ -1,6 +1,13 @@
-# Android Farming: changelog (1.10.80 to 1.10.273)
+# Android Farming: changelog
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
+
+## 1.10.350
+
+- Update check reads `version.txt` from the `dist` branch first, which is not limited like the GitHub API. The error code is shown when a check fails.
+- Accounts and Safe area use compact cards with Open and Details. Details shows every account detail. Long-press opens the full action menu.
+- Account list is read once per refresh, which avoids main-thread stalls.
+- All user-facing text is in English. README rewritten.
 
 ## 1.10.326 (final build of this round)
 
@@ -734,11 +741,11 @@ Reliability fixes from the bug audit (high and medium):
 ## 1.10.141
 
 - One window per link: the signed-in pages of a link open one after another, not all at once. "Open at once" keeps the value the user sets and is capped by the number of pages.
-- Floating panel menu: "স্টপ অল" stops every link. Each open link is listed with "বন্ধ" (holds it and closes its windows) or "চালু" (resumes it).
+- Floating panel menu: "Stop all" stops every link. Each open link is listed with "Hold" (holds it and closes its windows) or "Resume" (resumes it).
 
 ## 1.10.140
 
-- Floating panel: a tap opens a small menu with two actions. "ছোট করুন" makes every window a small card in the grid, even when it is the only one. "বড় করুন" returns to the full-screen layout. "সব বন্ধ করুন" / "আবার খুলুন" closes or reopens the windows as before.
+- Floating panel: a tap opens a small menu with two actions. "Minimize" makes every window a small card in the grid, even when it is the only one. "Maximize" returns to the full-screen layout. "Close all" / "Reopen" closes or reopens the windows as before.
 - A new link started while the windows are small opens its window in the same small layout.
 
 ## 1.10.139

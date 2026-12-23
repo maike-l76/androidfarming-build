@@ -674,7 +674,7 @@ final class OrderPanelView extends ScrollView {
         }
         if (links.size() > 1) {
             // Several links at once are off: start one link at a time. A new start joins the open page.
-            Toast.makeText(host, "একবারে একটি লিংক দিন।", Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, "Enter one link at a time.", Toast.LENGTH_SHORT).show();
             return;
         }
         final String url = links.get(0);

@@ -109,7 +109,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 }
             }
         });
-        android.widget.Toast.makeText(this, "অন্য অ্যাকাউন্টের লগইন সরিয়ে এই অ্যাকাউন্টের সেভ লগইন বসানো হয়েছে", android.widget.Toast.LENGTH_LONG).show();
+        android.widget.Toast.makeText(this, "The saved login of this account replaced the other account's login", android.widget.Toast.LENGTH_LONG).show();
         return true;
     }
     private WebChromeClient.CustomViewCallback customCallback;
@@ -1081,7 +1081,7 @@ public abstract class BrowserActivity extends BaseActivity {
         String pass = a.password;
         if ((who == null || who.isEmpty()) && (pass == null || pass.isEmpty())) {
             if (tell) {
-                android.widget.Toast.makeText(this, "এই অ্যাকাউন্টে নাম্বার বা পাসওয়ার্ড সেভ নেই", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, "This account has no saved number or password", android.widget.Toast.LENGTH_LONG).show();
             }
             return;
         }
@@ -1105,9 +1105,9 @@ public abstract class BrowserActivity extends BaseActivity {
                     return;
                 }
                 if (result == null || result.contains("nofield")) {
-                    android.widget.Toast.makeText(BrowserActivity.this, "লগইন ফর্ম এই পেজে পাওয়া যায়নি। লগইন পেজ খুলে আবার চেষ্টা করুন", android.widget.Toast.LENGTH_LONG).show();
+                    android.widget.Toast.makeText(BrowserActivity.this, "The login form was not found on this page. Open the login page and try again", android.widget.Toast.LENGTH_LONG).show();
                 } else {
-                    android.widget.Toast.makeText(BrowserActivity.this, "সেভ করা নাম্বার ও পাসওয়ার্ড বসানো হয়েছে। Log in চাপুন", android.widget.Toast.LENGTH_LONG).show();
+                    android.widget.Toast.makeText(BrowserActivity.this, "Saved number and password filled in. Press Log in", android.widget.Toast.LENGTH_LONG).show();
                 }
             }
         });

@@ -276,7 +276,7 @@ public class DesktopActivity extends BaseActivity {
         this.runUrl = url;
         this.runAtOnce = Math.max(1, Math.min(atOnce, MAX_RUN_WINDOWS));
         if (atOnce > MAX_RUN_WINDOWS) {
-            android.widget.Toast.makeText(this, "একসাথে সর্বোচ্চ " + MAX_RUN_WINDOWS + "টি উইন্ডো চলবে (ফোন গরম ও ক্র্যাশ এড়াতে)", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this, "Up to " + MAX_RUN_WINDOWS + " windows can run at once, to avoid overheating and crashes", android.widget.Toast.LENGTH_LONG).show();
         }
         fillRunWindows();
     }

@@ -239,7 +239,7 @@ public final class Dialogs {
         // Shows at once what is saved for this account, so an unsaved one is easy to spot and fix.
         boolean hasPassword = account.password != null && !account.password.isEmpty();
         boolean hasNumber = (account.phone != null && !account.phone.isEmpty()) || (account.email != null && !account.email.isEmpty());
-        TextView saved = Ui.text(activity, (hasNumber ? "নাম্বার সেভ আছে" : "নাম্বার নট সেভ") + "  ·  " + (hasPassword ? "পাসওয়ার্ড সেভ আছে" : "পাসওয়ার্ড নট সেভ"), 13.0f, (hasNumber && hasPassword) ? R.color.muted : R.color.warn, true);
+        TextView saved = Ui.text(activity, (hasNumber ? "Number saved" : "Number not saved") + "  ·  " + (hasPassword ? "Password saved" : "Password not saved"), 13.0f, (hasNumber && hasPassword) ? R.color.muted : R.color.warn, true);
         LinearLayout.LayoutParams savedParams = new LinearLayout.LayoutParams(-1, -2);
         savedParams.topMargin = Ui.dp(activity, 6.0f);
         box.addView(saved, savedParams);
@@ -377,7 +377,7 @@ public final class Dialogs {
                 modal.dismiss();
                 // Second confirmation: removal is permanent, also from the Drive backup.
                 confirm(activity, R.string.remove_title,
-                        "\"" + account.name + "\" এই ফোন থেকে এবং Google Drive ব্যাকআপ থেকে স্থায়ীভাবে মুছে যাবে, নাম ও সব তথ্যসহ। এটা আর ফেরানো যাবে না। আবার নিশ্চিত করুন।",
+                        "\"" + account.name + "\" will be permanently deleted from this phone and from the Google Drive backup, with its name and all its data. This cannot be undone. Confirm again.",
                         R.string.remove, new Runnable() {
                             @Override
                             public void run() {
