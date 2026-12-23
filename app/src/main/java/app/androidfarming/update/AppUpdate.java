@@ -110,6 +110,36 @@ public final class AppUpdate {
         return new Found(parts[0], parts[1]);
     }
 
+    /** Reads version.txt from the dist branch: {version, apk url}, or null when it is not there. */
+    private static String[] latestFromVersionFile() {
+        try {
+            String base = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
+            HttpURLConnection con = (HttpURLConnection) new URL(base + "version.txt").openConnection();
+            con.setConnectTimeout(10000);
+            con.setReadTimeout(10000);
+            if (con.getResponseCode() != 200) {
+                return null;
+            }
+            String v = read(con.getInputStream()).trim();
+            if (!v.matches("\\d+\\.\\d+\\.\\d+")) {
+                return null;
+            }
+            return new String[] {v, base + "AndroidFarming-" + v + ".apk"};
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+
+    /** Offers the version when it is newer than the installed one, and remembers it. */
+    private static Found offerIfNewer(Context app, SharedPreferences p, String best, String bestUrl) {
+        if (compare(best, installed(app)) > 0) {
+            p.edit().putString("found", best + "\n" + bestUrl).apply();
+            return new Found(best, bestUrl);
+        }
+        p.edit().remove("found").apply();
+        return null;
+    }
+
     /** Looks for a newer APK. Without force it asks GitHub at most every six hours. Calls back on the UI thread. */
     public static void check(Context c, final boolean force, final Callback cb) {
         final Context app = c.getApplicationContext();
@@ -122,6 +152,15 @@ public final class AppUpdate {
             Found found = null;
             String error = null;
             try {
+                // The plain file version.txt is not limited like the GitHub API (60 requests an hour per network).
+                String[] latest = latestFromVersionFile();
+                if (latest != null) {
+                    lastError = null;
+                    found = offerIfNewer(app, p, latest[0], latest[1]);
+                    p.edit().putLong("checked", System.currentTimeMillis()).apply();
+                    post(cb, found);
+                    return;
+                }
                 HttpURLConnection con = (HttpURLConnection) new URL("https://api.github.com/repos/" + REPO + "/contents?ref=" + BRANCH).openConnection();
                 con.setConnectTimeout(10000);
                 con.setReadTimeout(10000);

@@ -53,6 +53,8 @@ jobs:
           git checkout --orphan dist
           git rm -rf . -q
           cp /tmp/out/AndroidFarming-${{ steps.ver.outputs.name }}.apk .
+          echo "${{ steps.ver.outputs.name }}" > version.txt
+          git add version.txt
           git add AndroidFarming-${{ steps.ver.outputs.name }}.apk
           git commit -qm "APK ${{ steps.ver.outputs.name }}"
           git push -f origin dist

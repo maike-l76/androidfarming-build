@@ -280,7 +280,7 @@ public class SettingsActivity extends BaseActivity {
                             AppUpdate.offer(SettingsActivity.this, found);
                         } else {
                             if (AppUpdate.lastError != null) {
-                                Toast.makeText(SettingsActivity.this, "Could not check for updates. Check the internet and try again.", Toast.LENGTH_LONG).show();
+                                Toast.makeText(SettingsActivity.this, "Could not check for updates (" + AppUpdate.lastError + "). Check the internet and try again.", Toast.LENGTH_LONG).show();
                             } else {
                                 Toast.makeText(SettingsActivity.this, "You have the latest version (" + AppUpdate.installed(SettingsActivity.this) + ").", Toast.LENGTH_LONG).show();
                             }
