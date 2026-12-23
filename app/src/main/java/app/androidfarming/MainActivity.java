@@ -888,6 +888,13 @@ public class MainActivity extends BaseActivity {
                 // Only disabled accounts. Tapping one enters the account; its pages stay closed until it is enabled.
                 for (final Account a : disabled) {
                     LinearLayout row = (LinearLayout) sectionRow(a, "Disabled", a.name, "Pages closed", R.color.warn, R.color.warn_soft, null);
+                    row.setOnLongClickListener(new View.OnLongClickListener() {
+                        @Override
+                        public boolean onLongClick(View view) {
+                            MainActivity.this.showMenu(view, a);
+                            return true;
+                        }
+                    });
                     row.setOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
@@ -921,7 +928,7 @@ public class MainActivity extends BaseActivity {
             } else if ("safe".equals(this.activeSection)) {
                 // The limit area keeps every account feature: each card is the same as in Accounts.
                 for (Account a : safe) {
-                    arrayList2.add(buildCard(a, ordered));
+                    arrayList2.add(this.selecting ? buildCard(a, ordered) : accountRow(a));
                 }
                 if (safe.isEmpty()) {
                     arrayList2.add(emptyNote("No accounts in the safe area."));
@@ -953,7 +960,7 @@ public class MainActivity extends BaseActivity {
                 }
             } else {
                 for (Account a : normal) {
-                    arrayList2.add(buildCard(a, ordered));
+                    arrayList2.add(this.selecting ? buildCard(a, ordered) : accountRow(a));
                 }
                 if (normal.isEmpty()) {
                     arrayList2.add(emptyNote("No active accounts."));
@@ -1770,6 +1777,47 @@ public class MainActivity extends BaseActivity {
             pillView.setOnClickListener(onPill);
         }
         row.addView(pillView, new LinearLayout.LayoutParams(-2, -2));
+        return row;
+    }
+
+    /**
+     * A compact account row for the Accounts and Safe area sections, laid out like Servers and Disabled:
+     * avatar, name, page count, a status pill, Open and the ⋮ menu. Tap or Open enters the account;
+     * long-press or ⋮ opens the full account menu.
+     */
+    private View accountRow(final Account account) {
+        boolean signed = account.signedIn();
+        String pill = account.disabled ? "Disabled" : getString(signed ? R.string.status_signed_in : R.string.sign_in_needed);
+        int pillText = signed && !account.disabled ? R.color.primary_text : R.color.warn;
+        int pillBg = signed && !account.disabled ? R.color.primary_soft : R.color.warn_soft;
+        int pages = Servers.pagesIn(this.store.all(), account.id);
+        String subtitle = pages + (pages == 1 ? " page" : " pages") + (account.flagged ? " · Flagged" : "");
+        final LinearLayout row = (LinearLayout) sectionRow(account, account.name, subtitle, pill, pillText, pillBg, null);
+        row.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View view) {
+                MainActivity.this.showMenu(view, account);
+                return true;
+            }
+        });
+        TextView openButton = Ui.textButton(this, "Open", R.color.primary);
+        openButton.setSingleLine(true);
+        openButton.setMinWidth(Ui.dp(this, 72.0f));
+        openButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.open(account);
+            }
+        });
+        final android.widget.ImageButton more = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.muted);
+        more.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                MainActivity.this.showMenu(more, account);
+            }
+        });
+        row.addView(openButton, new LinearLayout.LayoutParams(-2, -2));
+        row.addView(more, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
         return row;
     }
 
