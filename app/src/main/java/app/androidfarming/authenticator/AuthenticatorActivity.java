@@ -280,7 +280,20 @@ public class AuthenticatorActivity extends BaseActivity {
         if (!account.signedIn()) {
             head.addView(statusPill(getString(R.string.auth_signin_needed), R.color.danger));
         }
-        section.addView(head, spaced(8.0f, 2.0f));
+        section.addView(head, spaced(4.0f, 2.0f));
+
+        // Display only the email saved on this exact account. Do not infer an address
+        // or show the Google Drive identity, which may belong to a different person.
+        String accountEmail = account.email == null ? "" : account.email.trim();
+        String emailLine = accountEmail.isEmpty()
+                ? "Gmail / Email: Not added for this ID"
+                : "Gmail / Email: " + accountEmail;
+        TextView email = Ui.text(this, emailLine, 12.0f,
+                accountEmail.isEmpty() ? R.color.muted : R.color.primary_text, false);
+        email.setSingleLine(true);
+        email.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        section.addView(email, spaced(8.0f));
+
         if (entries == null || entries.isEmpty()) {
             section.addView(hintCard(getString(R.string.auth_group_empty)), spaced(10.0f));
             return section;
