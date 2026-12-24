@@ -135,6 +135,12 @@ public class AccountWebActivity extends Activity {
         WebSettings settings = this.web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        Compat.safeBrowsing(settings);
         // The whole desktop page fits the small window (scaled down), instead of being cut off.
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
