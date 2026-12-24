@@ -12,6 +12,7 @@
 - BrowserActivity advances its in-memory session checkpoint only after AccountStore confirms the encrypted write succeeded. Failed writes can be retried on the next page load or pause.
 - AccountStore rejects empty or logged-out cookie snapshots when a valid saved session already exists.
 - The temporary encrypted account file is decrypted and parsed before the last-good backup is rotated or the live database replaced.
+- If the main account database is missing, the store now attempts recovery from the encrypted backup instead of treating the account list as empty. If both copies are unreadable, writes remain blocked rather than replacing them with an empty list.
 
 ## Limits and manual checks
 - Facebook can invalidate sessions server-side, require reauthentication, or expire security tokens. The app cannot guarantee permanent login.
