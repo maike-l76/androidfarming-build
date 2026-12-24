@@ -335,6 +335,15 @@ public final class Prefs {
         return Math.max(0, Math.min(2, sp(context).getInt(FOLLOW_MODE, 0)));
     }
 
+    /** Opening speed for successive run windows: 1 (careful), 2 (normal), 3 (fast). */
+    public static int openSpeed(Context context) {
+        return Math.max(1, Math.min(3, sp(context).getInt("window_open_speed", 2)));
+    }
+
+    public static void setOpenSpeed(Context context, int speed) {
+        sp(context).edit().putInt("window_open_speed", Math.max(1, Math.min(3, speed))).commit();
+    }
+
     public static void setFloatMax(Context context, int i) {
         sp(context).edit().putInt(FLOAT_MAX, Math.max(1, Math.min(16, i))).commit();
     }

@@ -3,6 +3,8 @@ name: Build APK
 on:
   push:
     branches: [main, fix/stability-hang-crash]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -46,6 +48,7 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
 
       - name: Publish APK to dist branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           mkdir -p /tmp/out
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/AndroidFarming-${{ steps.ver.outputs.name }}.apk
