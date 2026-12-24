@@ -14,6 +14,22 @@ final class Browsers {
         return WINDOWS[Math.max(1, Math.min(i, WINDOWS.length)) - 1];
     }
 
+    static boolean openPageCreation(Context context, Account account, String pageName) {
+        AccountStore store = AccountStore.get(context);
+        if (account == null || account.plat() != Platform.FACEBOOK || account.isPage()
+                || !account.signedIn() || account.disabled || store.pagesBlocked(account)
+                || pageName == null || pageName.trim().isEmpty()) return false;
+        int slot = store.assignSlot(account.id);
+        if (slot < 1) slot = account.slot >= 1 ? account.slot : 1;
+        Intent intent = new Intent(context, cls(slot));
+        intent.putExtra("id", account.id);
+        intent.putExtra("url", "https://www.facebook.com/pages/create/");
+        intent.putExtra("page_creation_name", pageName.trim());
+        intent.addFlags(268435456);
+        context.startActivity(intent);
+        return true;
+    }
+
     public static void open(Context context, Account account) {
         open(context, account, null);
     }
