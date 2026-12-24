@@ -319,7 +319,7 @@ public class SettingsActivity extends BaseActivity {
         if (lists.isEmpty()) card.addView(row("No name lists yet", "Import a TXT file to begin.", null, null));
         for (final NameListStore.ListInfo info : lists) {
             card.addView(Ui.divider(this));
-            card.addView(row(info.displayName, "Total: " + info.total + " · Used: " + info.used + " · Remaining: " + Math.max(0, info.total-info.used),
+            card.addView(row(info.displayName, "Total names: " + info.total + " · Copy uses: " + info.used,
                 Ui.textButton(this, "Remove", R.color.danger), new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         new android.app.AlertDialog.Builder(SettingsActivity.this)
