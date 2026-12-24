@@ -321,7 +321,10 @@ public final class SessionManager {
         if (str3 == null || str2 == null || !str2.equals(owner(context, str))) {
             return false;
         }
-        String capture = capture(platform);
+        // Each account window may use its own WebView profile. Compare against that
+        // profile's cookie jar, not the process-wide default jar, or a valid saved
+        // login is needlessly restored on every launch.
+        String capture = captureFrom(ProfileWebs.jarFor(str2), platform);
         String value = value(str3, platform.userCookie);
         String value2 = value(str3, platform.tokenCookie);
         return value != null && value2 != null && value.equals(value(capture, platform.userCookie)) && value2.equals(value(capture, platform.tokenCookie));
