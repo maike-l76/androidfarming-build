@@ -1189,11 +1189,11 @@ public abstract class BrowserActivity extends BaseActivity {
                 + "function findField(){var a=Array.prototype.slice.call(document.querySelectorAll('input,textarea,[contenteditable=true]'));"
                 + "return a.find(function(e){var p=((e.getAttribute('placeholder')||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('name')||'' )).toLowerCase();"
                 + "return p.indexOf('page name')>=0||p==='name'||p.indexOf('page_name')>=0;});}"
-                + "function show(){if(document.getElementById('af-page-name-suggest'))return true;if(!findField())return false;"
+                + "var dismissed=false;function show(){if(dismissed||document.getElementById('af-page-name-suggest'))return true;if(!findField())return false;"
                 + "var box=document.createElement('div');box.id='af-page-name-suggest';"
                 + "box.style.cssText='position:fixed;z-index:2147483647;right:14px;bottom:86px;width:min(320px,calc(100vw - 28px));box-sizing:border-box;padding:14px;border-radius:16px;background:#fff;color:#172033;box-shadow:0 6px 28px rgba(0,0,0,.28);font:14px Arial,sans-serif;border:1px solid #d9e0ea;';"
                 + "var head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-weight:700;font-size:14px;';head.textContent='Page Name Suggestion';"
-                + "var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close suggestions');close.style.cssText='border:0;background:transparent;font-size:23px;line-height:20px;color:#64748b;padding:0 3px;';close.onclick=function(){box.remove();};head.appendChild(close);"
+                + "var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close suggestions');close.style.cssText='border:0;background:transparent;font-size:23px;line-height:20px;color:#64748b;padding:0 3px;';close.onclick=function(){dismissed=true;box.remove();};head.appendChild(close);"
                 + "var name=document.createElement('div');name.style.cssText='font-size:18px;font-weight:700;line-height:1.45;padding:10px 11px;border-radius:10px;background:#f1f5f9;overflow-wrap:anywhere;';"
                 + "var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:10px;';"
                 + "function button(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='flex:1;border:0;border-radius:9px;padding:10px 8px;background:#e8efff;color:#174ea6;font-weight:700;font-size:14px;';return b;}"
@@ -1203,7 +1203,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 + "function fallback(){var t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){copy.textContent='Select and copy';}t.remove();}};"
                 + "choose();document.body.appendChild(box);return true;}"
                 + "var tries=0;var timer=setInterval(function(){tries++;if(show()||tries>30)clearInterval(timer);},500);"
-                + "if(document.body)new MutationObserver(function(){if(!document.getElementById('af-page-name-suggest'))show();}).observe(document.body,{childList:true,subtree:true});"
+                + "if(document.body)new MutationObserver(function(){if(!dismissed&&!document.getElementById('af-page-name-suggest'))show();}).observe(document.body,{childList:true,subtree:true});"
                 + "})();";
         web.evaluateJavascript(js, null);
     }
