@@ -45,10 +45,14 @@ public final class Servers {
 
     /** A server: an account that has reached the page limit, or that was put on a server by hand. */
     public static boolean isServer(List<Account> all, Account a) {
-        if (a.isPage() || a.offServer || a.disabled) {
+        if (a.isPage() || a.disabled) {
             return false;
         }
-        return pagesIn(all, a.id) >= PAGE_LIMIT || (a.group != null && a.group.startsWith(SERVER_PREFIX));
+        // The automatic 15-page rule takes priority over an old manual "remove from server" flag.
+        if (pagesIn(all, a.id) >= PAGE_LIMIT) {
+            return true;
+        }
+        return !a.offServer && a.group != null && a.group.startsWith(SERVER_PREFIX);
     }
 
     /** The safe area: a limited or problem account that is not a server. */

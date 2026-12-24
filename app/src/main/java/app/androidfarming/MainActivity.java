@@ -688,9 +688,17 @@ public class MainActivity extends BaseActivity {
                 }
             }
         }
-        // Pages whose account was removed still appear here, so no page silently disappears.
+        // Saved pages whose login was removed stay visible as an Unassigned group until they
+        // reconnect to the same Facebook user id on the next sign-in.
+        List<Account> unassigned = new ArrayList<>();
         for (Account page : list) {
             if (page.isPage() && !page.flagged && AccountStore.byId(list, page.parentId) == null) {
+                unassigned.add(page);
+            }
+        }
+        if (!unassigned.isEmpty()) {
+            arrayList.add(Ui.sectionTitle(this, "Unassigned pages  ·  " + unassigned.size()));
+            for (Account page : unassigned) {
                 arrayList.add(buildCard(page, list2));
                 i++;
             }
@@ -872,6 +880,8 @@ public class MainActivity extends BaseActivity {
                     continue;
                 }
                 boolean problem = isSuspended(a);
+                // Checkpoint/suspended accounts remain protected in Safe area; once resolved,
+                // the automatic 15-page server rule applies on the next refresh.
                 if (!problem && Servers.isServer(all, a)) {
                     servers.add(a);
                 } else if (problem || Servers.isSafe(all, a)) {
@@ -1447,6 +1457,9 @@ public class MainActivity extends BaseActivity {
             }
         } else {
             CardUi.addFooter(this, build, getString(R.string.card_page_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)), R.color.muted);
+            if (!account.flagged && AccountStore.byId(list, account.parentId) == null) {
+                CardUi.addFooter(this, build, "Unassigned · reconnects when the same Facebook ID signs in", R.color.muted);
+            }
         }
         if (!account.isPage() && account.group != null) {
             CardUi.addFooter(this, build, "Group: " + account.group, R.color.primary_text);
