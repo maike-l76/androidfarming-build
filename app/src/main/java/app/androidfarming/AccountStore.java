@@ -360,6 +360,14 @@ public final class AccountStore {
             } finally {
                 fileOutputStream.close();
             }
+            // Verify the encrypted staging file before touching the current database or its backup.
+            // A short write, unreadable key, or malformed payload must never replace good data.
+            String stagedPlain = SecureStore.unprotect(readText(this.tmpFile));
+            List<Account> stagedAccounts = parseAccounts(stagedPlain);
+            if (stagedAccounts == null || stagedAccounts.size() != list.size()) {
+                this.tmpFile.delete();
+                throw new IOException("account data staging verification failed");
+            }
             // Keep the previous copy as backup, but only when it is itself readable. Otherwise a
             // damaged main file would replace the last good backup and lose the pages for good.
             if (this.dataFile.exists() && parseAccounts(mainPlain()) != null) {
@@ -904,10 +912,12 @@ public final class AccountStore {
                 if (byId == null) {
                     return false;
                 }
-                // A logged-out capture (cookies missing for a moment) must never replace a live saved login.
+                // A missing/empty or logged-out capture must never erase a working saved login.
+                // This protects all callers from transient WebView cookie gaps.
                 Platform plat = Platform.get(byId.platform);
-                if (str2 != null && !plat.loggedIn(str2) && byId.cookies != null && plat.loggedIn(byId.cookies)) {
-                    return true;
+                if ((str2 == null || str2.isEmpty() || !plat.loggedIn(str2))
+                        && byId.cookies != null && plat.loggedIn(byId.cookies)) {
+                    return false;
                 }
                 byId.cookies = str2;
                 if (str2 != null && Platform.get(byId.platform).loggedIn(str2)) {
