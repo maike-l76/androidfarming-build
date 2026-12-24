@@ -230,6 +230,8 @@ public abstract class BrowserActivity extends BaseActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String stringExtra = intent.getStringExtra(EXTRA_ID);
+        this.pageCreationName = intent.getStringExtra("page_creation_name");
+        this.pageNamePrefillAttempted = false;
         if (stringExtra != null && !stringExtra.equals(this.accountId)) {
             setIntent(intent);
             refreshScreen();
@@ -238,6 +240,7 @@ public abstract class BrowserActivity extends BaseActivity {
             // The window is already open: a target link sent to it must still be opened.
             String target = Links.safe(intent.getStringExtra("url"));
             if (target != null && this.web != null) {
+                setIntent(intent);
                 hideError();
                 this.web.loadUrl(Links.forMode(target, this.desktop));
             }
