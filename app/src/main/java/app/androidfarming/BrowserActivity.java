@@ -576,7 +576,7 @@ public abstract class BrowserActivity extends BaseActivity {
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
-        settings.setMixedContentMode(1);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(true);
         settings.setOffscreenPreRaster(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
