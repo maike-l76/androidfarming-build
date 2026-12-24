@@ -171,8 +171,14 @@ public abstract class BrowserActivity extends BaseActivity {
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
         openTabs++;
-        Compat.dataSuffix("acc" + slot());
+        boolean webViewProcessReady = Compat.dataSuffix("acc" + slot());
         super.onCreate(bundle);
+        if (!webViewProcessReady) {
+            CrashLog.trace(getApplicationContext(), "account window stopped: isolated WebView process could not be configured");
+            Toast.makeText(this, "This account window could not start safely. Please close and reopen it.", Toast.LENGTH_LONG).show();
+            finishAndRemoveTask();
+            return;
+        }
         this.store = AccountStore.get(this);
         Account find = this.store.find(getIntent().getStringExtra(EXTRA_ID));
         if (find == null) {

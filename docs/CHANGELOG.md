@@ -1,5 +1,11 @@
 # Android Farming: changelog
 
+## 1.10.358
+
+- Check that Android accepted each account/floating-window process WebView data-directory suffix before creating a WebView.
+- If isolated WebView process setup fails, close that window cleanly and record a diagnostic instead of continuing into a likely WebView initialization crash.
+- Keep the existing minimum SDK (28), target SDK (34), and app permissions unchanged in this compatibility patch; no behavior changes to Auto Clicker, account sessions, or floating-window controls are intended.
+
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
 ## 1.10.357
