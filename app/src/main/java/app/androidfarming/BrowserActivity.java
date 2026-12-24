@@ -142,6 +142,8 @@ public abstract class BrowserActivity extends BaseActivity {
     private Platform plat = Platform.FACEBOOK;
     private String accountName = "";
     private String currentUrl = "";
+    private String pageCreationName;
+    private boolean pageNamePrefillAttempted;
 
     abstract int slot();
 
@@ -191,6 +193,7 @@ public abstract class BrowserActivity extends BaseActivity {
         this.desktop = true; // every window opens in desktop mode by default; the badge can switch it to mobile
         this.savedCookies = find.cookies;
         this.startUrl = Links.safe(getIntent().getStringExtra("url"));
+        this.pageCreationName = getIntent().getStringExtra("page_creation_name");
         if (this.plat == Platform.FACEBOOK) {
             Compat.warmDns();
         }
@@ -227,6 +230,8 @@ public abstract class BrowserActivity extends BaseActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String stringExtra = intent.getStringExtra(EXTRA_ID);
+        this.pageCreationName = intent.getStringExtra("page_creation_name");
+        this.pageNamePrefillAttempted = false;
         if (stringExtra != null && !stringExtra.equals(this.accountId)) {
             setIntent(intent);
             refreshScreen();
@@ -235,6 +240,7 @@ public abstract class BrowserActivity extends BaseActivity {
             // The window is already open: a target link sent to it must still be opened.
             String target = Links.safe(intent.getStringExtra("url"));
             if (target != null && this.web != null) {
+                setIntent(intent);
                 hideError();
                 this.web.loadUrl(Links.forMode(target, this.desktop));
             }
@@ -1146,6 +1152,7 @@ public abstract class BrowserActivity extends BaseActivity {
             boolean detectPage = beforeSave != null && (beforeSave.draft || isPlaceholderPage(beforeSave));
             saveSession(true);
             prefillLogin(str);
+            prefillPageCreationName(str);
             if (!isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && detectPage) {
                 autoDetectPage();
             } else if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named && !find.draft) {
@@ -1163,6 +1170,25 @@ public abstract class BrowserActivity extends BaseActivity {
                 });
             }
         }
+    }
+
+    private void prefillPageCreationName(String url) {
+        if (pageNamePrefillAttempted || pageCreationName == null || pageCreationName.trim().isEmpty()
+                || plat != Platform.FACEBOOK || url == null) return;
+        android.net.Uri uri = android.net.Uri.parse(url);
+        String host = uri.getHost(), path = uri.getPath();
+        if (host == null || !(host.equals("facebook.com") || host.endsWith(".facebook.com"))
+                || path == null || !path.toLowerCase(java.util.Locale.US).contains("/pages/create")) return;
+        pageNamePrefillAttempted = true;
+        String js = "(function(){var e=document.querySelector('input[placeholder*='Page name'],input[aria-label*='Page name'],input[name='name']');"
+                + "if(!e)return false;var v=" + JSONObject.quote(pageCreationName.trim()) + ";"
+                + "var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');if(d&&d.set)d.set.call(e,v);else e.value=v;"
+                + "e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()";
+        web.evaluateJavascript(js, result -> {
+            if (result == null || !result.contains("true"))
+                Toast.makeText(this, "Page name field not detected. Enter the name manually.", Toast.LENGTH_LONG).show();
+            else Toast.makeText(this, "Page name filled. Review the page before creating it.", Toast.LENGTH_LONG).show();
+        });
     }
 
     private static boolean isPlaceholderPage(Account account) {
