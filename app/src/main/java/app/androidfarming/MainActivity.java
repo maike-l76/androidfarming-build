@@ -813,7 +813,18 @@ public class MainActivity extends BaseActivity {
         }
         if (byId == null && !"pages".equals(this.tab) && Servers.isSection(this.groupFilter)) {
             // Servers and Safe area show the accounts that belong to them, worked out from every account.
-            arrayList.retainAll(Servers.members(all, this.groupFilter));
+            List<Account> sectionMembers = Servers.members(all, this.groupFilter);
+            if (Servers.FILTER_SAFE.equals(this.groupFilter)) {
+                // A checkpointed/suspended 15-page account is protected in Safe area even though
+                // its page count also meets the automatic server threshold.
+                for (Account candidate : all) {
+                    if (!candidate.isPage() && !Servers.isDisabled(candidate)
+                            && isSuspended(candidate) && !sectionMembers.contains(candidate)) {
+                        sectionMembers.add(candidate);
+                    }
+                }
+            }
+            arrayList.retainAll(sectionMembers);
         } else if (byId == null && !"pages".equals(this.tab) && this.groupFilter != GroupUi.ALL) {
             // A user group that no longer has any account goes back to showing everything.
             // The Servers and Safe area sections stay selected and simply show an empty list.
