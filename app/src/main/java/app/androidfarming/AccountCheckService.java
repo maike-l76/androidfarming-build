@@ -76,12 +76,15 @@ public class AccountCheckService extends Service {
     /** A fresh WebView for one account: it takes that account's own cookie jar before it loads anything. */
     private WebView newCheckWeb() {
         WebView w = new WebView(getApplicationContext());
-            w.getSettings().setJavaScriptEnabled(true);
-            w.getSettings().setDomStorageEnabled(true);
-            w.getSettings().setAllowFileAccess(false);
-            w.getSettings().setAllowContentAccess(false);
-            w.getSettings().setAllowFileAccessFromFileURLs(false);
-            w.getSettings().setAllowUniversalAccessFromFileURLs(false);
+            android.webkit.WebSettings settings = w.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
+            settings.setAllowFileAccessFromFileURLs(false);
+            settings.setAllowUniversalAccessFromFileURLs(false);
+            settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+            Compat.safeBrowsing(settings);
             w.setWebViewClient(new WebViewClient() {
                 @Override
                 public void onPageFinished(WebView view, String url) {
