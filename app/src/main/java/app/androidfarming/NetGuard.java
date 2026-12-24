@@ -34,7 +34,9 @@ final class NetGuard {
                 return false;
             }
             NetworkCapabilities caps = m.getNetworkCapabilities(n);
-            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            return caps != null
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         } catch (Throwable th) {
             return true;
         }
@@ -76,6 +78,23 @@ final class NetGuard {
             }
         }
         callback = null;
+        removeOverlay();
+    }
+
+    private void removeOverlay() {
+        FrameLayout current = overlay;
+        overlay = null;
+        if (current == null) {
+            return;
+        }
+        try {
+            current.animate().cancel();
+            if (current.getParent() instanceof ViewGroup) {
+                ((ViewGroup) current.getParent()).removeView(current);
+            }
+        } catch (Throwable ignored) {
+            // The Activity may already have removed its decor view.
+        }
     }
 
     private void post() {
@@ -88,7 +107,7 @@ final class NetGuard {
     }
 
     private void update() {
-        if (activity.isFinishing()) {
+        if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
         if (online(activity)) {

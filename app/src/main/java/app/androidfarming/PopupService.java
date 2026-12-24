@@ -295,6 +295,12 @@ public abstract class PopupService extends Service {
     }
 
     public void onDestroy() {
+        // statsTick re-posts itself every 15 seconds; cancel it before releasing this service.
+        this.handler.removeCallbacks(this.statsTick);
+        if (this.openAnim != null) {
+            this.openAnim.cancel();
+            this.openAnim = null;
+        }
         final Context gateCtx = getApplicationContext();
         final int gateSlot = slot();
         final String gateLink = Prefs.slotLink(gateCtx, gateSlot);
