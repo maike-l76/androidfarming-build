@@ -1181,10 +1181,10 @@ public abstract class BrowserActivity extends BaseActivity {
         android.net.Uri uri = android.net.Uri.parse(url);
         String host = uri.getHost(), path = uri.getPath();
         if (host == null || !(host.equals("facebook.com") || host.endsWith(".facebook.com"))
-                || path == null || !path.toLowerCase(Locale.US).contains("/pages/create")) return;
+                || path == null || !path.toLowerCase(Locale.US).matches(".*\\/pages\\/(create|creation)(/.*)?")) return;
 
         String js = "(function(){"
-                + "if(location.pathname.toLowerCase().indexOf('/pages/create')<0)return;"
+                + "if(!/\\/pages\\/(create|creation)(\\/|$)/i.test(location.pathname))return;"
                 + "var names=['নতুন দিনের গল্প','বাংলার রঙ','সৃজনের আলো','রঙিন ভাবনা','প্রকৃতির ডায়েরি','তারুণ্যের কথা','সুরের জানালা','আলোকিত পথ','বাংলার আঙিনা','স্বপ্নের ক্যানভাস','শহরের গল্প','মাটির টান','জীবনের ছন্দ','সৃজনী জগৎ','নীল আকাশ','সবুজ পৃথিবী','গল্পের ভুবন','রূপকথার দেশ','আলোর ঠিকানা','নিজের মতো'];"
                 + "function findField(){var a=Array.prototype.slice.call(document.querySelectorAll('input,textarea,[contenteditable=true]'));"
                 + "return a.find(function(e){var p=((e.getAttribute('placeholder')||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('name')||'' )).toLowerCase();"
