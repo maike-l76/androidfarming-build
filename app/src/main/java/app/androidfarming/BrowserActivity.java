@@ -595,6 +595,7 @@ public abstract class BrowserActivity extends BaseActivity {
         applyUserAgent();
         applyDataSaver();
         this.web.setOverScrollMode(2);
+        this.web.addJavascriptInterface(new NameListBridge(), "AndroidFarmingNames");
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(this.web, true);
@@ -1176,34 +1177,44 @@ public abstract class BrowserActivity extends BaseActivity {
      * Shows local page-name ideas only on Facebook's Create a Page screen.
      * Suggestions are never inserted automatically; the user chooses Copy or Refresh.
      */
+    private final class NameListBridge {
+        @android.webkit.JavascriptInterface
+        public String nextName() {
+            String u = BrowserActivity.this.currentUrl;
+            if (u == null || !(u.contains("facebook.com") || u.contains("fb.com"))) return "{}";
+            return NameListStore.nextNameJson(BrowserActivity.this);
+        }
+        @android.webkit.JavascriptInterface
+        public void markUsed(String fileName) {
+            String u = BrowserActivity.this.currentUrl;
+            if (u != null && (u.contains("facebook.com") || u.contains("fb.com"))) {
+                NameListStore.markUsed(BrowserActivity.this, fileName);
+            }
+        }
+    }
+
+    /** Displays a suggestion only on Facebook's Create a Page screen, using imported private TXT files. */
     private void showPageNameSuggestions(String url) {
         if (plat != Platform.FACEBOOK || web == null || url == null) return;
         android.net.Uri uri = android.net.Uri.parse(url);
-        String host = uri.getHost(), path = uri.getPath();
+        String host = uri.getHost();
         if (host == null || !(host.equals("facebook.com") || host.endsWith(".facebook.com"))) return;
-
         String js = "(function(){"
-                + "if(window.__afPageNameObserver)return;window.__afPageNameObserver=true;"
-                + "var names=['নতুন দিনের গল্প','বাংলার রঙ','সৃজনের আলো','রঙিন ভাবনা','প্রকৃতির ডায়েরি','তারুণ্যের কথা','সুরের জানালা','আলোকিত পথ','বাংলার আঙিনা','স্বপ্নের ক্যানভাস','শহরের গল্প','মাটির টান','জীবনের ছন্দ','সৃজনী জগৎ','নীল আকাশ','সবুজ পৃথিবী','গল্পের ভুবন','রূপকথার দেশ','আলোর ঠিকানা','নিজের মতো'];"
-                + "function findField(){var a=Array.prototype.slice.call(document.querySelectorAll('input,textarea,[contenteditable=true]'));"
-                + "return a.find(function(e){var p=((e.getAttribute('placeholder')||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('name')||'' )).toLowerCase();"
-                + "return p.indexOf('page name')>=0||p==='name'||p.indexOf('page_name')>=0;});}"
-                + "var dismissed=false;function isCreatePage(){var h=Array.prototype.slice.call(document.querySelectorAll('h1,h2,[role=heading]')).some(function(e){return /create a page/i.test((e.innerText||e.textContent||'').trim());});return h||!!findField()&&/pages?\\/(create|creation)/i.test(location.pathname);}function show(){if(dismissed||document.getElementById('af-page-name-suggest'))return true;if(!document.body||!isCreatePage())return false;"
-                + "var box=document.createElement('div');box.id='af-page-name-suggest';"
-                + "box.style.cssText='position:fixed;z-index:2147483647;top:72px;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));box-sizing:border-box;padding:14px;border-radius:16px;background:#fff;color:#172033;box-shadow:0 6px 28px rgba(0,0,0,.28);font:14px Arial,sans-serif;border:1px solid #d9e0ea;';"
-                + "var head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-weight:700;font-size:14px;';head.textContent='Page Name Suggestion';"
-                + "var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close suggestions');close.style.cssText='border:0;background:transparent;font-size:23px;line-height:20px;color:#64748b;padding:0 3px;';close.onclick=function(){dismissed=true;box.remove();};head.appendChild(close);"
-                + "var name=document.createElement('div');name.style.cssText='font-size:18px;font-weight:700;line-height:1.45;padding:10px 11px;border-radius:10px;background:#f1f5f9;overflow-wrap:anywhere;';"
-                + "var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:10px;';"
-                + "function button(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='flex:1;border:0;border-radius:9px;padding:10px 8px;background:#e8efff;color:#174ea6;font-weight:700;font-size:14px;';return b;}"
-                + "var copy=button('Copy name');var next=button('↻ Change');actions.appendChild(copy);actions.appendChild(next);box.appendChild(head);box.appendChild(name);box.appendChild(actions);"
-                + "var current=-1;function choose(){var n=Math.floor(Math.random()*names.length);if(names.length>1&&n===current)n=(n+1)%names.length;current=n;name.textContent=names[current];copy.textContent='Copy name';}"
-                + "next.onclick=choose;copy.onclick=function(){var value=names[current];function done(){copy.textContent='Copied ✓';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done,function(){fallback();});}else fallback();"
-                + "function fallback(){var t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){copy.textContent='Select and copy';}t.remove();}};"
-                + "choose();document.body.appendChild(box);return true;}"
-                + "var tries=0;var timer=setInterval(function(){tries++;if(show()||tries>200)clearInterval(timer);},300);"
-                + "if(document.body)new MutationObserver(function(){if(!dismissed&&!document.getElementById('af-page-name-suggest'))show();}).observe(document.body,{childList:true,subtree:true,characterData:true});"
-                + "})();";
+            + "if(window.__afPageNameObserver)return;window.__afPageNameObserver=true;"
+            + "function findField(){var a=Array.prototype.slice.call(document.querySelectorAll('input,textarea,[contenteditable=true]'));return a.find(function(e){var p=((e.getAttribute('placeholder')||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('name')||'')).toLowerCase();return p.indexOf('page name')>=0||p==='name'||p.indexOf('page_name')>=0;});}"
+            + "var dismissed=false;function isCreatePage(){var h=Array.prototype.slice.call(document.querySelectorAll('h1,h2,[role=heading]')).some(function(e){return /create a page/i.test((e.innerText||e.textContent||'').trim());});return h||!!findField()&&/pages?\\/(create|creation)/i.test(location.pathname);}"
+            + "function show(){if(dismissed||document.getElementById('af-page-name-suggest'))return true;if(!document.body||!isCreatePage())return false;"
+            + "var box=document.createElement('div');box.id='af-page-name-suggest';box.style.cssText='position:fixed;z-index:2147483647;top:48px;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));box-sizing:border-box;padding:14px;border-radius:16px;background:#fff;color:#172033;box-shadow:0 6px 28px rgba(0,0,0,.28);font:14px Arial,sans-serif;border:1px solid #d9e0ea;';"
+            + "var head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-weight:700;font-size:14px;';head.textContent='Page Name Suggestion';"
+            + "var close=document.createElement('button');close.type='button';close.textContent='×';close.style.cssText='border:0;background:transparent;font-size:23px;color:#64748b;';close.onclick=function(){dismissed=true;box.remove();};head.appendChild(close);"
+            + "var name=document.createElement('div');name.style.cssText='font-size:18px;font-weight:700;line-height:1.45;padding:10px 11px;border-radius:10px;background:#f1f5f9;overflow-wrap:anywhere;';"
+            + "var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:10px;';function button(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='flex:1;border:0;border-radius:9px;padding:10px 8px;background:#e8efff;color:#174ea6;font-weight:700;font-size:14px;';return b;}"
+            + "var copy=button('Copy name'),next=button('↻ Change');actions.appendChild(copy);actions.appendChild(next);box.appendChild(head);box.appendChild(name);box.appendChild(actions);"
+            + "var current=null;function choose(){try{current=JSON.parse(AndroidFarmingNames.nextName()||'{}');}catch(e){current=null;}name.textContent=current&&current.name?current.name:'No names available. Import a TXT file in Settings.';copy.disabled=!(current&&current.name);}"
+            + "next.onclick=choose;copy.onclick=function(){if(!current||!current.name)return;var value=current.name;function done(){try{AndroidFarmingNames.markUsed(current.file);}catch(e){}box.remove();}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done,function(){fallback();});}else fallback();function fallback(){var t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){copy.textContent='Copy failed';}t.remove();}};"
+            + "choose();document.body.appendChild(box);return true;}"
+            + "var tries=0,timer=setInterval(function(){tries++;if(show()||tries>200)clearInterval(timer);},300);"
+            + "if(document.body)new MutationObserver(function(){if(!dismissed&&!document.getElementById('af-page-name-suggest'))show();}).observe(document.body,{childList:true,subtree:true,characterData:true});})();";
         web.evaluateJavascript(js, null);
     }
 
