@@ -87,7 +87,11 @@ public final class PageControlActivity extends BaseActivity {
         layoutParams.leftMargin = Ui.dp(this, 8.0f);
         linearLayout2.addView(text, layoutParams);
         TextView createPage = Ui.textButton(this, "Create Page", R.color.primary_text);
-        createPage.setOnClickListener(v -> startActivity(new android.content.Intent(this, PageCreationActivity.class)));
+        createPage.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                startActivity(new android.content.Intent(PageControlActivity.this, PageCreationActivity.class));
+            }
+        });
         linearLayout2.addView(createPage);
         linearLayout.addView(linearLayout2);
         linearLayout.addView(Ui.divider(this));
