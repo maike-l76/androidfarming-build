@@ -315,7 +315,7 @@ public class DesktopActivity extends BaseActivity {
                         openRunWindow(next);
                     }
                 }
-            }, n * openStaggerMs(this));
+            }, n * openStaggerMs(DesktopActivity.this));
             n++;
             free--;
         }
