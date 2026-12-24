@@ -1,5 +1,14 @@
 # Android Farming: changelog
 
+## 1.10.364
+
+- Verify update APK SHA-256 before installation and reject incomplete or malformed release metadata.
+- Verify the downloaded APK package name, exact version, increasing version code, and signing-certificate lineage against the installed app.
+- Restrict update downloads to the official raw GitHub host and cap download size to prevent unbounded cache writes.
+- Publish the APK SHA-256 alongside version.txt so the in-app updater can verify every release.
+- Keep the in-app update offer on app launch and manual Settings check; no changes to Auto Clicker, order processing, account data, or floating-window behavior are intended.
+
+
 ## 1.10.363
 
 - Keep the last in-memory known-good login until AccountStore confirms a successful encrypted save; failed saves remain eligible for retry.

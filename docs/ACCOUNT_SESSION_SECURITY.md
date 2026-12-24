@@ -19,3 +19,8 @@
 - Clearing app data, uninstalling, Android Keystore reset/device restore, or device compromise can make device-bound encrypted data unavailable. Keep an encrypted backup safely; never share raw cookies or passwords.
 - Test two or more accounts/pages independently: sign in, close/reopen, force-stop/restart, switch windows, update over the previous version, and verify no login/page selector leaks between accounts.
 - Verify Android System WebView supports the required multi-profile feature on each target device. Do not claim isolation from untested devices.
+
+
+## Release and in-app update integrity
+
+The `dist/version.txt` manifest contains two lines: the release version name, then the SHA-256 digest of the matching APK. The in-app updater refuses to offer a release without a valid digest. Before opening Android's package installer, it verifies the downloaded file digest, package name, exact version name, strictly increasing version code, and signing-certificate lineage against the installed app. The download is restricted to `raw.githubusercontent.com` and capped at 100 MiB. Android still presents the system installer confirmation; the app does not silently install updates.
