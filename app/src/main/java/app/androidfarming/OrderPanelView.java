@@ -897,6 +897,37 @@ final class OrderPanelView extends ScrollView {
         }
         box.addView(choiceRow, lp(-1, -2, 0, 6, 0, 0));
 
+        box.addView(CardUi.label(host, "Window opening speed", 13.0f, R.color.muted, true), lp(-1, -2, 0, 16, 0, 0));
+        final int[] speed = {Prefs.openSpeed(host)};
+        final List<TextView> speedPills = new ArrayList<>();
+        LinearLayout speedRow = new LinearLayout(host);
+        speedRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int level = 1; level <= 3; level++) {
+            final int selectedSpeed = level;
+            TextView pill = Ui.text(host, level + "x", 16.0f, R.color.text, true);
+            pill.setGravity(android.view.Gravity.CENTER);
+            pill.setMinHeight(Ui.dp(host, 46.0f));
+            pill.setClickable(true);
+            pill.setOnClickListener(v -> {
+                speed[0] = selectedSpeed;
+                for (int i = 0; i < speedPills.size(); i++) {
+                    boolean on = i + 1 == speed[0];
+                    speedPills.get(i).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
+                    speedPills.get(i).setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
+                }
+            });
+            speedPills.add(pill);
+            LinearLayout.LayoutParams speedLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            speedLp.rightMargin = Ui.dp(host, 8.0f);
+            speedRow.addView(pill, speedLp);
+        }
+        box.addView(speedRow, lp(-1, -2, 0, 6, 0, 0));
+        for (int i = 0; i < speedPills.size(); i++) {
+            boolean on = i + 1 == speed[0];
+            speedPills.get(i).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
+            speedPills.get(i).setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
+        }
+
         repaint.run();
 
         LinearLayout outer = new LinearLayout(host);
@@ -923,6 +954,7 @@ final class OrderPanelView extends ScrollView {
                 return;
             }
             ownAtOnce = a2;
+            Prefs.setOpenSpeed(host, speed[0]);
             closeRunPanel();
             action.run(pool.subList(0, k), a2);
         });
