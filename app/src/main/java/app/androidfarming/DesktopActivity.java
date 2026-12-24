@@ -158,7 +158,13 @@ public class DesktopActivity extends BaseActivity {
     /** Run windows waiting to open (they open one after another, see fillRunWindows). */
     private int opening;
     /** Pause between two run windows opening, so the phone does not freeze when many open at once. */
-    private static final long OPEN_STAGGER_MS = 350L;
+    private static long openStaggerMs(android.content.Context context) {
+        switch (Prefs.openSpeed(context)) {
+            case 1: return 350L;
+            case 3: return 90L;
+            default: return 180L;
+        }
+    }
     /** A run window that has not finished by then is marked timed out, and its slot is given to the next account. */
     private static final long RUN_WINDOW_TIMEOUT_MS = 45000L;
     private String runUrl;
@@ -266,6 +272,7 @@ public class DesktopActivity extends BaseActivity {
         this.retryFlagged.clear();
         this.retryPass = false;
         this.activeLinkId = linkId;
+        refreshTaskbar();
         // A run shows only its windows: the other screens (settings, accounts, pages...) close by themselves.
         closeNonRunWindows();
         for (Account a : accounts) {
@@ -308,7 +315,7 @@ public class DesktopActivity extends BaseActivity {
                         openRunWindow(next);
                     }
                 }
-            }, n * OPEN_STAGGER_MS);
+            }, n * openStaggerMs(this));
             n++;
             free--;
         }
@@ -928,12 +935,6 @@ public class DesktopActivity extends BaseActivity {
                 stopAll();
             }
         }), pillParams());
-        runBox.addView(actionButton(R.drawable.ic_close, "Close all", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                closeAllWindows();
-            }
-        }), pillParams());
         this.restoreButton = actionButton(R.drawable.ic_minimize, "Restore all", new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -969,7 +970,7 @@ public class DesktopActivity extends BaseActivity {
         android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10.0f, getResources().getDisplayMetrics()));
         float widest = 0f;
-        for (String label : new String[]{"Running", "Done", "Failed", "Stop all", "Close all", "0"}) {
+        for (String label : new String[]{"Running", "Done", "Failed", "Stop all", "0"}) {
             widest = Math.max(widest, paint.measureText(label));
         }
         return Math.max(Ui.dp(this, NAV_SLIM_DP), (int) Math.ceil(widest) + Ui.dp(this, 24.0f));
@@ -1096,6 +1097,10 @@ public class DesktopActivity extends BaseActivity {
             @Override
             public void onClick(View view) {
                 Haptics.click(view);
+                if (activeLinkId != null) {
+                    Toast.makeText(DesktopActivity.this, "New Order is hidden while floating windows are running.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 DeskWindow shown = find(app.type);
                 if (shown != null && !shown.minimized && runWindowCount() > 0) {
                     // While pages run, the Dashboard button opens and tucks away the Dashboard.
@@ -1144,6 +1149,10 @@ public class DesktopActivity extends BaseActivity {
         }
         if (this.restoreButton != null) {
             this.restoreButton.setVisibility(anyMinimized ? View.VISIBLE : View.GONE);
+        }
+        if (this.navView instanceof ViewGroup && ((ViewGroup) this.navView).getChildCount() > 0) {
+            // Keep the New Order launcher out of the display until the current run has fully stopped.
+            ((ViewGroup) this.navView).getChildAt(0).setVisibility(this.activeLinkId == null ? View.VISIBLE : View.GONE);
         }
         if (this.runBox != null) {
             boolean show = !(this.windows.isEmpty() && runRows.isEmpty());
