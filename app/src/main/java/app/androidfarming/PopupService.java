@@ -150,6 +150,8 @@ public abstract class PopupService extends Service {
     private int gridCell = 0;
     private boolean windowShown;
     private WindowManager wm;
+    /** A window must not create WebView if Android rejected its isolated process data directory. */
+    private boolean webViewProcessReady;
     private final Runnable statsTick = new Runnable() { // from class: app.androidfarming.PopupService.1
         @Override // java.lang.Runnable
         public void run() {
@@ -176,7 +178,7 @@ public abstract class PopupService extends Service {
     @Override // android.app.Service
     public void onCreate() {
         super.onCreate();
-        Compat.dataSuffix("pop" + slot());
+        this.webViewProcessReady = Compat.dataSuffix("pop" + slot());
         this.ui = new ContextThemeWrapper(this, R.style.AppTheme);
         this.wm = (WindowManager) getSystemService("window");
         Compat.warmDns();
@@ -184,6 +186,11 @@ public abstract class PopupService extends Service {
 
     @Override // android.app.Service
     public int onStartCommand(Intent intent, int i, int i2) {
+        if (!this.webViewProcessReady) {
+            CrashLog.trace(getApplicationContext(), "floating window stopped: isolated WebView process could not be configured");
+            stopSelf(i2);
+            return START_NOT_STICKY;
+        }
         // This window belongs to a batch of its link: Follow waits until the whole batch has loaded.
         final Context gateCtx = getApplicationContext();
         final int gateSlot = slot();
