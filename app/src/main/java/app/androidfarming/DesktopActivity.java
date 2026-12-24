@@ -829,7 +829,7 @@ public class DesktopActivity extends BaseActivity {
         }
         this.desk = new FrameLayout(this);
         // A quiet app-name watermark gives the empty desktop a finished, branded feel.
-        TextView watermark = Ui.text(this, getString(R.string.app_name), 34.0f, R.color.muted, true);
+        TextView watermark = Ui.text(this, getString(R.string.app_name), 38.0f, R.color.muted, true);
         watermark.setGravity(android.view.Gravity.CENTER);
         watermark.setAlpha(0.08f);
         watermark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -896,7 +896,7 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.VERTICAL);
         int navPad = Ui.dp(this, this.navBuiltCollapsed ? 6.0f : 8.0f);
-        nav.setPadding(navPad, Ui.dp(this, 10.0f), navPad, Ui.dp(this, 10.0f));
+        nav.setPadding(navPad, Ui.dp(this, 12.0f), navPad, Ui.dp(this, 12.0f));
         nav.setBackground(panelBackground());
         for (App app : APPS) {
             nav.addView(launcher(app), pillParams(this.sideScale));
