@@ -837,18 +837,15 @@ public abstract class BrowserActivity extends BaseActivity {
     }
 
     /**
-     * Where the tab opens: the link it was given, otherwise the page it was on when it was closed,
-     * otherwise the home page.
+     * A supplied target link is used for this launch only. A normal account-window
+     * launch always starts at Facebook mobile home; saved resume URLs are reserved
+     * for the explicit floating-window Restart flow in PopupService.
      */
     private String openTarget() {
         if (this.startUrl != null) {
             return Links.forMode(this.startUrl, this.desktop);
         }
-        String resume = Links.safe(Prefs.resumeUrl(this, this.accountId));
-        if (resume != null) {
-            return Links.forMode(resume, this.desktop);
-        }
-        return homeUrl();
+        return HOME_MOBILE;
     }
 
     public String homeUrl() {
