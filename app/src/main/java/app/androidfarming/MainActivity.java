@@ -1538,7 +1538,7 @@ public class MainActivity extends BaseActivity {
             menu.add(0, 17, 3, "Move to Accounts");
         }
         menu.add(0, 2, 4, R.string.menu_remove);
-        if (!account.isPage() && Servers.isServer(this.store.all(), account)) {
+        if (!account.isPage() && !isSuspended(account) && Servers.isServer(this.store.all(), account)) {
             // A server account only works as a server: no limit, flag, select, group or send actions.
             menu.removeItem(4);
             menu.removeItem(6);
@@ -1897,7 +1897,7 @@ public class MainActivity extends BaseActivity {
         details.addView(detailRow("Pages", String.valueOf(pages)));
         details.addView(detailRow("Last checked", checked > 0 ? Dialogs.lastLoginAgo(this, checked) : "—"));
         details.addView(detailRow("Group", account.group == null ? "—" : account.group));
-        details.addView(detailRow("Safe area", Servers.isSafe(all, account) ? "Yes" : "No"));
+        details.addView(detailRow("Safe area", (isSuspended(account) || Servers.isSafe(all, account)) ? "Yes" : "No"));
         details.addView(detailRow("Saved login", account.password != null && account.password.length() > 0 ? "Number and password saved" : "Not saved"));
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
