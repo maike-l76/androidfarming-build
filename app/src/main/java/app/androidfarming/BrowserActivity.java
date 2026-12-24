@@ -1180,7 +1180,7 @@ public abstract class BrowserActivity extends BaseActivity {
         if (host == null || !(host.equals("facebook.com") || host.endsWith(".facebook.com"))
                 || path == null || !path.toLowerCase(java.util.Locale.US).contains("/pages/create")) return;
         pageNamePrefillAttempted = true;
-        String js = "(function(){var e=document.querySelector('input[placeholder*="Page name" i],input[aria-label*="Page name" i],input[name="name"]');"
+        String js = "(function(){var e=document.querySelector('input[placeholder*='Page name'],input[aria-label*='Page name'],input[name='name']');"
                 + "if(!e)return false;var v=" + JSONObject.quote(pageCreationName.trim()) + ";"
                 + "var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');if(d&&d.set)d.set.call(e,v);else e.value=v;"
                 + "e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()";
