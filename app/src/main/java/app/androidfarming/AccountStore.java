@@ -127,6 +127,11 @@ public final class AccountStore {
                         byId.group = name;
                         changed = true;
                     }
+                    // Explicitly assigning an account to a server clears an older manual opt-out.
+                    if (name != null && name.startsWith(Servers.SERVER_PREFIX) && byId.offServer) {
+                        byId.offServer = false;
+                        changed = true;
+                    }
                 }
                 return changed;
             }
@@ -751,40 +756,61 @@ public final class AccountStore {
         return accountArr[0]; // the page already existed
     }
 
+    /**
+     * Removes a login without destroying its saved pages. Pages are detached and kept in the
+     * Pages list; when the same Facebook user signs in again, updateSessionOnce reconnects them
+     * by the stable Facebook user id. A page removed on its own is still deleted normally.
+     */
     public void remove(final String str) {
-        final java.util.List<String> removedPages = new java.util.ArrayList<>();
-        edit(new Edit() { // from class: app.androidfarming.AccountStore.3
-            @Override // app.androidfarming.AccountStore.Edit
+        final List<String> discardedDrafts = new ArrayList<>();
+        final boolean[] removed = new boolean[1];
+        edit(new Edit() {
+            @Override
             public boolean apply(List<Account> list) {
-                Account byId = AccountStore.byId(list, str);
-                if (byId == null) {
+                Account account = AccountStore.byId(list, str);
+                if (account == null) {
                     return false;
                 }
-                list.remove(byId);
-                if (!byId.isPage()) {
-                    // A main account and its pages are one login: removing the account also
-                    // removes its pages, so no signed-in orphan pages are left behind.
+                list.remove(account);
+                removed[0] = true;
+                if (!account.isPage()) {
+                    String ownerUserId = account.userId;
+                    if (ownerUserId == null || ownerUserId.trim().isEmpty()) {
+                        ownerUserId = SessionManager.value(account.cookies, "c_user");
+                    }
                     Iterator<Account> it = list.iterator();
                     while (it.hasNext()) {
-                        Account other = it.next();
-                        if (other.isPage() && str.equals(other.parentId)) {
-                            it.remove();
-                            removedPages.add(other.id);
+                        Account page = it.next();
+                        if (!page.isPage() || !str.equals(page.parentId)) {
+                            continue;
                         }
+                        if (page.draft) {
+                            it.remove();
+                            discardedDrafts.add(page.id);
+                            continue;
+                        }
+                        if (page.userId == null || page.userId.trim().isEmpty()) {
+                            String pageUserId = ownerUserId;
+                            if (pageUserId == null || pageUserId.trim().isEmpty()) {
+                                pageUserId = SessionManager.value(page.cookies, "c_user");
+                            }
+                            page.userId = pageUserId;
+                        }
+                        // Keep page id, name, cookies and avatar. Only remove the link to this login.
+                        page.parentId = null;
                     }
                 }
                 applyNames(list, plannedNames(list));
                 return true;
             }
         });
-        avatarFile(str).delete();
-        for (String pageId : removedPages) {
-            avatarFile(pageId).delete();
-        }
-        // Remember the removal, so the Drive backup cannot bring the account back on the next sync or restore.
-        rememberRemoved(this.f0app, str);
-        for (String pageId : removedPages) {
-            rememberRemoved(this.f0app, pageId);
+        if (removed[0]) {
+            avatarFile(str).delete();
+            rememberRemoved(this.f0app, str);
+            for (String draftId : discardedDrafts) {
+                avatarFile(draftId).delete();
+                rememberRemoved(this.f0app, draftId);
+            }
         }
     }
 
@@ -905,6 +931,34 @@ public final class AccountStore {
         return false;
     }
 
+    /**
+     * Reattaches saved pages left behind by a removed login, but only when the stable Facebook
+     * user id matches and the page no longer has an existing owner. Never moves a page away from
+     * another account that is still present.
+     */
+    private static void reconnectOrphanPages(List<Account> list, Account owner) {
+        if (owner == null || owner.isPage() || owner.userId == null || owner.userId.trim().isEmpty()) {
+            return;
+        }
+        String ownerUserId = owner.userId;
+        for (Account page : list) {
+            if (!page.isPage() || page.draft || owner.id.equals(page.parentId)) {
+                continue;
+            }
+            if (page.parentId != null && AccountStore.byId(list, page.parentId) != null) {
+                continue;
+            }
+            String pageUserId = page.userId;
+            if (pageUserId == null || pageUserId.trim().isEmpty()) {
+                pageUserId = SessionManager.value(page.cookies, "c_user");
+            }
+            if (ownerUserId.equals(pageUserId)) {
+                page.userId = ownerUserId;
+                page.parentId = owner.id;
+            }
+        }
+    }
+
     private boolean updateSessionOnce(final String str, final String str2, final String str3) {
         return edit(new Edit() { // from class: app.androidfarming.AccountStore.4
             @Override // app.androidfarming.AccountStore.Edit
@@ -926,9 +980,15 @@ public final class AccountStore {
                 if (str2 != null && Platform.get(byId.platform).loggedIn(str2)) {
                     byId.goodCookies = str2;
                 }
-                if (str3 != null) {
+                // The c_user cookie is the stable Facebook identity; prefer it over any stale
+                // display/slot metadata passed by the browser window.
+                String cookieUserId = str2 == null ? null : SessionManager.value(str2, "c_user");
+                if (cookieUserId != null && !cookieUserId.trim().isEmpty()) {
+                    byId.userId = cookieUserId;
+                } else if (str3 != null) {
                     byId.userId = str3;
                 }
+                reconnectOrphanPages(list, byId);
                 AccountStore.shareLogin(list, byId);
                 // A new session (draft) is saved only by the save step, never by a session update.
                 if (byId.draft) {

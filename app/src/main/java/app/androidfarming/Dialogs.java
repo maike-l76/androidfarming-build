@@ -346,12 +346,12 @@ public final class Dialogs {
     public static void confirmRemove(Activity activity, Account account, final Runnable runnable) {
         LinearLayout box = box(activity);
         box.addView(Ui.text(activity, activity.getString(R.string.remove_title), 19.0f, R.color.text, true));
+        int savedPages = account.isPage() ? 0 : AccountStore.get(activity).pageCountOf(account.id);
         String bodyText = activity.getString(R.string.remove_body, new Object[]{account.name});
-        if (!account.isPage()) {
-            int pages = AccountStore.get(activity).pageCountOf(account.id);
-            if (pages > 0) {
-                bodyText += "\n\n" + pages + (pages == 1 ? " page" : " pages") + " of this account will be removed too.";
-            }
+        if (!account.isPage() && savedPages > 0) {
+            bodyText += "\n\n" + savedPages + (savedPages == 1 ? " saved page" : " saved pages")
+                    + " will stay in the Pages list. When you sign in to the same Facebook profile again, "
+                    + "the app will reconnect those pages automatically.";
         }
         TextView text = Ui.text(activity, bodyText, 15.0f, R.color.muted, false);
         text.setLineSpacing(0.0f, 1.2f);
@@ -365,19 +365,30 @@ public final class Dialogs {
         buttonRow.addView(primaryButton);
         box.addView(buttonRow);
         final Dialog modal = Ui.modal(activity, box);
-        textButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.6
-            @Override // android.view.View.OnClickListener
+        textButton.setOnClickListener(new View.OnClickListener() {
+            @Override
             public void onClick(View view) {
                 modal.dismiss();
             }
         });
-        primaryButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.Dialogs.7
-            @Override // android.view.View.OnClickListener
+        primaryButton.setOnClickListener(new View.OnClickListener() {
+            @Override
             public void onClick(View view) {
                 modal.dismiss();
-                // Second confirmation: removal is permanent, also from the Drive backup.
-                confirm(activity, R.string.remove_title,
-                        "\"" + account.name + "\" will be permanently deleted from this phone and from the Google Drive backup, with its name and all its data. This cannot be undone. Confirm again.",
+                String confirmation;
+                if (account.isPage()) {
+                    confirmation = "\"" + account.name
+                            + "\" and its saved page data will be permanently removed from this app and its backup. "
+                            + "This does not delete anything from Facebook. Confirm again.";
+                } else {
+                    confirmation = "\"" + account.name
+                            + "\" login will be removed from this app. "
+                            + (savedPages > 0
+                                ? savedPages + " saved pages will be kept and can reconnect when the same Facebook profile signs in again. "
+                                : "Any saved pages are kept separately. ")
+                            + "This does not delete anything from Facebook. Confirm again.";
+                }
+                confirm(activity, R.string.remove_title, confirmation,
                         R.string.remove, new Runnable() {
                             @Override
                             public void run() {

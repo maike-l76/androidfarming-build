@@ -688,9 +688,17 @@ public class MainActivity extends BaseActivity {
                 }
             }
         }
-        // Pages whose account was removed still appear here, so no page silently disappears.
+        // Saved pages whose login was removed stay visible as an Unassigned group until they
+        // reconnect to the same Facebook user id on the next sign-in.
+        List<Account> unassigned = new ArrayList<>();
         for (Account page : list) {
             if (page.isPage() && !page.flagged && AccountStore.byId(list, page.parentId) == null) {
+                unassigned.add(page);
+            }
+        }
+        if (!unassigned.isEmpty()) {
+            arrayList.add(Ui.sectionTitle(this, "Unassigned pages  ·  " + unassigned.size()));
+            for (Account page : unassigned) {
                 arrayList.add(buildCard(page, list2));
                 i++;
             }
@@ -805,7 +813,18 @@ public class MainActivity extends BaseActivity {
         }
         if (byId == null && !"pages".equals(this.tab) && Servers.isSection(this.groupFilter)) {
             // Servers and Safe area show the accounts that belong to them, worked out from every account.
-            arrayList.retainAll(Servers.members(all, this.groupFilter));
+            List<Account> sectionMembers = Servers.members(all, this.groupFilter);
+            if (Servers.FILTER_SAFE.equals(this.groupFilter)) {
+                // A checkpointed/suspended 15-page account is protected in Safe area even though
+                // its page count also meets the automatic server threshold.
+                for (Account candidate : all) {
+                    if (!candidate.isPage() && !Servers.isDisabled(candidate)
+                            && isSuspended(candidate) && !sectionMembers.contains(candidate)) {
+                        sectionMembers.add(candidate);
+                    }
+                }
+            }
+            arrayList.retainAll(sectionMembers);
         } else if (byId == null && !"pages".equals(this.tab) && this.groupFilter != GroupUi.ALL) {
             // A user group that no longer has any account goes back to showing everything.
             // The Servers and Safe area sections stay selected and simply show an empty list.
@@ -872,6 +891,8 @@ public class MainActivity extends BaseActivity {
                     continue;
                 }
                 boolean problem = isSuspended(a);
+                // Checkpoint/suspended accounts remain protected in Safe area; once resolved,
+                // the automatic 15-page server rule applies on the next refresh.
                 if (!problem && Servers.isServer(all, a)) {
                     servers.add(a);
                 } else if (problem || Servers.isSafe(all, a)) {
@@ -1447,6 +1468,9 @@ public class MainActivity extends BaseActivity {
             }
         } else {
             CardUi.addFooter(this, build, getString(R.string.card_page_last_used, Dialogs.lastLoginAgo(this, account.lastUsed)), R.color.muted);
+            if (!account.flagged && AccountStore.byId(list, account.parentId) == null) {
+                CardUi.addFooter(this, build, "Unassigned · reconnects when the same Facebook ID signs in", R.color.muted);
+            }
         }
         if (!account.isPage() && account.group != null) {
             CardUi.addFooter(this, build, "Group: " + account.group, R.color.primary_text);
@@ -1525,7 +1549,7 @@ public class MainActivity extends BaseActivity {
             menu.add(0, 17, 3, "Move to Accounts");
         }
         menu.add(0, 2, 4, R.string.menu_remove);
-        if (!account.isPage() && Servers.isServer(this.store.all(), account)) {
+        if (!account.isPage() && !isSuspended(account) && Servers.isServer(this.store.all(), account)) {
             // A server account only works as a server: no limit, flag, select, group or send actions.
             menu.removeItem(4);
             menu.removeItem(6);
@@ -1884,7 +1908,7 @@ public class MainActivity extends BaseActivity {
         details.addView(detailRow("Pages", String.valueOf(pages)));
         details.addView(detailRow("Last checked", checked > 0 ? Dialogs.lastLoginAgo(this, checked) : "—"));
         details.addView(detailRow("Group", account.group == null ? "—" : account.group));
-        details.addView(detailRow("Safe area", Servers.isSafe(all, account) ? "Yes" : "No"));
+        details.addView(detailRow("Safe area", (isSuspended(account) || Servers.isSafe(all, account)) ? "Yes" : "No"));
         details.addView(detailRow("Saved login", account.password != null && account.password.length() > 0 ? "Number and password saved" : "Not saved"));
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
