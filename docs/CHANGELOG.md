@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.362
+
+- Apply a shared UI foundation across the Accounts, New Order, Settings, and desktop surfaces: consistent content insets, clearer touch sizing, and more balanced primary actions.
+- Increase search-field and main action touch areas, refine desktop navigation spacing, and standardise shared card/button helpers.
+- Preserve account/session storage, Auto Clicker, order execution, retries, WebView profiles, and floating-window ownership and lifecycle.
+
+
 ## 1.10.361
 
 - Give account, Safe area, and server cards a consistent outlined surface with a subtle lift, improving separation without changing their actions.

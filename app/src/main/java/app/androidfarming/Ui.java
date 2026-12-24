@@ -105,6 +105,17 @@ public final class Ui {
         return shape;
     }
 
+    /** Standard surface elevation for cards across phone, desktop and floating control panels. */
+    public static void liftCard(Context context, View view) {
+        view.setElevation(dp(context, 2.0f));
+        view.setClipToOutline(true);
+    }
+
+    /** Consistent screen content inset, with a readable maximum width on large displays. */
+    public static int contentInset(Context context) {
+        return sidePad(context, 18.0f);
+    }
+
     public static Drawable ripple(Context context, Drawable drawable, float f) {
         return new RippleDrawable(ColorStateList.valueOf(color(context, R.color.ripple)), drawable, shape(-16777216, dp(context, f)));
     }
@@ -230,9 +241,9 @@ public final class Ui {
         TextView text = text(context, charSequence, TEXT_LARGE - 1f, textColor, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, 50.0f));
+        text.setMinHeight(dp(context, 52.0f));
         text.setLetterSpacing(0.01f);
-        text.setPadding(dp(context, 20.0f), dp(context, SPACE_S), dp(context, 20.0f), dp(context, SPACE_S));
+        text.setPadding(dp(context, 22.0f), dp(context, SPACE_S), dp(context, 22.0f), dp(context, SPACE_S));
         GradientDrawable fill = shape(color(context, fillColor), dp(context, 16.0f));
         if (fillColor == R.color.primary) {
             // Main buttons get a soft top-to-bottom sheen and a little lift.
@@ -267,7 +278,7 @@ public final class Ui {
         TextView text = text(context, charSequence, TEXT_BODY + 1f, i, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, TOUCH_MIN));
+        text.setMinHeight(dp(context, 48.0f));
         text.setPadding(dp(context, 16.0f), dp(context, 10.0f), dp(context, 16.0f), dp(context, 10.0f));
         text.setBackground(ripple(context, null, RADIUS_M));
         pressFeedback(text);

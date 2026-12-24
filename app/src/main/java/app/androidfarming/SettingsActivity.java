@@ -57,7 +57,7 @@ public class SettingsActivity extends BaseActivity {
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(0);
         linearLayout2.setGravity(16);
-        linearLayout2.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 10.0f), 0);
+        linearLayout2.setPadding(Ui.contentInset(this), 0, Ui.contentInset(this), 0);
         ImageButton iconButton = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
         iconButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.1
             @Override // android.view.View.OnClickListener
@@ -75,7 +75,7 @@ public class SettingsActivity extends BaseActivity {
         scrollView.setVerticalScrollBarEnabled(false);
         LinearLayout linearLayout3 = new LinearLayout(this);
         linearLayout3.setOrientation(1);
-        linearLayout3.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 32.0f));
+        linearLayout3.setPadding(Ui.contentInset(this), Ui.dp(this, 12.0f), Ui.contentInset(this), Ui.dp(this, 36.0f));
         scrollView.addView(linearLayout3, new FrameLayout.LayoutParams(-1, -2));
         linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         linearLayout3.addView(sectionTitleText(getString(R.string.st_notifications)));
