@@ -17,3 +17,9 @@
 - Manually verify New Order on a narrow phone, landscape mode, dark and light themes, and a desktop/monitor-sized display.
 - Verify the watermark stays behind windows and reports.
 - Test Auto Clicker, one-account and multi-account runs, Stop all, Close all, and window restore/minimise on a non-production setup.
+
+
+## Phase 4 follow-up — UI polish (1.10.361)
+- Account and Safe area cards use the shared theme-aware outlined card surface and subtle elevation.
+- Settings groups use a restrained lift; rows have a larger touch target and clearer title/description hierarchy.
+- Keep all existing click listeners, navigation, account state, and automation flows unchanged.

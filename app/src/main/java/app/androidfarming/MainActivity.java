@@ -1740,7 +1740,8 @@ public class MainActivity extends BaseActivity {
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         int pad = Ui.dp(this, 14.0f);
         row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
-        row.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f)), 16.0f));
+        row.setBackground(Ui.ripple(this, Ui.card(this, 16.0f), 16.0f));
+        row.setElevation(Ui.dp(this, 1.0f));
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1784,7 +1785,8 @@ public class MainActivity extends BaseActivity {
         card.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 14.0f);
         card.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 10.0f));
-        card.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f)), 16.0f));
+        card.setBackground(Ui.ripple(this, Ui.card(this, 16.0f), 16.0f));
+        card.setElevation(Ui.dp(this, 1.0f));
         card.setClickable(true);
         card.setOnClickListener(new View.OnClickListener() {
             @Override

@@ -3,10 +3,10 @@ name: Phase 4 UI UX validation
 on:
   push:
     branches:
-      - phase4/ui-ux-redesign-v1.10.360
+      - phase4/ui-ux-polish-v1.10.361
   pull_request:
     branches:
-      - phase3/security-hardening-v1.10.359
+      - main
   workflow_dispatch:
 
 permissions:

@@ -324,6 +324,7 @@ public class SettingsActivity extends BaseActivity {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setBackground(Ui.card(this, Ui.RADIUS_CARD));
+        linearLayout.setElevation(Ui.dp(this, 1.0f));
         // A hairline between the rows of one group, as in the system settings.
         GradientDrawable divider = new GradientDrawable();
         divider.setColor(Ui.color(this, R.color.outline));
@@ -393,14 +394,15 @@ public class SettingsActivity extends BaseActivity {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setMinimumHeight(Ui.dp(this, 60.0f));
+        linearLayout.setMinimumHeight(Ui.dp(this, 64.0f));
         linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 16.0f), Ui.dp(this, 12.0f));
         linearLayout.setBackground(Ui.ripple(this, null, Ui.RADIUS_CARD));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(1);
-        linearLayout2.addView(Ui.text(this, str, Ui.TEXT_LARGE, R.color.text, false));
+        linearLayout2.addView(Ui.text(this, str, Ui.TEXT_LARGE + 0.5f, R.color.text, true));
         if (str2 != null) {
             TextView text = Ui.text(this, str2, Ui.TEXT_SMALL, R.color.muted, false);
+            text.setLineSpacing(Ui.dp(this, 1.0f), 1.0f);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
             layoutParams.topMargin = Ui.dp(this, 2.0f);
             linearLayout2.addView(text, layoutParams);
