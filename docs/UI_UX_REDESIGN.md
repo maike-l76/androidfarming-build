@@ -23,3 +23,11 @@
 - Account and Safe area cards use the shared theme-aware outlined card surface and subtle elevation.
 - Settings groups use a restrained lift; rows have a larger touch target and clearer title/description hierarchy.
 - Keep all existing click listeners, navigation, account state, and automation flows unchanged.
+
+
+## Phase 5 — Full-app UI/UX foundation (1.10.362)
+- Standardise shared card and content-inset helpers so screens use the same responsive spacing rules.
+- Increase primary and text action touch targets; make the Accounts search field and bottom action easier to use.
+- Refine Settings page content rhythm and desktop navigation/watermark proportions.
+- Preserve all existing actions, listeners, account/session data, automation, order queue/retry, and floating-window lifecycle.
+- Validation required: assembleDebug + lintDebug in CI, then manual checks on compact phone, large phone, landscape, light/dark, and active multi-window runs. A successful build is not a substitute for device testing.
