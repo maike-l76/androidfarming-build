@@ -1180,16 +1180,15 @@ public abstract class BrowserActivity extends BaseActivity {
         if (plat != Platform.FACEBOOK || web == null || url == null) return;
         android.net.Uri uri = android.net.Uri.parse(url);
         String host = uri.getHost(), path = uri.getPath();
-        if (host == null || !(host.equals("facebook.com") || host.endsWith(".facebook.com"))
-                || path == null || !path.toLowerCase(Locale.US).matches(".*\\/pages\\/(create|creation)(/.*)?")) return;
+        if (host == null || !(host.equals("facebook.com") || host.endsWith(".facebook.com"))) return;
 
         String js = "(function(){"
-                + "if(!/\\/pages\\/(create|creation)(\\/|$)/i.test(location.pathname))return;"
+                + "if(window.__afPageNameObserver)return;window.__afPageNameObserver=true;"
                 + "var names=['নতুন দিনের গল্প','বাংলার রঙ','সৃজনের আলো','রঙিন ভাবনা','প্রকৃতির ডায়েরি','তারুণ্যের কথা','সুরের জানালা','আলোকিত পথ','বাংলার আঙিনা','স্বপ্নের ক্যানভাস','শহরের গল্প','মাটির টান','জীবনের ছন্দ','সৃজনী জগৎ','নীল আকাশ','সবুজ পৃথিবী','গল্পের ভুবন','রূপকথার দেশ','আলোর ঠিকানা','নিজের মতো'];"
                 + "function findField(){var a=Array.prototype.slice.call(document.querySelectorAll('input,textarea,[contenteditable=true]'));"
                 + "return a.find(function(e){var p=((e.getAttribute('placeholder')||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('name')||'' )).toLowerCase();"
                 + "return p.indexOf('page name')>=0||p==='name'||p.indexOf('page_name')>=0;});}"
-                + "var dismissed=false;function show(){if(dismissed||document.getElementById('af-page-name-suggest'))return true;if(!document.body)return false;"
+                + "var dismissed=false;function isCreatePage(){var h=Array.prototype.slice.call(document.querySelectorAll('h1,h2,[role=heading]')).some(function(e){return /create a page/i.test((e.innerText||e.textContent||'').trim());});return h||!!findField()&&/pages?\\/(create|creation)/i.test(location.pathname);}function show(){if(dismissed||document.getElementById('af-page-name-suggest'))return true;if(!document.body||!isCreatePage())return false;"
                 + "var box=document.createElement('div');box.id='af-page-name-suggest';"
                 + "box.style.cssText='position:fixed;z-index:2147483647;top:72px;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));box-sizing:border-box;padding:14px;border-radius:16px;background:#fff;color:#172033;box-shadow:0 6px 28px rgba(0,0,0,.28);font:14px Arial,sans-serif;border:1px solid #d9e0ea;';"
                 + "var head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-weight:700;font-size:14px;';head.textContent='Page Name Suggestion';"
@@ -1202,8 +1201,8 @@ public abstract class BrowserActivity extends BaseActivity {
                 + "next.onclick=choose;copy.onclick=function(){var value=names[current];function done(){copy.textContent='Copied ✓';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done,function(){fallback();});}else fallback();"
                 + "function fallback(){var t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){copy.textContent='Select and copy';}t.remove();}};"
                 + "choose();document.body.appendChild(box);return true;}"
-                + "var tries=0;var timer=setInterval(function(){tries++;if(show()||tries>40)clearInterval(timer);},300);"
-                + "if(document.body)new MutationObserver(function(){if(!dismissed&&!document.getElementById('af-page-name-suggest'))show();}).observe(document.body,{childList:true,subtree:true});"
+                + "var tries=0;var timer=setInterval(function(){tries++;if(show()||tries>200)clearInterval(timer);},300);"
+                + "if(document.body)new MutationObserver(function(){if(!dismissed&&!document.getElementById('af-page-name-suggest'))show();}).observe(document.body,{childList:true,subtree:true,characterData:true});"
                 + "})();";
         web.evaluateJavascript(js, null);
     }
