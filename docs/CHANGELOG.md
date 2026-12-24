@@ -2,6 +2,15 @@
 
 Each release is built by GitHub Actions ("Build APK") on push to `main`. The APK is published to the `dist` branch as `AndroidFarming-<version>.apk`.
 
+## 1.10.357
+
+- Cancel the floating window statistics callback and active resize/open animation when a popup service is destroyed, preventing a destroyed service from being retained by a repeating Handler callback.
+- Require Android's validated internet capability before showing the offline blocker, so a network that has no working internet is not mistaken for a usable connection.
+- Remove the offline overlay and its animation when the owning screen stops.
+- Configure each WebView process data-directory suffix once, validate suffix values, and avoid spawning repeated DNS warm-up threads in the same process.
+- Fall back to a conservative two-window limit if Android RAM information cannot be read, rather than attempting to launch all 20 WebView processes.
+- Preserve existing Auto Clicker, account, and floating-window behavior; no automation workflow was intentionally changed.
+
 ## 1.10.350
 
 - Update check reads `version.txt` from the `dist` branch first, which is not limited like the GitHub API. The error code is shown when a check fails.
