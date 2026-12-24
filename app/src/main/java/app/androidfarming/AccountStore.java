@@ -300,19 +300,22 @@ public final class AccountStore {
     }
 
     private List<Account> readFromDisk() {
-        ArrayList arrayList = new ArrayList();
+        // Never interpret a missing main file as an empty account list when a backup may exist.
+        // This can happen after interrupted file replacement, storage cleanup, or filesystem errors.
+        File bak = backupFile();
         if (!this.dataFile.exists()) {
-            return arrayList;
+            return bak.exists() ? parseAccounts(SecureStore.unprotect(readText(bak))) : new ArrayList<Account>();
         }
-        // main file first; if it cannot be decrypted OR cannot be parsed, fall back to the last good copy
+        // Main file first; if it cannot be decrypted OR cannot be parsed, fall back to the last good copy.
         List<Account> parsed = parseAccounts(mainPlain());
         if (parsed == null) {
             dropPlainCache();
-            File bak = backupFile();
             if (bak.exists()) {
                 parsed = parseAccounts(SecureStore.unprotect(readText(bak)));
             }
         }
+        // Returning null is intentional when both copies are damaged: callers must not write
+        // an empty replacement over account data they could not recover.
         return parsed;
     }
 
