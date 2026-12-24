@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.360
+
+- Polish the New Order form with clearer hierarchy, more breathing room, and a stronger primary Start action.
+- Add a subtle app-name watermark behind desktop windows when the desktop workspace is empty.
+- Preserve Auto Clicker, account/session handling, and floating-window run behavior.
+
+
 ## 1.10.359
 
 - Block mixed HTTP content in account, floating-window, desktop-run, and hidden account-check WebViews while preserving HTTPS browsing.

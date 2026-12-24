@@ -381,11 +381,12 @@ final class OrderPanelView extends ScrollView {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(host, 20.0f));
-        int pad = Ui.dp(host, 16.0f);
+        card.setElevation(Ui.dp(host, 2.0f));
+        int pad = Ui.dp(host, 18.0f);
         card.setPadding(pad, pad, pad, pad);
 
-        card.addView(CardUi.label(host, "New order", 20.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
-        card.addView(CardUi.label(host, "Choose a service, paste the link and start.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 16));
+        card.addView(CardUi.label(host, "New order", 22.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
+        card.addView(CardUi.label(host, "Choose a service, add your link and start when ready.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 16));
         card.addView(fieldLabel("1.  Service"), lp(-1, -2, 0, 0, 0, 6));
         serviceDd = new Dropdown(this::buildServiceList);
         card.addView(serviceDd.root, lp(-1, -2, 0, 0, 0, 0));
@@ -421,6 +422,7 @@ final class OrderPanelView extends ScrollView {
         formRest.addView(whatsappField, lp(-1, -2, 0, 0, 0, 0));
 
         placeBtn = Ui.primaryButton(host, "Start", R.color.primary);
+        placeBtn.setMinHeight(Ui.dp(host, 54.0f));
         placeBtn.setTextColor(Color.WHITE);
         placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)), 16.0f));
         placeBtn.setOnClickListener(v -> startSelected());
