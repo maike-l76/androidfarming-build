@@ -237,18 +237,25 @@ public final class AppUpdate {
                 dir.mkdirs();
                 File apk = new File(dir, "update.apk");
                 HttpURLConnection con = (HttpURLConnection) new URL(f.url).openConnection();
-                con.setInstanceFollowRedirects(true);
+                con.setInstanceFollowRedirects(false);
                 con.setConnectTimeout(15000);
                 con.setReadTimeout(30000);
-                if (con.getResponseCode() != 200) {
-                    throw new Exception("http " + con.getResponseCode());
+                if (!"raw.githubusercontent.com".equalsIgnoreCase(con.getURL().getHost())
+                        || con.getResponseCode() != 200) {
+                    throw new SecurityException("Update download host or response was not trusted");
                 }
                 try (InputStream in = con.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
                     byte[] buf = new byte[65536];
                     int n;
-                    while ((n = in.read(buf)) > 0) {
+                    long total = 0L;
+                    while ((n = in.read(buf)) != -1) {
+                        total += n;
+                        if (total > 100L * 1024L * 1024L) {
+                            throw new SecurityException("Update package is too large");
+                        }
                         out.write(buf, 0, n);
                     }
+                    out.getFD().sync();
                 }
                 if (!validDownloadedApk(app, apk, f)) {
                     apk.delete();
@@ -256,7 +263,11 @@ public final class AppUpdate {
                 }
                 UI.post(() -> install(a, apk, f));
             } catch (Throwable th) {
-                UI.post(() -> Toast.makeText(a, "Download failed. Check the internet and try again.", Toast.LENGTH_LONG).show());
+                UI.post(() -> Toast.makeText(a,
+                        th instanceof SecurityException
+                                ? "Update verification failed. The APK was not installed."
+                                : "Download failed. Check the internet and try again.",
+                        Toast.LENGTH_LONG).show());
             }
         });
     }
