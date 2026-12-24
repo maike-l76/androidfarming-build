@@ -30,10 +30,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /**
  * In-app update. The public build repo keeps every APK on its dist branch as AndroidFarming-x.y.z.apk.
@@ -42,7 +38,6 @@ import org.json.JSONObject;
 public final class AppUpdate {
     static final String REPO = "maike-l76/androidfarming-build";
     static final String BRANCH = "dist";
-    private static final Pattern NAME = Pattern.compile("AndroidFarming-(\\d+)\\.(\\d+)\\.(\\d+)\\.apk");
     private static final String PREFS = "app_update";
     private static final long EVERY_MS = 6L * 60 * 60 * 1000;
     private static final Handler UI = new Handler(Looper.getMainLooper());
@@ -146,7 +141,7 @@ public final class AppUpdate {
     /** Offers only a version with a valid SHA-256 manifest entry. */
     private static Found offerIfNewer(Context app, SharedPreferences p, String best, String bestUrl, String sha256) {
         if (compare(best, installed(app)) > 0 && sha256 != null && sha256.matches("(?i)[0-9a-f]{64}")) {
-            p.edit().putString("found", best + "\\n" + bestUrl + "\\n" + sha256).apply();
+            p.edit().putString("found", best + "\n" + bestUrl + "\n" + sha256).apply();
             return new Found(best, bestUrl, sha256);
         }
         p.edit().remove("found").apply();
