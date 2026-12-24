@@ -1,5 +1,11 @@
 # Android Farming: changelog
 
+## 1.10.361
+
+- Give account, Safe area, and server cards a consistent outlined surface with a subtle lift, improving separation without changing their actions.
+- Improve Settings row touch height, title hierarchy, and description readability in compact and landscape layouts.
+- Keep account/session data, Auto Clicker, order execution, retry logic, and floating-window ownership unchanged.
+
 ## 1.10.360
 
 - Polish the New Order form with clearer hierarchy, more breathing room, and a stronger primary Start action.
