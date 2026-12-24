@@ -5,6 +5,10 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -21,6 +25,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.HashSet;
+import java.util.Set;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.regex.Matcher;
@@ -46,10 +53,12 @@ public final class AppUpdate {
     public static final class Found {
         final String version;
         final String url;
+        final String sha256;
 
-        Found(String version, String url) {
+        Found(String version, String url, String sha256) {
             this.version = version;
             this.url = url;
+            this.sha256 = sha256;
         }
     }
 
@@ -107,34 +116,38 @@ public final class AppUpdate {
         if (parts.length < 2 || compare(parts[0], installed(app)) <= 0) {
             return null;
         }
-        return new Found(parts[0], parts[1]);
+        if (parts.length < 3 || !parts[2].matches("(?i)[0-9a-f]{64}")) return null;
+        return new Found(parts[0], parts[1], parts[2]);
     }
 
-    /** Reads version.txt from the dist branch: {version, apk url}, or null when it is not there. */
+    /** Reads version.txt: line 1 is version, line 2 is the APK SHA-256 digest. */
     private static String[] latestFromVersionFile() {
+        HttpURLConnection con = null;
         try {
             String base = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
-            HttpURLConnection con = (HttpURLConnection) new URL(base + "version.txt").openConnection();
+            con = (HttpURLConnection) new URL(base + "version.txt").openConnection();
             con.setConnectTimeout(10000);
             con.setReadTimeout(10000);
-            if (con.getResponseCode() != 200) {
-                return null;
-            }
-            String v = read(con.getInputStream()).trim();
-            if (!v.matches("\\d+\\.\\d+\\.\\d+")) {
-                return null;
-            }
-            return new String[] {v, base + "AndroidFarming-" + v + ".apk"};
-        } catch (Throwable th) {
+            con.setInstanceFollowRedirects(false);
+            if (con.getResponseCode() != 200) return null;
+            String[] lines = read(con.getInputStream()).trim().split("\\r?\\n");
+            if (lines.length < 2) return null;
+            String version = lines[0].trim();
+            String digest = lines[1].trim().toLowerCase(java.util.Locale.US);
+            if (!version.matches("\\d+\\.\\d+\\.\\d+") || !digest.matches("[0-9a-f]{64}")) return null;
+            return new String[] {version, base + "AndroidFarming-" + version + ".apk", digest};
+        } catch (Throwable error) {
             return null;
+        } finally {
+            if (con != null) con.disconnect();
         }
     }
 
-    /** Offers the version when it is newer than the installed one, and remembers it. */
-    private static Found offerIfNewer(Context app, SharedPreferences p, String best, String bestUrl) {
-        if (compare(best, installed(app)) > 0) {
-            p.edit().putString("found", best + "\n" + bestUrl).apply();
-            return new Found(best, bestUrl);
+    /** Offers only a version with a valid SHA-256 manifest entry. */
+    private static Found offerIfNewer(Context app, SharedPreferences p, String best, String bestUrl, String sha256) {
+        if (compare(best, installed(app)) > 0 && sha256 != null && sha256.matches("(?i)[0-9a-f]{64}")) {
+            p.edit().putString("found", best + "\\n" + bestUrl + "\\n" + sha256).apply();
+            return new Found(best, bestUrl, sha256);
         }
         p.edit().remove("found").apply();
         return null;
@@ -152,44 +165,15 @@ public final class AppUpdate {
             Found found = null;
             String error = null;
             try {
-                // The plain file version.txt is not limited like the GitHub API (60 requests an hour per network).
+                // Never fall back to an unhashed directory listing. A release must publish
+                // version.txt with its SHA-256 manifest before the app offers it.
                 String[] latest = latestFromVersionFile();
-                if (latest != null) {
-                    lastError = null;
-                    found = offerIfNewer(app, p, latest[0], latest[1]);
-                    p.edit().putLong("checked", System.currentTimeMillis()).apply();
-                    post(cb, found);
-                    return;
-                }
-                HttpURLConnection con = (HttpURLConnection) new URL("https://api.github.com/repos/" + REPO + "/contents?ref=" + BRANCH).openConnection();
-                con.setConnectTimeout(10000);
-                con.setReadTimeout(10000);
-                con.setRequestProperty("Accept", "application/vnd.github+json");
-                if (con.getResponseCode() != 200) {
-                    throw new Exception("http " + con.getResponseCode());
-                }
-                JSONArray arr = new JSONArray(read(con.getInputStream()));
-                String best = null;
-                String bestUrl = null;
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject o = arr.getJSONObject(i);
-                    Matcher m = NAME.matcher(o.optString("name"));
-                    if (!m.matches()) {
-                        continue;
-                    }
-                    String v = m.group(1) + "." + m.group(2) + "." + m.group(3);
-                    if (best == null || compare(v, best) > 0) {
-                        best = v;
-                        bestUrl = o.optString("download_url");
-                    }
-                }
-                if (best != null && compare(best, installed(app)) > 0 && bestUrl != null && !bestUrl.isEmpty()) {
-                    found = new Found(best, bestUrl);
-                    p.edit().putString("found", best + "\n" + bestUrl).apply();
-                } else {
-                    p.edit().remove("found").apply();
-                }
+                if (latest == null) throw new Exception("Update metadata unavailable or invalid");
+                lastError = null;
+                found = offerIfNewer(app, p, latest[0], latest[1], latest[2]);
                 p.edit().putLong("checked", System.currentTimeMillis()).apply();
+                post(cb, found);
+                return;
             } catch (Throwable th) {
                 // Offline or GitHub unreachable: nothing to offer now, the next check tries again.
                 found = null;
@@ -266,14 +250,60 @@ public final class AppUpdate {
                         out.write(buf, 0, n);
                     }
                 }
-                UI.post(() -> install(a, apk));
+                if (!validDownloadedApk(app, apk, f)) {
+                    apk.delete();
+                    throw new SecurityException("Downloaded update failed integrity or signing checks");
+                }
+                UI.post(() -> install(a, apk, f));
             } catch (Throwable th) {
                 UI.post(() -> Toast.makeText(a, "Download failed. Check the internet and try again.", Toast.LENGTH_LONG).show());
             }
         });
     }
 
-    static void install(Activity a, File apk) {
+    private static String sha256(File file) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            byte[] buffer = new byte[65536];
+            int n;
+            while ((n = in.read(buffer)) != -1) digest.update(buffer, 0, n);
+        }
+        StringBuilder out = new StringBuilder(64);
+        for (byte b : digest.digest()) out.append(String.format(java.util.Locale.US, "%02x", b & 0xff));
+        return out.toString();
+    }
+
+    private static boolean sameSigningLineage(PackageInfo installed, PackageInfo candidate) {
+        if (Build.VERSION.SDK_INT < 28 || installed.signingInfo == null || candidate.signingInfo == null) return false;
+        SigningInfo a = installed.signingInfo;
+        SigningInfo b = candidate.signingInfo;
+        Signature[] ah = a.hasMultipleSigners() ? a.getApkContentsSigners() : a.getSigningCertificateHistory();
+        Signature[] bh = b.hasMultipleSigners() ? b.getApkContentsSigners() : b.getSigningCertificateHistory();
+        if (ah == null || bh == null || ah.length == 0 || bh.length == 0) return false;
+        Set<String> trusted = new HashSet<>();
+        for (Signature signature : ah) trusted.add(signature.toCharsString());
+        for (Signature signature : bh) if (trusted.contains(signature.toCharsString())) return true;
+        return false;
+    }
+
+    /** Validate digest, package identity, version monotonicity and the installed signing lineage. */
+    private static boolean validDownloadedApk(Context app, File apk, Found expected) {
+        try {
+            if (!apk.isFile() || apk.length() < 100000L || apk.length() > 100L * 1024L * 1024L) return false;
+            if (!expected.sha256.equalsIgnoreCase(sha256(apk))) return false;
+            PackageManager pm = app.getPackageManager();
+            PackageInfo installed = pm.getPackageInfo(app.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+            PackageInfo candidate = pm.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNING_CERTIFICATES);
+            if (candidate == null || !app.getPackageName().equals(candidate.packageName)) return false;
+            if (!expected.version.equals(candidate.versionName)) return false;
+            if (candidate.getLongVersionCode() <= installed.getLongVersionCode()) return false;
+            return sameSigningLineage(installed, candidate);
+        } catch (Throwable error) {
+            return false;
+        }
+    }
+
+    static void install(Activity a, File apk, Found expected) {
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
             Toast.makeText(a, "Allow installs from this app, then tap Update again.", Toast.LENGTH_LONG).show();
             a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
