@@ -828,6 +828,12 @@ public class DesktopActivity extends BaseActivity {
             canvas.addView(nav, new LinearLayout.LayoutParams(this.navWidthPx, -1));
         }
         this.desk = new FrameLayout(this);
+        // A quiet app-name watermark gives the empty desktop a finished, branded feel.
+        TextView watermark = Ui.text(this, getString(R.string.app_name), 34.0f, R.color.muted, true);
+        watermark.setGravity(android.view.Gravity.CENTER);
+        watermark.setAlpha(0.08f);
+        watermark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        this.desk.addView(watermark, new FrameLayout.LayoutParams(-1, -1));
         canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
 
         FrameLayout stage = new FrameLayout(this) {
