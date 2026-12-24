@@ -195,6 +195,7 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout3.addView(group4);
+        linearLayout3.addView(nameListsSection());
         linearLayout3.addView(sectionTitleText(getString(R.string.st_drive_section)));
         LinearLayout group6 = group();
         final boolean connected = DriveSync.signedIn(this) != null;
@@ -297,6 +298,41 @@ public class SettingsActivity extends BaseActivity {
         }));
         linearLayout3.addView(group7);
         return linearLayout;
+    }
+
+
+    private View nameListsSection() {
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(1);
+        outer.addView(sectionTitleText("Name Lists"));
+        LinearLayout card = group();
+        card.addView(row("Import TXT file", "One name per line. Files stay in this phone's private app storage.", Ui.textButton(this, "Import", R.color.primary), new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("text/plain");
+                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(pick, 240);
+            }
+        }));
+        java.util.List<NameListStore.ListInfo> lists = NameListStore.list(this);
+        if (lists.isEmpty()) card.addView(row("No name lists yet", "Import a TXT file to begin.", null, null));
+        for (final NameListStore.ListInfo info : lists) {
+            card.addView(Ui.divider(this));
+            card.addView(row(info.displayName, "Total names: " + info.total + " · Copy uses: " + info.used,
+                Ui.textButton(this, "Remove", R.color.danger), new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        new android.app.AlertDialog.Builder(SettingsActivity.this)
+                            .setTitle("Remove name list?")
+                            .setMessage("Remove " + info.displayName + " from this phone?")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Remove", (d, w) -> { NameListStore.remove(SettingsActivity.this, info.fileName); setContentView(buildUi()); })
+                            .show();
+                    }
+                }));
+        }
+        outer.addView(card);
+        return outer;
     }
 
     private TextView sectionTitleText(String str) {
@@ -439,6 +475,17 @@ public class SettingsActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {
         super.onActivityResult(i, i2, intent);
+
+        if (i == 240 && i2 == RESULT_OK && intent != null && intent.getData() != null) {
+            try {
+                String imported = NameListStore.importFile(this, intent.getData(), intent.getData().getLastPathSegment());
+                Toast.makeText(this, "Imported " + imported + " names.", Toast.LENGTH_LONG).show();
+                setContentView(buildUi());
+            } catch (Exception e) {
+                Toast.makeText(this, "TXT import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         if (i == REQ_DRIVE_SIGN_IN) {
             // BUG FIX: this used to run only when i2 == RESULT_OK. The Google account picker
             // finishes with RESULT_CANCELED (not RESULT_OK) whenever sign-in itself fails after
