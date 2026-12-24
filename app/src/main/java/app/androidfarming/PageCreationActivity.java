@@ -56,8 +56,8 @@ public final class PageCreationActivity extends BaseActivity {
         form.addView(label("Owner profile"));
         gender = new RadioGroup(this);
         gender.setOrientation(RadioGroup.HORIZONTAL);
-        RadioButton male = new RadioButton(this); male.setText("Male"); male.setTextColor(Ui.color(this,R.color.text));
-        RadioButton female = new RadioButton(this); female.setText("Female"); female.setTextColor(Ui.color(this,R.color.text));
+        RadioButton male = new RadioButton(this); male.setId(View.generateViewId()); male.setText("Male"); male.setTextColor(Ui.color(this,R.color.text));
+        RadioButton female = new RadioButton(this); female.setId(View.generateViewId()); female.setText("Female"); female.setTextColor(Ui.color(this,R.color.text));
         gender.addView(male); gender.addView(female);
         form.addView(gender, lp(-1,-2,0,2,0,12));
 
