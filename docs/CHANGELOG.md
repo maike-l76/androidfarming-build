@@ -1,5 +1,14 @@
 # Android Farming: changelog
 
+## 1.10.363
+
+- Keep the last in-memory known-good login until AccountStore confirms a successful encrypted save; failed saves remain eligible for retry.
+- Reject empty/logged-out cookie captures at the storage boundary when a valid saved session exists.
+- Verify encrypted account database staging data before rotating the last-good backup or replacing the live database.
+- Recover from the encrypted backup if the main account database is missing; block writes if neither copy is readable.
+- Retain independent account/page session records and the existing Android Keystore encryption model.
+
+
 ## 1.10.362
 
 - Apply a shared UI foundation across the Accounts, New Order, Settings, and desktop surfaces: consistent content insets, clearer touch sizing, and more balanced primary actions.

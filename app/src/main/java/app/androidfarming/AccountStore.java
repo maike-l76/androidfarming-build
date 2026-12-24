@@ -300,19 +300,22 @@ public final class AccountStore {
     }
 
     private List<Account> readFromDisk() {
-        ArrayList arrayList = new ArrayList();
+        // Never interpret a missing main file as an empty account list when a backup may exist.
+        // This can happen after interrupted file replacement, storage cleanup, or filesystem errors.
+        File bak = backupFile();
         if (!this.dataFile.exists()) {
-            return arrayList;
+            return bak.exists() ? parseAccounts(SecureStore.unprotect(readText(bak))) : new ArrayList<Account>();
         }
-        // main file first; if it cannot be decrypted OR cannot be parsed, fall back to the last good copy
+        // Main file first; if it cannot be decrypted OR cannot be parsed, fall back to the last good copy.
         List<Account> parsed = parseAccounts(mainPlain());
         if (parsed == null) {
             dropPlainCache();
-            File bak = backupFile();
             if (bak.exists()) {
                 parsed = parseAccounts(SecureStore.unprotect(readText(bak)));
             }
         }
+        // Returning null is intentional when both copies are damaged: callers must not write
+        // an empty replacement over account data they could not recover.
         return parsed;
     }
 
@@ -359,6 +362,14 @@ public final class AccountStore {
                 fileOutputStream.getFD().sync();
             } finally {
                 fileOutputStream.close();
+            }
+            // Verify the encrypted staging file before touching the current database or its backup.
+            // A short write, unreadable key, or malformed payload must never replace good data.
+            String stagedPlain = SecureStore.unprotect(readText(this.tmpFile));
+            List<Account> stagedAccounts = parseAccounts(stagedPlain);
+            if (stagedAccounts == null || stagedAccounts.size() != list.size()) {
+                this.tmpFile.delete();
+                throw new IOException("account data staging verification failed");
             }
             // Keep the previous copy as backup, but only when it is itself readable. Otherwise a
             // damaged main file would replace the last good backup and lose the pages for good.
@@ -904,10 +915,12 @@ public final class AccountStore {
                 if (byId == null) {
                     return false;
                 }
-                // A logged-out capture (cookies missing for a moment) must never replace a live saved login.
+                // A missing/empty or logged-out capture must never erase a working saved login.
+                // This protects all callers from transient WebView cookie gaps.
                 Platform plat = Platform.get(byId.platform);
-                if (str2 != null && !plat.loggedIn(str2) && byId.cookies != null && plat.loggedIn(byId.cookies)) {
-                    return true;
+                if ((str2 == null || str2.isEmpty() || !plat.loggedIn(str2))
+                        && byId.cookies != null && plat.loggedIn(byId.cookies)) {
+                    return false;
                 }
                 byId.cookies = str2;
                 if (str2 != null && Platform.get(byId.platform).loggedIn(str2)) {
