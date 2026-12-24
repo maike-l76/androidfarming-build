@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.359
+
+- Block mixed HTTP content in account, floating-window, desktop-run, and hidden account-check WebViews while preserving HTTPS browsing.
+- Disable local file/content URL access in the desktop run WebView and enable Safe Browsing in the additional WebView flows.
+- Remove full page URLs, error descriptions, and account identifiers from floating-window diagnostics to reduce accidental exposure of session-related data.
+- Keep the existing minimum SDK, target SDK, account/session behavior, Auto Clicker, and floating-window controls unchanged.
+
 ## 1.10.358
 
 - Check that Android accepted each account/floating-window process WebView data-directory suffix before creating a WebView.

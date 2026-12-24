@@ -312,7 +312,7 @@ public abstract class PopupService extends Service {
         final int gateSlot = slot();
         final String gateLink = Prefs.slotLink(gateCtx, gateSlot);
         BgWork.run(() -> BatchGate.leave(gateCtx, gateLink, gateSlot));
-        CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " account " + this.accountId
+        CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " account closed"
                 + (this.followDone ? " follow-done" : this.closedByUser ? " closed-by-user" : " other"));
         removeStopCard();
         CrashLog.trace(getApplicationContext(), "closed: slot " + slot() + " followed=" + this.followDone + " setAside=" + this.setAside);
@@ -1813,7 +1813,7 @@ public abstract class PopupService extends Service {
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
-        settings.setMixedContentMode(1);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
         Compat.safeBrowsing(settings);
         String userAgentString = settings.getUserAgentString();
@@ -1837,7 +1837,7 @@ public abstract class PopupService extends Service {
 
             @Override // android.webkit.WebViewClient
             public void onPageStarted(WebView webView, String str, android.graphics.Bitmap bitmap) {
-                CrashLog.trace(PopupService.this.getApplicationContext(), "page started: slot " + PopupService.this.slot() + " url " + str);
+                CrashLog.trace(PopupService.this.getApplicationContext(), "page started: slot " + PopupService.this.slot());
                 // Every load and every reload shows the Connecting to server animation until the page is ready.
                 PopupService.this.loader.show(20000L);
                 // A page that opens now is in use now: its "last used" time moves forward.
@@ -1849,7 +1849,7 @@ public abstract class PopupService extends Service {
 
             @Override // android.webkit.WebViewClient
             public void onPageFinished(WebView webView, String str) {
-                CrashLog.trace(PopupService.this.getApplicationContext(), "page finished: slot " + PopupService.this.slot() + " url " + str);
+                CrashLog.trace(PopupService.this.getApplicationContext(), "page finished: slot " + PopupService.this.slot());
                 if (PopupService.this.redirectLoop(str)) {
                     return;
                 }
@@ -1887,7 +1887,7 @@ public abstract class PopupService extends Service {
             @Override // android.webkit.WebViewClient
             public void onReceivedError(WebView webView, WebResourceRequest webResourceRequest, WebResourceError webResourceError) {
                 if (webResourceRequest.isForMainFrame()) {
-                    CrashLog.trace(PopupService.this.getApplicationContext(), "page error: slot " + PopupService.this.slot() + " code " + webResourceError.getErrorCode() + " " + webResourceError.getDescription() + " url " + webResourceRequest.getUrl());
+                    CrashLog.trace(PopupService.this.getApplicationContext(), "page error: slot " + PopupService.this.slot() + " code " + webResourceError.getErrorCode());
                     // A network problem (mobile data too) is retried on its own, a few times, before giving up.
                     if (BrowserActivity.isNetworkError(webResourceError.getErrorCode()) && PopupService.this.netRetries < 3
                             && webResourceRequest.getUrl() != null) {
@@ -1911,7 +1911,7 @@ public abstract class PopupService extends Service {
             @Override // android.webkit.WebViewClient
             public void onReceivedHttpError(WebView webView, WebResourceRequest webResourceRequest, android.webkit.WebResourceResponse webResourceResponse) {
                 if (webResourceRequest.isForMainFrame()) {
-                    CrashLog.trace(PopupService.this.getApplicationContext(), "page http error: slot " + PopupService.this.slot() + " status " + webResourceResponse.getStatusCode() + " url " + webResourceRequest.getUrl());
+                    CrashLog.trace(PopupService.this.getApplicationContext(), "page http error: slot " + PopupService.this.slot() + " status " + webResourceResponse.getStatusCode());
                 }
             }
 
