@@ -1152,7 +1152,7 @@ public abstract class BrowserActivity extends BaseActivity {
             boolean detectPage = beforeSave != null && (beforeSave.draft || isPlaceholderPage(beforeSave));
             saveSession(true);
             prefillLogin(str);
-            prefillPageCreationName(str);
+            showPageNameSuggestions(str);
             if (!isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && detectPage) {
                 autoDetectPage();
             } else if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named && !find.draft) {
@@ -1172,23 +1172,40 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
-    private void prefillPageCreationName(String url) {
-        if (pageNamePrefillAttempted || pageCreationName == null || pageCreationName.trim().isEmpty()
-                || plat != Platform.FACEBOOK || url == null) return;
+    /**
+     * Shows local page-name ideas only on Facebook's Create a Page screen.
+     * Suggestions are never inserted automatically; the user chooses Copy or Refresh.
+     */
+    private void showPageNameSuggestions(String url) {
+        if (plat != Platform.FACEBOOK || web == null || url == null) return;
         android.net.Uri uri = android.net.Uri.parse(url);
         String host = uri.getHost(), path = uri.getPath();
         if (host == null || !(host.equals("facebook.com") || host.endsWith(".facebook.com"))
-                || path == null || !path.toLowerCase(java.util.Locale.US).contains("/pages/create")) return;
-        pageNamePrefillAttempted = true;
-        String js = "(function(){var e=document.querySelector('input[placeholder*='Page name'],input[aria-label*='Page name'],input[name='name']');"
-                + "if(!e)return false;var v=" + JSONObject.quote(pageCreationName.trim()) + ";"
-                + "var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');if(d&&d.set)d.set.call(e,v);else e.value=v;"
-                + "e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()";
-        web.evaluateJavascript(js, result -> {
-            if (result == null || !result.contains("true"))
-                Toast.makeText(this, "Page name field not detected. Enter the name manually.", Toast.LENGTH_LONG).show();
-            else Toast.makeText(this, "Page name filled. Review the page before creating it.", Toast.LENGTH_LONG).show();
-        });
+                || path == null || !path.toLowerCase(Locale.US).contains("/pages/create")) return;
+
+        String js = "(function(){"
+                + "if(!/\\/pages\\/create/i.test(location.pathname))return;"
+                + "var names=['নতুন দিনের গল্প','বাংলার রঙ','সৃজনের আলো','রঙিন ভাবনা','প্রকৃতির ডায়েরি','তারুণ্যের কথা','সুরের জানালা','আলোকিত পথ','বাংলার আঙিনা','স্বপ্নের ক্যানভাস','শহরের গল্প','মাটির টান','জীবনের ছন্দ','সৃজনী জগৎ','নীল আকাশ','সবুজ পৃথিবী','গল্পের ভুবন','রূপকথার দেশ','আলোর ঠিকানা','নিজের মতো'];"
+                + "function findField(){var a=Array.prototype.slice.call(document.querySelectorAll('input,textarea,[contenteditable=true]'));"
+                + "return a.find(function(e){var p=((e.getAttribute('placeholder')||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('name')||'' )).toLowerCase();"
+                + "return p.indexOf('page name')>=0||p==='name'||p.indexOf('page_name')>=0;});}"
+                + "function show(){if(document.getElementById('af-page-name-suggest'))return true;if(!findField())return false;"
+                + "var box=document.createElement('div');box.id='af-page-name-suggest';"
+                + "box.style.cssText='position:fixed;z-index:2147483647;right:14px;bottom:86px;width:min(320px,calc(100vw - 28px));box-sizing:border-box;padding:14px;border-radius:16px;background:#fff;color:#172033;box-shadow:0 6px 28px rgba(0,0,0,.28);font:14px Arial,sans-serif;border:1px solid #d9e0ea;';"
+                + "var head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-weight:700;font-size:14px;';head.textContent='Page Name Suggestion';"
+                + "var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close suggestions');close.style.cssText='border:0;background:transparent;font-size:23px;line-height:20px;color:#64748b;padding:0 3px;';close.onclick=function(){box.remove();};head.appendChild(close);"
+                + "var name=document.createElement('div');name.style.cssText='font-size:18px;font-weight:700;line-height:1.45;padding:10px 11px;border-radius:10px;background:#f1f5f9;overflow-wrap:anywhere;';"
+                + "var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:10px;';"
+                + "function button(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='flex:1;border:0;border-radius:9px;padding:10px 8px;background:#e8efff;color:#174ea6;font-weight:700;font-size:14px;';return b;}"
+                + "var copy=button('Copy name');var next=button('↻ Change');actions.appendChild(copy);actions.appendChild(next);box.appendChild(head);box.appendChild(name);box.appendChild(actions);"
+                + "var current=-1;function choose(){var n=Math.floor(Math.random()*names.length);if(names.length>1&&n===current)n=(n+1)%names.length;current=n;name.textContent=names[current];copy.textContent='Copy name';}"
+                + "next.onclick=choose;copy.onclick=function(){var value=names[current];function done(){copy.textContent='Copied ✓';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done,function(){fallback();});}else fallback();"
+                + "function fallback(){var t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){copy.textContent='Select and copy';}t.remove();}};"
+                + "choose();document.body.appendChild(box);return true;}"
+                + "var tries=0;var timer=setInterval(function(){tries++;if(show()||tries>30)clearInterval(timer);},500);"
+                + "if(document.body)new MutationObserver(function(){if(!document.getElementById('af-page-name-suggest'))show();}).observe(document.body,{childList:true,subtree:true});"
+                + "})();";
+        web.evaluateJavascript(js, null);
     }
 
     private static boolean isPlaceholderPage(Account account) {
