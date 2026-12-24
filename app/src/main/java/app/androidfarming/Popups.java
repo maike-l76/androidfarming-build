@@ -115,7 +115,8 @@ final class Popups {
             }
             return Math.max(2, Math.min(SLOTS, byRam));
         } catch (Throwable th) {
-            return SLOTS;
+            // If RAM information is unavailable, prefer a small safe limit over launching 20 WebViews.
+            return 2;
         }
     }
 
