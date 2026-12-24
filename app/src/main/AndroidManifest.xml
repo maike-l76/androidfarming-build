@@ -179,7 +179,6 @@
             android:screenOrientation="sensorLandscape"/>
         <activity
             android:name="app.androidfarming.PageControlActivity"
-            android:enabled="false"
             android:exported="false"
             android:screenOrientation="sensorLandscape"/>
         <service
