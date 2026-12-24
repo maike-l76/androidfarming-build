@@ -1014,8 +1014,17 @@ public abstract class BrowserActivity extends BaseActivity {
             boolean downgrade = SessionManager.wouldDowngrade(this.savedCookies, capture);
             // Never save another person's login into this account, or a capture that lost its session token.
             if (!otherUser && !downgrade && !capture.equals(this.savedCookies == null ? "" : this.savedCookies)) {
-                this.savedCookies = capture.length() == 0 ? null : capture;
-                this.store.updateSession(this.accountId, this.savedCookies, SessionManager.value(capture, this.plat.userCookie));
+                String candidate = capture.length() == 0 ? null : capture;
+                // Only advance the in-memory checkpoint after the encrypted account store confirms
+                // the session reached disk. A failed save remains eligible for retry on next pause/load.
+                boolean persisted = this.store.updateSession(
+                        this.accountId, candidate, SessionManager.value(capture, this.plat.userCookie));
+                if (persisted) {
+                    this.savedCookies = candidate;
+                } else {
+                    CrashLog.trace(getApplicationContext(),
+                            "account session checkpoint was not saved; keeping the previous known-good session");
+                }
             }
             ProfileWebs.jarFor(this.accountId).flush();
         }
