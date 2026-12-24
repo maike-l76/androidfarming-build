@@ -288,13 +288,29 @@ public final class AppUpdate {
         if (Build.VERSION.SDK_INT < 28 || installed.signingInfo == null || candidate.signingInfo == null) return false;
         SigningInfo a = installed.signingInfo;
         SigningInfo b = candidate.signingInfo;
-        Signature[] ah = a.hasMultipleSigners() ? a.getApkContentsSigners() : a.getSigningCertificateHistory();
-        Signature[] bh = b.hasMultipleSigners() ? b.getApkContentsSigners() : b.getSigningCertificateHistory();
-        if (ah == null || bh == null || ah.length == 0 || bh.length == 0) return false;
-        Set<String> trusted = new HashSet<>();
-        for (Signature signature : ah) trusted.add(signature.toCharsString());
-        for (Signature signature : bh) if (trusted.contains(signature.toCharsString())) return true;
-        return false;
+        Signature[] installedSigners = a.getApkContentsSigners();
+        Signature[] candidateSigners = b.getApkContentsSigners();
+        if (installedSigners == null || candidateSigners == null
+                || installedSigners.length == 0 || candidateSigners.length == 0) return false;
+        Set<String> installedSet = new HashSet<>();
+        Set<String> candidateSet = new HashSet<>();
+        for (Signature signature : installedSigners) installedSet.add(signature.toCharsString());
+        for (Signature signature : candidateSigners) candidateSet.add(signature.toCharsString());
+        if (a.hasMultipleSigners() || b.hasMultipleSigners()) {
+            return a.hasMultipleSigners() && b.hasMultipleSigners() && installedSet.equals(candidateSet);
+        }
+        // For a single-signer key rotation, the candidate's Android-verified signing history
+        // must explicitly include the currently installed signer.
+        Signature[] candidateHistory = b.getSigningCertificateHistory();
+        if (candidateHistory == null) return false;
+        for (String signer : installedSet) {
+            boolean found = false;
+            for (Signature history : candidateHistory) {
+                if (signer.equals(history.toCharsString())) { found = true; break; }
+            }
+            if (!found) return false;
+        }
+        return true;
     }
 
     /** Validate digest, package identity, version monotonicity and the installed signing lineage. */
