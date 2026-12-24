@@ -314,7 +314,7 @@ public class MainActivity extends BaseActivity {
         scrollView.setOverScrollMode(2);
         LinearLayout linearLayout4 = new LinearLayout(this);
         linearLayout4.setOrientation(1);
-        linearLayout4.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 12.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 96.0f));
+        linearLayout4.setPadding(Ui.contentInset(this), Ui.dp(this, 16.0f), Ui.contentInset(this), Ui.dp(this, 104.0f));
         scrollView.addView(linearLayout4, new FrameLayout.LayoutParams(-1, -2));
         this.searchBox = new EditText(this);
         this.searchBox.setSingleLine(true);
@@ -338,7 +338,7 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.refresh();
             }
         });
-        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 50.0f));
         searchParams.bottomMargin = Ui.dp(this, 10.0f);
         linearLayout4.addView(this.searchBox, searchParams);
         this.list = new LinearLayout(this);
@@ -366,7 +366,7 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.onAdd();
             }
         });
-        frameLayout2.addView(this.addButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44.0f)));
+        frameLayout2.addView(this.addButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 52.0f)));
         frameLayout.addView(frameLayout2, new FrameLayout.LayoutParams(-1, -2, 80));
         this.bottomBar = frameLayout2;
         this.selectBar = new LinearLayout(this);
