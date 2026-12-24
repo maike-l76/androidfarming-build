@@ -20,7 +20,6 @@ final class Compat {
             return true;
         }
         if (suffix == null || !suffix.matches("[A-Za-z0-9_.-]{1,64}")) {
-            CrashLog.trace(AppContext.get(), "WebView data suffix rejected");
             return false;
         }
         if (configuredSuffix != null) {
