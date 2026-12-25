@@ -34,9 +34,9 @@ public final class Ui {
     public static final float SPACE_S = 8f;
     public static final float SPACE_M = 12f;
     public static final float SPACE_L = 16f;
-    public static final float RADIUS_M = 10f;
-    public static final float RADIUS_CARD = 16f;
-    public static final float RADIUS_L = 22f;
+    public static final float RADIUS_M = 3f;
+    public static final float RADIUS_CARD = 3f;
+    public static final float RADIUS_L = 4f;
     public static final float TOUCH_MIN = 44f;
     public static final float TEXT_CAPTION = 12f;
     public static final float TEXT_SMALL = 13f;
@@ -100,14 +100,14 @@ public final class Ui {
 
     /** A white card with a hairline border. */
     public static GradientDrawable card(Context context, float f) {
-        GradientDrawable shape = shape(color(context, R.color.surface), dp(context, Math.max(f, RADIUS_CARD)));
+        GradientDrawable shape = shape(color(context, R.color.surface), dp(context, 3.0f));
         shape.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         return shape;
     }
 
     /** Standard surface elevation for cards across phone, desktop and floating control panels. */
     public static void liftCard(Context context, View view) {
-        view.setElevation(dp(context, 2.0f));
+        view.setElevation(0.0f);
         view.setClipToOutline(true);
     }
 
@@ -244,18 +244,11 @@ public final class Ui {
         text.setMinHeight(dp(context, 52.0f));
         text.setLetterSpacing(0.01f);
         text.setPadding(dp(context, 22.0f), dp(context, SPACE_S), dp(context, 22.0f), dp(context, SPACE_S));
-        GradientDrawable fill = shape(color(context, fillColor), dp(context, 16.0f));
-        if (fillColor == R.color.primary) {
-            // Main buttons get a soft top-to-bottom sheen and a little lift.
-            int base = color(context, fillColor);
-            int top = android.graphics.Color.rgb(Math.min(255, android.graphics.Color.red(base) + 22), Math.min(255, android.graphics.Color.green(base) + 22), Math.min(255, android.graphics.Color.blue(base) + 22));
-            fill = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, base});
-            fill.setCornerRadius(dp(context, 16.0f));
-            text.setElevation(dp(context, 2.0f));
-        } else {
-            text.setElevation(0.0f);
-        }
-        text.setBackground(ripple(context, fill, 16.0f));
+        GradientDrawable fill = shape(color(context, fillColor), dp(context, 3.0f));
+        fill.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
+        text.setElevation(0.0f);
+        text.setLetterSpacing(0.0f);
+        text.setBackground(ripple(context, fill, 3.0f));
         pressFeedback(text);
         return text;
     }
@@ -296,7 +289,7 @@ public final class Ui {
         TextView text = text(context, charSequence, TEXT_CAPTION, i2, true);
         text.setGravity(17);
         text.setPadding(dp(context, 10.0f), dp(context, 4.0f), dp(context, 10.0f), dp(context, 4.0f));
-        text.setBackground(shape(color(context, i), dp(context, 50.0f)));
+        text.setBackground(shape(color(context, i), dp(context, 3.0f)));
         return text;
     }
 
