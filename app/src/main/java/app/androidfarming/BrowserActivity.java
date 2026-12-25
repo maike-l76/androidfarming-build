@@ -16,6 +16,7 @@ import android.os.Environment;
 import android.os.Message;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -700,16 +701,20 @@ public abstract class BrowserActivity extends BaseActivity {
 
             @Override // android.webkit.WebChromeClient
             public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> valueCallback, WebChromeClient.FileChooserParams fileChooserParams) {
+                Log.i("AF_PHOTO", "file chooser callback mode=" + (fileChooserParams == null ? -1 : fileChooserParams.getMode())
+                        + " accept=" + java.util.Arrays.toString(fileChooserParams == null ? null : fileChooserParams.getAcceptTypes()));
                 if (BrowserActivity.this.fileCallback != null) {
                     BrowserActivity.this.fileCallback.onReceiveValue(null);
                 }
                 PagePhotoUploadRequest automatic = BrowserActivity.this.takePendingPagePhotoUpload(fileChooserParams);
                 if (automatic != null) {
+                    Log.i("AF_PHOTO", "automatic chooser matched type=" + automatic.type + " filename=" + automatic.filename);
                     Uri automaticUri = PagePhotoLibrary.uri(BrowserActivity.this, automatic.type, automatic.filename);
                     if (automaticUri != null) {
                         try {
                             BrowserActivity.this.grantUriPermission(BrowserActivity.this.getPackageName(), automaticUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             valueCallback.onReceiveValue(new Uri[]{automaticUri});
+                            Log.i("AF_PHOTO", "automatic URI delivered type=" + automatic.type + " uri=" + automaticUri);
                             if (PagePhotoLibrary.PROFILE.equals(automatic.type)) {
                                 PagePhotoLibrary.completeProfileReservation(BrowserActivity.this, automatic.reservationToken);
                             }
@@ -722,6 +727,7 @@ public abstract class BrowserActivity extends BaseActivity {
                         BrowserActivity.this.releasePagePhotoRequest(automatic);
                     }
                 }
+                Log.w("AF_PHOTO", "no automatic request matched; opening manual picker");
                 BrowserActivity.this.fileCallback = valueCallback;
                 try {
                     BrowserActivity.this.startActivityForResult(fileChooserParams.createIntent(), BrowserActivity.REQ_FILE);
@@ -1221,7 +1227,15 @@ public abstract class BrowserActivity extends BaseActivity {
     /** Only the Facebook page-creation observer can request a prepared image. */
     private final class PagePhotoBridge {
         @android.webkit.JavascriptInterface
+        public void debug(String message) {
+            String safe = message == null ? "" : message.replaceAll("[\\r\\n]", " ");
+            if (safe.length() > 240) safe = safe.substring(0, 240);
+            Log.i("AF_PHOTO", safe);
+        }
+
+        @android.webkit.JavascriptInterface
         public String prepare(String type) {
+            Log.i("AF_PHOTO", "prepare requested type=" + type);
             if (BrowserActivity.this.plat != Platform.FACEBOOK || !isFacebookHost(BrowserActivity.this.currentUrl)
                     || (!PagePhotoLibrary.PROFILE.equals(type) && !PagePhotoLibrary.COVER.equals(type))) {
                 return "";
@@ -1241,6 +1255,7 @@ public abstract class BrowserActivity extends BaseActivity {
             if (PagePhotoLibrary.PROFILE.equals(type)) {
                 PagePhotoLibrary.ProfileReservation reservation = PagePhotoLibrary.reserveNextProfile(BrowserActivity.this);
                 if (reservation == null) {
+                    Log.w("AF_PHOTO", "prepare failed: no unused profile image");
                     showPhotoLibraryMessage("No unused profile photos remain. Add more in Settings > Page Photos.");
                     return "";
                 }
@@ -1263,6 +1278,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 }
                 pendingPagePhotoUpload = request;
             }
+            Log.i("AF_PHOTO", "prepare ready type=" + type + " filename=" + filename);
             return token;
         }
 
@@ -1307,9 +1323,14 @@ public abstract class BrowserActivity extends BaseActivity {
             final WebView targetWeb = BrowserActivity.this.web;
             if (targetWeb == null) return false;
             final float scale = targetWeb.getScale();
+            Log.i("AF_PHOTO", "tap requested type=" + type + " css=" + cssX + "," + cssY
+                    + " scale=" + scale + " view=" + targetWeb.getWidth() + "x" + targetWeb.getHeight());
             final float x = (float) (cssX * scale);
             final float y = (float) (cssY * scale);
-            if (x < 0 || y < 0 || x >= targetWeb.getWidth() || y >= targetWeb.getHeight()) return false;
+            if (x < 0 || y < 0 || x >= targetWeb.getWidth() || y >= targetWeb.getHeight()) {
+                Log.w("AF_PHOTO", "tap rejected: coordinates outside WebView x=" + x + " y=" + y);
+                return false;
+            }
             targetWeb.post(() -> {
                 if (BrowserActivity.this.web == targetWeb && targetWeb.isShown()) {
                     long down = android.os.SystemClock.uptimeMillis();
@@ -1324,6 +1345,7 @@ public abstract class BrowserActivity extends BaseActivity {
                     upEvent.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
                     targetWeb.dispatchTouchEvent(upEvent);
                     upEvent.recycle();
+                    Log.i("AF_PHOTO", "tap dispatched type=" + type + " x=" + x + " y=" + y);
                 }
             });
             return true;
@@ -1418,6 +1440,7 @@ public abstract class BrowserActivity extends BaseActivity {
             + "if(window.__afPagePhotoObserver){try{window.__afPagePhotoScan&&window.__afPagePhotoScan();}catch(e){}return;}"
             + "window.__afPagePhotoObserver=true;"
             + "var state={profile:'idle',cover:'idle'};"
+            + "function dbg(s){try{AndroidFarmingPhotos.debug(s);}catch(e){}}"
             + "function text(e){return ((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();}"
             + "function visible(e){var r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>30&&r.height>25&&s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)!==0&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth;}"
             + "function findTarget(re){var root=document.querySelector('[role=main],main')||document.body;"
@@ -1429,12 +1452,14 @@ public abstract class BrowserActivity extends BaseActivity {
             + "try{if(getComputedStyle(p).cursor==='pointer')return p;}catch(x){}}return e;}"
             + "function send(type,target){if(!target||state[type]!=='idle')return;state[type]='working';"
             + "var token='';try{token=AndroidFarmingPhotos.prepare(type)||'';}catch(e){}"
-            + "if(!token){state[type]='idle';return;}"
+            + "if(!token){dbg('prepare failed type='+type);state[type]='idle';return;}"
             + "var r=target.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,tapped=false;"
             + "try{tapped=AndroidFarmingPhotos.tap(type,x,y);}catch(e){}"
-            + "if(!tapped){try{AndroidFarmingPhotos.cancel(token);}catch(e){}state[type]='idle';return;}"
+            + "dbg('target found type='+type+' tag='+target.tagName+' role='+((target.getAttribute('role')||''))+' text='+text(target).slice(0,70));"
+            + "if(!tapped){dbg('native tap rejected type='+type);try{AndroidFarmingPhotos.cancel(token);}catch(e){}state[type]='idle';return;}"
+            + "dbg('native tap accepted type='+type);"
             + "var checks=0;function verify(){var result='';try{result=AndroidFarmingPhotos.status(token);}catch(e){}"
-            + "if(result==='selected'){state[type]='done';return;}"
+            + "if(result==='selected'){dbg('chooser delivered type='+type);state[type]='done';return;}"
             + "if(result==='pending'&&checks++<20){setTimeout(verify,500);return;}"
             + "try{AndroidFarmingPhotos.cancel(token);}catch(e){}state[type]='idle';}"
             + "setTimeout(verify,500);}"
@@ -1444,6 +1469,7 @@ public abstract class BrowserActivity extends BaseActivity {
             + "if(custom){var p=findTarget(/add\\s+profile\\s+picture/i);if(p&&state.profile==='idle')send('profile',p);"
             + "var c=findTarget(/add\\s+cover\\s+photo/i);if(c&&state.cover==='idle')send('cover',c);}"
             + "else if(details){var d=findTarget(/^add\\s+photo(?:\\s+or\\s+drag\\s+and\\s+drop)?$/i);if(!d)d=findTarget(/add\\s+photo/i);"
+            + "if(dbg&&d)dbg('Page details Add photo target detected');"
             + "if(d&&state.profile==='idle')send('profile',d);}}"
             + "window.__afPagePhotoScan=scan;scan();"
             + "var observer=new MutationObserver(scan);observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true});"
