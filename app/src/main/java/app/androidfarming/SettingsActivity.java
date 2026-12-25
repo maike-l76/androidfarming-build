@@ -195,14 +195,6 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout3.addView(group4);
-        linearLayout3.addView(sectionTitleText("Page Photos"));
-        LinearLayout photoGroup = group();
-        photoGroup.addView(row("Profile & cover photo library", "Upload and manage page photos here. Profile photos can be stored in the library; the cover photo can be replaced anytime.", Ui.textButton(this, "Open", R.color.primary), new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                startActivity(new Intent(SettingsActivity.this, PagePhotoLibraryActivity.class));
-            }
-        }));
-        linearLayout3.addView(photoGroup);
         linearLayout3.addView(nameListsSection());
         linearLayout3.addView(sectionTitleText(getString(R.string.st_drive_section)));
         LinearLayout group6 = group();

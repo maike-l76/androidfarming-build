@@ -357,7 +357,7 @@ public final class Ui {
         GradientDrawable modalBg = shape(color(context, R.color.surface), dp(context, RADIUS_L));
         modalBg.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         view.setBackground(modalBg);
-        view.setElevation(dp(context, 8.0f));
+        view.setElevation(0.0f);
         Dialog dialog = new Dialog(context, R.style.CenterDialog);
         dialog.setContentView(view);
         Window window = dialog.getWindow();
