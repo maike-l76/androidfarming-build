@@ -1,29 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark palette, used when the phone is in dark mode. Same names as values/colors.xml. -->
 <resources>
-    <!-- Surfaces -->
-    <color name="bg">#FF0A0F1C</color>
-    <color name="surface">#FF131B2E</color>
-    <color name="chip">#FF1B2435</color>
-    <color name="outline">#FF25304A</color>
-    <color name="outline_strong">#FF3A4A63</color>
-    <color name="scrim">#B3070B14</color>
-    <!-- Text -->
-    <color name="text">#FFF1F5FB</color>
-    <color name="muted">#FF94A3B8</color>
-    <!-- Brand -->
-    <color name="primary">#FF818CF8</color>
-    <color name="primary_text">#FFA5B4FC</color>
-    <color name="primary_light">#FF2A2F6B</color>
-    <color name="primary_soft">#FF1A1F45</color>
+    <!-- Deliberately retain the classic light desktop palette in every system theme. -->
+    <color name="bg">#FFC0C0C0</color>
+    <color name="surface">#FFF0F0F0</color>
+    <color name="chip">#FFD6D6D6</color>
+    <color name="outline">#FF808080</color>
+    <color name="outline_strong">#FF404040</color>
+    <color name="scrim">#99000000</color>
+    <color name="text">#FF111111</color>
+    <color name="muted">#FF444444</color>
+    <color name="primary">#FF000080</color>
+    <color name="primary_text">#FF000080</color>
+    <color name="primary_light">#FFD6DFF7</color>
+    <color name="primary_soft">#FFE5E9F2</color>
     <color name="on_primary">#FFFFFFFF</color>
-    <color name="ripple">#33818CF8</color>
-    <!-- Status -->
-    <color name="success">#FF2DD4A0</color>
-    <color name="success_soft">#FF0D2B26</color>
-    <color name="warn">#FFFBBF24</color>
-    <color name="warn_soft">#FF2F260C</color>
-    <color name="login_hint">#FFFBBF24</color>
-    <color name="danger">#FFFF6B6B</color>
-    <color name="danger_soft">#FF351A1E</color>
+    <color name="ripple">#22000080</color>
+    <color name="success">#FF176B2C</color>
+    <color name="success_soft">#FFDDEBDD</color>
+    <color name="warn">#FF805000</color>
+    <color name="warn_soft">#FFF4E8C8</color>
+    <color name="login_hint">#FF805000</color>
+    <color name="danger">#FF9B1C1C</color>
+    <color name="danger_soft">#FFF4DDDD</color>
 </resources>
