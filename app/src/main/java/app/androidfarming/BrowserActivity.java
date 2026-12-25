@@ -144,6 +144,9 @@ public abstract class BrowserActivity extends BaseActivity {
     private String currentUrl = "";
     private String pageCreationName;
     private boolean pageNamePrefillAttempted;
+    private final Object pagePhotoLock = new Object();
+    private PagePhotoUploadRequest pendingPagePhotoUpload;
+    private String completedPagePhotoToken;
 
     abstract int slot();
 
@@ -318,6 +321,7 @@ public abstract class BrowserActivity extends BaseActivity {
             this.fileCallback.onReceiveValue(null);
             this.fileCallback = null;
         }
+        cancelPendingPagePhotoUpload();
         if (this.web != null) {
             ViewGroup viewGroup = (ViewGroup) this.web.getParent();
             if (viewGroup != null) {
@@ -596,6 +600,7 @@ public abstract class BrowserActivity extends BaseActivity {
         applyDataSaver();
         this.web.setOverScrollMode(2);
         this.web.addJavascriptInterface(new NameListBridge(), "AndroidFarmingNames");
+        this.web.addJavascriptInterface(new PagePhotoBridge(), "AndroidFarmingPhotos");
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(this.web, true);
@@ -696,6 +701,26 @@ public abstract class BrowserActivity extends BaseActivity {
             public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> valueCallback, WebChromeClient.FileChooserParams fileChooserParams) {
                 if (BrowserActivity.this.fileCallback != null) {
                     BrowserActivity.this.fileCallback.onReceiveValue(null);
+                }
+                PagePhotoUploadRequest automatic = BrowserActivity.this.takePendingPagePhotoUpload(fileChooserParams);
+                if (automatic != null) {
+                    Uri automaticUri = PagePhotoLibrary.uri(BrowserActivity.this, automatic.type, automatic.filename);
+                    if (automaticUri != null) {
+                        try {
+                            BrowserActivity.this.grantUriPermission(BrowserActivity.this.getPackageName(), automaticUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            valueCallback.onReceiveValue(new Uri[]{automaticUri});
+                            synchronized (BrowserActivity.this.pagePhotoLock) { BrowserActivity.this.pendingTypeForCompletedToken = automatic.type; }
+                            if (PagePhotoLibrary.PROFILE.equals(automatic.type)) {
+                                PagePhotoLibrary.completeProfileReservation(BrowserActivity.this, automatic.reservationToken);
+                            }
+                            BrowserActivity.this.completePagePhotoRequest(automatic.token);
+                            return true;
+                        } catch (Throwable uploadError) {
+                            BrowserActivity.this.releasePagePhotoRequest(automatic);
+                        }
+                    } else {
+                        BrowserActivity.this.releasePagePhotoRequest(automatic);
+                    }
                 }
                 BrowserActivity.this.fileCallback = valueCallback;
                 try {
@@ -1151,6 +1176,7 @@ public abstract class BrowserActivity extends BaseActivity {
             saveSession(true);
             prefillLogin(str);
             showPageNameSuggestions(str);
+            showPagePhotoAutomation(str);
             if (!isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && detectPage) {
                 autoDetectPage();
             } else if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named && !find.draft) {
@@ -1174,6 +1200,203 @@ public abstract class BrowserActivity extends BaseActivity {
      * Shows local page-name ideas only on Facebook's Create a Page screen.
      * Suggestions are never inserted automatically; the user chooses Copy or Refresh.
      */
+
+    /** Pending native response for the next Facebook page-photo file chooser. */
+    private static final class PagePhotoUploadRequest {
+        final String token;
+        final String type;
+        final String filename;
+        final String reservationToken;
+        final long expiresAt;
+
+        PagePhotoUploadRequest(String token, String type, String filename, String reservationToken) {
+            this.token = token;
+            this.type = type;
+            this.filename = filename;
+            this.reservationToken = reservationToken;
+            this.expiresAt = System.currentTimeMillis() + 12000L;
+        }
+    }
+
+    /** Only the Facebook page-creation observer can request a prepared image. */
+    private final class PagePhotoBridge {
+        @android.webkit.JavascriptInterface
+        public String prepare(String type) {
+            if (BrowserActivity.this.plat != Platform.FACEBOOK || !isFacebookHost(BrowserActivity.this.currentUrl)
+                    || (!PagePhotoLibrary.PROFILE.equals(type) && !PagePhotoLibrary.COVER.equals(type))) {
+                return "";
+            }
+            synchronized (pagePhotoLock) {
+                if (pendingPagePhotoUpload != null && pendingPagePhotoUpload.expiresAt > System.currentTimeMillis()) {
+                    return "";
+                }
+                if (pendingPagePhotoUpload != null) {
+                    releasePagePhotoRequest(pendingPagePhotoUpload);
+                    pendingPagePhotoUpload = null;
+                }
+            }
+
+            String filename;
+            String reservationToken = null;
+            if (PagePhotoLibrary.PROFILE.equals(type)) {
+                PagePhotoLibrary.ProfileReservation reservation = PagePhotoLibrary.reserveNextProfile(BrowserActivity.this);
+                if (reservation == null) {
+                    showPhotoLibraryMessage("No unused profile photos remain. Add more in Settings > Page Photos.");
+                    return "";
+                }
+                filename = reservation.filename;
+                reservationToken = reservation.token;
+            } else {
+                filename = getSharedPreferences("page_photo_selection", MODE_PRIVATE).getString("cover", null);
+                if (filename == null || PagePhotoLibrary.uri(BrowserActivity.this, PagePhotoLibrary.COVER, filename) == null) {
+                    showPhotoLibraryMessage("No cover photo is set. Add one in Settings > Page Photos.");
+                    return "";
+                }
+            }
+
+            String token = java.util.UUID.randomUUID().toString();
+            PagePhotoUploadRequest request = new PagePhotoUploadRequest(token, type, filename, reservationToken);
+            synchronized (pagePhotoLock) {
+                if (pendingPagePhotoUpload != null) {
+                    releasePagePhotoRequest(request);
+                    return "";
+                }
+                pendingPagePhotoUpload = request;
+            }
+            return token;
+        }
+
+        @android.webkit.JavascriptInterface
+        public String status(String token) {
+            synchronized (pagePhotoLock) {
+                if (token != null && token.equals(completedPagePhotoToken)) return "selected";
+                if (pendingPagePhotoUpload != null && token != null && token.equals(pendingPagePhotoUpload.token)) return "pending";
+                return "expired";
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        public void cancel(String token) {
+            PagePhotoUploadRequest request = null;
+            synchronized (pagePhotoLock) {
+                if (pendingPagePhotoUpload != null && token != null && token.equals(pendingPagePhotoUpload.token)) {
+                    request = pendingPagePhotoUpload;
+                    pendingPagePhotoUpload = null;
+                }
+            }
+            if (request != null) releasePagePhotoRequest(request);
+        }
+    }
+
+    private boolean isFacebookHost(String url) {
+        try {
+            Uri parsed = url == null ? null : Uri.parse(url);
+            String host = parsed == null ? null : parsed.getHost();
+            return parsed != null && "https".equalsIgnoreCase(parsed.getScheme()) && host != null
+                    && (host.equalsIgnoreCase("facebook.com") || host.toLowerCase(Locale.US).endsWith(".facebook.com"));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private boolean acceptsSingleImage(WebChromeClient.FileChooserParams params) {
+        if (params == null || params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) return false;
+        String[] types = params.getAcceptTypes();
+        if (types == null || types.length == 0) return true;
+        for (String type : types) {
+            if (type == null || type.trim().isEmpty() || "*/*".equals(type.trim())) return true;
+            if (type.toLowerCase(Locale.US).startsWith("image/")) return true;
+        }
+        return false;
+    }
+
+    private PagePhotoUploadRequest takePendingPagePhotoUpload(WebChromeClient.FileChooserParams params) {
+        PagePhotoUploadRequest request;
+        synchronized (pagePhotoLock) {
+            request = pendingPagePhotoUpload;
+            if (request == null) return null;
+            pendingPagePhotoUpload = null;
+        }
+        if (request.expiresAt < System.currentTimeMillis() || !acceptsSingleImage(params)) {
+            releasePagePhotoRequest(request);
+            return null;
+        }
+        return request;
+    }
+
+    private void completePagePhotoRequest(String token) {
+        synchronized (pagePhotoLock) {
+            completedPagePhotoToken = token;
+            completedPagePhotoType = pendingTypeForCompletedToken;
+        }
+        ui.post(() -> Toast.makeText(BrowserActivity.this,
+                PagePhotoLibrary.PROFILE.equals(lastCompletedPhotoType(token))
+                        ? "Profile photo selected automatically" : "Cover photo selected automatically",
+                Toast.LENGTH_SHORT).show());
+    }
+
+    private String lastCompletedPhotoType(String token) {
+        // The status is used only for a brief confirmation; photo selection itself is already complete.
+        return completedPagePhotoToken != null && completedPagePhotoToken.equals(token)
+                ? completedPagePhotoType : "";
+    }
+
+    private String completedPagePhotoType;
+    private String pendingTypeForCompletedToken;
+
+    private void releasePagePhotoRequest(PagePhotoUploadRequest request) {
+        if (request != null && PagePhotoLibrary.PROFILE.equals(request.type) && request.reservationToken != null) {
+            PagePhotoLibrary.releaseProfileReservation(this, request.reservationToken);
+        }
+    }
+
+    private void cancelPendingPagePhotoUpload() {
+        PagePhotoUploadRequest request;
+        synchronized (pagePhotoLock) {
+            request = pendingPagePhotoUpload;
+            pendingPagePhotoUpload = null;
+        }
+        releasePagePhotoRequest(request);
+    }
+
+    private void showPhotoLibraryMessage(String message) {
+        ui.post(() -> Toast.makeText(BrowserActivity.this, message, Toast.LENGTH_LONG).show());
+    }
+
+    /**
+     * Detects the two Facebook page-setup layouts shown in the app:
+     * Page details has one "Add photo" target; Customise your Page has separate
+     * Profile and Cover targets. The browser's normal file picker remains available
+     * for every other upload field.
+     */
+    private void showPagePhotoAutomation(String url) {
+        if (plat != Platform.FACEBOOK || web == null || !isFacebookHost(url)) return;
+        String js = "(function(){"
+            + "if(window.__afPagePhotoObserver)return;window.__afPagePhotoObserver=true;"
+            + "var done={details:false,profile:false,cover:false};"
+            + "function text(e){return ((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();}"
+            + "function findTarget(re){var root=document.querySelector('[role=main],main')||document.body;"
+            + "var nodes=Array.prototype.slice.call(root.querySelectorAll('button,[role=button],label,[tabindex],div,span'));"
+            + "nodes=nodes.filter(function(e){var t=text(e);return t&&t.length<90&&re.test(t);});"
+            + "nodes.sort(function(a,b){return text(a).length-text(b).length;});if(!nodes.length)return null;"
+            + "var e=nodes[0],p=e.closest('button,[role=button],label,[tabindex]');"
+            + "return p||e.parentElement||e;}"
+            + "function send(type,target){if(!target)return false;var token='';try{token=AndroidFarmingPhotos.prepare(type)||'';}catch(e){}"
+            + "if(!token)return true;try{target.click();}catch(e){try{AndroidFarmingPhotos.cancel(token);}catch(x){}return true;}"
+            + "var checks=0;function verify(){var s='';try{s=AndroidFarmingPhotos.status(token);}catch(e){}"
+            + "if(s==='selected')return;if(s==='pending'&&checks++<4){setTimeout(verify,500);return;}"
+            + "if(s!=='selected'){try{AndroidFarmingPhotos.cancel(token);}catch(e){}}}setTimeout(verify,1200);return true;}"
+            + "function scan(){if(!document.body)return;var body=text(document.body);"
+            + "var custom=/customi[sz]e your page/i.test(body);"
+            + "var details=!custom&&/page details/i.test(body)&&/add photo/i.test(body);"
+            + "if(custom){var p=findTarget(/add profile picture/i);if(p&&!done.profile){done.profile=true;send('profile',p);}"
+            + "var c=findTarget(/add cover photo/i);if(c&&!done.cover){done.cover=true;setTimeout(function(){send('cover',c);},900);}}"
+            + "else if(details){var d=findTarget(/^add photo$|add photo/i);if(d&&!done.details){done.details=true;send('profile',d);}}}"
+            + "scan();var observer=new MutationObserver(scan);observer.observe(document.body,{childList:true,subtree:true,characterData:true});"
+            + "setInterval(scan,900);})();";
+        web.evaluateJavascript(js, null);
+    }
+
     private final class NameListBridge {
         @android.webkit.JavascriptInterface
         public String nextName() {
