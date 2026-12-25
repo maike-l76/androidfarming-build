@@ -185,9 +185,10 @@ public final class PagePhotoLibrary {
 
     private static void writeUsage(RandomAccessFile raf, Usage usage) throws IOException {
         StringBuilder out = new StringBuilder();
-        for (String name : usage.used) out.append("U\\t").append(name).append('\\n');
+        for (String name : usage.used) out.append("U").append((char) 9).append(name).append((char) 10);
         for (String[] row : usage.reserved) {
-            out.append("R\\t").append(row[0]).append('\\t').append(row[1]).append('\\t').append(row[2]).append('\\n');
+            out.append("R").append((char) 9).append(row[0]).append((char) 9)
+                    .append(row[1]).append((char) 9).append(row[2]).append((char) 10);
         }
         raf.setLength(0);
         raf.seek(0);
