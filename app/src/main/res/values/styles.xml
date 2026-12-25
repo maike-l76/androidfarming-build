@@ -1,36 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Colours come from the dark tool palette in colors.xml. -->
-    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/muted</item>
         <item name="android:textColorHint">@color/muted</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorPrimary">@color/primary</item>
-        <item name="android:colorPrimaryDark">@color/bg</item>
+        <item name="android:colorPrimaryDark">@color/primary</item>
         <item name="android:colorAccent">@color/primary</item>
         <item name="android:colorControlActivated">@color/primary</item>
         <item name="android:colorControlNormal">@color/muted</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowAnimationStyle">@style/ScreenAnimation</item>
         <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
-        <!-- Popup menus (⋮) and dropdown lists: the system default is a white box, which made the
-             light night-mode text unreadable. They now use the same surface colour as the rest. -->
         <item name="android:popupMenuStyle">@style/AppPopupMenu</item>
         <item name="android:listPopupWindowStyle">@style/AppPopupMenu</item>
         <item name="android:dropDownListViewStyle">@style/AppDropDownList</item>
     </style>
-    <style name="AppPopupMenu" parent="@android:style/Widget.Material.PopupMenu">
-        <item name="android:popupBackground">@drawable/popup_bg</item>
-        <item name="android:popupElevation">8dp</item>
+    <style name="AppPopupMenu" parent="@android:style/Widget.Material.Light.PopupMenu">
+        <item name="android:popupBackground">@color/surface</item>
+        <item name="android:popupElevation">2dp</item>
     </style>
-    <style name="AppDropDownList" parent="@android:style/Widget.Material.ListView.DropDown">
-        <item name="android:divider">@null</item>
+    <style name="AppDropDownList" parent="@android:style/Widget.Material.Light.ListView.DropDown">
+        <item name="android:divider">@color/outline</item>
     </style>
-    <!-- Every system dialog (AlertDialog) uses the app's colour tokens, so text and background always match. -->
-    <style name="AppDialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+    <style name="AppDialogTheme" parent="@android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:windowBackground">@color/surface</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/muted</item>
@@ -39,33 +35,27 @@
         <item name="android:buttonBarNegativeButtonStyle">@style/AppDialogButton</item>
         <item name="android:buttonBarNeutralButtonStyle">@style/AppDialogButton</item>
     </style>
-    <style name="AppDialogButton" parent="@android:style/Widget.Material.Button.Borderless">
+    <style name="AppDialogButton" parent="@android:style/Widget.Material.Light.Button.Borderless">
         <item name="android:textColor">@color/primary</item>
     </style>
-    <!-- Smooth, consistent slide and fade between screens (system animation speed is respected). -->
     <style name="ScreenAnimation" parent="">
-        <item name="android:activityOpenEnterAnimation">@anim/screen_open_in</item>
-        <item name="android:activityOpenExitAnimation">@anim/screen_open_out</item>
-        <item name="android:activityCloseEnterAnimation">@anim/screen_close_in</item>
-        <item name="android:activityCloseExitAnimation">@anim/screen_close_out</item>
+        <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:activityOpenExitAnimation">@android:anim/fade_out</item>
+        <item name="android:activityCloseEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:activityCloseExitAnimation">@android:anim/fade_out</item>
     </style>
-    <style name="BottomSheetDialog" parent="@android:style/Theme.Material.Dialog.NoActionBar">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowAnimationStyle">@style/SheetAnimation</item>
-        <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:colorAccent">@color/primary</item>
-    </style>
-    <style name="CenterDialog" parent="@android:style/Theme.Material.Dialog.NoActionBar">
+    <style name="BottomSheetDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:colorAccent">@color/primary</item>
     </style>
-    <style name="SheetAnimation" parent="">
-        <item name="android:windowEnterAnimation">@anim/sheet_in</item>
-        <item name="android:windowExitAnimation">@anim/sheet_out</item>
+    <style name="CenterDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:colorAccent">@color/primary</item>
     </style>
     <style name="SplashTheme" parent="@style/AppTheme">
         <item name="android:windowBackground">@drawable/ic_launcher_bg</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>
