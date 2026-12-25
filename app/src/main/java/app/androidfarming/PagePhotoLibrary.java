@@ -4,18 +4,44 @@ import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
+import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.RandomAccessFile;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /** Private, app-local library for user-supplied page profile and cover images. */
 public final class PagePhotoLibrary {
     public static final String PROFILE = "profile";
     public static final String COVER = "cover";
+    private static final long RESERVATION_MAX_AGE_MS = 30000L;
+    private static final Object USAGE_LOCK = new Object();
+
     private PagePhotoLibrary() {}
+
+    public static final class ProfileReservation {
+        public final String token;
+        public final String filename;
+        ProfileReservation(String token, String filename) {
+            this.token = token;
+            this.filename = filename;
+        }
+    }
+
+    private static final class Usage {
+        final Set<String> used = new HashSet<>();
+        final List<String[]> reserved = new ArrayList<>();
+    }
 
     private static File folder(Context c, String type) {
         if (!PROFILE.equals(type) && !COVER.equals(type)) throw new IllegalArgumentException("Invalid photo type");
@@ -34,7 +60,7 @@ public final class PagePhotoLibrary {
         String ext = original != null && original.lastIndexOf('.') >= 0
                 ? original.substring(original.lastIndexOf('.')).replaceAll("[^A-Za-z0-9.]", "")
                 : ".img";
-        File out = new File(dir, System.currentTimeMillis() + "-" + java.util.UUID.randomUUID().toString().substring(0,8) + ext);
+        File out = new File(dir, System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 8) + ext);
         long total = 0;
         try (InputStream in = c.getContentResolver().openInputStream(source);
              FileOutputStream stream = new FileOutputStream(out)) {
@@ -72,14 +98,152 @@ public final class PagePhotoLibrary {
         return names;
     }
 
+    /**
+     * Reserves a never-before-used profile image across all isolated browser processes.
+     * The small file lock prevents two account windows from choosing the same photo.
+     */
+    public static ProfileReservation reserveNextProfile(Context c) {
+        List<String> profiles = list(c, PROFILE);
+        if (profiles.isEmpty()) return null;
+        synchronized (USAGE_LOCK) {
+            File stateFile = new File(c.getFilesDir(), "profile-photo-usage.txt");
+            try (RandomAccessFile raf = new RandomAccessFile(stateFile, "rw");
+                 FileChannel channel = raf.getChannel();
+                 FileLock ignored = channel.lock()) {
+                Usage usage = readUsage(raf);
+                long now = System.currentTimeMillis();
+                usage.reserved.removeIf(row -> now - Long.parseLong(row[1]) > RESERVATION_MAX_AGE_MS);
+                Set<String> blocked = new HashSet<>(usage.used);
+                for (String[] row : usage.reserved) blocked.add(row[2]);
+                List<String> available = new ArrayList<>();
+                for (String name : profiles) if (!blocked.contains(name)) available.add(name);
+                if (available.isEmpty()) {
+                    writeUsage(raf, usage);
+                    return null;
+                }
+                Collections.shuffle(available);
+                String filename = available.get(0);
+                String token = UUID.randomUUID().toString();
+                usage.reserved.add(new String[]{token, String.valueOf(now), filename});
+                writeUsage(raf, usage);
+                return new ProfileReservation(token, filename);
+            } catch (Exception e) {
+                return null;
+            }
+        }
+    }
+
+    public static void completeProfileReservation(Context c, String token) {
+        updateReservation(c, token, true);
+    }
+
+    public static void releaseProfileReservation(Context c, String token) {
+        updateReservation(c, token, false);
+    }
+
+    private static void updateReservation(Context c, String token, boolean markUsed) {
+        if (token == null || token.isEmpty()) return;
+        synchronized (USAGE_LOCK) {
+            File stateFile = new File(c.getFilesDir(), "profile-photo-usage.txt");
+            try (RandomAccessFile raf = new RandomAccessFile(stateFile, "rw");
+                 FileChannel channel = raf.getChannel();
+                 FileLock ignored = channel.lock()) {
+                Usage usage = readUsage(raf);
+                String filename = null;
+                for (int i = usage.reserved.size() - 1; i >= 0; i--) {
+                    String[] row = usage.reserved.get(i);
+                    if (token.equals(row[0])) {
+                        filename = row[2];
+                        usage.reserved.remove(i);
+                        break;
+                    }
+                }
+                if (markUsed && filename != null) usage.used.add(filename);
+                writeUsage(raf, usage);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private static Usage readUsage(RandomAccessFile raf) throws IOException {
+        Usage usage = new Usage();
+        long length = raf.length();
+        if (length <= 0 || length > 1024 * 1024) return usage;
+        byte[] bytes = new byte[(int) length];
+        raf.seek(0);
+        raf.readFully(bytes);
+        String content = new String(bytes, StandardCharsets.UTF_8);
+        for (String line : content.split("\\R")) {
+            String[] parts = line.split("\\t", -1);
+            if (parts.length == 2 && "U".equals(parts[0])) usage.used.add(parts[1]);
+            else if (parts.length == 4 && "R".equals(parts[0])) {
+                try { usage.reserved.add(new String[]{parts[1], parts[2], parts[3]}); }
+                catch (Exception ignored) {}
+            }
+        }
+        return usage;
+    }
+
+    private static void writeUsage(RandomAccessFile raf, Usage usage) throws IOException {
+        StringBuilder out = new StringBuilder();
+        for (String name : usage.used) out.append("U\\t").append(name).append('\\n');
+        for (String[] row : usage.reserved) {
+            out.append("R\\t").append(row[0]).append('\\t').append(row[1]).append('\\t').append(row[2]).append('\\n');
+        }
+        raf.setLength(0);
+        raf.seek(0);
+        raf.write(out.toString().getBytes(StandardCharsets.UTF_8));
+        raf.getFD().sync();
+    }
+
+    public static int usedProfileCount(Context c) {
+        synchronized (USAGE_LOCK) {
+            File stateFile = new File(c.getFilesDir(), "profile-photo-usage.txt");
+            try (RandomAccessFile raf = new RandomAccessFile(stateFile, "rw");
+                 FileChannel channel = raf.getChannel();
+                 FileLock ignored = channel.lock()) {
+                Usage usage = readUsage(raf);
+                long now = System.currentTimeMillis();
+                usage.reserved.removeIf(row -> now - Long.parseLong(row[1]) > RESERVATION_MAX_AGE_MS);
+                writeUsage(raf, usage);
+                return usage.used.size();
+            } catch (Exception e) { return 0; }
+        }
+    }
+
+    public static int remainingProfileCount(Context c) {
+        synchronized (USAGE_LOCK) {
+            File stateFile = new File(c.getFilesDir(), "profile-photo-usage.txt");
+            try (RandomAccessFile raf = new RandomAccessFile(stateFile, "rw");
+                 FileChannel channel = raf.getChannel();
+                 FileLock ignored = channel.lock()) {
+                Usage usage = readUsage(raf);
+                long now = System.currentTimeMillis();
+                usage.reserved.removeIf(row -> now - Long.parseLong(row[1]) > RESERVATION_MAX_AGE_MS);
+                Set<String> blocked = new HashSet<>(usage.used);
+                for (String[] row : usage.reserved) blocked.add(row[2]);
+                writeUsage(raf, usage);
+                int count = 0;
+                for (String name : list(c, PROFILE)) if (!blocked.contains(name)) count++;
+                return count;
+            } catch (Exception e) { return 0; }
+        }
+    }
+
+    /** Return a content:// URI that WebView can consume through the declared FileProvider. */
     public static Uri uri(Context c, String type, String name) {
         if (name == null || name.contains("/") || name.contains("\\\\")) return null;
         File f = new File(folder(c, type), name);
-        return f.isFile() ? Uri.fromFile(f) : null;
+        if (!f.isFile()) return null;
+        try {
+            return FileProvider.getUriForFile(c, c.getPackageName() + ".reports", f);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public static void delete(Context c, String type, String name) {
-        Uri ignored = uri(c, type, name);
-        if (ignored != null) new File(folder(c, type), name).delete();
+        if (name == null || name.contains("/") || name.contains("\\\\")) return;
+        File f = new File(folder(c, type), name);
+        if (f.isFile()) f.delete();
     }
 }
