@@ -105,7 +105,7 @@ public final class PageControlActivity extends BaseActivity {
         this.target.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), 0);
         this.target.setTextSize(2, 16.0f);
         this.target.setTextColor(Ui.color(this, R.color.text));
-        this.target.setBackground(Ui.card(this, 16.0f));
+        this.target.setBackground(Ui.card(this, Ui.RADIUS_M));
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 54.0f));
         layoutParams2.topMargin = Ui.dp(this, 14.0f);
         linearLayout3.addView(this.target, layoutParams2);
