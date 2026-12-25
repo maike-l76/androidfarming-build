@@ -8,10 +8,10 @@
     <dimen name="space_l">16dp</dimen>
     <dimen name="space_xl">24dp</dimen>
     <!-- Corner radius (dp) -->
-    <dimen name="radius_s">10dp</dimen>
-    <dimen name="radius_m">14dp</dimen>
-    <dimen name="radius_card">16dp</dimen>
-    <dimen name="radius_l">20dp</dimen>
+    <dimen name="radius_s">6dp</dimen>
+    <dimen name="radius_m">8dp</dimen>
+    <dimen name="radius_card">8dp</dimen>
+    <dimen name="radius_l">10dp</dimen>
     <!-- Touch target height (dp) -->
     <dimen name="touch_min">44dp</dimen>
     <!-- Type scale (sp): caption, small, body, large, title, headline, screen, display -->
