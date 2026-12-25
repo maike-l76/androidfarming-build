@@ -31,12 +31,12 @@ public final class Ui {
     public static final int WRAP = -2;
 
     // Design tokens (dp / sp). Mirrored in res/values/dimens.xml.
-    public static final float SPACE_S = 8f;
-    public static final float SPACE_M = 12f;
-    public static final float SPACE_L = 16f;
-    public static final float RADIUS_M = 3f;
-    public static final float RADIUS_CARD = 3f;
-    public static final float RADIUS_L = 4f;
+    public static final float SPACE_S = 6f;
+    public static final float SPACE_M = 10f;
+    public static final float SPACE_L = 14f;
+    public static final float RADIUS_M = 8f;
+    public static final float RADIUS_CARD = 8f;
+    public static final float RADIUS_L = 10f;
     public static final float TOUCH_MIN = 44f;
     public static final float TEXT_CAPTION = 12f;
     public static final float TEXT_SMALL = 13f;
@@ -100,7 +100,7 @@ public final class Ui {
 
     /** A white card with a hairline border. */
     public static GradientDrawable card(Context context, float f) {
-        GradientDrawable shape = shape(color(context, R.color.surface), dp(context, 3.0f));
+        GradientDrawable shape = shape(color(context, R.color.surface), dp(context, 8.0f));
         shape.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         return shape;
     }
@@ -213,10 +213,10 @@ public final class Ui {
         TextView text = text(context, charSequence, TEXT_LARGE - 1f, textColor, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, 46.0f));
+        text.setMinHeight(dp(context, 44.0f));
         text.setLetterSpacing(0.01f);
         text.setPadding(dp(context, 16.0f), dp(context, 6.0f), dp(context, 16.0f), dp(context, 6.0f));
-        GradientDrawable fill = shape(color(context, fillColor), dp(context, 3.0f));
+        GradientDrawable fill = shape(color(context, fillColor), dp(context, 8.0f));
         fill.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         text.setElevation(0.0f);
         text.setLetterSpacing(0.0f);
