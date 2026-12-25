@@ -178,10 +178,6 @@
             android:exported="false"
             android:screenOrientation="sensorLandscape"/>
         <activity
-            android:name="app.androidfarming.PagePhotoLibraryActivity"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
-        <activity
             android:name="app.androidfarming.PageCreationActivity"
             android:exported="false"
             android:screenOrientation="sensorLandscape"/>
