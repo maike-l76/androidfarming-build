@@ -1275,6 +1275,42 @@ public abstract class BrowserActivity extends BaseActivity {
             }
         }
 
+        /**
+         * Dispatch a real WebView touch sequence at the detected Facebook upload tile.
+         * A DOM element.click() is synthetic and may not open Android's file chooser.
+         */
+        @android.webkit.JavascriptInterface
+        public boolean tap(String type, double cssX, double cssY) {
+            synchronized (pagePhotoLock) {
+                if (pendingPagePhotoUpload == null || !type.equals(pendingPagePhotoUpload.type)
+                        || pendingPagePhotoUpload.expiresAt <= System.currentTimeMillis()) return false;
+            }
+            if (!Double.isFinite(cssX) || !Double.isFinite(cssY) || cssX < 0 || cssY < 0) return false;
+            final WebView targetWeb = BrowserActivity.this.web;
+            if (targetWeb == null) return false;
+            final float scale = targetWeb.getScale();
+            final float x = (float) (cssX * scale);
+            final float y = (float) (cssY * scale);
+            if (x < 0 || y < 0 || x >= targetWeb.getWidth() || y >= targetWeb.getHeight()) return false;
+            targetWeb.post(() -> {
+                if (BrowserActivity.this.web != targetWeb || targetWeb.isShown()) {
+                    long down = android.os.SystemClock.uptimeMillis();
+                    android.view.MotionEvent downEvent = android.view.MotionEvent.obtain(
+                            down, down, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+                    downEvent.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                    targetWeb.dispatchTouchEvent(downEvent);
+                    downEvent.recycle();
+                    android.view.MotionEvent upEvent = android.view.MotionEvent.obtain(
+                            down, android.os.SystemClock.uptimeMillis() + 70,
+                            android.view.MotionEvent.ACTION_UP, x, y, 0);
+                    upEvent.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                    targetWeb.dispatchTouchEvent(upEvent);
+                    upEvent.recycle();
+                }
+            });
+            return true;
+        }
+
         @android.webkit.JavascriptInterface
         public void cancel(String token) {
             PagePhotoUploadRequest request = null;
@@ -1366,14 +1402,17 @@ public abstract class BrowserActivity extends BaseActivity {
             + "function text(e){return ((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();}"
             + "function findTarget(re){var root=document.querySelector('[role=main],main')||document.body;"
             + "var nodes=Array.prototype.slice.call(root.querySelectorAll('button,[role=button],label,[tabindex],div,span'));"
-            + "nodes=nodes.filter(function(e){var t=text(e);return t&&t.length<90&&re.test(t);});"
+            + "nodes=nodes.filter(function(e){var t=text(e);var r=e.getBoundingClientRect();return t&&t.length<90&&re.test(t)&&r.width>30&&r.height>25;});"
             + "nodes.sort(function(a,b){return text(a).length-text(b).length;});if(!nodes.length)return null;"
-            + "var e=nodes[0],p=e.closest('button,[role=button],label,[tabindex]');"
-            + "return p||e.parentElement||e;}"
+            + "var e=nodes[0],p=e;for(var i=0;i<6&&p&&p!==root;i++,p=p.parentElement){"
+            + "if(p.matches('button,[role=button],label,[tabindex]'))return p;"
+            + "try{if(getComputedStyle(p).cursor==='pointer')return p;}catch(x){}}return e;}"
             + "function send(type,target){if(!target)return false;var token='';try{token=AndroidFarmingPhotos.prepare(type)||'';}catch(e){}"
-            + "if(!token)return true;try{target.click();}catch(e){try{AndroidFarmingPhotos.cancel(token);}catch(x){}return true;}"
+            + "if(!token)return true;var r=target.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;"
+            + "var tapped=false;try{tapped=AndroidFarmingPhotos.tap(type,x,y);}catch(e){}"
+            + "if(!tapped){try{AndroidFarmingPhotos.cancel(token);}catch(e){}return true;}"
             + "var checks=0;function verify(){var s='';try{s=AndroidFarmingPhotos.status(token);}catch(e){}"
-            + "if(s==='selected')return;if(s==='pending'&&checks++<4){if(checks===2){try{target.click();}catch(e){}}setTimeout(verify,500);return;}"
+            + "if(s==='selected')return;if(s==='pending'&&checks++<8){setTimeout(verify,500);return;}"
             + "if(s!=='selected'){try{AndroidFarmingPhotos.cancel(token);}catch(e){}}}setTimeout(verify,1200);return true;}"
             + "function scan(){if(!document.body)return;var body=text(document.body);"
             + "var custom=/customi[sz]e your page/i.test(body);"
