@@ -1266,6 +1266,24 @@ public abstract class BrowserActivity extends BaseActivity {
             return token;
         }
 
+        /** Return the reserved image bytes only to the active Facebook page-photo flow. */
+        @android.webkit.JavascriptInterface
+        public String image(String token) {
+            PagePhotoUploadRequest request;
+            synchronized (pagePhotoLock) {
+                request = pendingPagePhotoUpload;
+                if (request == null || token == null || !token.equals(request.token)
+                        || request.expiresAt <= System.currentTimeMillis()) return "";
+            }
+            String encoded = PagePhotoLibrary.base64(BrowserActivity.this, request.type, request.filename);
+            if (encoded == null || encoded.isEmpty()) return "";
+            String lower = request.filename.toLowerCase(Locale.US);
+            String mime = lower.endsWith(".png") ? "image/png"
+                    : (lower.endsWith(".webp") ? "image/webp"
+                    : (lower.endsWith(".gif") ? "image/gif" : "image/jpeg"));
+            return mime + "|" + request.filename + "|" + encoded;
+        }
+
         @android.webkit.JavascriptInterface
         public String status(String token) {
             synchronized (pagePhotoLock) {
@@ -1408,12 +1426,20 @@ public abstract class BrowserActivity extends BaseActivity {
             + "if(p.matches('button,[role=button],label,[tabindex]'))return p;"
             + "try{if(getComputedStyle(p).cursor==='pointer')return p;}catch(x){}}return e;}"
             + "function send(type,target){if(!target)return false;var token='';try{token=AndroidFarmingPhotos.prepare(type)||'';}catch(e){}"
-            + "if(!token)return true;var r=target.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;"
-            + "var tapped=false;try{tapped=AndroidFarmingPhotos.tap(type,x,y);}catch(e){}"
-            + "if(!tapped){try{AndroidFarmingPhotos.cancel(token);}catch(e){}return true;}"
-            + "var checks=0;function verify(){var s='';try{s=AndroidFarmingPhotos.status(token);}catch(e){}"
-            + "if(s==='selected')return;if(s==='pending'&&checks++<8){setTimeout(verify,500);return;}"
-            + "if(s!=='selected'){try{AndroidFarmingPhotos.cancel(token);}catch(e){}}}setTimeout(verify,1200);return true;}"
+            + "if(!token)return true;var payload='';try{payload=AndroidFarmingPhotos.image(token)||'';}catch(e){}"
+            + "if(!payload){try{AndroidFarmingPhotos.cancel(token);}catch(e){}return true;}"
+            + "var parts=payload.split('|'),mime=parts[0],name=parts[1],raw=parts[2]||'';"
+            + "try{var bin=atob(raw),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);"
+            + "var file=new File([bytes],name,{type:mime,lastModified:Date.now()}),dt=new DataTransfer();dt.items.add(file);"
+            + "var input=target.querySelector&&target.querySelector('input[type=file]');"
+            + "if(!input){var parent=target;for(var n=0;n<5&&parent&&!input;n++,parent=parent.parentElement){input=parent.querySelector&&parent.querySelector('input[type=file]');}}"
+            + "var dropTargets=[target];if(target.parentElement)dropTargets.push(target.parentElement);"
+            + "dropTargets.forEach(function(el){['dragenter','dragover','drop'].forEach(function(kind){var ev;try{ev=new DragEvent(kind,{bubbles:true,cancelable:true,dataTransfer:dt});}catch(e){ev=document.createEvent('Event');ev.initEvent(kind,true,true);try{Object.defineProperty(ev,'dataTransfer',{value:dt});}catch(x){}}el.dispatchEvent(ev);});});"
+            + "if(input){try{input.files=dt.files;}catch(e){}input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}"
+            + "}catch(dropError){try{AndroidFarmingPhotos.cancel(token);}catch(e){}return true;}"
+            + "var checks=0;function verify(){var state='';try{state=AndroidFarmingPhotos.status(token);}catch(e){}"
+            + "if(state==='selected')return;if(state==='pending'&&checks++<10){setTimeout(verify,600);return;}"
+            + "if(state!=='selected'){try{AndroidFarmingPhotos.cancel(token);}catch(e){}}}setTimeout(verify,1200);return true;}"
             + "function scan(){if(!document.body)return;var body=text(document.body);"
             + "var custom=/customi[sz]e your page/i.test(body);"
             + "var details=!custom&&/page details/i.test(body)&&/add photo/i.test(body);"

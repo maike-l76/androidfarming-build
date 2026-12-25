@@ -344,6 +344,22 @@ public final class PagePhotoLibrary {
         }
     }
 
+    /** Read a private library image for the WebView's HTML5 drag-and-drop bridge. */
+    public static String base64(Context c, String type, String name) {
+        if (name == null || name.contains("/") || name.contains("\\\\")) return null;
+        File f = new File(folder(c, type), name);
+        if (!f.isFile() || f.length() <= 0 || f.length() > 15L * 1024L * 1024L) return null;
+        try (InputStream in = new java.io.FileInputStream(f);
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     public static void delete(Context c, String type, String name) {
         if (name == null || name.contains("/") || name.contains("\\\\")) return;
         File f = new File(folder(c, type), name);
