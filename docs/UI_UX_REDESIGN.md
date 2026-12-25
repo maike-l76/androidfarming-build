@@ -31,3 +31,10 @@
 - Refine Settings page content rhythm and desktop navigation/watermark proportions.
 - Preserve all existing actions, listeners, account/session data, automation, order queue/retry, and floating-window lifecycle.
 - Validation required: assembleDebug + lintDebug in CI, then manual checks on compact phone, large phone, landscape, light/dark, and active multi-window runs. A successful build is not a substitute for device testing.
+
+
+## Lightweight follow-up (1.10.381)
+- Removed the page profile/cover image library and automatic image-upload bridge, including its Settings destination and WebView hooks. The standard manual file picker remains for user-initiated uploads.
+- Kept the Create Page shortcut but reduced its screen to a page name, account selection, and Continue action; images are added manually on Facebook.
+- Keep screens flat and light: white surfaces, soft warm-yellow accent, thin borders, no card/dialog elevation, compact spacing, and no decorative entrance animation.
+- Preserve dark-mode resources, existing navigation, account data, order execution, floating windows, and Auto Clicker behavior.
