@@ -39,8 +39,9 @@ public final class SessionManager {
                     int indexOf = str2.indexOf(61);
                     if (indexOf > 0) {
                         String trim = str2.substring(0, indexOf).trim();
-                        if (allowedCookie(platform, trim)) {
-                            linkedHashMap.put(trim, str2.substring(indexOf + 1).trim());
+                        String cookieValue = str2.substring(indexOf + 1).trim();
+                        if (allowedCookie(platform, trim) && safeCookieValue(cookieValue)) {
+                            linkedHashMap.put(trim, cookieValue);
                         }
                     }
                 }
@@ -186,9 +187,12 @@ public final class SessionManager {
         final java.util.List<String> lines = new java.util.ArrayList<>();
         for (String str2 : str.split(";")) {
             int indexOf = str2.indexOf(61);
-            if (indexOf > 0 && allowedCookie(platform, str2.substring(0, indexOf).trim())) {
+            if (indexOf > 0) {
                 String trim = str2.substring(0, indexOf).trim();
-                lines.add(trim + "=" + str2.substring(indexOf + 1).trim() + "; Domain=" + platform.domain + "; Path=/; Secure; Max-Age=" + ONE_YEAR + (platform.httpOnly.contains(trim) ? "; HttpOnly" : ""));
+                String cookieValue = str2.substring(indexOf + 1).trim();
+                if (allowedCookie(platform, trim) && safeCookieValue(cookieValue)) {
+                    lines.add(trim + "=" + cookieValue + "; Domain=" + platform.domain + "; Path=/; Secure; Max-Age=" + ONE_YEAR + (platform.httpOnly.contains(trim) ? "; HttpOnly" : ""));
+                }
             }
         }
         if (lines.isEmpty()) {
@@ -224,13 +228,31 @@ public final class SessionManager {
         return value(saved, "xs") != null && value(fresh, "xs") == null;
     }
 
-    /** False when a captured login is another account's: its user id differs from the account's saved one. */
+    /**
+     * A saved account with a known user id accepts only a capture that explicitly identifies
+     * that same user. Missing identity cookies are treated as an incomplete session, not a match.
+     */
     public static boolean belongsTo(String capture, Platform platform, String userId) {
         if (userId == null || userId.isEmpty()) {
             return true;
         }
         String live = value(capture, platform.userCookie);
-        return live == null || live.equals(userId);
+        return live != null && !live.isEmpty() && live.equals(userId);
+    }
+
+    /**
+     * Cookie values are inserted into Set-Cookie headers during restore. Reject separators,
+     * quotes, whitespace and control/non-ASCII characters to prevent header injection.
+     */
+    private static boolean safeCookieValue(String value) {
+        if (value == null || value.isEmpty()) return false;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c < 0x21 || c > 0x7e || c == '"' || c == ',' || c == ';' || c == 92) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static boolean allowedCookie(Platform platform, String str) {
