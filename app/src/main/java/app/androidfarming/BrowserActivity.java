@@ -16,7 +16,6 @@ import android.os.Environment;
 import android.os.Message;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -145,9 +144,6 @@ public abstract class BrowserActivity extends BaseActivity {
     private String currentUrl = "";
     private String pageCreationName;
     private boolean pageNamePrefillAttempted;
-    private final Object pagePhotoLock = new Object();
-    private PagePhotoUploadRequest pendingPagePhotoUpload;
-    private String completedPagePhotoToken;
 
     abstract int slot();
 
@@ -246,7 +242,6 @@ public abstract class BrowserActivity extends BaseActivity {
             if (target != null && this.web != null) {
                 setIntent(intent);
                 hideError();
-                this.web.evaluateJavascript("if(window.__afResetPagePhotos)window.__afResetPagePhotos();", null);
                 this.web.loadUrl(Links.forMode(target, this.desktop));
             }
         }
@@ -323,7 +318,6 @@ public abstract class BrowserActivity extends BaseActivity {
             this.fileCallback.onReceiveValue(null);
             this.fileCallback = null;
         }
-        cancelPendingPagePhotoUpload();
         if (this.web != null) {
             ViewGroup viewGroup = (ViewGroup) this.web.getParent();
             if (viewGroup != null) {
@@ -602,7 +596,6 @@ public abstract class BrowserActivity extends BaseActivity {
         applyDataSaver();
         this.web.setOverScrollMode(2);
         this.web.addJavascriptInterface(new NameListBridge(), "AndroidFarmingNames");
-        this.web.addJavascriptInterface(new PagePhotoBridge(), "AndroidFarmingPhotos");
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(this.web, true);
@@ -701,38 +694,18 @@ public abstract class BrowserActivity extends BaseActivity {
 
             @Override // android.webkit.WebChromeClient
             public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> valueCallback, WebChromeClient.FileChooserParams fileChooserParams) {
-                Log.i("AF_PHOTO", "file chooser callback mode=" + (fileChooserParams == null ? -1 : fileChooserParams.getMode())
-                        + " accept=" + java.util.Arrays.toString(fileChooserParams == null ? null : fileChooserParams.getAcceptTypes()));
                 if (BrowserActivity.this.fileCallback != null) {
                     BrowserActivity.this.fileCallback.onReceiveValue(null);
                 }
-                PagePhotoUploadRequest automatic = BrowserActivity.this.takePendingPagePhotoUpload(fileChooserParams);
-                if (automatic != null) {
-                    Log.i("AF_PHOTO", "automatic chooser matched type=" + automatic.type + " filename=" + automatic.filename);
-                    Uri automaticUri = PagePhotoLibrary.uri(BrowserActivity.this, automatic.type, automatic.filename);
-                    if (automaticUri != null) {
-                        try {
-                            BrowserActivity.this.grantUriPermission(BrowserActivity.this.getPackageName(), automaticUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            valueCallback.onReceiveValue(new Uri[]{automaticUri});
-                            Log.i("AF_PHOTO", "automatic URI delivered type=" + automatic.type + " uri=" + automaticUri);
-                            if (PagePhotoLibrary.PROFILE.equals(automatic.type)) {
-                                PagePhotoLibrary.completeProfileReservation(BrowserActivity.this, automatic.reservationToken);
-                            }
-                            BrowserActivity.this.completePagePhotoRequest(automatic.token, automatic.type);
-                            return true;
-                        } catch (Throwable uploadError) {
-                            BrowserActivity.this.releasePagePhotoRequest(automatic);
-                        }
-                    } else {
-                        BrowserActivity.this.releasePagePhotoRequest(automatic);
-                    }
+                if (fileChooserParams == null) {
+                    valueCallback.onReceiveValue(null);
+                    return true;
                 }
-                Log.w("AF_PHOTO", "no automatic request matched; opening manual picker");
                 BrowserActivity.this.fileCallback = valueCallback;
                 try {
                     BrowserActivity.this.startActivityForResult(fileChooserParams.createIntent(), BrowserActivity.REQ_FILE);
                 } catch (Exception e) {
-                    // The default picker is missing: the system document picker takes its place.
+                    // The system document picker is the fallback when the default picker is unavailable.
                     try {
                         Intent alt = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                         alt.addCategory(Intent.CATEGORY_OPENABLE);
@@ -740,14 +713,10 @@ public abstract class BrowserActivity extends BaseActivity {
                         java.util.List<String> types = new ArrayList<>();
                         if (fileChooserParams.getAcceptTypes() != null) {
                             for (String t : fileChooserParams.getAcceptTypes()) {
-                                if (t != null && t.contains("/")) {
-                                    types.add(t);
-                                }
+                                if (t != null && t.contains("/")) types.add(t);
                             }
                         }
-                        if (!types.isEmpty()) {
-                            alt.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
-                        }
+                        if (!types.isEmpty()) alt.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
                         if (fileChooserParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
                             alt.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                         }
@@ -1182,7 +1151,6 @@ public abstract class BrowserActivity extends BaseActivity {
             saveSession(true);
             prefillLogin(str);
             showPageNameSuggestions(str);
-            showPagePhotoAutomation(str);
             if (!isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && detectPage) {
                 autoDetectPage();
             } else if (!this.namePrompted && !isFinishing() && this.savedCookies != null && this.plat.loggedIn(this.savedCookies) && (find = this.store.find(this.accountId)) != null && !find.named && !find.draft) {
@@ -1207,163 +1175,6 @@ public abstract class BrowserActivity extends BaseActivity {
      * Suggestions are never inserted automatically; the user chooses Copy or Refresh.
      */
 
-    /** Pending native response for the next Facebook page-photo file chooser. */
-    private static final class PagePhotoUploadRequest {
-        final String token;
-        final String type;
-        final String filename;
-        final String reservationToken;
-        final long expiresAt;
-
-        PagePhotoUploadRequest(String token, String type, String filename, String reservationToken) {
-            this.token = token;
-            this.type = type;
-            this.filename = filename;
-            this.reservationToken = reservationToken;
-            this.expiresAt = System.currentTimeMillis() + 12000L;
-        }
-    }
-
-    /** Only the Facebook page-creation observer can request a prepared image. */
-    private final class PagePhotoBridge {
-        @android.webkit.JavascriptInterface
-        public void debug(String message) {
-            String safe = message == null ? "" : message.replaceAll("[\\r\\n]", " ");
-            if (safe.length() > 240) safe = safe.substring(0, 240);
-            Log.i("AF_PHOTO", safe);
-        }
-
-        @android.webkit.JavascriptInterface
-        public String prepare(String type) {
-            Log.i("AF_PHOTO", "prepare requested type=" + type);
-            if (BrowserActivity.this.plat != Platform.FACEBOOK || !isFacebookHost(BrowserActivity.this.currentUrl)
-                    || (!PagePhotoLibrary.PROFILE.equals(type) && !PagePhotoLibrary.COVER.equals(type))) {
-                return "";
-            }
-            synchronized (pagePhotoLock) {
-                if (pendingPagePhotoUpload != null && pendingPagePhotoUpload.expiresAt > System.currentTimeMillis()) {
-                    return "";
-                }
-                if (pendingPagePhotoUpload != null) {
-                    releasePagePhotoRequest(pendingPagePhotoUpload);
-                    pendingPagePhotoUpload = null;
-                }
-            }
-
-            String filename;
-            String reservationToken = null;
-            if (PagePhotoLibrary.PROFILE.equals(type)) {
-                PagePhotoLibrary.ProfileReservation reservation = PagePhotoLibrary.reserveNextProfile(BrowserActivity.this);
-                if (reservation == null) {
-                    Log.w("AF_PHOTO", "prepare failed: no unused profile image");
-                    showPhotoLibraryMessage("No unused profile photos remain. Add more in Settings > Page Photos.");
-                    return "";
-                }
-                filename = reservation.filename;
-                reservationToken = reservation.token;
-            } else {
-                filename = PagePhotoLibrary.getSelected(BrowserActivity.this, PagePhotoLibrary.COVER);
-                if (filename == null || PagePhotoLibrary.uri(BrowserActivity.this, PagePhotoLibrary.COVER, filename) == null) {
-                    showPhotoLibraryMessage("No cover photo is set. Add one in Settings > Page Photos.");
-                    return "";
-                }
-            }
-
-            String token = java.util.UUID.randomUUID().toString();
-            PagePhotoUploadRequest request = new PagePhotoUploadRequest(token, type, filename, reservationToken);
-            synchronized (pagePhotoLock) {
-                if (pendingPagePhotoUpload != null) {
-                    releasePagePhotoRequest(request);
-                    return "";
-                }
-                pendingPagePhotoUpload = request;
-            }
-            Log.i("AF_PHOTO", "prepare ready type=" + type + " filename=" + filename);
-            return token;
-        }
-
-        /** Return the reserved image bytes only to the active Facebook page-photo flow. */
-        @android.webkit.JavascriptInterface
-        public String image(String token) {
-            PagePhotoUploadRequest request;
-            synchronized (pagePhotoLock) {
-                request = pendingPagePhotoUpload;
-                if (request == null || token == null || !token.equals(request.token)
-                        || request.expiresAt <= System.currentTimeMillis()) return "";
-            }
-            String encoded = PagePhotoLibrary.base64(BrowserActivity.this, request.type, request.filename);
-            if (encoded == null || encoded.isEmpty()) return "";
-            String lower = request.filename.toLowerCase(Locale.US);
-            String mime = lower.endsWith(".png") ? "image/png"
-                    : (lower.endsWith(".webp") ? "image/webp"
-                    : (lower.endsWith(".gif") ? "image/gif" : "image/jpeg"));
-            return mime + "|" + request.filename + "|" + encoded;
-        }
-
-        @android.webkit.JavascriptInterface
-        public String status(String token) {
-            synchronized (pagePhotoLock) {
-                if (token != null && token.equals(completedPagePhotoToken)) return "selected";
-                if (pendingPagePhotoUpload != null && token != null && token.equals(pendingPagePhotoUpload.token)) return "pending";
-                return "expired";
-            }
-        }
-
-        /**
-         * Dispatch a real WebView touch sequence at the detected Facebook upload tile.
-         * A DOM element.click() is synthetic and may not open Android's file chooser.
-         */
-        @android.webkit.JavascriptInterface
-        public boolean tap(String type, double cssX, double cssY) {
-            synchronized (pagePhotoLock) {
-                if (pendingPagePhotoUpload == null || !type.equals(pendingPagePhotoUpload.type)
-                        || pendingPagePhotoUpload.expiresAt <= System.currentTimeMillis()) return false;
-            }
-            if (!Double.isFinite(cssX) || !Double.isFinite(cssY) || cssX < 0 || cssY < 0) return false;
-            final WebView targetWeb = BrowserActivity.this.web;
-            if (targetWeb == null) return false;
-            final float scale = targetWeb.getScale();
-            Log.i("AF_PHOTO", "tap requested type=" + type + " css=" + cssX + "," + cssY
-                    + " scale=" + scale + " view=" + targetWeb.getWidth() + "x" + targetWeb.getHeight());
-            final float x = (float) (cssX * scale);
-            final float y = (float) (cssY * scale);
-            if (x < 0 || y < 0 || x >= targetWeb.getWidth() || y >= targetWeb.getHeight()) {
-                Log.w("AF_PHOTO", "tap rejected: coordinates outside WebView x=" + x + " y=" + y);
-                return false;
-            }
-            targetWeb.post(() -> {
-                if (BrowserActivity.this.web == targetWeb && targetWeb.isShown()) {
-                    long down = android.os.SystemClock.uptimeMillis();
-                    android.view.MotionEvent downEvent = android.view.MotionEvent.obtain(
-                            down, down, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
-                    downEvent.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
-                    targetWeb.dispatchTouchEvent(downEvent);
-                    downEvent.recycle();
-                    android.view.MotionEvent upEvent = android.view.MotionEvent.obtain(
-                            down, android.os.SystemClock.uptimeMillis() + 70,
-                            android.view.MotionEvent.ACTION_UP, x, y, 0);
-                    upEvent.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
-                    targetWeb.dispatchTouchEvent(upEvent);
-                    upEvent.recycle();
-                    Log.i("AF_PHOTO", "tap dispatched type=" + type + " x=" + x + " y=" + y);
-                }
-            });
-            return true;
-        }
-
-        @android.webkit.JavascriptInterface
-        public void cancel(String token) {
-            PagePhotoUploadRequest request = null;
-            synchronized (pagePhotoLock) {
-                if (pendingPagePhotoUpload != null && token != null && token.equals(pendingPagePhotoUpload.token)) {
-                    request = pendingPagePhotoUpload;
-                    pendingPagePhotoUpload = null;
-                }
-            }
-            if (request != null) releasePagePhotoRequest(request);
-        }
-    }
-
     private boolean isFacebookHost(String url) {
         try {
             Uri parsed = url == null ? null : Uri.parse(url);
@@ -1375,119 +1186,17 @@ public abstract class BrowserActivity extends BaseActivity {
         }
     }
 
-    private boolean acceptsSingleImage(WebChromeClient.FileChooserParams params) {
-        if (params == null || params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) return false;
-        String[] types = params.getAcceptTypes();
-        if (types == null || types.length == 0) return true;
-        for (String type : types) {
-            if (type == null || type.trim().isEmpty() || "*/*".equals(type.trim())) return true;
-            if (type.toLowerCase(Locale.US).startsWith("image/")) return true;
-        }
-        return false;
-    }
-
-    private PagePhotoUploadRequest takePendingPagePhotoUpload(WebChromeClient.FileChooserParams params) {
-        PagePhotoUploadRequest request;
-        synchronized (pagePhotoLock) {
-            request = pendingPagePhotoUpload;
-            if (request == null) return null;
-            pendingPagePhotoUpload = null;
-        }
-        if (request.expiresAt < System.currentTimeMillis() || !acceptsSingleImage(params)) {
-            releasePagePhotoRequest(request);
-            return null;
-        }
-        return request;
-    }
-
-    private void completePagePhotoRequest(String token, String type) {
-        synchronized (pagePhotoLock) {
-            completedPagePhotoToken = token;
-        }
-        String message = PagePhotoLibrary.PROFILE.equals(type)
-                ? "Profile photo selected automatically" : "Cover photo selected automatically";
-        ui.post(() -> Toast.makeText(BrowserActivity.this, message, Toast.LENGTH_SHORT).show());
-    }
-
-    private void releasePagePhotoRequest(PagePhotoUploadRequest request) {
-        if (request != null && PagePhotoLibrary.PROFILE.equals(request.type) && request.reservationToken != null) {
-            PagePhotoLibrary.releaseProfileReservation(this, request.reservationToken);
-        }
-    }
-
-    private void cancelPendingPagePhotoUpload() {
-        PagePhotoUploadRequest request;
-        synchronized (pagePhotoLock) {
-            request = pendingPagePhotoUpload;
-            pendingPagePhotoUpload = null;
-        }
-        releasePagePhotoRequest(request);
-    }
-
-    private void showPhotoLibraryMessage(String message) {
-        ui.post(() -> Toast.makeText(BrowserActivity.this, message, Toast.LENGTH_LONG).show());
-    }
-
-    /**
-     * Detects the two Facebook page-setup layouts shown in the app:
-     * Page details has one "Add photo" target; Customise your Page has separate
-     * Profile and Cover targets. The browser's normal file picker remains available
-     * for every other upload field.
-     */
-    private void showPagePhotoAutomation(String url) {
-        if (plat != Platform.FACEBOOK || web == null || !isFacebookHost(url)) return;
-        String js = "(function(){"
-            + "if(window.__afPagePhotoObserver){try{window.__afPagePhotoScan&&window.__afPagePhotoScan();}catch(e){}return;}"
-            + "window.__afPagePhotoObserver=true;"
-            + "var state={profile:'idle',cover:'idle'};"
-            + "function dbg(s){try{AndroidFarmingPhotos.debug(s);}catch(e){}}"
-            + "function text(e){return ((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();}"
-            + "function visible(e){var r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>30&&r.height>25&&s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)!==0&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth;}"
-            + "function findTarget(re){var root=document.querySelector('[role=main],main')||document.body;"
-            + "var nodes=Array.prototype.slice.call(root.querySelectorAll('button,[role=button],label,[tabindex],div,span'));"
-            + "nodes=nodes.filter(function(e){var t=text(e);return t&&t.length<100&&re.test(t)&&visible(e);});"
-            + "nodes.sort(function(a,b){return text(a).length-text(b).length;});if(!nodes.length)return null;"
-            + "var e=nodes[0],p=e;for(var i=0;i<8&&p&&p!==root;i++,p=p.parentElement){"
-            + "if(p.matches('button,[role=button],label,[tabindex]'))return p;"
-            + "try{if(getComputedStyle(p).cursor==='pointer')return p;}catch(x){}}return e;}"
-            + "function send(type,target){if(!target||state[type]!=='idle')return;state[type]='working';"
-            + "var token='';try{token=AndroidFarmingPhotos.prepare(type)||'';}catch(e){}"
-            + "if(!token){dbg('prepare failed type='+type);state[type]='idle';return;}"
-            + "var r=target.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,tapped=false;"
-            + "try{tapped=AndroidFarmingPhotos.tap(type,x,y);}catch(e){}"
-            + "dbg('target found type='+type+' tag='+target.tagName+' role='+((target.getAttribute('role')||''))+' text='+text(target).slice(0,70));"
-            + "if(!tapped){dbg('native tap rejected type='+type);try{AndroidFarmingPhotos.cancel(token);}catch(e){}state[type]='idle';return;}"
-            + "dbg('native tap accepted type='+type);"
-            + "var checks=0;function verify(){var result='';try{result=AndroidFarmingPhotos.status(token);}catch(e){}"
-            + "if(result==='selected'){dbg('chooser delivered type='+type);state[type]='done';return;}"
-            + "if(result==='pending'&&checks++<20){setTimeout(verify,500);return;}"
-            + "try{AndroidFarmingPhotos.cancel(token);}catch(e){}state[type]='idle';}"
-            + "setTimeout(verify,500);}"
-            + "function scan(){if(!document.body)return;var body=text(document.body);"
-            + "var custom=/customi[sz]e\\s+your\\s+page/i.test(body);"
-            + "var details=!custom&&/page\\s+details/i.test(body)&&/add\\s+photo/i.test(body);"
-            + "if(custom){var p=findTarget(/add\\s+profile\\s+picture/i);if(p&&state.profile==='idle')send('profile',p);"
-            + "var c=findTarget(/add\\s+cover\\s+photo/i);if(c&&state.cover==='idle')send('cover',c);}"
-            + "else if(details){var d=findTarget(/^add\\s+photo(?:\\s+or\\s+drag\\s+and\\s+drop)?$/i);if(!d)d=findTarget(/add\\s+photo/i);"
-            + "if(dbg&&d)dbg('Page details Add photo target detected');"
-            + "if(d&&state.profile==='idle')send('profile',d);}}"
-            + "window.__afPagePhotoScan=scan;scan();"
-            + "var observer=new MutationObserver(scan);observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true});"
-            + "setInterval(scan,700);})();";
-        web.evaluateJavascript(js, null);
-    }
-
     private final class NameListBridge {
         @android.webkit.JavascriptInterface
         public String nextName() {
             String u = BrowserActivity.this.currentUrl;
-            if (u == null || !(u.contains("facebook.com") || u.contains("fb.com"))) return "{}";
+            if (!BrowserActivity.this.isFacebookHost(u)) return "{}";
             return NameListStore.nextNameJson(BrowserActivity.this);
         }
         @android.webkit.JavascriptInterface
         public void markUsed(String fileName) {
             String u = BrowserActivity.this.currentUrl;
-            if (u != null && (u.contains("facebook.com") || u.contains("fb.com"))) {
+            if (BrowserActivity.this.isFacebookHost(u)) {
                 NameListStore.markUsed(BrowserActivity.this, fileName);
             }
         }
