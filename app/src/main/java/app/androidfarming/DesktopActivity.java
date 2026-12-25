@@ -278,6 +278,11 @@ public class DesktopActivity extends BaseActivity {
         for (Account a : accounts) {
             if (a.signedIn()) {
                 this.runQueue.add(a);
+            } else {
+                // Do not silently drop a selected page whose saved login is no longer valid.
+                runRows.add(new RunRow(a.name == null ? a.id : a.name,
+                        "Needs login", "This page's saved session is not active. Sign in and retry.",
+                        System.currentTimeMillis()));
             }
         }
         this.runUrl = url;
@@ -710,7 +715,15 @@ public class DesktopActivity extends BaseActivity {
         intent.putExtra("unfollow", this.activeLinkId != null && this.activeLinkId.startsWith(RunStore.UNFOLLOW_PREFIX));
         DeskWindow win = openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
         if (win == null) {
-            // This account's window could not open: move the batch on instead of waiting for it forever.
+            // Window creation can fail before a DeskWindow exists. Preserve the page in the retry
+            // queue instead of silently losing it after it has already been removed from runQueue.
+            if (!this.retryPass && a.signedIn()) {
+                this.retryFailed.add(a.id);
+            } else {
+                runRows.add(new RunRow(a.name == null ? a.id : a.name,
+                        "Not opened", "The floating window could not be created after retry.",
+                        System.currentTimeMillis()));
+            }
             checkBatch();
             return;
         }
