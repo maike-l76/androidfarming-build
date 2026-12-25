@@ -709,11 +709,10 @@ public abstract class BrowserActivity extends BaseActivity {
                         try {
                             BrowserActivity.this.grantUriPermission(BrowserActivity.this.getPackageName(), automaticUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             valueCallback.onReceiveValue(new Uri[]{automaticUri});
-                            synchronized (BrowserActivity.this.pagePhotoLock) { BrowserActivity.this.pendingTypeForCompletedToken = automatic.type; }
-                            if (PagePhotoLibrary.PROFILE.equals(automatic.type)) {
+                                                        if (PagePhotoLibrary.PROFILE.equals(automatic.type)) {
                                 PagePhotoLibrary.completeProfileReservation(BrowserActivity.this, automatic.reservationToken);
                             }
-                            BrowserActivity.this.completePagePhotoRequest(automatic.token);
+                            BrowserActivity.this.completePagePhotoRequest(automatic.token, automatic.type);
                             return true;
                         } catch (Throwable uploadError) {
                             BrowserActivity.this.releasePagePhotoRequest(automatic);
@@ -1324,10 +1323,10 @@ public abstract class BrowserActivity extends BaseActivity {
         return request;
     }
 
-    private void completePagePhotoRequest(String token) {
+    private void completePagePhotoRequest(String token, String type) {
         synchronized (pagePhotoLock) {
             completedPagePhotoToken = token;
-            completedPagePhotoType = pendingTypeForCompletedToken;
+            completedPagePhotoType = type;
         }
         ui.post(() -> Toast.makeText(BrowserActivity.this,
                 PagePhotoLibrary.PROFILE.equals(lastCompletedPhotoType(token))
@@ -1342,7 +1341,6 @@ public abstract class BrowserActivity extends BaseActivity {
     }
 
     private String completedPagePhotoType;
-    private String pendingTypeForCompletedToken;
 
     private void releasePagePhotoRequest(PagePhotoUploadRequest request) {
         if (request != null && PagePhotoLibrary.PROFILE.equals(request.type) && request.reservationToken != null) {
