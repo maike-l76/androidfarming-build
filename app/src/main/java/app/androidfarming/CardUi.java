@@ -87,7 +87,7 @@ public final class CardUi {
         linearLayout.setElevation(0.0f);
         AvatarView avatarView = new AvatarView(context);
         avatarView.bind(account.id, account.name, null);
-        linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(context, 48.0f), Ui.dp(context, 48.0f)));
+        linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(context, 42.0f), Ui.dp(context, 48.0f)));
         LinearLayout linearLayout2 = new LinearLayout(context);
         linearLayout2.setOrientation(1);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
