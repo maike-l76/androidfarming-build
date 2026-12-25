@@ -1247,7 +1247,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 filename = reservation.filename;
                 reservationToken = reservation.token;
             } else {
-                filename = getSharedPreferences("page_photo_selection", MODE_PRIVATE).getString("cover", null);
+                filename = PagePhotoLibrary.getSelected(BrowserActivity.this, PagePhotoLibrary.COVER);
                 if (filename == null || PagePhotoLibrary.uri(BrowserActivity.this, PagePhotoLibrary.COVER, filename) == null) {
                     showPhotoLibraryMessage("No cover photo is set. Add one in Settings > Page Photos.");
                     return "";
