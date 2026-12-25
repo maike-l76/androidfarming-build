@@ -230,6 +230,108 @@ public final class PagePhotoLibrary {
         }
     }
 
+
+    private static File selectionFolder(Context c) {
+        File dir = new File(c.getFilesDir(), "page-photo-selection");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    private static void validateType(String type) {
+        if (!PROFILE.equals(type) && !COVER.equals(type)) throw new IllegalArgumentException("Invalid photo type");
+    }
+
+    /** Cross-process selection storage: browser windows run in isolated Android processes. */
+    public static void setSelected(Context c, String type, String filename) {
+        validateType(type);
+        if (filename == null || filename.isEmpty()) {
+            clearSelected(c, type);
+            return;
+        }
+        synchronized (USAGE_LOCK) {
+            File dir = selectionFolder(c);
+            File lockFile = new File(dir, "selection.lock");
+            try (RandomAccessFile lockRaf = new RandomAccessFile(lockFile, "rw");
+                 FileChannel channel = lockRaf.getChannel();
+                 FileLock ignored = channel.lock()) {
+                File target = new File(dir, type + ".txt");
+                File temp = new File(dir, type + "-" + UUID.randomUUID() + ".tmp");
+                try (FileOutputStream out = new FileOutputStream(temp)) {
+                    out.write(filename.getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                    out.getFD().sync();
+                }
+                if (target.exists() && !target.delete()) {
+                    temp.delete();
+                    return;
+                }
+                if (!temp.renameTo(target)) {
+                    try (InputStream in = new java.io.FileInputStream(temp);
+                         FileOutputStream out = new FileOutputStream(target)) {
+                        byte[] buffer = new byte[1024];
+                        int n;
+                        while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                        out.flush();
+                        out.getFD().sync();
+                    }
+                    temp.delete();
+                }
+            } catch (Exception ignored) {}
+        }
+        // Keep the original preference in sync for older screens and older app code.
+        c.getSharedPreferences("page_photo_selection", Context.MODE_PRIVATE).edit().putString(type, filename).apply();
+    }
+
+    public static String getSelected(Context c, String type) {
+        validateType(type);
+        synchronized (USAGE_LOCK) {
+            File dir = selectionFolder(c);
+            File lockFile = new File(dir, "selection.lock");
+            try (RandomAccessFile lockRaf = new RandomAccessFile(lockFile, "rw");
+                 FileChannel channel = lockRaf.getChannel();
+                 FileLock ignored = channel.lock()) {
+                File selected = new File(dir, type + ".txt");
+                if (selected.isFile()) {
+                    try (InputStream in = new java.io.FileInputStream(selected)) {
+                        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                        byte[] buffer = new byte[512];
+                        int n;
+                        while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                        String value = out.toString("UTF-8").trim();
+                        return value.isEmpty() ? null : value;
+                    }
+                }
+                String legacy = c.getSharedPreferences("page_photo_selection", Context.MODE_PRIVATE).getString(type, null);
+                if (legacy != null && !legacy.isEmpty()) {
+                    File temp = new File(dir, type + "-" + UUID.randomUUID() + ".tmp");
+                    try (FileOutputStream out = new FileOutputStream(temp)) {
+                        out.write(legacy.getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                        out.getFD().sync();
+                    }
+                    if (!temp.renameTo(selected)) temp.delete();
+                    return legacy;
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    public static void clearSelected(Context c, String type) {
+        validateType(type);
+        synchronized (USAGE_LOCK) {
+            File dir = selectionFolder(c);
+            File lockFile = new File(dir, "selection.lock");
+            try (RandomAccessFile lockRaf = new RandomAccessFile(lockFile, "rw");
+                 FileChannel channel = lockRaf.getChannel();
+                 FileLock ignored = channel.lock()) {
+                File selected = new File(dir, type + ".txt");
+                if (selected.exists()) selected.delete();
+            } catch (Exception ignored) {}
+        }
+        c.getSharedPreferences("page_photo_selection", Context.MODE_PRIVATE).edit().remove(type).apply();
+    }
+
     /** Return a content:// URI that WebView can consume through the declared FileProvider. */
     public static Uri uri(Context c, String type, String name) {
         if (name == null || name.contains("/") || name.contains("\\\\")) return null;
