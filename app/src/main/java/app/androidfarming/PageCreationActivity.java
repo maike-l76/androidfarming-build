@@ -27,9 +27,8 @@ public final class PageCreationActivity extends BaseActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         store = AccountStore.get(this);
-        android.content.SharedPreferences saved = getSharedPreferences("page_photo_selection", MODE_PRIVATE);
-        profilePhoto = saved.getString("profile", null);
-        coverPhoto = saved.getString("cover", null);
+        profilePhoto = PagePhotoLibrary.getSelected(this, PagePhotoLibrary.PROFILE);
+        coverPhoto = PagePhotoLibrary.getSelected(this, PagePhotoLibrary.COVER);
         setContentView(buildUi());
         refreshPhotoLabels();
     }
@@ -112,8 +111,7 @@ public final class PageCreationActivity extends BaseActivity {
         try {
             String saved = PagePhotoLibrary.save(this, type, data.getData());
             if(PagePhotoLibrary.PROFILE.equals(type)) profilePhoto = saved; else coverPhoto = saved;
-            getSharedPreferences("page_photo_selection", MODE_PRIVATE).edit()
-                    .putString(type, saved).apply();
+            PagePhotoLibrary.setSelected(this, type, saved);
             refreshPhotoLabels();
             Toast.makeText(this,"Photo saved in your app library",Toast.LENGTH_SHORT).show();
         } catch(Exception e) {
@@ -142,10 +140,10 @@ public final class PageCreationActivity extends BaseActivity {
         new AlertDialog.Builder(this).setTitle(title).setItems(options.toArray(new String[0]), (d, which) -> {
             if(which == photos.size()) {
                 if(PagePhotoLibrary.PROFILE.equals(type)) profilePhoto = null; else coverPhoto = null;
-                getSharedPreferences("page_photo_selection", MODE_PRIVATE).edit().remove(type).apply();
+                PagePhotoLibrary.clearSelected(this, type);
             } else {
                 if(PagePhotoLibrary.PROFILE.equals(type)) profilePhoto = photos.get(which); else coverPhoto = photos.get(which);
-                getSharedPreferences("page_photo_selection", MODE_PRIVATE).edit().putString(type, photos.get(which)).apply();
+                PagePhotoLibrary.setSelected(this, type, photos.get(which));
             }
             refreshPhotoLabels();
         }).show();

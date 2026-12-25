@@ -86,7 +86,7 @@ public final class PagePhotoLibraryActivity extends BaseActivity {
                 for (String old : PagePhotoLibrary.list(this, type)) PagePhotoLibrary.delete(this, type, old);
             }
             String saved = PagePhotoLibrary.save(this, type, data.getData());
-            getSharedPreferences("page_photo_selection", MODE_PRIVATE).edit().putString(type, saved).apply();
+            PagePhotoLibrary.setSelected(this, type, saved);
             Toast.makeText(this, PagePhotoLibrary.PROFILE.equals(type)
                     ? "Profile photo added to library" : "Fixed cover photo saved", Toast.LENGTH_SHORT).show();
             refresh();
@@ -97,8 +97,8 @@ public final class PagePhotoLibraryActivity extends BaseActivity {
 
     private void refresh() {
         List<String> profiles = PagePhotoLibrary.list(this, PagePhotoLibrary.PROFILE);
-        profileStatus.setText("Saved profile photos: " + profiles.size());
-        String cover = getSharedPreferences("page_photo_selection", MODE_PRIVATE).getString("cover", null);
+        profileStatus.setText("Saved profile photos: " + profiles.size() + "  •  Used: " + PagePhotoLibrary.usedProfileCount(this) + "  •  Available: " + PagePhotoLibrary.remainingProfileCount(this));
+        String cover = PagePhotoLibrary.getSelected(this, PagePhotoLibrary.COVER);
         boolean available = cover != null && PagePhotoLibrary.uri(this, PagePhotoLibrary.COVER, cover) != null;
         coverStatus.setText(available ? "Fixed cover photo is ready" : "No fixed cover photo selected");
     }
