@@ -140,10 +140,10 @@ public final class Ui {
     /** Group heading above a list of cards or rows: small, muted, medium weight, with air above it. */
     public static TextView sectionTitle(Context context, CharSequence charSequence) {
         TextView text = text(context, charSequence, TEXT_SMALL, R.color.muted, true);
-        text.setLetterSpacing(0.01f);
-        text.setPadding(dp(context, 4.0f), 0, 0, 0);
+        text.setLetterSpacing(0.0f);
+        text.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(MATCH, WRAP);
-        params.topMargin = dp(context, 22.0f);
+        params.topMargin = dp(context, 14.0f);
         params.bottomMargin = dp(context, SPACE_S);
         text.setLayoutParams(params);
         return text;
@@ -194,15 +194,9 @@ public final class Ui {
 
     /** Same as enter, ending at the given alpha (used for dimmed rows during selection). */
     public static void enterTo(View view, int index, float endAlpha) {
-        if (!motionOn() || index >= 10) {
-            view.setAlpha(endAlpha);
-            view.setTranslationY(0.0f);
-            return;
-        }
-        view.setAlpha(0.0f);
-        view.setTranslationY(dp(view.getContext(), 12.0f));
-        view.animate().alpha(endAlpha).translationY(0.0f).setStartDelay(index * 40L).setDuration(280L)
-                .setInterpolator(new DecelerateInterpolator()).start();
+        // No decorative entrance animation in the simple classic interface.
+        view.setAlpha(endAlpha);
+        view.setTranslationY(0.0f);
     }
 
     /** Main call-to-action: filled with the given colour, white (or night-dark) text. */
@@ -219,9 +213,9 @@ public final class Ui {
         TextView text = text(context, charSequence, TEXT_LARGE - 1f, textColor, true);
         text.setGravity(17);
         text.setClickable(true);
-        text.setMinHeight(dp(context, 52.0f));
+        text.setMinHeight(dp(context, 46.0f));
         text.setLetterSpacing(0.01f);
-        text.setPadding(dp(context, 22.0f), dp(context, SPACE_S), dp(context, 22.0f), dp(context, SPACE_S));
+        text.setPadding(dp(context, 16.0f), dp(context, 6.0f), dp(context, 16.0f), dp(context, 6.0f));
         GradientDrawable fill = shape(color(context, fillColor), dp(context, 3.0f));
         fill.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         text.setElevation(0.0f);
