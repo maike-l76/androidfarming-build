@@ -224,197 +224,153 @@ public class MainActivity extends BaseActivity {
     }
 
     private View buildUi() {
-        FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackgroundColor(Ui.color(this, R.color.bg));
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        linearLayout2.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 8.0f), 0);
-        this.backButton = plainIcon(R.drawable.ic_back, R.string.back, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.2
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                MainActivity.this.exitAccount();
-            }
-        });
-        this.backButton.setVisibility(8);
-        linearLayout2.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        final boolean inDesktop = DesktopActivity.isOpen();
-        ImageView appLogo = new ImageView(this);
-        appLogo.setVisibility(inDesktop ? 8 : 0);
-        Ui.setPrimaryLogo(appLogo, this);
-        appLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
-        logoLp.rightMargin = Ui.dp(this, 10.0f);
-        linearLayout2.addView(appLogo, logoLp);
-        LinearLayout linearLayout3 = new LinearLayout(this);
-        linearLayout3.setOrientation(1);
-        linearLayout3.setGravity(16);
-        TextView text = Ui.text(this, getString(inDesktop ? R.string.desk_new_order : R.string.app_name), inDesktop ? 20.0f : 22.0f, R.color.text, true);
-        text.setTypeface(Typeface.create("sans-serif-medium", 1));
-        text.setSingleLine(true);
-        text.setEllipsize(TextUtils.TruncateAt.END);
-        this.titleView = text;
-        linearLayout3.addView(text);
-        this.subtitleView = Ui.text(this, "", 13.0f, R.color.muted, false);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Ui.color(this, R.color.bg));
+
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setBackgroundColor(Ui.color(this, R.color.bg));
+
+        // One compact header shared by the Accounts and Pages screens.
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        header.setPadding(Ui.contentInset(this), 0, Ui.contentInset(this), 0);
+
+        this.backButton = plainIcon(R.drawable.ic_back, R.string.back, v -> exitAccount());
+        this.backButton.setVisibility(View.GONE);
+        header.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 48)));
+
+        ImageView logo = new ImageView(this);
+        Ui.setPrimaryLogo(logo, this);
+        logo.setVisibility(DesktopActivity.isOpen() ? View.GONE : View.VISIBLE);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28));
+        logoLp.rightMargin = Ui.dp(this, 10);
+        header.addView(logo, logoLp);
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        this.titleView = Ui.text(this, getString(DesktopActivity.isOpen() ? R.string.desk_new_order : R.string.app_name),
+                Ui.TEXT_HEADLINE, R.color.text, true);
+        this.titleView.setSingleLine(true);
+        this.titleView.setEllipsize(TextUtils.TruncateAt.END);
+        heading.addView(this.titleView);
+        this.subtitleView = Ui.text(this, "", Ui.TEXT_SMALL, R.color.muted, false);
         this.subtitleView.setSingleLine(true);
-        linearLayout3.addView(this.subtitleView);
-        linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        heading.addView(this.subtitleView);
+        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
+
         if (!DesktopActivity.isOpen()) {
-            LinearLayout modePill = new LinearLayout(this);
-            modePill.setOrientation(0);
-            modePill.setGravity(16);
-            modePill.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 14.0f), 0);
-            modePill.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 18.0f)), 18.0f));
-            ImageView modeIcon = new ImageView(this);
-            modeIcon.setImageResource(R.drawable.ic_desktop);
-            modeIcon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
-            modePill.addView(modeIcon, new LinearLayout.LayoutParams(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f)));
-            TextView modeText = Ui.text(this, "Computer", 13.0f, R.color.primary, true);
-            LinearLayout.LayoutParams modeTextLp = new LinearLayout.LayoutParams(-2, -2);
-            modeTextLp.leftMargin = Ui.dp(this, 6.0f);
-            modePill.addView(modeText, modeTextLp);
-            modePill.setClickable(true);
-            modePill.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    ModeSwitch.to(MainActivity.this, true);
-                }
-            });
-            linearLayout2.addView(modePill, new LinearLayout.LayoutParams(-2, Ui.dp(this, 36.0f)));
+            TextView computer = Ui.textButton(this, "Computer", R.color.primary_text);
+            computer.setTextSize(Ui.TEXT_SMALL);
+            computer.setMinHeight(Ui.dp(this, 40));
+            computer.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            computer.setOnClickListener(v -> ModeSwitch.to(MainActivity.this, true));
+            header.addView(computer);
         }
-        this.usersIcon = plainIcon(R.drawable.ic_users, R.string.page_control_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.3
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) PageControlActivity.class));
-            }
+
+        this.usersIcon = plainIcon(R.drawable.ic_users, R.string.page_control_title,
+                v -> startActivity(new Intent(MainActivity.this, PageControlActivity.class)));
+        header.addView(this.usersIcon, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 48)));
+
+        this.linkIcon = plainIcon(R.drawable.ic_link, R.string.links_title, v -> {
+            Intent intent = new Intent(MainActivity.this, WorkPlaceActivity.class);
+            if (MainActivity.this.parentId != null) intent.putExtra("main_id", MainActivity.this.parentId);
+            startActivity(intent);
         });
-        ImageButton plainIcon = plainIcon(R.drawable.ic_link, R.string.links_title, new View.OnClickListener() { // from class: app.androidfarming.MainActivity.4
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                Intent intent = new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class);
-                if (MainActivity.this.parentId != null) {
-                    intent.putExtra("main_id", MainActivity.this.parentId);
-                }
-                MainActivity.this.startActivity(intent);
-            }
-        });
-        this.linkIcon = plainIcon;
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, inDesktop ? 52.0f : 64.0f)));
-        linearLayout.addView(Ui.divider(this));
-        // Landscape shows the same tabs as portrait (Accounts, Pages, Settings), so every function is available.
-        View tabsView = buildTabs();
-        LinearLayout.LayoutParams tabsParams = new LinearLayout.LayoutParams(-1, -2);
-        tabsParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        linearLayout.addView(tabsView, tabsParams);
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setFillViewport(true);
-        scrollView.setVerticalScrollBarEnabled(false);
-        scrollView.setOverScrollMode(2);
-        LinearLayout linearLayout4 = new LinearLayout(this);
-        linearLayout4.setOrientation(1);
-        linearLayout4.setPadding(Ui.contentInset(this), Ui.dp(this, 16.0f), Ui.contentInset(this), Ui.dp(this, 104.0f));
-        scrollView.addView(linearLayout4, new FrameLayout.LayoutParams(-1, -2));
+        header.addView(this.linkIcon, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 48)));
+
+        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
+        screen.addView(Ui.divider(this));
+
+        View tabs = buildTabs();
+        LinearLayout.LayoutParams tabsLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
+        tabsLp.setMargins(Ui.contentInset(this), Ui.dp(this, 6), Ui.contentInset(this), Ui.dp(this, 2));
+        screen.addView(tabs, tabsLp);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(Ui.contentInset(this), Ui.dp(this, 10), Ui.contentInset(this), Ui.dp(this, 88));
+        scroll.addView(content, new FrameLayout.LayoutParams(-1, -2));
+
         this.searchBox = new EditText(this);
         this.searchBox.setSingleLine(true);
         this.searchBox.setHint(R.string.search_pages_hint);
-        this.searchBox.setTextSize(2, 16.0f);
+        this.searchBox.setTextSize(2, Ui.TEXT_BODY);
         this.searchBox.setTextColor(Ui.color(this, R.color.text));
-        this.searchBox.setBackground(Ui.card(this, 16.0f));
-        this.searchBox.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), 0);
+        this.searchBox.setHintTextColor(Ui.color(this, R.color.muted));
+        this.searchBox.setBackground(Ui.card(this, Ui.RADIUS_M));
+        this.searchBox.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
         this.searchBox.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable editable) {
-                MainActivity.this.pageQuery = editable.toString().trim();
+            @Override public void beforeTextChanged(CharSequence s, int st, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int st, int before, int count) {}
+            @Override public void afterTextChanged(Editable value) {
+                MainActivity.this.pageQuery = value.toString().trim();
                 MainActivity.this.refresh();
             }
         });
-        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 50.0f));
-        searchParams.bottomMargin = Ui.dp(this, 10.0f);
-        linearLayout4.addView(this.searchBox, searchParams);
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 46));
+        searchLp.bottomMargin = Ui.dp(this, 10);
+        content.addView(this.searchBox, searchLp);
+
         this.list = new LinearLayout(this);
-        this.list.setOrientation(1);
-        linearLayout4.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
+        this.list.setOrientation(LinearLayout.VERTICAL);
+        content.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
         this.emptyView = buildEmpty();
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(this, 64.0f);
-        linearLayout4.addView(this.emptyView, layoutParams);
-        this.listScroll = scrollView;
+        LinearLayout.LayoutParams emptyLp = new LinearLayout.LayoutParams(-1, -2);
+        emptyLp.topMargin = Ui.dp(this, 44);
+        content.addView(this.emptyView, emptyLp);
+        this.listScroll = scroll;
+
         this.orderView = new OrderPanelView(this);
-        this.orderView.setVisibility(8);
-        linearLayout.addView(this.orderView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout frameLayout2 = new FrameLayout(this);
-        frameLayout2.setBackgroundColor(Ui.color(this, R.color.bg));
-        frameLayout2.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 12.0f));
+        this.orderView.setVisibility(View.GONE);
+        screen.addView(this.orderView, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
+
+        FrameLayout bottom = new FrameLayout(this);
+        bottom.setBackgroundColor(Ui.color(this, R.color.bg));
+        bottom.setPadding(Ui.contentInset(this), Ui.dp(this, 8), Ui.contentInset(this), Ui.dp(this, 10));
         this.addButton = Ui.primaryButton(this, "", R.color.primary);
-        this.addButton.setTextSize(15.0f);
-        this.addButton.setTypeface(Typeface.create("sans-serif-medium", 1));
-        this.addButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.6
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                MainActivity.this.onAdd();
-            }
-        });
-        frameLayout2.addView(this.addButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 52.0f)));
-        frameLayout.addView(frameLayout2, new FrameLayout.LayoutParams(-1, -2, 80));
-        this.bottomBar = frameLayout2;
+        this.addButton.setTextSize(Ui.TEXT_BODY);
+        this.addButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        this.addButton.setOnClickListener(v -> onAdd());
+        bottom.addView(this.addButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 46)));
+        root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        this.bottomBar = bottom;
+
         this.selectBar = new LinearLayout(this);
-        this.selectBar.setOrientation(0);
-        this.selectBar.setGravity(16);
-        this.selectBar.setPadding(Ui.dp(this, 6.0f), Ui.dp(this, 6.0f), Ui.dp(this, 6.0f), Ui.dp(this, 6.0f));
-        this.selectBar.setBackground(Ui.card(this, 30.0f));
-        this.selectBar.setElevation(Ui.dp(this, 4.0f));
-        this.selectBar.setVisibility(8);
-        TextView textButton = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
-        textButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.7
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                MainActivity.this.exitSelection();
-            }
-        });
-        this.selectBar.addView(textButton);
-        this.selectGroup = Ui.textButton(this, "Group", R.color.primary);
-        this.selectGroup.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                MainActivity.this.groupSelected();
-            }
-        });
-        this.selectGroup.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f));
+        this.selectBar.setOrientation(LinearLayout.HORIZONTAL);
+        this.selectBar.setGravity(Gravity.CENTER_VERTICAL);
+        this.selectBar.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        this.selectBar.setBackground(Ui.card(this, Ui.RADIUS_M));
+        this.selectBar.setElevation(0);
+        this.selectBar.setVisibility(View.GONE);
+
+        TextView cancel = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
+        cancel.setOnClickListener(v -> exitSelection());
+        this.selectBar.addView(cancel);
+        this.selectGroup = Ui.textButton(this, "Group", R.color.primary_text);
+        this.selectGroup.setOnClickListener(v -> groupSelected());
         this.selectBar.addView(this.selectGroup);
-        this.selectExport = Ui.textButton(this, "Export", R.color.primary);
-        this.selectExport.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                MainActivity.this.exportSelected();
-            }
-        });
-        this.selectExport.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f));
+        this.selectExport = Ui.textButton(this, "Export", R.color.primary_text);
+        this.selectExport.setOnClickListener(v -> exportSelected());
+        this.selectBar.addView(this.selectExport);
         this.selectCount = Ui.primaryButton(this, "", R.color.primary);
-        this.selectCount.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.8
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                MainActivity.this.openSelected();
-            }
-        });
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams2.leftMargin = Ui.dp(this, 6.0f);
-        this.selectBar.addView(this.selectCount, layoutParams2);
-        FrameLayout.LayoutParams layoutParams3 = new FrameLayout.LayoutParams(-2, -2, 81);
-        layoutParams3.bottomMargin = Ui.dp(this, 20.0f);
-        frameLayout.addView(this.selectBar, layoutParams3);
-        return frameLayout;
+        this.selectCount.setOnClickListener(v -> openSelected());
+        LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(-2, -2);
+        countLp.leftMargin = Ui.dp(this, 4);
+        this.selectBar.addView(this.selectCount, countLp);
+        FrameLayout.LayoutParams selectLp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        selectLp.bottomMargin = Ui.dp(this, 18);
+        root.addView(this.selectBar, selectLp);
+        return root;
     }
 
     @Override // android.app.Activity
@@ -432,83 +388,48 @@ public class MainActivity extends BaseActivity {
 
     private View buildTabs() {
         this.tabBar = new LinearLayout(this);
-        this.tabBar.setOrientation(0);
-        this.tabBar.setPadding(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        GradientDrawable barBg = Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 18.0f));
-        barBg.setStroke(Math.max(1, Ui.dp(this, 1.0f)), Ui.color(this, R.color.outline));
-        this.tabBar.setBackground(barBg);
-        this.tabBar.setElevation(Ui.dp(this, 1.0f));
-        this.tabBar.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f));
-        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
-        barParams.setMargins(Ui.sidePad(this, 16.0f), Ui.dp(this, 8.0f), Ui.sidePad(this, 16.0f), Ui.dp(this, 4.0f));
-        this.tabBar.setLayoutParams(barParams);
-        String[] strArr = {"accounts", "pages", "settings"};
-        String[] strArr2 = {getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.desk_settings)};
-        for (int i = 0; i < 3; i++) {
-            final String str = strArr[i];
-            TextView text = Ui.text(this, strArr2[i], 13.0f, R.color.muted, true);
-            text.setSingleLine(true);
-            text.setGravity(17);
-            text.setTypeface(Typeface.create("sans-serif-medium", 1));
-            text.setClickable(true);
-            text.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.9
-                @Override // android.view.View.OnClickListener
-                public void onClick(View view) {
-                    if ("settings".equals(str)) {
-                        MainActivity.this.startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-                        return;
-                    }
-                    if (!"links".equals(str)) {
-                        if (!MainActivity.this.tab.equals(str)) {
-                            MainActivity.this.tab = str;
-                            Prefs.setTab(MainActivity.this, str);
-                            MainActivity.this.animateTiles = true;
-                            // The pressed tab lights up at once; the page itself is built on the next frame and fades in.
-                            MainActivity.this.styleTabs();
-                            final View shown = "order".equals(str) ? MainActivity.this.orderView : MainActivity.this.listScroll;
-                            shown.animate().cancel();
-                            shown.setAlpha(0f);
-                            view.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    MainActivity.this.exitSelectionQuiet();
-                                    MainActivity.this.refresh();
-                                    View now = "order".equals(MainActivity.this.tab) ? MainActivity.this.orderView : MainActivity.this.listScroll;
-                                    now.setAlpha(0f);
-                                    now.animate().alpha(1f).setDuration(140L).start();
-                                }
-                            });
-                            return;
-                        }
-                        return;
-                    }
-                    MainActivity.this.startActivity(new Intent(MainActivity.this, (Class<?>) WorkPlaceActivity.class));
+        this.tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        this.tabBar.setGravity(Gravity.CENTER_VERTICAL);
+        this.tabBar.setBackgroundColor(Ui.color(this, R.color.bg));
+        String[] keys = {"accounts", "pages", "settings"};
+        String[] labels = {getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.desk_settings)};
+        for (int i = 0; i < keys.length; i++) {
+            final String key = keys[i];
+            TextView item = Ui.text(this, labels[i], Ui.TEXT_BODY, R.color.muted, true);
+            item.setGravity(Gravity.CENTER);
+            item.setSingleLine(true);
+            item.setClickable(true);
+            item.setOnClickListener(v -> {
+                if ("settings".equals(key)) {
+                    startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                } else if (!MainActivity.this.tab.equals(key)) {
+                    MainActivity.this.tab = key;
+                    Prefs.setTab(MainActivity.this, key);
+                    MainActivity.this.animateTiles = false;
+                    MainActivity.this.exitSelectionQuiet();
+                    MainActivity.this.refresh();
+                    MainActivity.this.styleTabs();
                 }
             });
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 42.0f), 1.0f);
-            this.tabViews[i] = text;
-            Ui.pressFeedback(text);
-            this.tabBar.addView(text, layoutParams);
+            this.tabViews[i] = item;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            this.tabBar.addView(item, lp);
         }
         return this.tabBar;
     }
 
     private void styleTabs() {
-        String[] strArr = {"accounts", "pages", "settings"};
-        // Bounded by both arrays, so a tab count change can never index past the end.
-        int count = Math.min(this.tabViews.length, strArr.length);
-        for (int i = 0; i < count; i++) {
-            if (this.tabViews[i] == null) {
-                continue;
-            }
-            boolean equals = strArr[i].equals(this.tab);
-            this.tabViews[i].setTextColor(Ui.color(this, equals ? R.color.on_primary : R.color.muted));
-            // The selected tab is a raised pill; the others sit flat on the bar.
-            this.tabViews[i].setBackground(equals
-                    ? Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 14.0f))
-                    : Ui.shape(0, Ui.dp(this, 12.0f)));
-            this.tabViews[i].setElevation(equals ? Ui.dp(this, 4.0f) : 0f);
-            this.tabViews[i].setTextSize(2, equals ? 14.0f : 13.0f);
+        String[] keys = {"accounts", "pages", "settings"};
+        for (int i = 0; i < this.tabViews.length && i < keys.length; i++) {
+            TextView item = this.tabViews[i];
+            if (item == null) continue;
+            boolean active = keys[i].equals(this.tab);
+            item.setTextColor(Ui.color(this, active ? R.color.primary_text : R.color.muted));
+            item.setTextSize(2, active ? Ui.TEXT_BODY : Ui.TEXT_SMALL);
+            item.setBackground(active
+                    ? Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 6))
+                    : Ui.shape(Ui.color(this, R.color.bg), Ui.dp(this, 6)));
+            item.setElevation(0);
         }
     }
 
@@ -1765,7 +1686,7 @@ public class MainActivity extends BaseActivity {
         int pad = Ui.dp(this, 14.0f);
         row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
         row.setBackground(Ui.ripple(this, Ui.card(this, 16.0f), 16.0f));
-        row.setElevation(Ui.dp(this, 1.0f));
+        row.setElevation(0f);
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1810,7 +1731,7 @@ public class MainActivity extends BaseActivity {
         int pad = Ui.dp(this, 14.0f);
         card.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 10.0f));
         card.setBackground(Ui.ripple(this, Ui.card(this, 16.0f), 16.0f));
-        card.setElevation(Ui.dp(this, 1.0f));
+        card.setElevation(0f);
         card.setClickable(true);
         card.setOnClickListener(new View.OnClickListener() {
             @Override

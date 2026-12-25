@@ -177,7 +177,7 @@ public class LinksActivity extends BaseActivity {
         this.searchView.setTextColor(Ui.color(this, R.color.text));
         this.searchView.setTextSize(15.0f);
         this.searchView.setSingleLine(true);
-        this.searchView.setBackground(Ui.card(this, 12.0f));
+        this.searchView.setBackground(Ui.card(this, Ui.RADIUS_M));
         this.searchView.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 10.0f), Ui.dp(this, 14.0f), Ui.dp(this, 10.0f));
         this.searchView.addTextChangedListener(new TextWatcher() {
             @Override

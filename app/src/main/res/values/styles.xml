@@ -13,7 +13,7 @@
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowAnimationStyle">@style/ScreenAnimation</item>
+        <item name="android:windowAnimationStyle">@null</item>
         <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
         <item name="android:popupMenuStyle">@style/AppPopupMenu</item>
         <item name="android:listPopupWindowStyle">@style/AppPopupMenu</item>
@@ -21,7 +21,7 @@
     </style>
     <style name="AppPopupMenu" parent="@android:style/Widget.Material.Light.PopupMenu">
         <item name="android:popupBackground">@color/surface</item>
-        <item name="android:popupElevation">2dp</item>
+        <item name="android:popupElevation">0dp</item>
     </style>
     <style name="AppDropDownList" parent="@android:style/Widget.Material.Light.ListView.DropDown">
         <item name="android:divider">@color/outline</item>
