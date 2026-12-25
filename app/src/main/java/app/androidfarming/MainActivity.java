@@ -269,9 +269,9 @@ public class MainActivity extends BaseActivity {
             modePill.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 18.0f)), 18.0f));
             ImageView modeIcon = new ImageView(this);
             modeIcon.setImageResource(R.drawable.ic_desktop);
-            modeIcon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
+            modeIcon.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary_text)));
             modePill.addView(modeIcon, new LinearLayout.LayoutParams(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f)));
-            TextView modeText = Ui.text(this, "Computer", 13.0f, R.color.primary, true);
+            TextView modeText = Ui.text(this, "Computer", 13.0f, R.color.primary_text, true);
             LinearLayout.LayoutParams modeTextLp = new LinearLayout.LayoutParams(-2, -2);
             modeTextLp.leftMargin = Ui.dp(this, 6.0f);
             modePill.addView(modeText, modeTextLp);
@@ -384,7 +384,7 @@ public class MainActivity extends BaseActivity {
             }
         });
         this.selectBar.addView(textButton);
-        this.selectGroup = Ui.textButton(this, "Group", R.color.primary);
+        this.selectGroup = Ui.textButton(this, "Group", R.color.primary_text);
         this.selectGroup.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -393,7 +393,7 @@ public class MainActivity extends BaseActivity {
         });
         this.selectGroup.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f));
         this.selectBar.addView(this.selectGroup);
-        this.selectExport = Ui.textButton(this, "Export", R.color.primary);
+        this.selectExport = Ui.textButton(this, "Export", R.color.primary_text);
         this.selectExport.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -546,7 +546,7 @@ public class MainActivity extends BaseActivity {
 
     /** A small Open button: enters the main ID of the account in its browser. */
     private View openRow(final Account account) {
-        TextView chip = CardUi.label(this, getString(R.string.open_account), 13.0f, R.color.primary, true);
+        TextView chip = CardUi.label(this, getString(R.string.open_account), 13.0f, R.color.primary_text, true);
         chip.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 6.0f), Ui.dp(this, 14.0f), Ui.dp(this, 6.0f));
         chip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10.0f)));
         chip.setOnClickListener(new View.OnClickListener() {
@@ -930,7 +930,7 @@ public class MainActivity extends BaseActivity {
                             MainActivity.this.showMenu(more, a);
                         }
                     });
-                    TextView openDisabled = Ui.textButton(this, "Open", R.color.primary);
+                    TextView openDisabled = Ui.textButton(this, "Open", R.color.primary_text);
                     openDisabled.setSingleLine(true);
                     openDisabled.setMinWidth(Ui.dp(this, 72.0f));
                     openDisabled.setOnClickListener(new View.OnClickListener() {
@@ -1424,7 +1424,7 @@ public class MainActivity extends BaseActivity {
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            TextView openButton = Ui.textButton(this, "Open", R.color.primary);
+            TextView openButton = Ui.textButton(this, "Open", R.color.primary_text);
             openButton.setSingleLine(true);
             openButton.setMinWidth(Ui.dp(this, 72.0f));
             openButton.setOnClickListener(new View.OnClickListener() {
@@ -1869,7 +1869,7 @@ public class MainActivity extends BaseActivity {
         textParams.leftMargin = Ui.dp(this, 12.0f);
         top.addView(text, textParams);
 
-        TextView openButton = Ui.textButton(this, "Open", R.color.primary);
+        TextView openButton = Ui.textButton(this, "Open", R.color.primary_text);
         openButton.setSingleLine(true);
         openButton.setMinWidth(Ui.dp(this, 72.0f));
         openButton.setOnClickListener(new View.OnClickListener() {
@@ -1912,7 +1912,7 @@ public class MainActivity extends BaseActivity {
         details.addView(detailRow("Saved login", account.password != null && account.password.length() > 0 ? "Number and password saved" : "Not saved"));
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        TextView addPage = Ui.textButton(this, getString(R.string.main_new_page), R.color.primary);
+        TextView addPage = Ui.textButton(this, getString(R.string.main_new_page), R.color.primary_text);
         addPage.setSingleLine(true);
         addPage.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1921,7 +1921,7 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.newPage();
             }
         });
-        TextView allActions = Ui.textButton(this, "All actions", R.color.primary);
+        TextView allActions = Ui.textButton(this, "All actions", R.color.primary_text);
         allActions.setSingleLine(true);
         allActions.setOnClickListener(new View.OnClickListener() {
             @Override
