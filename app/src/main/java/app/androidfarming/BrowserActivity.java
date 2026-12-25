@@ -1235,7 +1235,7 @@ public abstract class BrowserActivity extends BaseActivity {
 
         @android.webkit.JavascriptInterface
         public String prepare(String type) {
-            Log.i("AF_PHOTO", "prepare requested type=" + type + " url=" + BrowserActivity.this.currentUrl);
+            Log.i("AF_PHOTO", "prepare requested type=" + type);
             if (BrowserActivity.this.plat != Platform.FACEBOOK || !isFacebookHost(BrowserActivity.this.currentUrl)
                     || (!PagePhotoLibrary.PROFILE.equals(type) && !PagePhotoLibrary.COVER.equals(type))) {
                 return "";
