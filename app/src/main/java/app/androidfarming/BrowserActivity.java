@@ -1327,21 +1327,11 @@ public abstract class BrowserActivity extends BaseActivity {
     private void completePagePhotoRequest(String token, String type) {
         synchronized (pagePhotoLock) {
             completedPagePhotoToken = token;
-            completedPagePhotoType = type;
         }
-        ui.post(() -> Toast.makeText(BrowserActivity.this,
-                PagePhotoLibrary.PROFILE.equals(lastCompletedPhotoType(token))
-                        ? "Profile photo selected automatically" : "Cover photo selected automatically",
-                Toast.LENGTH_SHORT).show());
+        String message = PagePhotoLibrary.PROFILE.equals(type)
+                ? "Profile photo selected automatically" : "Cover photo selected automatically";
+        ui.post(() -> Toast.makeText(BrowserActivity.this, message, Toast.LENGTH_SHORT).show());
     }
-
-    private String lastCompletedPhotoType(String token) {
-        // The status is used only for a brief confirmation; photo selection itself is already complete.
-        return completedPagePhotoToken != null && completedPagePhotoToken.equals(token)
-                ? completedPagePhotoType : "";
-    }
-
-    private String completedPagePhotoType;
 
     private void releasePagePhotoRequest(PagePhotoUploadRequest request) {
         if (request != null && PagePhotoLibrary.PROFILE.equals(request.type) && request.reservationToken != null) {
@@ -1372,7 +1362,7 @@ public abstract class BrowserActivity extends BaseActivity {
         if (plat != Platform.FACEBOOK || web == null || !isFacebookHost(url)) return;
         String js = "(function(){"
             + "if(window.__afPagePhotoObserver)return;window.__afPagePhotoObserver=true;"
-            + "var done={details:false,profile:false,cover:false};window.__afResetPagePhotos=function(){done={details:false,profile:false,cover:false};};"
+            + "var done={profile:false,cover:false};window.__afResetPagePhotos=function(){done={profile:false,cover:false};};"
             + "function text(e){return ((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();}"
             + "function findTarget(re){var root=document.querySelector('[role=main],main')||document.body;"
             + "var nodes=Array.prototype.slice.call(root.querySelectorAll('button,[role=button],label,[tabindex],div,span'));"
@@ -1390,7 +1380,7 @@ public abstract class BrowserActivity extends BaseActivity {
             + "var details=!custom&&/page details/i.test(body)&&/add photo/i.test(body);"
             + "if(custom){var p=findTarget(/add profile picture/i);if(p&&!done.profile){done.profile=true;send('profile',p);}"
             + "var c=findTarget(/add cover photo/i);if(c&&!done.cover){done.cover=true;setTimeout(function(){send('cover',c);},900);}}"
-            + "else if(details){var d=findTarget(/^add photo$|add photo/i);if(d&&!done.details){done.details=true;send('profile',d);}}}"
+            + "else if(details){var d=findTarget(/^add photo$|add photo/i);if(d&&!done.profile){done.profile=true;send('profile',d);}}}"
             + "scan();var observer=new MutationObserver(scan);observer.observe(document.body,{childList:true,subtree:true,characterData:true});"
             + "setInterval(scan,900);})();";
         web.evaluateJavascript(js, null);
