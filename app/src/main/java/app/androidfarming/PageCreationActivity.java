@@ -8,27 +8,30 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-/** User-reviewed Page Creation launcher. Only the page name is prefilled. */
+/** Page setup with an app-private, reusable library of user-provided profile and cover photos. */
 public final class PageCreationActivity extends BaseActivity {
-    private static final int PHOTO_REQUEST = 7412;
+    private static final int PROFILE_REQUEST = 7412;
+    private static final int COVER_REQUEST = 7413;
     private AccountStore store;
-    private EditText name, bio;
-    private RadioGroup gender;
-    private TextView accountButton, photoButton;
+    private EditText name;
+    private TextView accountButton, profileButton, coverButton;
     private Account selected;
+    private String profilePhoto, coverPhoto;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         store = AccountStore.get(this);
+        android.content.SharedPreferences saved = getSharedPreferences("page_photo_selection", MODE_PRIVATE);
+        profilePhoto = saved.getString("profile", null);
+        coverPhoto = saved.getString("cover", null);
         setContentView(buildUi());
+        refreshPhotoLabels();
     }
 
     private View buildUi() {
@@ -50,43 +53,35 @@ public final class PageCreationActivity extends BaseActivity {
         form.setOrientation(1);
         int pad = Ui.sidePad(this, 18);
         form.setPadding(pad, Ui.dp(this, 10), pad, Ui.dp(this, 24));
-        form.addView(Ui.text(this, "Enter page details", 18, R.color.text, true));
-        form.addView(Ui.text(this, "Choose one signed-in Facebook account. Only the page name is filled automatically; complete and submit the remaining details yourself on Facebook.", 13, R.color.muted, false), lp(-1,-2,0,6,0,16));
-
-        form.addView(label("Owner profile"));
-        gender = new RadioGroup(this);
-        gender.setOrientation(RadioGroup.HORIZONTAL);
-        RadioButton male = new RadioButton(this); male.setId(View.generateViewId()); male.setText("Male"); male.setTextColor(Ui.color(this,R.color.text));
-        RadioButton female = new RadioButton(this); female.setId(View.generateViewId()); female.setText("Female"); female.setTextColor(Ui.color(this,R.color.text));
-        gender.addView(male); gender.addView(female);
-        form.addView(gender, lp(-1,-2,0,2,0,12));
+        form.addView(Ui.text(this, "Prepare a page", 18, R.color.text, true));
+        form.addView(Ui.text(this, "Choose the page name, reusable photos and the Facebook account. You will review and submit the page details on Facebook.", 13, R.color.muted, false), lp(-1,-2,0,6,0,16));
 
         form.addView(label("Page name"));
         name = field("Enter page name");
         form.addView(name, lp(-1,Ui.dp(this,52),0,6,0,14));
 
-        form.addView(label("Category"));
-        TextView category = Ui.text(this,"Personal Blog",15,R.color.text,true);
-        category.setBackground(Ui.card(this,14));
-        category.setPadding(Ui.dp(this,14),Ui.dp(this,14),Ui.dp(this,14),Ui.dp(this,14));
-        form.addView(category,lp(-1,-2,0,6,0,14));
+        form.addView(label("Profile photo"));
+        profileButton = Ui.tonalButton(this, "Choose saved profile photo");
+        profileButton.setOnClickListener(v -> chooseLibraryPhoto(PagePhotoLibrary.PROFILE));
+        form.addView(profileButton, lp(-1,Ui.dp(this,48),0,6,0,6));
+        TextView addProfile = Ui.textButton(this, "＋ Add profile photos to library", R.color.primary);
+        addProfile.setOnClickListener(v -> pickFromDevice(PROFILE_REQUEST));
+        form.addView(addProfile, lp(-1,-2,0,0,0,14));
 
-        form.addView(label("Bio"));
-        bio = field("Write a short bio (optional)");
-        bio.setSingleLine(false); bio.setMinLines(3); bio.setGravity(Gravity.TOP|Gravity.START);
-        form.addView(bio,lp(-1,-2,0,6,0,14));
-
-        form.addView(label("Photo"));
-        photoButton = Ui.tonalButton(this,"Choose photo from gallery");
-        photoButton.setOnClickListener(v -> choosePhoto());
-        form.addView(photoButton,lp(-1,Ui.dp(this,48),0,6,0,14));
+        form.addView(label("Cover photo"));
+        coverButton = Ui.tonalButton(this, "Choose saved cover photo");
+        coverButton.setOnClickListener(v -> chooseLibraryPhoto(PagePhotoLibrary.COVER));
+        form.addView(coverButton, lp(-1,Ui.dp(this,48),0,6,0,6));
+        TextView addCover = Ui.textButton(this, "＋ Add cover photos to library", R.color.primary);
+        addCover.setOnClickListener(v -> pickFromDevice(COVER_REQUEST));
+        form.addView(addCover, lp(-1,-2,0,0,0,14));
 
         form.addView(label("Facebook account"));
         accountButton = Ui.tonalButton(this,"Select one signed-in account");
         accountButton.setOnClickListener(v -> chooseAccount());
         form.addView(accountButton,lp(-1,Ui.dp(this,48),0,6,0,18));
 
-        TextView create = Ui.primaryButton(this,"Create",R.color.primary);
+        TextView create = Ui.primaryButton(this,"Continue to Facebook",R.color.primary);
         create.setOnClickListener(v -> launch());
         form.addView(create,lp(-1,Ui.dp(this,54),0,4,0,0));
         scroll.addView(form);
@@ -99,17 +94,61 @@ public final class PageCreationActivity extends BaseActivity {
         EditText e = new EditText(this); e.setHint(hint);
         e.setTextColor(Ui.color(this,R.color.text)); e.setHintTextColor(Ui.color(this,R.color.muted));
         e.setTextSize(16); e.setPadding(Ui.dp(this,14),Ui.dp(this,10),Ui.dp(this,14),Ui.dp(this,10));
-        e.setBackground(Ui.card(this,14)); return e;
+        e.setBackground(Ui.card(this,8)); return e;
     }
-    private void choosePhoto() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*");
-        try { startActivityForResult(i,PHOTO_REQUEST); }
-        catch(Exception e) { Toast.makeText(this,R.string.upload_unavailable,Toast.LENGTH_LONG).show(); }
+    private void pickFromDevice(int request) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("image/*");
+        try { startActivityForResult(i, request); }
+        catch(Exception e) { Toast.makeText(this,"Image picker is unavailable",Toast.LENGTH_LONG).show(); }
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        if(request==PHOTO_REQUEST && result==RESULT_OK && data!=null && data.getData()!=null)
-            photoButton.setText("Photo selected — add it on Facebook");
+        if(result != RESULT_OK || data == null || data.getData() == null) return;
+        String type = request == PROFILE_REQUEST ? PagePhotoLibrary.PROFILE
+                : request == COVER_REQUEST ? PagePhotoLibrary.COVER : null;
+        if(type == null) return;
+        try {
+            String saved = PagePhotoLibrary.save(this, type, data.getData());
+            if(PagePhotoLibrary.PROFILE.equals(type)) profilePhoto = saved; else coverPhoto = saved;
+            getSharedPreferences("page_photo_selection", MODE_PRIVATE).edit()
+                    .putString(type, saved).apply();
+            refreshPhotoLabels();
+            Toast.makeText(this,"Photo saved in your app library",Toast.LENGTH_SHORT).show();
+        } catch(Exception e) {
+            Toast.makeText(this,e.getMessage() == null ? "Could not save image" : e.getMessage(),Toast.LENGTH_LONG).show();
+        }
+    }
+    private void refreshPhotoLabels() {
+        if(profileButton != null) profileButton.setText(validPhoto(PagePhotoLibrary.PROFILE, profilePhoto)
+                ? "Selected: " + profilePhoto : "Choose saved profile photo");
+        if(coverButton != null) coverButton.setText(validPhoto(PagePhotoLibrary.COVER, coverPhoto)
+                ? "Selected: " + coverPhoto : "Choose saved cover photo");
+    }
+    private boolean validPhoto(String type, String file) {
+        return file != null && PagePhotoLibrary.uri(this, type, file) != null;
+    }
+    private void chooseLibraryPhoto(String type) {
+        List<String> photos = PagePhotoLibrary.list(this, type);
+        if(photos.isEmpty()) {
+            new AlertDialog.Builder(this).setMessage("No saved photos yet. Add photos from your device first.")
+                    .setPositiveButton("OK",null).show();
+            return;
+        }
+        List<String> options = new ArrayList<>(photos);
+        options.add("Remove selected photo");
+        String title = PagePhotoLibrary.PROFILE.equals(type) ? "Select profile photo" : "Select cover photo";
+        new AlertDialog.Builder(this).setTitle(title).setItems(options.toArray(new String[0]), (d, which) -> {
+            if(which == photos.size()) {
+                if(PagePhotoLibrary.PROFILE.equals(type)) profilePhoto = null; else coverPhoto = null;
+                getSharedPreferences("page_photo_selection", MODE_PRIVATE).edit().remove(type).apply();
+            } else {
+                if(PagePhotoLibrary.PROFILE.equals(type)) profilePhoto = photos.get(which); else coverPhoto = photos.get(which);
+                getSharedPreferences("page_photo_selection", MODE_PRIVATE).edit().putString(type, photos.get(which)).apply();
+            }
+            refreshPhotoLabels();
+        }).show();
     }
     private void chooseAccount() {
         List<Account> choices = new ArrayList<>();
@@ -128,10 +167,11 @@ public final class PageCreationActivity extends BaseActivity {
     private void launch() {
         String value=name.getText().toString().trim();
         if(value.isEmpty()){name.setError("Enter page name");name.requestFocus();return;}
-        if(gender.getCheckedRadioButtonId()==-1){Toast.makeText(this,"Select Male or Female",Toast.LENGTH_SHORT).show();return;}
         if(selected==null){Toast.makeText(this,"Select one Facebook account",Toast.LENGTH_SHORT).show();return;}
         if(!Browsers.openPageCreation(this,selected,value))
             Toast.makeText(this,"This account cannot be used. Select another account.",Toast.LENGTH_LONG).show();
+        else
+            Toast.makeText(this,"Selected photos are saved in your app library. Add them in Facebook's photo upload fields.",Toast.LENGTH_LONG).show();
     }
     private LinearLayout.LayoutParams lp(int w,int h,int l,int t,int r,int b) {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);
