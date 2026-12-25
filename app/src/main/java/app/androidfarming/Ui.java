@@ -173,6 +173,7 @@ public final class Ui {
 
     /** A small squeeze when the finger goes down, springing back on release. Clicks still work. */
     public static void pressFeedback(final View view) {
+        // Classic controls use the platform's flat pressed/ripple state; no scaling or 3D tilt.
         view.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
@@ -180,29 +181,6 @@ public final class Ui {
                         && event.getX() >= 0 && event.getX() <= v.getWidth()
                         && event.getY() >= 0 && event.getY() <= v.getHeight()) {
                     Haptics.tick(v);
-                }
-                if (!motionOn()) {
-                    return false;
-                }
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        v.setCameraDistance(10000f * v.getResources().getDisplayMetrics().density);
-                        v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90L)
-                                .setInterpolator(new DecelerateInterpolator()).start();
-                        break;
-                    case MotionEvent.ACTION_MOVE:
-                        float tx = v.getWidth() > 0 ? (event.getX() / v.getWidth() - 0.5f) * 2f : 0f;
-                        float ty = v.getHeight() > 0 ? (event.getY() / v.getHeight() - 0.5f) * 2f : 0f;
-                        v.setRotationY(Math.max(-6f, Math.min(6f, tx * 6f)));
-                        v.setRotationX(Math.max(-6f, Math.min(6f, -ty * 6f)));
-                        break;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        v.animate().scaleX(1.0f).scaleY(1.0f).rotationX(0f).rotationY(0f).setDuration(220L)
-                                .setInterpolator(new OvershootInterpolator(1.2f)).start();
-                        break;
-                    default:
-                        break;
                 }
                 return false;
             }
