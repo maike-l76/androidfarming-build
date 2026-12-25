@@ -97,7 +97,7 @@ public final class PagePhotoLibraryActivity extends BaseActivity {
 
     private void refresh() {
         List<String> profiles = PagePhotoLibrary.list(this, PagePhotoLibrary.PROFILE);
-        profileStatus.setText("Saved profile photos: " + profiles.size());
+        profileStatus.setText("Saved profile photos: " + profiles.size() + "  •  Used: " + PagePhotoLibrary.usedProfileCount(this) + "  •  Available: " + PagePhotoLibrary.remainingProfileCount(this));
         String cover = getSharedPreferences("page_photo_selection", MODE_PRIVATE).getString("cover", null);
         boolean available = cover != null && PagePhotoLibrary.uri(this, PagePhotoLibrary.COVER, cover) != null;
         coverStatus.setText(available ? "Fixed cover photo is ready" : "No fixed cover photo selected");
