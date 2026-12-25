@@ -245,6 +245,7 @@ public abstract class BrowserActivity extends BaseActivity {
             if (target != null && this.web != null) {
                 setIntent(intent);
                 hideError();
+                this.web.evaluateJavascript("if(window.__afResetPagePhotos)window.__afResetPagePhotos();", null);
                 this.web.loadUrl(Links.forMode(target, this.desktop));
             }
         }
@@ -709,7 +710,7 @@ public abstract class BrowserActivity extends BaseActivity {
                         try {
                             BrowserActivity.this.grantUriPermission(BrowserActivity.this.getPackageName(), automaticUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             valueCallback.onReceiveValue(new Uri[]{automaticUri});
-                                                        if (PagePhotoLibrary.PROFILE.equals(automatic.type)) {
+                            if (PagePhotoLibrary.PROFILE.equals(automatic.type)) {
                                 PagePhotoLibrary.completeProfileReservation(BrowserActivity.this, automatic.reservationToken);
                             }
                             BrowserActivity.this.completePagePhotoRequest(automatic.token, automatic.type);
@@ -1371,7 +1372,7 @@ public abstract class BrowserActivity extends BaseActivity {
         if (plat != Platform.FACEBOOK || web == null || !isFacebookHost(url)) return;
         String js = "(function(){"
             + "if(window.__afPagePhotoObserver)return;window.__afPagePhotoObserver=true;"
-            + "var done={details:false,profile:false,cover:false};"
+            + "var done={details:false,profile:false,cover:false};window.__afResetPagePhotos=function(){done={details:false,profile:false,cover:false};};"
             + "function text(e){return ((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim();}"
             + "function findTarget(re){var root=document.querySelector('[role=main],main')||document.body;"
             + "var nodes=Array.prototype.slice.call(root.querySelectorAll('button,[role=button],label,[tabindex],div,span'));"
