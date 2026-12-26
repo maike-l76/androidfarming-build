@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /* loaded from: classes.dex */
 public final class AccountStore {
-    public static final int MAX = 16;
+    public static final int MAX = Popups.SLOTS;
     private static List<Account> cacheList;
     private static AccountStore instance;
     private final File dataFile;

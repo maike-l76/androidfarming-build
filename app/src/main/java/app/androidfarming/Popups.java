@@ -48,13 +48,14 @@ final class Popups {
      */
     public static int maxFloats(Context context) {
         int wanted = 0;
+        Set<String> countedLinks = new HashSet<>();
         for (RunStore.Run run : RunStore.all(context)) {
             if (Prefs.isLinkHeld(context, run.linkId) || run.waiting() <= 0) {
                 continue;
             }
-            // One link runs at a time: its own "Open at once" is the number of windows.
-            wanted = Math.max(1, run.atOnce);
-            break;
+            if (countedLinks.add(run.linkId)) {
+                wanted += Math.max(1, run.atOnce);
+            }
         }
         if (wanted == 0) {
             // No link run is waiting on anything (a manual open outside a link run): fall back to the

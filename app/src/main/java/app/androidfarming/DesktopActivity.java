@@ -286,7 +286,7 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.runUrl = url;
-        this.runAtOnce = Math.max(1, atOnce);
+        this.runAtOnce = Math.max(1, Math.min(atOnce, Popups.capacity(this)));
         fillRunWindows();
     }
 
@@ -951,6 +951,7 @@ public class DesktopActivity extends BaseActivity {
         stats.setGravity(Gravity.CENTER_VERTICAL);
         this.statRunning = statRow(stats, "Running", 0xFF3B82F6);
         this.statDone = statRow(stats, "Done", 0xFF16A34A);
+        this.statFollowing = statRow(stats, "Following", 0xFF8B5CF6);
         this.statFailed = statRow(stats, "Failed", 0xFFDC2626);
         dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
         View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
@@ -969,6 +970,7 @@ public class DesktopActivity extends BaseActivity {
 
     private TextView statRunning;
     private TextView statDone;
+    private TextView statFollowing;
     private TextView statFailed;
 
     /** One line of the control panel: a coloured dot, the label and the number on the right. */
@@ -979,7 +981,7 @@ public class DesktopActivity extends BaseActivity {
         android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10.0f, getResources().getDisplayMetrics()));
         float widest = 0f;
-        for (String label : new String[]{"Running", "Done", "Failed", "Stop all", "0"}) {
+        for (String label : new String[]{"Running", "Done", "Following", "Failed", "Stop all", "0"}) {
             widest = Math.max(widest, paint.measureText(label));
         }
         return Math.max(Ui.dp(this, NAV_SLIM_DP), (int) Math.ceil(widest) + Ui.dp(this, 24.0f));
@@ -1156,7 +1158,8 @@ public class DesktopActivity extends BaseActivity {
         }
         if (this.statRunning != null) {
             this.statRunning.setText(String.valueOf(running));
-            this.statDone.setText(String.valueOf(followingCount));
+            this.statDone.setText(String.valueOf(done));
+            this.statFollowing.setText(String.valueOf(followingCount));
             this.statFailed.setText(String.valueOf(failed));
         }
         if (this.restoreButton != null) {
