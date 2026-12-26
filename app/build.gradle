@@ -23,17 +23,19 @@ android {
             def storeFilePath = System.getenv('RELEASE_STORE_FILE')
             if (storeFilePath) {
                 storeFile file(storeFilePath)
+                storePassword System.getenv('RELEASE_STORE_PASSWORD')
+                keyAlias System.getenv('RELEASE_KEY_ALIAS')
+                keyPassword System.getenv('RELEASE_KEY_PASSWORD')
+                storeType 'pkcs12'
             }
-            storePassword System.getenv('RELEASE_STORE_PASSWORD')
-            keyAlias System.getenv('RELEASE_KEY_ALIAS')
-            keyPassword System.getenv('RELEASE_KEY_PASSWORD')
-            storeType 'pkcs12'
         }
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (System.getenv('RELEASE_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

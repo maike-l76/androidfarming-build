@@ -33,12 +33,21 @@ jobs:
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
-          test -n "$RELEASE_KEYSTORE_BASE64" || (echo "RELEASE_KEYSTORE_BASE64 secret is missing" && exit 1)
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::warning::RELEASE_KEYSTORE_BASE64 is missing; building unsigned artifact only."
+            echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
           test -n "$RELEASE_STORE_PASSWORD" || (echo "RELEASE_STORE_PASSWORD secret is missing" && exit 1)
+          test -n "$RELEASE_KEY_PASSWORD" || (echo "RELEASE_KEY_PASSWORD secret is missing" && exit 1)
+          test -n "$RELEASE_KEY_ALIAS" || (echo "RELEASE_KEY_ALIAS secret is missing" && exit 1)
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass "$RELEASE_STORE_PASSWORD" >/dev/null
           echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
 
       - name: Build signed, minified release APK
         env:
@@ -53,7 +62,7 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
 
       - name: Publish APK to dist branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.SIGNED_RELEASE == 'true'
         run: |
           mkdir -p /tmp/out
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/AndroidFarming-${{ steps.ver.outputs.name }}.apk
