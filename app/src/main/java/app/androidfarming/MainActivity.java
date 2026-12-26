@@ -422,15 +422,7 @@ public class MainActivity extends BaseActivity {
         addDrawerItem(menu, "▤", getString(R.string.main_pages), () -> switchMainTab("pages"));
         addDrawerItem(menu, "▣", getString(R.string.page_control_title), () ->
                 openDrawerActivity(new Intent(this, PageControlActivity.class)));
-        addDrawerItem(menu, "＋", "Create Page", () ->
-                openDrawerActivity(new Intent(this, PageCreationActivity.class)));
-
         addDrawerSection(menu, "TOOLS");
-        addDrawerItem(menu, "↗", getString(R.string.links_title), () -> {
-            Intent intent = new Intent(this, WorkPlaceActivity.class);
-            if (this.parentId != null) intent.putExtra("main_id", this.parentId);
-            openDrawerActivity(intent);
-        });
         addDrawerItem(menu, "▣", "Computer Mode / Orders", () -> {
             closeDrawer();
             ModeSwitch.to(MainActivity.this, true);
