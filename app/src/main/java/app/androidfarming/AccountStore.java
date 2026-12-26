@@ -1017,11 +1017,11 @@ public final class AccountStore {
                 // Enforce account identity at the storage boundary, not only in individual WebView
                 // callers. A stale window or future caller must never replace this account with
                 // another Facebook user's live cookies.
-                String cookieUserId = str2 == null ? null : SessionManager.value(str2, plat.userCookie);
+                String cookieUserId = str2 == null ? null : SessionManager.value(str2, "c_user");
                 if (plat == Platform.FACEBOOK && str2 != null && plat.loggedIn(str2)) {
                     String knownUserId = byId.userId;
                     if (knownUserId == null || knownUserId.trim().isEmpty()) {
-                        knownUserId = SessionManager.value(byId.cookies, plat.userCookie);
+                        knownUserId = SessionManager.value(byId.cookies, "c_user");
                     }
                     if (cookieUserId == null || cookieUserId.trim().isEmpty()
                             || (knownUserId != null && !knownUserId.trim().isEmpty()
