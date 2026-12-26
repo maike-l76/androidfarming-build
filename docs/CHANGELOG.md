@@ -10,15 +10,6 @@
 - Skip repeated batch-gate work during pure relayout, avoid animated resizing of live embedded browser windows, skip unchanged layout updates, and keep dragged/expanded windows inside the usable group area.
 
 
-## 1.10.394
-
-- Limit simultaneously visible floating windows by usable screen size and available memory: two on phones, up to four on larger displays; additional pages remain queued.
-- Choose a responsive portrait/landscape window grid using the available display area and minimum cell sizes, so two phone windows remain readable and tappable.
-- Show the active window limit and queued page count in the floating control panel, and show Running / Queued counts in the desktop dock.
-- Skip repeated batch-gate work during pure relayout, avoid animated resizing of live embedded browser windows, and skip unchanged layout updates.
-- Keep dragged floating windows inside the usable group area after relayout.
-
-
 ## 1.10.393
 
 - Enforce Facebook account identity inside AccountStore before accepting a live session update; a cookie capture for another user can no longer replace the saved account.
