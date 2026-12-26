@@ -963,6 +963,7 @@ public class DesktopActivity extends BaseActivity {
         stats.setOrientation(LinearLayout.HORIZONTAL);
         stats.setGravity(Gravity.CENTER_VERTICAL);
         this.statRunning = statRow(stats, "Running", 0xFF3B82F6);
+        this.statQueued = statRow(stats, "Queued", 0xFFD97706);
         this.statFollowing = statRow(stats, "Following", 0xFF8B5CF6);
         dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
         View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
@@ -982,6 +983,7 @@ public class DesktopActivity extends BaseActivity {
 
     private View adminButton;
     private TextView statRunning;
+    private TextView statQueued;
     private TextView statFollowing;
 
     /** One line of the control panel: a coloured dot, the label and the number on the right. */
@@ -1096,6 +1098,7 @@ public class DesktopActivity extends BaseActivity {
         }
         if (this.statRunning != null) {
             this.statRunning.setText(String.valueOf(running));
+            this.statQueued.setText(String.valueOf(this.runQueue.size() + this.opening));
             this.statFollowing.setText(String.valueOf(followingCount));
         }
         if (this.adminButton != null) {
