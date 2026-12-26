@@ -1303,8 +1303,8 @@ public class DesktopActivity extends BaseActivity {
                 return;
             }
         }
-        DeskWindow opened = openWindow(app);
-        if (opened != null) {
+        openWindow(app);
+        if (find(app.type) != null) {
             selectNavigationItem(app);
         }
     }
