@@ -839,6 +839,7 @@ public class DesktopActivity extends BaseActivity {
         canvas.setBackground(wallpaper);
 
         // New Order is the only initial desktop screen; navigation controls appear in the bottom dock after Start.
+        boolean sideways = Prefs.landscape(this);
         this.canvasView = canvas;
         this.navView = null;
         this.navWidthPx = 0;
@@ -997,8 +998,8 @@ public class DesktopActivity extends BaseActivity {
         value.setTypeface(null, android.graphics.Typeface.BOLD);
         value.setTextColor(color);
         row.addView(value, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = Ui.dp(this, 3.0f * this.sideScale);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1.0f);
+        lp.rightMargin = Ui.dp(this, 4.0f);
         parent.addView(row, lp);
         return value;
     }
@@ -1143,6 +1144,7 @@ public class DesktopActivity extends BaseActivity {
                 this.runBox.setVisibility(View.GONE);
                 this.desk.post(this::tile);
             }
+            if (show) this.runBox.bringToFront();
         }
     }
 
@@ -1895,35 +1897,6 @@ public class DesktopActivity extends BaseActivity {
     /**
      * Sets the window area to the width it uses. The side panels keep their compact width.
      */
-    private void applySides(int deskUsed, int navMin, int ctlMin) {
-        int total = this.canvasView.getWidth();
-        // The panels keep their compact size; everything else is the window area, so the display is as large as it can be.
-        int nav = navMin;
-        setWidth(this.desk, deskUsed);
-        setWidth(this.navView, nav);
-        this.navWidthPx = nav;
-        if (Math.abs(this.sideScale - 1f) > 0.05f || this.navBuiltCollapsed != this.navCollapsed) {
-            this.sideScale = 1f;
-            rebuildSides();
-        }
-    }
-
-    private void setWidth(View view, int width) {
-        ViewGroup.LayoutParams current = view.getLayoutParams();
-        if (current != null && current.width == width) {
-            return;
-        }
-        view.setLayoutParams(new LinearLayout.LayoutParams(width, -1));
-    }
-
-    /** Rebuilds both side panels at the current scale (their items grow or shrink with the free width). */
-    private void rebuildSides() {
-        this.canvasView.removeView(this.navView);
-        this.navView = buildNav();
-        this.canvasView.addView(this.navView, 0, new LinearLayout.LayoutParams(this.navWidthPx, -1));
-        refreshTaskbar();
-    }
-
     /** Main screens: one fills the area; several share it in a grid, each kept landscape. */
     private void tileMain(List<DeskWindow> list, int x0, int y0, int w, int h, int gap) {
         int n = list.size();
