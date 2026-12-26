@@ -33,6 +33,8 @@ public class AccountWebActivity extends Activity {
     private String winId;
     private String accountId;
     private boolean run;
+    /** Use the desktop site only when the activity has enough width to render it at readable size. */
+    private boolean desktopPage;
     /** True in a Remove followers run: the window presses Unfollow instead of Follow. */
     private boolean unfollow;
     private boolean finished;
@@ -124,7 +126,10 @@ public class AccountWebActivity extends Activity {
             finish();
             return;
         }
-        final String url = rawUrl.replace("://m.facebook.com", "://www.facebook.com");
+        // Portrait/phone-sized workspaces use Facebook's mobile layout; wide monitor windows
+        // keep the desktop site. This avoids shrinking an 800px page into a tiny phone card.
+        this.desktopPage = getResources().getConfiguration().smallestScreenWidthDp >= 600;
+        final String url = Links.forMode(rawUrl, this.desktopPage);
         this.winId = getIntent().getStringExtra("winId");
         this.run = this.winId != null;
         this.unfollow = getIntent().getBooleanExtra("unfollow", false);
@@ -139,14 +144,16 @@ public class AccountWebActivity extends Activity {
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         Compat.safeBrowsing(settings);
-        // The whole desktop page fits the small window (scaled down), instead of being cut off.
-        settings.setUseWideViewPort(true);
-        settings.setLoadWithOverviewMode(true);
-        // Run windows show the desktop Facebook site, the same as the floating windows did.
-        String ua = settings.getUserAgentString();
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([0-9.]+)").matcher(ua);
-        settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
-                + (m.find() ? m.group(1) : "124.0.0.0") + " Safari/537.36");
+        settings.setUseWideViewPort(this.desktopPage);
+        settings.setLoadWithOverviewMode(this.desktopPage);
+        if (this.desktopPage) {
+            // On a wide workspace, render the desktop site at its natural desktop width.
+            String ua = settings.getUserAgentString();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([0-9.]+)").matcher(ua);
+            settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
+                    + (m.find() ? m.group(1) : "124.0.0.0") + " Safari/537.36");
+        }
+        // A phone-sized workspace keeps Android's mobile user agent and mobile viewport.
         if (this.run) {
             this.web.addJavascriptInterface(new Bridge(), "AFField");
         }
@@ -186,7 +193,8 @@ public class AccountWebActivity extends Activity {
         this.container = new FrameLayout(this);
         this.container.setBackgroundColor(Ui.color(this, R.color.bg));
         this.web.setBackgroundColor(Ui.color(this, R.color.bg));
-        this.container.addView(this.web, new FrameLayout.LayoutParams(-2, -2));
+        this.container.addView(this.web, new FrameLayout.LayoutParams(
+                this.desktopPage ? -2 : -1, this.desktopPage ? -2 : -1));
         // Keep the page visible during navigation; readiness polling still gates the automated action.
         this.loader = null;
         this.loadStartedAt = System.currentTimeMillis();
@@ -227,6 +235,11 @@ public class AccountWebActivity extends Activity {
      */
     private void fitPage() {
         if (this.gone || this.web == null || this.container == null || this.container.getWidth() <= 0) {
+            return;
+        }
+        // Mobile pages fill the cell at a 1:1 scale. Only the desktop layout needs the
+        // fixed-width scale-to-fit calculation used on wider displays.
+        if (!this.desktopPage) {
             return;
         }
         double density = getResources().getDisplayMetrics().density;

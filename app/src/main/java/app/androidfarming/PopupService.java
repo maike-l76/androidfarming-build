@@ -191,11 +191,6 @@ public abstract class PopupService extends Service {
             stopSelf(i2);
             return START_NOT_STICKY;
         }
-        // This window belongs to a batch of its link: Follow waits until the whole batch has loaded.
-        final Context gateCtx = getApplicationContext();
-        final int gateSlot = slot();
-        final String gateLink = Prefs.slotLink(gateCtx, gateSlot);
-        BgWork.run(() -> BatchGate.join(gateCtx, gateLink, gateSlot));
         if (intent != null && intent.getBooleanExtra("relayout", false)) {
             readGrid(intent);
             this.windowNum = intent.getIntExtra("num", this.windowNum);
@@ -213,6 +208,12 @@ public abstract class PopupService extends Service {
             }
             return 2;
         }
+        // A batch gate is needed only when a page is opened or restarted. A pure relayout
+        // should not take the batch lock or schedule cross-process work again.
+        final Context gateCtx = getApplicationContext();
+        final int gateSlot = slot();
+        final String gateLink = Prefs.slotLink(gateCtx, gateSlot);
+        BgWork.run(() -> BatchGate.join(gateCtx, gateLink, gateSlot));
         readGrid(intent);
         String stringExtra = intent == null ? null : intent.getStringExtra(EXTRA_ID);
         if (stringExtra == null) {
@@ -867,12 +868,13 @@ public abstract class PopupService extends Service {
         this.winParams.width = w;
         this.winParams.height = h;
         if (this.expanded) {
-            this.winParams.x = (fullW - w) / 2;
-            this.winParams.y = top + (fullH - h) / 2;
+            this.winParams.x = baseX + (fullW - w) / 2;
+            this.winParams.y = baseY + (fullH - h) / 2;
         } else if (this.customPos) {
-            // Dragged by the user: keep the place, but keep the whole window on screen.
-            this.winParams.x = Math.max(0, Math.min(keptX, fullW - w));
-            this.winParams.y = Math.max(top, Math.min(keptY, top + fullH - h));
+            // Dragged by the user: keep the place inside the usable group area, not just inside
+            // the whole display. This prevents a relayout from leaving a window half outside its card.
+            this.winParams.x = Math.max(baseX, Math.min(keptX, baseX + fullW - w));
+            this.winParams.y = Math.max(baseY, Math.min(keptY, baseY + fullH - h));
         } else {
             int row = cell / cols;
             int col = cell % cols;

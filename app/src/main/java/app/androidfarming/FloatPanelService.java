@@ -59,6 +59,8 @@ public class FloatPanelService extends Service {
         boolean small;
         boolean paused;
         int open;
+        int limit;
+        int queued;
         final Map<String, String> titles = new HashMap<>();
         final List<String> links = new ArrayList<>();
         final Set<String> held = new HashSet<>();
@@ -317,8 +319,17 @@ public class FloatPanelService extends Service {
         d.small = Prefs.compact(app);
         d.paused = WindowToggle.paused(app);
         d.open = Popups.openWindows(app).size();
+        d.limit = Popups.capacity(app);
+        Set<String> activeAccounts = Popups.busyAccounts(app);
         for (RunStore.Run run : RunStore.all(app)) {
             d.titles.put(run.linkId, run.title != null ? run.title : run.url);
+            int claimed = 0;
+            for (String accountId : activeAccounts) {
+                if (run.linkId.equals(Popups.linkOf(app, accountId))) {
+                    claimed++;
+                }
+            }
+            d.queued += Math.max(0, run.waiting() - claimed);
         }
         d.links.addAll(Popups.activeLinks(app));
         for (String linkId : d.links) {
@@ -335,13 +346,20 @@ public class FloatPanelService extends Service {
             return;
         }
         final Context app = getApplicationContext();
-        this.menuHeader.setText("WINDOWS  ·  " + d.open);
+        this.menuHeader.setText("WINDOWS  ·  " + d.open + " / " + d.limit);
         this.menuBody.removeAllViews();
 
         this.menuBody.addView(menuItem(d.small ? "Expand windows" : "Shrink windows", R.color.text,
                 () -> BgWork.run(() -> Popups.shrinkAll(app, !d.small))));
         this.menuBody.addView(menuItem(d.paused ? "Resume all" : "Stop all", R.color.text,
                 () -> BgWork.run(() -> WindowToggle.toggle(app))));
+        if (d.queued > 0) {
+            TextView queue = Ui.text(this.ui, "Queued: " + d.queued + " pages waiting for a free window",
+                    12.0f, R.color.muted, false);
+            queue.setPadding(Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 4.0f),
+                    Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 8.0f));
+            this.menuBody.addView(queue, new LinearLayout.LayoutParams(-1, -2));
+        }
 
         // Each link that is open or waiting: Stop holds it and closes its windows; Resume starts it again.
         if (d.links.isEmpty()) {
