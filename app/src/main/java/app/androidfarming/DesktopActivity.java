@@ -903,10 +903,15 @@ public class DesktopActivity extends BaseActivity {
             }
         };
         stage.setBackgroundColor(Ui.color(this, R.color.bg));
-        // Use native screen dp in both orientations. Scaling a 720dp virtual canvas down to
-        // a phone's landscape height made every control and embedded WebView touch target tiny.
-        int canvasW = screenDp(true);
-        int canvasH = screenDp(false);
+        // Use the short and long display sides in the orientation selected by the app.
+        // This stays correct even if Android has not yet refreshed Configuration after the
+        // requested orientation change.
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        float density = metrics.density > 0f ? metrics.density : 1f;
+        int shortDp = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
+        int longDp = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
+        int canvasW = sideways ? longDp : shortDp;
+        int canvasH = sideways ? shortDp : longDp;
         stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasW), Ui.dp(this, canvasH)));
         return stage;
     }
@@ -925,13 +930,6 @@ public class DesktopActivity extends BaseActivity {
         canvas.setScaleY(scale);
         canvas.setTranslationX((stage.getWidth() - w * scale) / 2f);
         canvas.setTranslationY((stage.getHeight() - h * scale) / 2f);
-    }
-
-    /** Upright, the desktop is laid out at the screen's own size in dp, so it is not scaled. */
-    private int screenDp(boolean width) {
-        android.content.res.Configuration config = getResources().getConfiguration();
-        int dp = width ? config.screenWidthDp : config.screenHeightDp;
-        return dp > 0 ? dp : (width ? 360 : 640);
     }
 
     private GradientDrawable panelBackground() {
