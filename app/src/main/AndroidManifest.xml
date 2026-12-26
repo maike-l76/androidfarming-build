@@ -169,11 +169,6 @@
             android:exported="false"
             android:screenOrientation="unspecified"/>
         <activity
-            android:name="app.androidfarming.BangladeshServiceActivity"
-            android:exported="false"
-            android:screenOrientation="unspecified"/>
-
-        <activity
             android:name="app.androidfarming.LinksActivity"
             android:exported="false"
             android:screenOrientation="unspecified"/>
