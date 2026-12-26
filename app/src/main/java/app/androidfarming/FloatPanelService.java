@@ -320,9 +320,16 @@ public class FloatPanelService extends Service {
         d.paused = WindowToggle.paused(app);
         d.open = Popups.openWindows(app).size();
         d.limit = Popups.capacity(app);
+        Set<String> activeAccounts = Popups.busyAccounts(app);
         for (RunStore.Run run : RunStore.all(app)) {
             d.titles.put(run.linkId, run.title != null ? run.title : run.url);
-            d.queued += Math.max(0, run.waiting());
+            int claimed = 0;
+            for (String accountId : activeAccounts) {
+                if (run.linkId.equals(Popups.linkOf(app, accountId))) {
+                    claimed++;
+                }
+            }
+            d.queued += Math.max(0, run.waiting() - claimed);
         }
         d.links.addAll(Popups.activeLinks(app));
         for (String linkId : d.links) {
