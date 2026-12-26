@@ -29,7 +29,7 @@ import java.util.Set;
 final class AccountTransfer {
     static final int REQ_IMPORT_FILE = 93;
     private static final int MAX_FILE = 64 * 1024 * 1024;
-    private static final int MIN_PASSWORD = 4;
+    private static final int MIN_PASSWORD = 12;
 
     private AccountTransfer() {
     }
@@ -258,6 +258,10 @@ final class AccountTransfer {
                 first.setError("At least " + MIN_PASSWORD + " characters");
                 return;
             }
+            if (weakPassword(one)) {
+                first.setError("Use a unique passphrase, not a repeated or common password");
+                return;
+            }
             if (second != null && !one.equals(second.getText().toString())) {
                 second.setError("The passwords are not the same");
                 return;
@@ -266,6 +270,30 @@ final class AccountTransfer {
             result.onPassword(one);
         });
         sheet.show();
+    }
+
+    private static boolean weakPassword(String password) {
+        if (password == null) {
+            return true;
+        }
+        String normalized = password.trim().toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty()) {
+            return true;
+        }
+        boolean repeated = true;
+        for (int i = 1; i < normalized.length(); i++) {
+            if (normalized.charAt(i) != normalized.charAt(0)) {
+                repeated = false;
+                break;
+            }
+        }
+        if (repeated) {
+            return true;
+        }
+        return normalized.equals("password123")
+                || normalized.equals("123456789012")
+                || normalized.equals("qwerty123456")
+                || normalized.equals("androidfarming");
     }
 
     private static EditText field(Activity host, String hint) {

@@ -29,17 +29,22 @@ jobs:
         id: ver
         run: echo "name=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> "$GITHUB_OUTPUT"
 
-      - name: Show release signing fingerprint
+      - name: Prepare external release keystore
         env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: |
-          keytool -list -v -keystore app/release.keystore -storepass "$RELEASE_STORE_PASSWORD" 2>&1 | grep -E "SHA1|SHA256|Alias|Keystore type|Entry" || true
-          keytool -list -v -keystore app/release.keystore -storepass "$RELEASE_STORE_PASSWORD" >/dev/null 2>&1 && echo "store password OK" || echo "store password FAILED"
+          test -n "$RELEASE_KEYSTORE_BASE64" || (echo "RELEASE_KEYSTORE_BASE64 secret is missing" && exit 1)
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          test -n "$RELEASE_STORE_PASSWORD" || (echo "RELEASE_STORE_PASSWORD secret is missing" && exit 1)
+          keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass "$RELEASE_STORE_PASSWORD" >/dev/null
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
       - name: Build signed, minified release APK
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: gradle assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v4

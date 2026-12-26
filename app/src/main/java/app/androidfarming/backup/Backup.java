@@ -140,6 +140,9 @@ public final class Backup {
 
     /** @param extras optional {"workPlaces": [...], "links": [...]} saved next to the accounts. */
     public static byte[] create(List<Account> list, Set<String> marked, JSONObject settings, JSONObject extras, String pin) throws GeneralSecurityException, JSONException {
+        if (pin == null || pin.length() < 12) {
+            throw new GeneralSecurityException("backup passphrase must be at least 12 characters");
+        }
         JSONArray accounts = new JSONArray();
         HashSet<String> ids = new HashSet<>();
         for (Account account : list) {

@@ -17,13 +17,16 @@ android {
     // Fixed signing keys (same SHA-1 on every build), so new builds install over the old app
     // without losing its data.
     signingConfigs {
-        // Release key. Passwords come from the environment (GitHub Actions secrets or local
-        // variables), never from the repository.
+        // The signing key must come from environment variables or an external keystore.
+        // Never place release keystore files or passwords in the repository.
         release {
-            storeFile file('release.keystore')
-            storePassword System.getenv('RELEASE_STORE_PASSWORD') ?: ''
-            keyAlias System.getenv('RELEASE_KEY_ALIAS') ?: 'androidfarming_release'
-            keyPassword System.getenv('RELEASE_KEY_PASSWORD') ?: ''
+            def storeFilePath = System.getenv('RELEASE_STORE_FILE')
+            if (storeFilePath) {
+                storeFile file(storeFilePath)
+            }
+            storePassword System.getenv('RELEASE_STORE_PASSWORD')
+            keyAlias System.getenv('RELEASE_KEY_ALIAS')
+            keyPassword System.getenv('RELEASE_KEY_PASSWORD')
             storeType 'pkcs12'
         }
     }

@@ -15,9 +15,9 @@ No passwords are written here. They live only in GitHub Actions secrets and must
 ## 2. Signing (must be the release key)
 
 - `app/build.gradle` → `signingConfigs.release`:
-  - keystore: `app/release.keystore` (pkcs12), alias `androidfarming_release`
-  - passwords come from environment variables `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD`
-  - the workflow passes these from the GitHub secrets of the same name
+  - external keystore path: `RELEASE_STORE_FILE`
+  - alias and passwords come from `RELEASE_KEY_ALIAS`, `RELEASE_STORE_PASSWORD`, and `RELEASE_KEY_PASSWORD`
+  - the workflow passes these from GitHub Actions secrets and decodes `RELEASE_KEYSTORE_BASE64`
 - Release APK signer SHA-1 (must match): `1F:EC:2B:86:83:C4:E6:4F:E4:8C:5E:E4:BC:90:1B:1E:2C:0E:1D:3B`
 - Debug-signed APKs (SHA-1 of the debug key) break Google sign-in with `DEVELOPER_ERROR (code 10)`.
   Never publish a debug-signed APK. Never merge a temporary debug-signing change into `main`.
@@ -35,7 +35,15 @@ No passwords are written here. They live only in GitHub Actions secrets and must
 Read the v2 signing block and check the certificate SHA-1 (the script is in `docs/verify_apk_sig.py`).
 Expected value: `1F:EC:2B:86:…:0E:1D:3B`. If it differs, do not send the APK.
 
-## 4. Known pitfalls (avoid repeating these)
+## 4. Signing key security
+
+- Do not commit `app/release.keystore` or signing passwords.
+- Store the PKCS12 keystore as a base64 GitHub Actions secret named `RELEASE_KEYSTORE_BASE64`.
+- Configure `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD`, and `RELEASE_KEY_ALIAS` as GitHub Actions secrets.
+- The workflow decodes the keystore outside the repository and sets `RELEASE_STORE_FILE` only for that build.
+- Before rotating the signing key, create a signed upgrade key lineage so existing installs can update.
+
+## 5. Known pitfalls (avoid repeating these)
 
 1. A temporary debug-signing commit was merged into `main` (PR #11). This made the release build debug-signed and broke Google sign-in. The fix is commit `4caf962`. Check the signing config on `main` before every release.
 2. A diagnostic step ("Show release signing fingerprint") was added to the workflow. It is harmless but can be removed once no longer needed.
@@ -44,7 +52,7 @@ Expected value: `1F:EC:2B:86:…:0E:1D:3B`. If it differs, do not send the APK.
 5. The GitHub `AF` release holds only source archives. Attach the APK to it manually (from `dist`). API upload was blocked for the assistant.
 6. Passwords were once committed in `build.gradle` (commit `b63e803`) and pasted into chat. Treat them as exposed. Rotating the keystore changes the SHA-1 and requires re-registering it in Google Cloud.
 
-## 5. Release checklist
+## 6. Release checklist
 
 - [ ] `main` contains the intended feature commits and no debug-signing change
 - [ ] `versionName` / `versionCode` in `app/build.gradle` is bumped
