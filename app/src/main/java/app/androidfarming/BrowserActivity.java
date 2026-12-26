@@ -943,7 +943,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 }
                 this.web.loadUrl("about:blank");
                 armLoadWatchdog();
-                SessionManager.restore(ProfileWebs.jarFor(this.accountId), this.plat, str, new Runnable() { // from class: app.androidfarming.BrowserActivity.9
+                final Runnable openPage = new Runnable() { // from class: app.androidfarming.BrowserActivity.9
                     @Override // java.lang.Runnable
                     public void run() {
                         String homeUrl;
@@ -958,7 +958,12 @@ public abstract class BrowserActivity extends BaseActivity {
                             webView.loadUrl(homeUrl);
                         }
                     }
-                });
+                };
+                if (str == null) {
+                    SessionManager.restore(ProfileWebs.jarFor(this.accountId), this.plat, null, openPage);
+                } else {
+                    SessionManager.restoreIfNeeded(this, this.accountId, this.plat, str, openPage);
+                }
             }
         }
     }

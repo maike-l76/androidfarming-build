@@ -210,7 +210,8 @@ public class AccountWebActivity extends Activity {
             showMessage("This phone's WebView does not support separate profiles.");
             return;
         }
-        SessionManager.restoreTo(ProfileWebs.cookies(accountId), Platform.FACEBOOK, cookies, new Runnable() {
+        this.sessionAccount = accountId;
+        SessionManager.restoreIfNeeded(this, accountId, Platform.FACEBOOK, cookies, new Runnable() {
             @Override
             public void run() {
                 if (!AccountWebActivity.this.gone && AccountWebActivity.this.web != null) {
@@ -255,6 +256,7 @@ public class AccountWebActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        keepLogin();
         this.gone = true;
         this.handler.removeCallbacksAndMessages(null);
         // A closed window releases its page. A WebView that is only detached keeps the whole page in memory,
@@ -274,19 +276,52 @@ public class AccountWebActivity extends Activity {
         super.onDestroy();
     }
 
+    private String sessionAccount;
+
+    /** Saves the login Facebook refreshed in this window, only for the same user and never a weaker one. */
+    private void keepLogin() {
+        final String id = this.sessionAccount;
+        if (id == null) {
+            return;
+        }
+        final android.content.Context app = getApplicationContext();
+        final String capture;
+        try {
+            capture = SessionManager.captureFrom(ProfileWebs.jarFor(id), Platform.FACEBOOK);
+        } catch (RuntimeException e) {
+            return;
+        }
+        BgWork.run(() -> {
+            Account stored = AccountStore.get(app).find(id);
+            if (stored == null || !Platform.FACEBOOK.loggedIn(capture) || capture.equals(stored.cookies)) {
+                return;
+            }
+            String user = SessionManager.value(capture, "c_user");
+            String known = stored.userId != null ? stored.userId : SessionManager.value(stored.cookies, "c_user");
+            if (user == null || (known != null && !known.equals(user))
+                    || SessionManager.wouldDowngrade(stored.cookies, capture)) {
+                return;
+            }
+            if (AccountStore.get(app).updateSession(id, capture, null)) {
+                SessionManager.markSynced(app, id, Platform.FACEBOOK, capture);
+            }
+        });
+    }
+
     /** Ends a run window once: reports to the desktop, which closes it and opens the next account. */
     private void done(String result) {
         if (this.gone || this.finished || !this.run) {
             return;
         }
         this.finished = true;
+        keepLogin();
         DesktopActivity.finishRunWindow(this.winId, result);
     }
 
     /** Reasons that point at the account or its page: the page is flagged, the way a problem page always was. */
     private static boolean flagsAccount(String reason) {
         return "notfound".equals(reason) || "wrong-page".equals(reason)
-                || "login".equals(reason) || "checkpoint".equals(reason);
+                || "login".equals(reason) || "checkpoint".equals(reason) || "blocked".equals(reason);
     }
 
     /** Ends a run window that could not finish. Only a Follow counts; the desktop decides what happens next. */

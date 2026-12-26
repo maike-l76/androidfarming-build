@@ -114,6 +114,8 @@ public class AccountCheckService extends Service {
         super.onDestroy();
     }
 
+    private boolean lockSign;
+
     private void next() {
         if (queue.isEmpty()) {
             ui.post(new Runnable() {
@@ -187,6 +189,10 @@ public class AccountCheckService extends Service {
                             @Override
                             public void onReceiveValue(String value) {
                                 String status = AccountCheck.classify(account.plat(), account.cookies, url, value);
+                                // Words in a feed can look like a warning; only the address or an explicit
+                                // "locked" notice closes the account's pages.
+                                lockSign = (url != null && url.contains("/checkpoint"))
+                                        || (value != null && value.toLowerCase(java.util.Locale.US).contains("your account has been locked"));
                                 settle(my, status);
                             }
                         });
@@ -218,6 +224,10 @@ public class AccountCheckService extends Service {
             AccountStore.get(this).updateSession(current.id, current.cookies, null);
         }
         AccountCheck.save(this, current.id, status);
+        if (AccountCheck.CHECKPOINT.equals(status) && lockSign) {
+            AccountStore.get(this).setLocked(current.id, true);
+        }
+        lockSign = false;
         if (AccountCheck.ACTIVE.equals(status)) {
             activeCount++;
         } else {

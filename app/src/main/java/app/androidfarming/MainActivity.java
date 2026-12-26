@@ -80,6 +80,7 @@ public class MainActivity extends BaseActivity {
     private boolean animateTiles = true;
     /** Which section of the accounts list is shown: "accounts", "safe" or "servers". */
     private String activeSection = "accounts";
+    private boolean repairMode;
     private String tab = "accounts";
     private final TextView[] tabViews = new TextView[3];
     private boolean addVisible = true;
@@ -705,20 +706,6 @@ public class MainActivity extends BaseActivity {
     private List<View> buildGrouped(List<Account> list, List<Account> list2) {
         ArrayList arrayList = new ArrayList();
         int i = 0;
-        // Flagged pages (a problem was found) are kept together in one group at the top, not under their profile.
-        List<Account> flagged = new ArrayList<>();
-        for (Account page : list) {
-            if (page.isPage() && page.flagged) {
-                flagged.add(page);
-            }
-        }
-        if (!flagged.isEmpty()) {
-            arrayList.add(Ui.sectionTitle(this, "Flagged pages  \u00b7  " + flagged.size()));
-            for (Account page : flagged) {
-                arrayList.add(buildCard(page, list2));
-                i++;
-            }
-        }
         // Profiles in name order; inside each profile the pages the user used most recently come first.
         List<Account> parents = new ArrayList<>();
         for (Account candidate : list) {
@@ -947,8 +934,33 @@ public class MainActivity extends BaseActivity {
                     visible.add(a);
                 }
             }
-            arrayList2.addAll(buildGrouped(visible, visible));
-            this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
+            List<Account> healthy = new ArrayList<>();
+            List<Account> broken = new ArrayList<>();
+            for (Account a : visible) {
+                boolean bad = a.isPage() && (a.flagged || AccountStore.lockedOut(all, a));
+                (bad ? broken : healthy).add(a);
+            }
+            int lockedCount = 0;
+            for (Account a : all) {
+                if (!a.isPage() && a.locked) {
+                    lockedCount++;
+                }
+            }
+            arrayList2.add(repairBar(broken.size(), lockedCount));
+            if (this.repairMode) {
+                arrayList2.addAll(buildRepair(all, broken));
+                this.subtitleView.setText(broken.size() + " to repair");
+            } else {
+                // Locked profiles and their pages live under Repair only.
+                List<Account> normalPages = new ArrayList<>();
+                for (Account a : healthy) {
+                    if (!AccountStore.lockedOut(all, a)) {
+                        normalPages.add(a);
+                    }
+                }
+                arrayList2.addAll(buildGrouped(normalPages, visible));
+                this.subtitleView.setText(this.markedCount + (this.markedCount == 1 ? " page" : " pages"));
+            }
         } else if (byId == null) {
             // Sections, in order: Safe area, Servers, then Accounts.
             List<Account> normal = new ArrayList<>();
@@ -2038,6 +2050,68 @@ public class MainActivity extends BaseActivity {
     }
 
     /** The three-part bar: Accounts, Safe area and Servers, each with its count, and the ⋮ controls. */
+    /** The two modes of the Pages section: the working pages, and the ones that need the admin. */
+    private View repairBar(int brokenPages, int lockedAccounts) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        String repair = "Repair  " + (brokenPages > 0 || lockedAccounts > 0 ? brokenPages : 0);
+        for (final boolean mode : new boolean[]{false, true}) {
+            TextView tab = Ui.textButton(this, mode ? repair : "Pages",
+                    this.repairMode == mode ? R.color.on_primary : R.color.text);
+            tab.setGravity(Gravity.CENTER);
+            tab.setBackground(Ui.shape(Ui.color(this, this.repairMode == mode ? R.color.primary : R.color.chip),
+                    Ui.dp(this, 12.0f)));
+            tab.setOnClickListener(view -> {
+                MainActivity.this.repairMode = mode;
+                MainActivity.this.refresh();
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            params.setMargins(Ui.dp(this, 4.0f), 0, Ui.dp(this, 4.0f), Ui.dp(this, 8.0f));
+            bar.addView(tab, params);
+        }
+        this.wideViews.add(bar);
+        return bar;
+    }
+
+    /** Locked accounts with their pages (fix, then press Repaired), followed by single flagged pages. */
+    private List<View> buildRepair(List<Account> all, List<Account> broken) {
+        List<View> views = new ArrayList<>();
+        for (final Account account : all) {
+            if (account.isPage() || !account.locked) {
+                continue;
+            }
+            views.add(Ui.sectionTitle(this, "Locked  \u00b7  " + displayName(account, all)));
+            views.add(buildCard(account, all));
+            TextView repaired = Ui.primaryButton(this, "Repaired: open its pages again", R.color.primary);
+            repaired.setOnClickListener(view -> {
+                MainActivity.this.store.setLocked(account.id, false);
+                AccountCheck.clear(MainActivity.this, account.id);
+                MainActivity.this.refresh();
+            });
+            views.add(repaired);
+            for (Account page : broken) {
+                if (account.id.equals(page.parentId)) {
+                    views.add(buildCard(page, all));
+                }
+            }
+        }
+        boolean titled = false;
+        for (Account page : broken) {
+            if (AccountStore.lockedOut(all, page)) {
+                continue;
+            }
+            if (!titled) {
+                views.add(Ui.sectionTitle(this, "Flagged pages"));
+                titled = true;
+            }
+            views.add(buildCard(page, all));
+        }
+        if (views.isEmpty()) {
+            views.add(emptyNote("Nothing to repair."));
+        }
+        return views;
+    }
+
     private View segmentBar(int accounts, int safe, int disabled, int servers) {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);

@@ -145,7 +145,7 @@ public final class AccountCheck {
                 || t.contains("disabled your account")) {
             return SUSPENDED;
         }
-        if (u.contains("checkpoint") || t.contains("confirm your identity") || t.contains("security check")) {
+        if (u.contains("checkpoint") || t.contains("your account has been locked") || t.contains("confirm your identity") || t.contains("security check")) {
             return CHECKPOINT;
         }
         if (u.contains("login") || u.contains("recover")) {

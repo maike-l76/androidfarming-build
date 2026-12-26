@@ -19,7 +19,7 @@ final class OwnPages {
         // Flagged pages have a problem: they are kept in the Flagged group and are not opened by runs.
         for (Account a : all) {
             // A disabled account keeps its pages closed: they never enter a run.
-            if (a.plat() == Platform.FACEBOOK && !a.isPage() && !a.disabled) {
+            if (a.plat() == Platform.FACEBOOK && !a.isPage() && !a.disabled && !a.locked) {
                 for (Account p : all) {
                     if (p.plat() == Platform.FACEBOOK && p.isPage() && !p.flagged && a.id.equals(p.parentId) && !out.contains(p)) {
                         out.add(p);
@@ -28,18 +28,25 @@ final class OwnPages {
             }
         }
         for (Account a : all) {
-            if (a.plat() == Platform.FACEBOOK && a.isPage() && !a.flagged && !out.contains(a)) {
+            if (a.plat() == Platform.FACEBOOK && a.isPage() && !a.flagged && !out.contains(a) && !closed(all, a)) {
                 out.add(a);
             }
         }
         return out;
     }
 
+    /** The page's account is disabled or locked, so the page must not open. */
+    private static boolean closed(List<Account> all, Account page) {
+        Account parent = page.parentId == null ? null : AccountStore.byId(all, page.parentId);
+        return parent != null && (parent.disabled || parent.locked);
+    }
+
     /** Every Facebook page, flagged ones too: what a Restart can take, so no skipped page is ever lost. */
     static List<Account> listAll(Context c) {
         List<Account> out = list(c);
-        for (Account a : AccountStore.get(c).all()) {
-            if (a.plat() == Platform.FACEBOOK && a.isPage() && a.flagged && !out.contains(a)) {
+        List<Account> all = AccountStore.get(c).all();
+        for (Account a : all) {
+            if (a.plat() == Platform.FACEBOOK && a.isPage() && a.flagged && !out.contains(a) && !closed(all, a)) {
                 out.add(a);
             }
         }

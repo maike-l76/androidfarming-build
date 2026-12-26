@@ -1387,6 +1387,9 @@ public abstract class PopupService extends Service {
                                 android.widget.Toast.LENGTH_LONG).show();
                         return;
                     }
+                    if ("checkpoint".equals(what) && PopupService.this.accountId != null) {
+                        AccountStore.get(app).setLocked(PopupService.this.accountId, true);
+                    }
                     // A Follow window finishes only when Following is seen; an unfollow window only on a finished Unfollow.
                     boolean ok = "follow".equals(what)
                             || (PopupService.this.unfollowMode
@@ -1522,7 +1525,8 @@ public abstract class PopupService extends Service {
             "if(/checkpoint/.test(p))return 'checkpoint';\n" +
             "if(/^\\/(login|recover)/.test(p)||document.querySelector('input[name=pass]'))return 'login';\n" +
             "var t=((document.body&&document.body.innerText)||'').slice(0,5000).toLowerCase();\n" +
-            "if(/temporarily blocked|confirm your identity/.test(t))return 'checkpoint';\n" +
+            "if(/your account has been locked|account is locked/.test(t))return 'checkpoint';\n" +
+            "if(/temporarily blocked|confirm your identity/.test(t))return 'blocked';\n" +
             "if(/this content isn't available|link you followed may be broken|something went wrong|try again later"
             + "|\\u0995\\u09BF\\u099B\\u09C1 \\u09AD\\u09C1\\u09B2 \\u09B9\\u09AF\\u09BC\\u09C7\\u099B\\u09C7"
             + "|\\u098F\\u0987 \\u0995\\u09A8\\u09CD\\u099F\\u09C7\\u09A8\\u09CD\\u099F \\u09AC\\u09B0\\u09CD\\u09A4\\u09AE\\u09BE\\u09A8\\u09C7 \\u0989\\u09AA\\u09B2\\u09AC\\u09CD\\u09A7 \\u09A8\\u09C7\\u0987/.test(t))return 'error';\n" +
@@ -1756,9 +1760,7 @@ public abstract class PopupService extends Service {
     private void startSession() {
         final WebView webView = this.web;
         final String resume = takeResume();
-        CookieManager jar = (this.accountId != null && ProfileWebs.supported())
-                ? ProfileWebs.cookies(this.accountId) : CookieManager.getInstance();
-        SessionManager.restoreTo(jar, Platform.FACEBOOK, this.cookies, new Runnable() { // from class: app.androidfarming.PopupService.10
+        SessionManager.restoreIfNeeded(this, this.accountId, Platform.FACEBOOK, this.cookies, new Runnable() { // from class: app.androidfarming.PopupService.10
             @Override // java.lang.Runnable
             public void run() {
                 String homeUrl;
@@ -1984,7 +1986,9 @@ public abstract class PopupService extends Service {
                 boolean samePerson = user != null && (storedUser == null ? (stored != null && (stored.userId == null || user.equals(stored.userId))) : user.equals(storedUser));
                 if (stored != null && Platform.FACEBOOK.loggedIn(capture)
                         && !capture.equals(stored.cookies) && samePerson && !SessionManager.wouldDowngrade(stored.cookies, capture)) {
-                    AccountStore.get(this).updateSession(id, capture, null);
+                    if (AccountStore.get(this).updateSession(id, capture, null)) {
+                        SessionManager.markSynced(this, id, Platform.FACEBOOK, capture);
+                    }
                 }
             } catch (Throwable ignored) {
             }

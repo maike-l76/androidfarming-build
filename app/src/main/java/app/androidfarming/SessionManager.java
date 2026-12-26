@@ -173,6 +173,40 @@ public final class SessionManager {
         }, 2500L);
     }
 
+    /**
+     * Opens an account's own jar with its login. Facebook rotates the cookies of a live login, so a jar that
+     * is already signed in as this user is kept. The saved copy is written only when the jar is signed out,
+     * holds another user or page, or the saved token changed since this jar last saw it (a new sign-in).
+     */
+    public static void restoreIfNeeded(Context context, String accountId, Platform platform, String saved, Runnable done) {
+        if (accountId != null && ProfileWebs.supported() && saved != null) {
+            String live = captureFrom(ProfileWebs.jarFor(accountId), platform);
+            String savedToken = value(saved, platform.tokenCookie);
+            String seen = syncPrefs(context).getString(accountId, null);
+            markSynced(context, accountId, platform, saved);
+            if (savedToken != null && value(live, platform.tokenCookie) != null && platform.loggedIn(live)
+                    && sameUser(live, saved)
+                    && java.util.Objects.equals(value(live, "i_user"), value(saved, "i_user"))
+                    && (seen == null || seen.equals(savedToken))) {
+                done.run();
+                return;
+            }
+        }
+        restoreTo(ProfileWebs.jarFor(accountId), platform, saved, done);
+    }
+
+    /** Remembers which saved token an account's jar is in step with. */
+    public static void markSynced(Context context, String accountId, Platform platform, String cookies) {
+        String token = value(cookies, platform.tokenCookie);
+        if (accountId != null && token != null) {
+            syncPrefs(context).edit().putString(accountId, token).apply();
+        }
+    }
+
+    private static android.content.SharedPreferences syncPrefs(Context context) {
+        return context.getSharedPreferences("jar_sync", Context.MODE_PRIVATE);
+    }
+
     /** Writes every allowed cookie of a saved session into the browser's cookie store. */
     /** Writes an account's saved cookies into the given cookie store (a WebView profile's store). */
     public static void restoreTo(CookieManager cookieManager, Platform platform, String str, final Runnable done) {

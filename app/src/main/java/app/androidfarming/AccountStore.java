@@ -153,6 +153,43 @@ public final class AccountStore {
         });
     }
 
+    /** The login that owns this account or page. */
+    private static Account owner(List<Account> list, Account a) {
+        Account parent = (a.isPage() && a.parentId != null) ? byId(list, a.parentId) : null;
+        return parent != null ? parent : a;
+    }
+
+    /** True when the login behind this account or page is locked. */
+    public static boolean lockedOut(List<Account> list, Account a) {
+        return a != null && owner(list, a).locked;
+    }
+
+    /** Locks (or, after a repair, unlocks) the login behind an account or page. */
+    public void setLocked(final String id, final boolean value) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                Account found = AccountStore.byId(list, id);
+                if (found == null) {
+                    return false;
+                }
+                Account root = owner(list, found);
+                boolean changed = root.locked != value;
+                root.locked = value;
+                if (!value) {
+                    // Repaired: the login's pages are healthy again.
+                    for (Account a : list) {
+                        if (a.flagged && owner(list, a) == root) {
+                            a.flagged = false;
+                            changed = true;
+                        }
+                    }
+                }
+                return changed;
+            }
+        });
+    }
+
     /** Takes an account off the server list only; it stays in the app. */
     public void setOffServer(final String id, final boolean value) {
         edit(new Edit() {

@@ -1000,6 +1000,10 @@ final class Popups {
                 CrashLog.trace(context, "skip: account not signed in");
                 continue;
             }
+            if (AccountStore.lockedOut(AccountStore.get(context).all(), next)) {
+                CrashLog.trace(context, "skip: the account is locked");
+                continue;
+            }
             if (finished.contains(next.id)) {
                 CrashLog.trace(context, "skip: page already finished for this link");
                 continue;

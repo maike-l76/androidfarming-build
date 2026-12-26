@@ -288,6 +288,7 @@ public class DesktopActivity extends BaseActivity {
         this.runUrl = url;
         this.runAtOnce = Math.max(1, Math.min(atOnce, Popups.SLOTS));
         fillRunWindows();
+        completeIfIdle();
     }
 
     private void closeNonRunWindows() {
@@ -308,6 +309,12 @@ public class DesktopActivity extends BaseActivity {
         int n = 0;
         while (free > 0 && !this.runQueue.isEmpty()) {
             final Account next = this.runQueue.remove(0);
+            AccountStore store = AccountStore.get(this);
+            if (AccountStore.lockedOut(store.all(), next)) {
+                runRows.add(new RunRow(next.name == null ? next.id : next.name, "Not opened",
+                        "The account is locked. Repair it in Pages, Repair.", System.currentTimeMillis()));
+                continue;
+            }
             this.opening++;
             this.desk.postDelayed(new Runnable() {
                 @Override
@@ -950,9 +957,7 @@ public class DesktopActivity extends BaseActivity {
         stats.setOrientation(LinearLayout.HORIZONTAL);
         stats.setGravity(Gravity.CENTER_VERTICAL);
         this.statRunning = statRow(stats, "Running", 0xFF3B82F6);
-        this.statDone = statRow(stats, "Done", 0xFF16A34A);
         this.statFollowing = statRow(stats, "Following", 0xFF8B5CF6);
-        this.statFailed = statRow(stats, "Failed", 0xFFDC2626);
         dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
         View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
         dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 104), -1));
@@ -965,13 +970,13 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 92), -1);
         adminLp.leftMargin = Ui.dp(this, 6);
         dock.addView(admin, adminLp);
+        this.adminButton = admin;
         return dock;
     }
 
+    private View adminButton;
     private TextView statRunning;
-    private TextView statDone;
     private TextView statFollowing;
-    private TextView statFailed;
 
     /** One line of the control panel: a coloured dot, the label and the number on the right. */
     /**
@@ -981,7 +986,7 @@ public class DesktopActivity extends BaseActivity {
         android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10.0f, getResources().getDisplayMetrics()));
         float widest = 0f;
-        for (String label : new String[]{"Running", "Done", "Following", "Failed", "Stop all", "0"}) {
+        for (String label : new String[]{"Running", "Following", "Stop all", "0"}) {
             widest = Math.max(widest, paint.measureText(label));
         }
         return Math.max(Ui.dp(this, NAV_SLIM_DP), (int) Math.ceil(widest) + Ui.dp(this, 24.0f));
@@ -1144,23 +1149,16 @@ public class DesktopActivity extends BaseActivity {
             }
             paintStatusStrip(win, index);
         }
-        int done = 0;
-        int failed = 0;
-        for (RunRow r : runRows) {
-            if ("Done".equals(r.status)) {
-                done++;
-            } else if ("Failed".equals(r.status)) {
-                failed++;
-            }
-        }
         if (followingCount < 0L) {
             followingCount = Prefs.followingDone(this);
         }
         if (this.statRunning != null) {
             this.statRunning.setText(String.valueOf(running));
-            this.statDone.setText(String.valueOf(done));
             this.statFollowing.setText(String.valueOf(followingCount));
-            this.statFailed.setText(String.valueOf(failed));
+        }
+        if (this.adminButton != null) {
+            // The mode cannot change while pages are running, so the button is only shown afterwards.
+            this.adminButton.setVisibility(this.activeLinkId != null ? View.GONE : View.VISIBLE);
         }
         if (this.restoreButton != null) {
             this.restoreButton.setVisibility(anyMinimized ? View.VISIBLE : View.GONE);
@@ -1676,6 +1674,9 @@ public class DesktopActivity extends BaseActivity {
                     if (win.id.equals(winId)) {
                         addRunRow(win, "Flagged", reasonText(reason));
                         desk.flagAccount(accountId);
+                        if ("checkpoint".equals(reason) && accountId != null) {
+                            AccountStore.get(desk).setLocked(accountId, true);
+                        }
                         Toast.makeText(desk, "Page flagged: " + reasonText(reason), Toast.LENGTH_SHORT).show();
                         if (!desk.retryPass && win.run && accountId != null) {
                             desk.retryFlagged.add(accountId);
@@ -1774,6 +1775,9 @@ public class DesktopActivity extends BaseActivity {
     static String reasonText(String reason) {
         if (reason == null) {
             return "unknown";
+        }
+        if ("blocked".equals(reason)) {
+            return "Facebook blocked the action or asks to confirm identity";
         }
         if ("timeout".equals(reason)) {
             return "the page took too long";
@@ -1896,7 +1900,7 @@ public class DesktopActivity extends BaseActivity {
                     win.root.setVisibility(View.GONE);
                 }
             }
-        } else if (runNow == 0 && this.lastRunCount > 0 && !this.reportPending) {
+        } else if (runNow == 0 && this.lastRunCount > 0 && this.activeLinkId == null && !this.reportPending) {
             // The run is over and its report is closed: the Dashboard comes back.
             boolean back = false;
             for (DeskWindow win : this.windows) {
@@ -1910,7 +1914,10 @@ public class DesktopActivity extends BaseActivity {
                 this.desk.post(() -> openApp(APPS[0]));
             }
         }
-        this.lastRunCount = runNow;
+        // Between two batches of one run there is no window for a moment: the run is still going.
+        if (runNow > 0 || this.activeLinkId == null) {
+            this.lastRunCount = runNow;
+        }
         List<DeskWindow> apps = new ArrayList<>();
         List<DeskWindow> runs = new ArrayList<>();
         for (DeskWindow win : this.windows) {

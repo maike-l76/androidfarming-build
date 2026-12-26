@@ -22,6 +22,8 @@ public final class Account {
     public long limitedSince;
     /** Disabled: the account keeps its pages closed; no window opens for it. */
     public boolean disabled;
+    /** Facebook locked this account: none of its pages open until the admin repairs it. */
+    public boolean locked;
     /** Taken off the server list only; the account stays in the app. */
     public boolean offServer;
     /** Password the user chose to save for this login. Lives only inside the encrypted accounts file. */
@@ -54,6 +56,7 @@ public final class Account {
         account.flagged = this.flagged;
         account.limitedSince = this.limitedSince;
         account.disabled = this.disabled;
+        account.locked = this.locked;
         account.offServer = this.offServer;
         account.password = this.password;
         account.phone = this.phone;
@@ -98,6 +101,7 @@ public final class Account {
         jSONObject.put("flagged", this.flagged);
         jSONObject.put("limitedSince", this.limitedSince);
         jSONObject.put("disabled", this.disabled);
+        jSONObject.put("locked", this.locked);
         jSONObject.put("offServer", this.offServer);
         jSONObject.put("slot", this.slot);
         jSONObject.put("desktop", this.desktop);
@@ -135,6 +139,7 @@ public final class Account {
         account.flagged = jSONObject.optBoolean("flagged", false);
         account.limitedSince = jSONObject.optLong("limitedSince", 0L);
         account.disabled = jSONObject.optBoolean("disabled", false);
+        account.locked = jSONObject.optBoolean("locked", false);
         account.offServer = jSONObject.optBoolean("offServer", false);
         account.slot = jSONObject.optInt("slot", 0);
         account.desktop = jSONObject.optBoolean("desktop", false);
