@@ -629,6 +629,23 @@ final class Popups {
             highest = Math.max(highest, cell + 1);
             rank++;
         }
+        // Cell ids are retained for link continuity, but old/reserved links can leave holes.
+        // Those holes must not make two live windows use a grid sized for ten or more cells.
+        if (highest > rank) {
+            final int[] previous = out.cell.clone();
+            List<Integer> activeSlots = new ArrayList<>();
+            for (int s = 1; s <= SLOTS; s++) {
+                if (busy[s]) {
+                    activeSlots.add(s);
+                }
+            }
+            java.util.Collections.sort(activeSlots,
+                    (a, b) -> Integer.compare(previous[a], previous[b]));
+            for (int i = 0; i < activeSlots.size(); i++) {
+                out.cell[activeSlots.get(i)] = i;
+            }
+            highest = rank;
+        }
         out.span = Math.max(1, highest);
         return out;
     }
