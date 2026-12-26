@@ -154,6 +154,8 @@ public class DesktopActivity extends BaseActivity {
     /** Accounts that failed (not followed) or were flagged, retried once after everything else. */
     private final List<String> retryFailed = new ArrayList<>();
     private final List<String> retryFlagged = new ArrayList<>();
+    /** Windows in a row that found no Follow button on the link. */
+    private int noButtonInRow;
     private boolean retryPass;
     /** Run windows waiting to open (they open one after another, see fillRunWindows). */
     private int opening;
@@ -268,6 +270,7 @@ public class DesktopActivity extends BaseActivity {
         this.runQueue.clear();
         // "Following" counts this link's run only.
         followingCount = 0L;
+        this.noButtonInRow = 0;
         Prefs.setFollowingDone(this, 0L);
         this.runAll.clear();
         this.runAll.addAll(accounts);
@@ -708,13 +711,6 @@ public class DesktopActivity extends BaseActivity {
         return out;
     }
 
-    private static String clip(String text, int max) {
-        if (text == null) {
-            return "";
-        }
-        return text.length() <= max ? text : text.substring(0, max - 3) + "...";
-    }
-
     private LinearLayout.LayoutParams tileParams(int leftDp) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         lp.leftMargin = Ui.dp(this, leftDp);
@@ -983,19 +979,6 @@ public class DesktopActivity extends BaseActivity {
     private TextView statFollowing;
 
     /** One line of the control panel: a coloured dot, the label and the number on the right. */
-    /**
-     * Width of the slim side rail: as wide as its longest label needs, so no label wraps.
-     */
-    private int slimWidthPx() {
-        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10.0f, getResources().getDisplayMetrics()));
-        float widest = 0f;
-        for (String label : new String[]{"Running", "Following", "Stop all", "0"}) {
-            widest = Math.max(widest, paint.measureText(label));
-        }
-        return Math.max(Ui.dp(this, NAV_SLIM_DP), (int) Math.ceil(widest) + Ui.dp(this, 24.0f));
-    }
-
     private TextView statRow(LinearLayout parent, String label, int color) {
         if (this.navBuiltCollapsed) {
             LinearLayout cell = new LinearLayout(this);
@@ -1083,58 +1066,6 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, Ui.dp(this, 42.0f * scale));
         params.bottomMargin = Ui.dp(this, 6.0f * scale);
         return params;
-    }
-
-    private View launcher(final App app) {
-        LinearLayout pill = new LinearLayout(this);
-        pill.setOrientation(LinearLayout.HORIZONTAL);
-        pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setPadding(Ui.dp(this, 6.0f), 0, Ui.dp(this, 14.0f), 0);
-        pill.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        ImageView badge = new ImageView(this);
-        badge.setImageResource(app.iconRes);
-        badge.setImageTintList(ColorStateList.valueOf(Ui.color(this, R.color.on_primary)));
-        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = Ui.dp(this, 6.0f);
-        badge.setPadding(pad, pad, pad, pad);
-        badge.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 9.0f)));
-        pill.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 30.0f * this.sideScale), Ui.dp(this, 30.0f * this.sideScale)));
-        if (this.navBuiltCollapsed) {
-            pill.setGravity(Gravity.CENTER);
-            pill.setPadding(0, 0, 0, 0);
-            pill.setContentDescription(getString(app.titleRes));
-        }
-        TextView label = new TextView(this);
-        label.setText(app.titleRes);
-        label.setTextColor(Ui.color(this, R.color.text));
-        label.setTextSize(13.0f * this.sideScale);
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
-        labelParams.leftMargin = Ui.dp(this, 8.0f * this.sideScale);
-        if (!this.navBuiltCollapsed) {
-            pill.addView(label, labelParams);
-        }
-        pill.setClickable(true);
-        pill.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Haptics.click(view);
-                if (activeLinkId != null) {
-                    Toast.makeText(DesktopActivity.this, "New Order is hidden while floating windows are running.", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                DeskWindow shown = find(app.type);
-                if (shown != null && !shown.minimized && runWindowCount() > 0) {
-                    // While pages run, the Dashboard button opens and tucks away the Dashboard.
-                    shown.minimized = true;
-                    shown.root.setVisibility(View.GONE);
-                    tile();
-                    refreshTaskbar();
-                    return;
-                }
-                openApp(app);
-            }
-        });
-        return pill;
     }
 
     /** Refreshes the run counts, each window's strip, and the run controls in the left rail. */
@@ -1255,22 +1186,6 @@ public class DesktopActivity extends BaseActivity {
         if (this.activeLinkId != null) {
             Toast.makeText(this, "Stopping. Open windows will finish, then nothing new will open.", Toast.LENGTH_LONG).show();
         }
-    }
-
-    /** Closes every open window and drops any page run that is still waiting to open. */
-    private void closeAllWindows() {
-        this.runQueue.clear();
-        // Runs still waiting their turn are stopped too, not started the moment the screen is cleared.
-        List<PendingRun> queued = new ArrayList<>(this.linkQueue);
-        this.linkQueue.clear();
-        for (DeskWindow win : new ArrayList<>(this.windows)) {
-            removeWindowNow(win);
-        }
-        completeIfIdle();
-        for (PendingRun run : queued) {
-            finishLink(run.linkId);
-        }
-        updateKeepAwake();
     }
 
     // ---- Windows ----------------------------------------------------------
@@ -1710,6 +1625,7 @@ public class DesktopActivity extends BaseActivity {
                         }
                         // The window stays until every window of its batch is done, then the batch closes together.
                         win.runDone = true;
+                        desk.noButtonInRow = 0;
                         boolean unfollowed = win.linkId != null && win.linkId.startsWith(RunStore.UNFOLLOW_PREFIX);
                         addRunRow(win, unfollowed ? "Unfollowed" : "Followed", "");
                         if (!unfollowed) {
@@ -1767,6 +1683,15 @@ public class DesktopActivity extends BaseActivity {
                             desk.retryFailed.add(win.accountId);
                         }
                         Toast.makeText(desk, "Not followed: " + reasonText(reason), Toast.LENGTH_SHORT).show();
+                        boolean noButton = "wrong-page".equals(reason) || "notfound".equals(reason);
+                        desk.noButtonInRow = noButton ? desk.noButtonInRow + 1 : 0;
+                        if (desk.noButtonInRow >= 3 && !desk.stopping) {
+                            // Three pages in a row saw no button: stop, instead of opening every page on this link.
+                            desk.stopping = true;
+                            desk.runQueue.clear();
+                            desk.retryFailed.clear();
+                            Toast.makeText(desk, "No Follow button on this link. The run is stopping.", Toast.LENGTH_LONG).show();
+                        }
                         desk.checkBatch();
                         desk.refreshTaskbar();
                         return;

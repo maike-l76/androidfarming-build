@@ -498,44 +498,9 @@ final class OrderPanelView extends ScrollView {
         updateInfo();
     }
 
-    private View choiceLine(Choice c) {
-        LinearLayout line = new LinearLayout(host);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = Ui.text(host, c.name, 15.0f, R.color.text, true);
-        name.setSingleLine(true);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        line.addView(name, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        return line;
-    }
-
     /** Shows the note for a service that is not set up yet. */
     private void updateInfo() {
         notReadyText.setVisibility(selected != null && !selected.runnable() ? VISIBLE : GONE);
-    }
-
-    /** Own services from Settings, grouped by category. Followers comes first. */
-    private void buildServiceList() {
-        serviceDd.list.removeAllViews();
-        List<OwnServices.Service> own = OwnServices.all(host);
-        if (own.isEmpty()) {
-            serviceDd.list.addView(CardUi.label(host, "No services yet. Add one in Settings → Own services.",
-                    13.0f, R.color.muted, false), lp(-1, -2, 12, 14, 12, 14));
-            return;
-        }
-        String lastCategory = null;
-        for (OwnServices.Service s : own) {
-            String category = s.category == null || s.category.isEmpty() ? OwnServices.CATEGORY_FOLLOWERS : s.category;
-            if (!category.equals(lastCategory)) {
-                if (lastCategory != null) {
-                    serviceDd.list.addView(Ui.divider(host));
-                }
-                lastCategory = category;
-            } else {
-                serviceDd.list.addView(Ui.divider(host));
-            }
-            serviceDd.list.addView(choiceRow(new Choice(KIND_SETTINGS, s.name, s), null));
-        }
     }
 
     /** The fixed Bangladesh Followers service. Other services are never offered in New Order. */
@@ -548,28 +513,6 @@ final class OrderPanelView extends ScrollView {
         service.max = 0;
         service.price = 0.0d;
         return new Choice(KIND_SETTINGS, service.name, service);
-    }
-
-    private View choiceRow(final Choice c, String sub) {
-        LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setClickable(true);
-        int pad = Ui.dp(host, 12.0f);
-        row.setPadding(pad, pad, pad, pad);
-        if (c.sameAs(selected)) {
-            row.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 10.0f)));
-        }
-        row.addView(Ui.text(host, c.name, 14.0f, R.color.text, true));
-        if (sub != null) {
-            row.addView(CardUi.label(host, sub, 12.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
-        }
-        row.setOnClickListener(v -> {
-            selected = c;
-            serviceDd.setOpen(false);
-            bindHeader();
-            refresh();
-        });
-        return row;
     }
 
     // ---------- state ----------

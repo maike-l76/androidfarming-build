@@ -318,8 +318,7 @@ public class AccountWebActivity extends Activity {
 
     /** Reasons that point at the account or its page: the page is flagged, the way a problem page always was. */
     private static boolean flagsAccount(String reason) {
-        return "notfound".equals(reason) || "wrong-page".equals(reason)
-                || "login".equals(reason) || "checkpoint".equals(reason) || "blocked".equals(reason);
+        return "login".equals(reason) || "checkpoint".equals(reason) || "blocked".equals(reason);
     }
 
     /** Ends a run window that could not finish. Only a Follow counts; the desktop decides what happens next. */

@@ -97,37 +97,6 @@ public class MainActivity extends BaseActivity {
     }
 
 
-    /** Backup icon: turns automatic backup back on if it was stopped, and uploads now. */
-    private void backupNow() {
-        if (DriveSync.signedIn(this) == null || !DriveSync.hasPassphrase(this) || DriveSync.needsNewPassphrase(this)) {
-            Ui.toast(this, R.string.backup_setup_first);
-            startActivity(new Intent(this, SettingsActivity.class));
-            return;
-        }
-        DriveSync.setAutoBackup(this, true);
-        Ui.toast(this, R.string.backup_started);
-        final Context appContext = getApplicationContext();
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                boolean ok;
-                try {
-                    DriveSync.upload(appContext);
-                    ok = true;
-                } catch (Exception e) {
-                    ok = false;
-                }
-                final int message = ok ? R.string.drive_backup_done : R.string.drive_backup_failed;
-                MainActivity.this.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        Ui.toast(MainActivity.this, message);
-                    }
-                });
-            }
-        }).start();
-    }
-
     private void newPage() {
         final Account find = this.store.find(this.parentId);
         if (find == null || find.userId == null) {

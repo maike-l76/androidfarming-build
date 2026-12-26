@@ -40,7 +40,7 @@ This guide maps the app's code by sector so a new developer can find the right f
 | `AccountWebActivity.java` | Opens one account in its own WebView window. |
 | `GroupUi.java` | Group headers and grouped rows in lists. |
 | `Servers.java` | Server and safe-area rules: `isServer`, `isSafe`, `isDisabled`, filters, `PAGE_LIMIT` (15). |
-| `WorkPlaceActivity.java`, `WorkPlaceStore.java` | Work-place (group of accounts) screens and storage. |
+| `WorkPlaceStore.java` | Work-place (group of accounts) storage. |
 
 ### 3. Pages
 
@@ -48,7 +48,6 @@ This guide maps the app's code by sector so a new developer can find the right f
 |---|---|
 | `OwnPages.java` | Lists the user's own pages, excluding flagged pages and pages under disabled accounts. |
 | `OwnServices.java`, `OwnServicesActivity.java` | Services (pages grouped under a server) and their screen. |
-| `PageControlActivity.java` | Per-page controls. |
 | `Links.java`, `LinkStore.java`, `SavedLink.java` | Target links to follow, stored per order. |
 | `LinksActivity.java` | Link list and editing. |
 | `LinkHistory.java`, `OpenedStore.java` | Which links were opened; `OpenedStore.remove` lets a link be given again after unfollow. |
