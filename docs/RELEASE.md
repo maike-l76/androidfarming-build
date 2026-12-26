@@ -1,62 +1,51 @@
 # Release build runbook (Android Farming)
 
-Read this before any APK build or release. It records what broke before and how to avoid it again.
-No passwords are written here. They live only in GitHub Actions secrets and must never be pasted into chat or committed.
+## Release status
+
+The GitHub repository is public, and the release keystore exists in its Git history. Treat the historical signing key as compromised. Do not publish an APK signed with that key. Making the repository private does not erase copies of its history.
+
+The release workflow now refuses to build unless the signing keystore and passwords are provided through GitHub Actions secrets, and the expected rotated certificate fingerprint is set as a repository variable. The workflow no longer retrieves a key from Git history. Keep releases blocked until the new key and Android upgrade lineage have been verified against an existing installation.
 
 ## 1. How a release APK is built
 
 - Workflow: `.github/workflows/build-apk.yml`
-- Run it from `main`: Actions → "Build APK" → Run workflow (branch `main`), or
-  `gh workflow run build-apk.yml --ref main -R maike-l76/androidfarming-build`
-- The job runs `gradle assembleRelease`, uploads the artifact `AndroidFarming-<version>-apk`,
-  and force-pushes the APK to the `dist` branch as `AndroidFarming-<version>.apk`.
-- Fetch the APK: `git clone --depth 1 --branch dist <repo>` (the file is at the top level).
+- It runs on pushes to `main` or by manual dispatch. Pull-request and v2-branch validation uses `.github/workflows/android-validation.yml` and builds a debug APK without release credentials.
+- The release job runs `gradle assembleRelease`, uploads `AndroidFarming-<version>-apk`, and publishes `AndroidFarming-<version>.apk` plus its SHA-256 manifest to the `dist` branch after a push to `main`.
+- Fetch the APK with `git clone --depth 1 --branch dist <repo>`.
 
-## 2. Signing (must be the release key)
+## 2. Signing requirements
 
-- `app/build.gradle` → `signingConfigs.release`:
-  - external keystore path: `RELEASE_STORE_FILE`
-  - alias and passwords come from `RELEASE_KEY_ALIAS`, `RELEASE_STORE_PASSWORD`, and `RELEASE_KEY_PASSWORD`
-  - the workflow passes these from GitHub Actions secrets and decodes `RELEASE_KEYSTORE_BASE64`
-- Release APK signer SHA-1 (must match): `1F:EC:2B:86:83:C4:E6:4F:E4:8C:5E:E4:BC:90:1B:1E:2C:0E:1D:3B`
-- Debug-signed APKs (SHA-1 of the debug key) break Google sign-in with `DEVELOPER_ERROR (code 10)`.
-  Never publish a debug-signed APK. Never merge a temporary debug-signing change into `main`.
+The release workflow requires all of the following before it proceeds:
 
-### Secrets (GitHub → Settings → Secrets and variables → Actions)
-- `RELEASE_STORE_PASSWORD`: the keystore password.
-- `RELEASE_KEY_PASSWORD`: the key password. In this project it has been the same value as the store password.
-- Failure signatures:
-  - `keystore password was incorrect` → `RELEASE_STORE_PASSWORD` is wrong.
-  - `Failed to read key ... Given final block not properly padded` → `RELEASE_KEY_PASSWORD` is wrong. Update only this secret.
-- Secrets cannot be read back. To change one, click Update, clear the box, type the value again, and save.
+- `RELEASE_KEYSTORE_BASE64`: the rotated PKCS12 keystore, stored as an Actions secret.
+- `RELEASE_STORE_PASSWORD`: keystore password, stored as an Actions secret.
+- `RELEASE_KEY_PASSWORD`: signing-key password, stored as an Actions secret.
+- `RELEASE_KEY_ALIAS`: signing-key alias, stored as an Actions secret.
+- `RELEASE_CERT_SHA1`: expected SHA-1 of the rotated signing certificate, stored as a repository variable under Settings → Secrets and variables → Actions → Variables.
 
-## 3. Verifying the APK signature (do this every time)
+The workflow compares the keystore fingerprint with `RELEASE_CERT_SHA1` and rejects the exposed legacy fingerprint `1F:EC:2B:86:83:C4:E6:4F:E4:8C:5E:E4:BC:90:1B:1E:2C:0E:1D:3B`. It never restores signing material from Git history. The keystore file is written under the runner's temporary directory and is not added to the checkout.
 
-Read the v2 signing block and check the certificate SHA-1 (the script is in `docs/verify_apk_sig.py`).
-Expected value: `1F:EC:2B:86:…:0E:1D:3B`. If it differs, do not send the APK.
+Before rotation, establish and test an Android-compatible signing-key upgrade lineage for existing installs. Register the new certificate SHA-1 with the Google Android OAuth client for package `app.androidfarming`; Google sign-in can fail with `DEVELOPER_ERROR (code 10)` if the registered fingerprint is stale.
 
-## 4. Signing key security
+## 3. Verify every release
 
-- Do not commit `app/release.keystore` or signing passwords.
-- Store the PKCS12 keystore as a base64 GitHub Actions secret named `RELEASE_KEYSTORE_BASE64`.
-- Configure `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD`, and `RELEASE_KEY_ALIAS` as GitHub Actions secrets.
-- The workflow decodes the keystore outside the repository and sets `RELEASE_STORE_FILE` only for that build.
-- Before rotating the signing key, create a signed upgrade key lineage so existing installs can update.
+- Check the APK signer against the new expected certificate, not the legacy fingerprint. The verification helper is `docs/verify_apk_sig.py`.
+- Confirm the APK package is `app.androidfarming`, the version code increases, and the update can install over a real previous release while preserving app data.
+- Install and test account access, encrypted backup/restore, Drive sign-in, notifications and background work before distributing the APK.
 
-## 5. Known pitfalls (avoid repeating these)
+## 4. Secret and repository handling
 
-1. A temporary debug-signing commit was merged into `main` (PR #11). This made the release build debug-signed and broke Google sign-in. The fix is commit `4caf962`. Check the signing config on `main` before every release.
-2. A diagnostic step ("Show release signing fingerprint") was added to the workflow. It is harmless but can be removed once no longer needed.
-3. Keystore passwords: the key password and store password were mismatched at first. Check the failure message above to see which secret is wrong.
-4. Google sign-in works only with the release SHA-1 registered in Google Cloud (Android OAuth client, package `app.androidfarming`). After any key change, register the new SHA-1 again.
-5. The GitHub `AF` release holds only source archives. Attach the APK to it manually (from `dist`). API upload was blocked for the assistant.
-6. Passwords were once committed in `build.gradle` (commit `b63e803`) and pasted into chat. Treat them as exposed. Rotating the keystore changes the SHA-1 and requires re-registering it in Google Cloud.
+- Never commit keystores, passwords, raw account sessions, backup files or OAuth credentials.
+- Do not restore or reuse the exposed release key, even if it remains available in old commits.
+- Restrict repository and Actions access to the people who need it. Review repository variables and secrets after key rotation.
+- If a signing secret is missing or the certificate fingerprint does not match, the workflow must fail. Do not bypass that check to force a release.
 
-## 6. Release checklist
+## 5. Release checklist
 
-- [ ] `main` contains the intended feature commits and no debug-signing change
-- [ ] `versionName` / `versionCode` in `app/build.gradle` is bumped
-- [ ] Build from `main` succeeds
-- [ ] Downloaded APK signer SHA-1 matches the expected value
-- [ ] Install on a phone: the app opens, Drive backup/restore works, Google sign-in works
-- [ ] Attach the APK to the GitHub release and tell the user the filename
+- [ ] The new signing key and upgrade lineage are prepared and tested on a copy of an existing installation.
+- [ ] Required Actions secrets and the `RELEASE_CERT_SHA1` repository variable are configured.
+- [ ] `versionName` and `versionCode` in `app/build.gradle` are bumped for a real release.
+- [ ] CI build and lint checks pass.
+- [ ] APK signer matches the rotated fingerprint; it is not signed by the exposed legacy key.
+- [ ] Existing app data survives update and backup/restore works on a physical device.
+- [ ] The APK is distributed only after those checks pass.
