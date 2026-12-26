@@ -64,9 +64,15 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    // Landscape mode is for placing orders only: accounts, pages and settings live in the normal (phone) mode.
+    // Every core section is launched inside the same desktop workspace.
     private static final App[] APPS = {
-        new App(MainActivity.class, R.string.desk_new_order, "order", R.drawable.ic_plus),
+        new App(MainActivity.class, R.string.desktop_order, "order", R.drawable.ic_plus),
+        new App(MainActivity.class, R.string.main_accounts, "accounts", R.drawable.ic_accounts),
+        new App(MainActivity.class, R.string.main_pages, "pages", R.drawable.ic_pages),
+        new App(LinksActivity.class, R.string.menu_saved_links, null, R.drawable.ic_link),
+        new App(AccountCheckActivity.class, R.string.account_check, null, R.drawable.ic_account_check),
+        new App(SettingsActivity.class, R.string.desk_settings, null, R.drawable.ic_settings),
+        new App(OwnServicesActivity.class, R.string.own_services_title, null, R.drawable.ic_settings),
     };
 
     /** One open window. The list is in focus order: the last item is the focused one. */
@@ -140,6 +146,9 @@ public class DesktopActivity extends BaseActivity {
     /** The canvas and its panels, so the side panels can be sized to the free width. */
     private LinearLayout canvasView;
     private View navView;
+    private final List<App> navApps = new ArrayList<>();
+    private final List<View> navItems = new ArrayList<>();
+    private App selectedApp;
     /** The rail shows icons only while pages are running and the Dashboard window is tucked away. */
     private boolean navCollapsed;
     private boolean navBuiltCollapsed;
@@ -176,9 +185,9 @@ public class DesktopActivity extends BaseActivity {
     /** Runs started while another was already going. Each starts in turn once the one before it finishes. */
     private final List<PendingRun> linkQueue = new ArrayList<>();
 
-    /** The screen the app opens on: the desktop in landscape mode, the phone screens in normal mode. */
+    /** The entire application opens in the desktop workspace. */
     public static Intent homeIntent(android.content.Context context) {
-        return new Intent(context, Prefs.landscape(context) ? DesktopActivity.class : MainActivity.class);
+        return new Intent(context, DesktopActivity.class);
     }
 
     /** True while a run is going on in the desktop, so the mode cannot be changed now. */
@@ -793,9 +802,9 @@ public class DesktopActivity extends BaseActivity {
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         current = this;
-        setRequestedOrientation(Prefs.landscape(this)
-                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        // Desktop is now the app-wide interface, not an optional order-only mode.
+        Prefs.setLandscape(this, true);
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         this.manager = new LocalActivityManager(this, false);
         this.manager.dispatchCreate(null);
         setContentView(buildUi());
@@ -878,11 +887,15 @@ public class DesktopActivity extends BaseActivity {
                 new int[] {Ui.color(this, R.color.surface), Ui.color(this, R.color.primary_light), Ui.color(this, R.color.bg)});
         canvas.setBackground(wallpaper);
 
-        // New Order is the only initial desktop screen; navigation controls appear in the bottom dock after Start.
-        boolean sideways = Prefs.landscape(this);
+        // Always build a landscape desktop workspace, even when the app was launched on a phone.
         this.canvasView = canvas;
-        this.navView = null;
-        this.navWidthPx = 0;
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        float density = metrics.density > 0f ? metrics.density : 1f;
+        int canvasW = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
+        int canvasH = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
+        int navWidthDp = canvasW >= 1100 ? 190 : 156;
+        this.navWidthPx = Ui.dp(this, navWidthDp);
+
         this.desk = new FrameLayout(this);
         // A quiet app-name watermark gives the empty desktop a finished, branded feel.
         TextView watermark = Ui.text(this, getString(R.string.app_name), 38.0f, R.color.muted, true);
@@ -890,7 +903,10 @@ public class DesktopActivity extends BaseActivity {
         watermark.setAlpha(0.08f);
         watermark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         this.desk.addView(watermark, new FrameLayout.LayoutParams(-1, -1));
-        canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, -1));
+
+        this.navView = buildNavigationRail();
+        canvas.addView(this.navView, new LinearLayout.LayoutParams(this.navWidthPx, -1));
+        canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
         this.runBox = buildRunDock();
         this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 62), Gravity.BOTTOM));
         this.runBox.setVisibility(View.GONE);
@@ -903,20 +919,108 @@ public class DesktopActivity extends BaseActivity {
             }
         };
         stage.setBackgroundColor(Ui.color(this, R.color.bg));
-        // Use the short and long display sides in the orientation selected by the app.
-        // This stays correct even if Android has not yet refreshed Configuration after the
-        // requested orientation change.
-        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        float density = metrics.density > 0f ? metrics.density : 1f;
-        int shortDp = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
-        int longDp = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
-        int canvasW = sideways ? longDp : shortDp;
-        int canvasH = sideways ? shortDp : longDp;
         stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasW), Ui.dp(this, canvasH)));
         return stage;
     }
 
-    /** Scales the fixed-size desktop uniformly so it fills the screen, centred, without changing its proportions. */
+    /** Permanent app navigation: every section opens as a desktop window. */
+    private View buildNavigationRail() {
+        LinearLayout rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setBackgroundColor(Ui.color(this, R.color.surface));
+        int sidePad = Ui.dp(this, 9);
+        rail.setPadding(sidePad, Ui.dp(this, 10), sidePad, Ui.dp(this, 8));
+
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.HORIZONTAL);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        brand.setPadding(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 2), Ui.dp(this, 12));
+        ImageView logo = new ImageView(this);
+        Ui.setPrimaryLogo(logo, this);
+        brand.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+        TextView brandName = Ui.text(this, getString(R.string.app_name), 14.0f, R.color.text, true);
+        brandName.setSingleLine(true);
+        brandName.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams brandTextLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        brandTextLp.leftMargin = Ui.dp(this, 7);
+        brand.addView(brandName, brandTextLp);
+        rail.addView(brand, new LinearLayout.LayoutParams(-1, -2));
+        rail.addView(Ui.divider(this));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        scroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
+        for (App app : APPS) {
+            View item = buildNavigationItem(app);
+            this.navApps.add(app);
+            this.navItems.add(item);
+            menu.addView(item, new LinearLayout.LayoutParams(-1, Ui.dp(this, 42)));
+        }
+        rail.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+
+        rail.addView(Ui.divider(this));
+        TextView footer = Ui.text(this, "DESKTOP WORKSPACE", 9.0f, R.color.muted, true);
+        footer.setGravity(Gravity.CENTER);
+        footer.setSingleLine(true);
+        footer.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 2));
+        rail.addView(footer, new LinearLayout.LayoutParams(-1, -2));
+        return rail;
+    }
+
+    private View buildNavigationItem(final App app) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.HORIZONTAL);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 5), 0);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(app.iconRes);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        item.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
+        TextView label = Ui.text(this, getString(app.titleRes), 12.0f, R.color.text, false);
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        labelLp.leftMargin = Ui.dp(this, 8);
+        item.addView(label, labelLp);
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setOnClickListener(v -> {
+            Haptics.click(v);
+            openApp(app);
+        });
+        item.setTag(new View[]{icon, label});
+        return item;
+    }
+
+    private void selectNavigationItem(App app) {
+        this.selectedApp = app;
+        for (int i = 0; i < this.navItems.size(); i++) {
+            View item = this.navItems.get(i);
+            boolean selected = this.navApps.get(i) == app;
+            item.setBackground(Ui.ripple(this,
+                    Ui.shape(Ui.color(this, selected ? R.color.primary_soft : R.color.surface), Ui.dp(this, 9)),
+                    9));
+            Object tag = item.getTag();
+            if (tag instanceof View[]) {
+                View[] parts = (View[]) tag;
+                int color = Ui.color(this, selected ? R.color.primary_text : R.color.muted);
+                if (parts[0] instanceof ImageView) {
+                    ((ImageView) parts[0]).setColorFilter(color);
+                }
+                if (parts[1] instanceof TextView) {
+                    TextView text = (TextView) parts[1];
+                    text.setTextColor(Ui.color(this, selected ? R.color.primary_text : R.color.text));
+                    text.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                }
+            }
+        }
+    }
+
+    /** Scales the desktop uniformly so it fills the screen, centred, without changing its proportions. */
     private static void fitCanvas(FrameLayout stage, View canvas) {
         int w = canvas.getWidth();
         int h = canvas.getHeight();
@@ -961,8 +1065,8 @@ public class DesktopActivity extends BaseActivity {
         restoreLp.leftMargin = Ui.dp(this, 6);
         dock.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
-        View admin = actionButton(R.drawable.ic_users, "Admin", v -> ModeSwitch.to(DesktopActivity.this, false));
-        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 92), -1);
+        View admin = actionButton(R.drawable.ic_users, "Accounts", v -> openApp(APPS[1]));
+        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 100), -1);
         adminLp.leftMargin = Ui.dp(this, 6);
         dock.addView(admin, adminLp);
         this.adminButton = admin;
@@ -1191,14 +1295,18 @@ public class DesktopActivity extends BaseActivity {
         DeskWindow existing = find(app.type);
         if (existing != null) {
             if (app.tab != null && !app.tab.equals(existing.app.tab)) {
-                // The accounts screen shows one tab at a time, so a different tab reopens it.
+                // The Accounts and Pages views share one activity, but remain separate desktop destinations.
                 removeWindow(existing);
             } else {
                 focus(existing);
+                selectNavigationItem(app);
                 return;
             }
         }
-        openWindow(app);
+        DeskWindow opened = openWindow(app);
+        if (opened != null) {
+            selectNavigationItem(app);
+        }
     }
 
     private DeskWindow find(Class<?> type) {
