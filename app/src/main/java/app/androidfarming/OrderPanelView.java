@@ -855,7 +855,35 @@ final class OrderPanelView extends ScrollView {
 
         box.addView(CardUi.label(host, "Open at once", 13.0f, R.color.muted, true), lp(-1, -2, 0, 14, 0, 0));
         final EditText atOnce = numberField(String.valueOf(Math.max(1, Math.min(ownAtOnce, cap))));
+        final List<TextView> windowPills = new ArrayList<>();
+        LinearLayout windowChoices = new LinearLayout(host);
+        windowChoices.setOrientation(LinearLayout.HORIZONTAL);
+        int[] suggestions = new int[]{1, 2, 4, 5, 10};
+        for (final int suggestion : suggestions) {
+            if (suggestion > cap) {
+                continue;
+            }
+            TextView pill = Ui.text(host, String.valueOf(suggestion), 16.0f, R.color.text, true);
+            pill.setGravity(android.view.Gravity.CENTER);
+            pill.setMinHeight(Ui.dp(host, 44.0f));
+            pill.setClickable(true);
+            pill.setOnClickListener(v -> atOnce.setText(String.valueOf(suggestion)));
+            windowPills.add(pill);
+            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            pillLp.rightMargin = Ui.dp(host, 6.0f);
+            windowChoices.addView(pill, pillLp);
+        }
+        box.addView(windowChoices, lp(-1, -2, 0, 6, 0, 0));
         box.addView(atOnce, lp(-1, -2, 0, 6, 0, 0));
+        final Runnable repaintWindows = () -> {
+            int selected = intOf(atOnce, -1);
+            for (TextView pill : windowPills) {
+                int value = Integer.parseInt(pill.getText().toString());
+                boolean on = value == selected;
+                pill.setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
+                pill.setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
+            }
+        };
 
         box.addView(CardUi.label(host, "Window opening speed", 13.0f, R.color.muted, true), lp(-1, -2, 0, 16, 0, 0));
         final int[] speed = {Prefs.openSpeed(host)};
@@ -903,7 +931,11 @@ final class OrderPanelView extends ScrollView {
             go.setAlpha(ok ? 1.0f : 0.5f);
         };
         toOpen.addTextChangedListener(watcher(check));
-        atOnce.addTextChangedListener(watcher(check));
+        atOnce.addTextChangedListener(watcher(() -> {
+            repaintWindows.run();
+            check.run();
+        }));
+        repaintWindows.run();
         check.run();
         go.setOnClickListener(v -> {
             int k = intOf(toOpen, -1);

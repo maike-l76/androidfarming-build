@@ -286,7 +286,7 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.runUrl = url;
-        this.runAtOnce = Math.max(1, Math.min(atOnce, Popups.capacity(this)));
+        this.runAtOnce = Math.max(1, Math.min(atOnce, Popups.SLOTS));
         fillRunWindows();
     }
 
