@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.393
+
+- Enforce Facebook account identity inside AccountStore before accepting a live session update; a cookie capture for another user can no longer replace the saved account.
+- Reject incomplete Facebook session snapshots that would discard the saved `xs` session token, including the last known-good snapshot.
+- Preserve independent account/page records, encrypted persistence, and existing window and Auto Clicker behavior.
+
+
 ## 1.10.385
 
 - Fix New Order so the fixed Bangladesh Facebook Followers service, link field and quantity field always appear, including on older installs missing the saved default-service preference.

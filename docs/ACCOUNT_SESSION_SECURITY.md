@@ -33,6 +33,11 @@ The `dist/version.txt` manifest contains two lines: the release version name, th
 - The page-photo automation bridge and its JavaScript interface have been removed. The ordinary user-controlled WebView file picker remains available.
 - The name helper's JavaScript bridge now requires a real HTTPS Facebook host rather than a substring match.
 
+## Phase 8 — centralized Facebook session identity guard (1.10.393)
+- AccountStore now verifies the incoming `c_user` against the account's stable user ID (or its previously saved cookie identity) before writing a live Facebook session.
+- Session writes are rejected when the incoming capture would drop the `xs` token from either the current saved session or the last known-good session.
+- This is a storage-boundary safeguard in addition to the existing checks in BrowserActivity, PopupService, and AccountWebActivity.
+
 ## Validation limits
 - CI compilation and static checks do not prove multi-account isolation or session restoration on a physical device. Device checks must cover at least two accounts, page selectors, sign-out, relaunch, and update-over-install.
 - Facebook may revoke or expire sessions independently of the app. Device compromise or app-data deletion can still make saved sessions unavailable.
