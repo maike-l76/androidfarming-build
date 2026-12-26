@@ -292,7 +292,13 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.runUrl = url;
-        this.runAtOnce = Math.max(1, Math.min(atOnce, Popups.SLOTS));
+        this.runAtOnce = Math.max(1, Math.min(atOnce, Popups.capacity(this)));
+        if (atOnce > this.runAtOnce) {
+            Toast.makeText(this,
+                    "This screen keeps up to " + this.runAtOnce
+                            + " windows open. Remaining pages stay queued.",
+                    Toast.LENGTH_LONG).show();
+        }
         fillRunWindows();
         completeIfIdle();
     }
@@ -1383,14 +1389,24 @@ public class DesktopActivity extends BaseActivity {
         win.statusView = strip;
         win.title = windowTitle;
         win.intent = intent;
+        // Identify browser windows before the first layout pass, so their WebViews are never
+        // repeatedly resized during an entry animation.
+        win.accountId = accountWindow ? intent.getStringExtra("accountId") : null;
         this.windows.add(win);
         this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
-        // A new window eases in instead of appearing at once.
-        root.setAlpha(0f);
-        root.setScaleX(0.94f);
-        root.setScaleY(0.94f);
-        root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        // Embedded browser windows appear at their final bounds: scaling them while their
+        // WebView is starting makes first touch coordinates and rendering feel unstable.
+        if (accountWindow) {
+            root.setAlpha(1f);
+            root.setScaleX(1f);
+            root.setScaleY(1f);
+        } else {
+            root.setAlpha(0f);
+            root.setScaleX(0.94f);
+            root.setScaleY(0.94f);
+            root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
         focus(win);
         tile();
         return win;
@@ -1749,7 +1765,10 @@ public class DesktopActivity extends BaseActivity {
      */
     private void applyBounds(final DeskWindow win) {
         // Animation re-lays out each window's page every frame, so it is used only for a few windows.
-        boolean animate = Ui.motionOn() && win.shownW > 0 && !win.removed && this.windows.size() <= ANIMATE_MAX_WINDOWS
+        // Resizing a live WebView on every animation frame is expensive and can shift page
+        // hit targets. Browser windows always jump directly to their final, stable bounds.
+        boolean animate = Ui.motionOn() && win.accountId == null && win.shownW > 0 && !win.removed
+                && this.windows.size() <= ANIMATE_MAX_WINDOWS
                 && win.root.getParent() != null && win.root.getVisibility() == View.VISIBLE;
         if (win.boundsAnimator != null) {
             win.boundsAnimator.cancel();
@@ -1786,14 +1805,22 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void showBounds(DeskWindow win, int x, int y, int w, int h) {
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(Math.max(1, w), Math.max(1, h));
+        int width = Math.max(1, w);
+        int height = Math.max(1, h);
+        ViewGroup.LayoutParams current = win.root.getLayoutParams();
+        if (win.shownX == x && win.shownY == y && win.shownW == width && win.shownH == height
+                && current instanceof FrameLayout.LayoutParams
+                && current.width == width && current.height == height) {
+            return;
+        }
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height);
         params.leftMargin = x;
         params.topMargin = y;
         win.root.setLayoutParams(params);
         win.shownX = x;
         win.shownY = y;
-        win.shownW = Math.max(1, w);
-        win.shownH = Math.max(1, h);
+        win.shownW = width;
+        win.shownH = height;
     }
 
     /**
