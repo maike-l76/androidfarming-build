@@ -444,7 +444,7 @@ public class MainActivity extends BaseActivity {
                 openDrawerActivity(new Intent(this, SettingsActivity.class)));
 
         this.drawerPanel.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView footer = Ui.text(this, "Simple • Clean • Lightweight", Ui.TEXT_SMALL, R.color.muted, false);
+        TextView footer = Ui.text(this, "© Android Farming", Ui.TEXT_SMALL, R.color.muted, false);
         footer.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 16));
         this.drawerPanel.addView(Ui.divider(this));
         this.drawerPanel.addView(footer);
@@ -1909,7 +1909,7 @@ public class MainActivity extends BaseActivity {
         textParams.leftMargin = Ui.dp(this, 12.0f);
         top.addView(text, textParams);
 
-        TextView openButton = Ui.textButton(this, "Open", R.color.primary);
+        TextView openButton = Ui.textButton(this, "Open", R.color.primary_text);
         openButton.setSingleLine(true);
         openButton.setMinWidth(Ui.dp(this, 72.0f));
         openButton.setOnClickListener(new View.OnClickListener() {
