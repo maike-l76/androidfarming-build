@@ -275,7 +275,7 @@ public final class Prefs {
 
     /** Landscape (like a game, the default) or normal (upright) mode. */
     public static boolean landscape(Context context) {
-        return sp(context).getBoolean(LANDSCAPE, true);
+        return sp(context).getBoolean(LANDSCAPE, false);
     }
 
     public static void setLandscape(Context context, boolean z) {
