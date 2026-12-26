@@ -154,6 +154,7 @@ public class DesktopActivity extends BaseActivity {
     private boolean navBuiltCollapsed;
     private int lastRunCount;
     private int navWidthPx;
+    private boolean compactNavigation;
     /** Scale of the side panels' items: 1 at the normal width, up to 1.8 when the windows leave room. */
     private float sideScale = 1f;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
@@ -893,7 +894,21 @@ public class DesktopActivity extends BaseActivity {
         float density = metrics.density > 0f ? metrics.density : 1f;
         int canvasW = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
         int canvasH = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
-        int navWidthDp = canvasW >= 1100 ? 190 : 156;
+        // Phones use an icon-only rail so navigation does not consume half of the workspace.
+        int navWidthDp;
+        if (canvasW < 520) {
+            navWidthDp = 56;
+            this.compactNavigation = true;
+        } else if (canvasW < 800) {
+            navWidthDp = 142;
+            this.compactNavigation = false;
+        } else if (canvasW < 1100) {
+            navWidthDp = 170;
+            this.compactNavigation = false;
+        } else {
+            navWidthDp = 190;
+            this.compactNavigation = false;
+        }
         this.navWidthPx = Ui.dp(this, navWidthDp);
 
         this.desk = new FrameLayout(this);
@@ -941,6 +956,7 @@ public class DesktopActivity extends BaseActivity {
         TextView brandName = Ui.text(this, getString(R.string.app_name), 14.0f, R.color.text, true);
         brandName.setSingleLine(true);
         brandName.setEllipsize(TextUtils.TruncateAt.END);
+        brandName.setVisibility(this.compactNavigation ? View.GONE : View.VISIBLE);
         LinearLayout.LayoutParams brandTextLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         brandTextLp.leftMargin = Ui.dp(this, 7);
         brand.addView(brandName, brandTextLp);
@@ -983,9 +999,12 @@ public class DesktopActivity extends BaseActivity {
         TextView label = Ui.text(this, getString(app.titleRes), 12.0f, R.color.text, false);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
+        label.setVisibility(this.compactNavigation ? View.GONE : View.VISIBLE);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         labelLp.leftMargin = Ui.dp(this, 8);
         item.addView(label, labelLp);
+        item.setContentDescription(getString(app.titleRes));
+        item.setTooltipText(getString(app.titleRes));
         item.setClickable(true);
         item.setFocusable(true);
         item.setOnClickListener(v -> {
