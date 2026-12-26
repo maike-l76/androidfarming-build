@@ -194,6 +194,9 @@
     <string name="account_check_repair">Repair</string>
     <string name="open_account">Open</string>
     <string name="desk_new_order">Android Farming</string>
+    <string name="desktop_order">New Order</string>
+    <string name="desktop_mode_title">Desktop workspace</string>
+    <string name="desktop_mode_desc">All app sections now open in the desktop workspace.</string>
     <string name="desk_settings">Settings</string>
     <string name="suspended_section">Suspended / needs verification (%1$d)</string>
     <string name="suspended_hint">Kept apart here. Open to see the account, or Repair after you fix it.</string>

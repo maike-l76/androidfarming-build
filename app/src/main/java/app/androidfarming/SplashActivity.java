@@ -52,10 +52,9 @@ public class SplashActivity extends BaseActivity {
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
-        // Lock to the mode chosen in Settings before the first frame, so the splash never turns on opening.
-        setRequestedOrientation(Prefs.landscape(this)
-                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        // The entire application now starts in the desktop workspace.
+        Prefs.setLandscape(this, true);
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         super.onCreate(bundle);
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setBackgroundResource(R.drawable.ic_launcher_bg);

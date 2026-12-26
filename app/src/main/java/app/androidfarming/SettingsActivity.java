@@ -122,33 +122,16 @@ public class SettingsActivity extends BaseActivity {
                 }
             }
         });
-        final Switch landscapeSwitch = new Switch(this);
-        landscapeSwitch.setChecked(Prefs.landscape(this));
-        landscapeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            private boolean reverting;
-
-            @Override
-            public void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                if (this.reverting) {
-                    return;
-                }
-                if (DesktopActivity.hasRunWindows()) {
-                    android.widget.Toast.makeText(SettingsActivity.this, "Stop the running pages first, then change the mode.", android.widget.Toast.LENGTH_LONG).show();
-                    this.reverting = true;
-                    compoundButton.setChecked(!z);
-                    this.reverting = false;
-                    return;
-                }
-                Prefs.setLandscape(SettingsActivity.this, z);
-                DesktopActivity.restartInMode(SettingsActivity.this);
-            }
-        });
-        group4.addView(row(getString(R.string.st_landscape), getString(R.string.st_landscape_desc), landscapeSwitch, new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                landscapeSwitch.toggle();
-            }
-        }));
+        final Switch desktopModeSwitch = new Switch(this);
+        desktopModeSwitch.setChecked(true);
+        desktopModeSwitch.setEnabled(false);
+        group4.addView(row(getString(R.string.desktop_mode_title), getString(R.string.desktop_mode_desc),
+                desktopModeSwitch, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        // The desktop workspace is the app-wide interface.
+                    }
+                }));
         group4.addView(row("Export summary", "A file with account and page counts for the overview page. No passwords, numbers or cookies.", Ui.textButton(this, "Export", R.color.primary), new View.OnClickListener() {
             @Override
             public void onClick(View view) {
