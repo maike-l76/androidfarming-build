@@ -48,6 +48,7 @@ final class OrderPanelView extends ScrollView {
     private static final String SEC_NEW = "new";
     private static final String SEC_HISTORY = "history";
     private static final String NOT_READY = "The steps for this option are not set up yet. Start is off until they are.";
+    private static final String SERVICE_LABEL = "🇧🇩  Bangladeshi Facebook Followers";
 
     private static final int KIND_BANGLA = 0;
     private static final int KIND_SETTINGS = 3;
@@ -166,7 +167,7 @@ final class OrderPanelView extends ScrollView {
             int side = Ui.dp(host, 16.0f);
             int pad = side;
             if (DesktopActivity.isOpen() && full > 0) {
-                int cap = Ui.dp(host, 640.0f);
+                int cap = Ui.dp(host, 920.0f);
                 int colW = Math.min(cap, Math.max(0, full - 2 * side));
                 pad = Math.max(side, (full - colW) / 2);
             }
@@ -261,6 +262,8 @@ final class OrderPanelView extends ScrollView {
         content.addView(orderPane, lp(-1, -2, 0, 0, 0, 0));
         historyPane = buildHistoryPane();
         content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
+        selected = defaultChoice();
+        bindHeader();
         if (DesktopActivity.isOpen()) {
             // Landscape: the order form on top, the order history right below it. No tabs are needed.
             segments.setVisibility(GONE);
@@ -315,14 +318,16 @@ final class OrderPanelView extends ScrollView {
     private LinearLayout buildSegments() {
         LinearLayout seg = new LinearLayout(host);
         seg.setOrientation(LinearLayout.HORIZONTAL);
-        seg.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 16.0f)));
+        GradientDrawable tabsBackground = Ui.shape(Ui.color(host, R.color.surface), Ui.dp(host, 14.0f));
+        tabsBackground.setStroke(Math.max(1, Ui.dp(host, 1.0f)), Ui.color(host, R.color.outline));
+        seg.setBackground(tabsBackground);
         seg.setPadding(Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f), Ui.dp(host, 4.0f));
         segNew = segment("New Order");
         segHistory = segment("History");
         segNew.setOnClickListener(v -> select(SEC_NEW));
         segHistory.setOnClickListener(v -> select(SEC_HISTORY));
-        seg.addView(segNew, weight(0, 4));
-        seg.addView(segHistory, weight(0, 0));
+        seg.addView(segNew, weight(3, 3));
+        seg.addView(segHistory, weight(3, 3));
         return seg;
     }
 
@@ -361,7 +366,7 @@ final class OrderPanelView extends ScrollView {
     }
 
     private void style(TextView t, boolean on) {
-        t.setTextColor(on ? Color.WHITE : Ui.color(host, R.color.muted));
+        t.setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.muted));
         t.setBackground(on
                 ? Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 12.0f))
                 : Ui.shape(0, Ui.dp(host, 12.0f)));
@@ -375,16 +380,16 @@ final class OrderPanelView extends ScrollView {
 
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.card(host, 20.0f));
-        card.setElevation(Ui.dp(host, 2.0f));
+        card.setBackground(Ui.card(host, 16.0f));
+        card.setElevation(0.0f);
         int pad = Ui.dp(host, 18.0f);
         card.setPadding(pad, pad, pad, pad);
 
-        card.addView(CardUi.label(host, "New order", 22.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
-        card.addView(CardUi.label(host, "Add your Facebook link and quantity, then start.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 16));
+        card.addView(CardUi.label(host, "Create new order", 22.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
+        card.addView(CardUi.label(host, "Enter one Facebook page link and the quantity to open.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 16));
         card.addView(fieldLabel("1.  Service"), lp(-1, -2, 0, 0, 0, 6));
-        serviceView = CardUi.label(host, "🇧🇩  Bangladeshi Facebook Followers", 15.0f, R.color.text, true);
-        serviceView.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
+        serviceView = CardUi.label(host, SERVICE_LABEL, 15.0f, R.color.primary_text, true);
+        serviceView.setBackground(Ui.shape(Ui.color(host, R.color.primary_light), Ui.dp(host, 12.0f)));
         serviceView.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 14.0f), Ui.dp(host, 12.0f), Ui.dp(host, 14.0f));
         card.addView(serviceView, lp(-1, -2, 0, 0, 0, 0));
 
@@ -394,9 +399,9 @@ final class OrderPanelView extends ScrollView {
 
         formRest = new LinearLayout(host);
         formRest.setOrientation(LinearLayout.VERTICAL);
-        formRest.setVisibility(GONE);
+        formRest.setVisibility(VISIBLE);
 
-        formRest.addView(fieldLabel("2.  Link"), lp(-1, -2, 0, 18, 0, 2));
+        formRest.addView(fieldLabel("2.  Facebook page link"), lp(-1, -2, 0, 18, 0, 4));
         // Holds the text of all link boxes (one link per line). The boxes below are what the user edits.
         linksField = field("https://");
         linksField.setSingleLine(false);
@@ -406,6 +411,15 @@ final class OrderPanelView extends ScrollView {
         linksField.addTextChangedListener(watcher(this::rebuildLinkBoxes));
         formRest.addView(linksField, lp(-1, -2, 0, 0, 0, 0));
 
+        LinearLayout linkColumnLabels = new LinearLayout(host);
+        linkColumnLabels.setOrientation(LinearLayout.HORIZONTAL);
+        TextView linkColumn = CardUi.label(host, "Facebook link", 11.0f, R.color.muted, true);
+        linkColumnLabels.addView(linkColumn, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView quantityColumn = CardUi.label(host, "Quantity", 11.0f, R.color.muted, true);
+        quantityColumn.setGravity(Gravity.CENTER);
+        linkColumnLabels.addView(quantityColumn, new LinearLayout.LayoutParams(Ui.dp(host, 72.0f), -2));
+        formRest.addView(linkColumnLabels, lp(-1, -2, 0, 4, 0, 4));
+
         linkBoxes = new LinearLayout(host);
         linkBoxes.setOrientation(LinearLayout.VERTICAL);
         formRest.addView(linkBoxes, lp(-1, -2, 0, 6, 0, 0));
@@ -413,9 +427,9 @@ final class OrderPanelView extends ScrollView {
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
 
-        placeBtn = Ui.primaryButton(host, "Start", R.color.primary);
-        placeBtn.setMinHeight(Ui.dp(host, 54.0f));
-        placeBtn.setTextColor(Color.WHITE);
+        placeBtn = Ui.primaryButton(host, "Start order", R.color.primary);
+        placeBtn.setMinHeight(Ui.dp(host, 52.0f));
+        placeBtn.setTextColor(Ui.color(host, R.color.on_primary));
         placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)), 16.0f));
         placeBtn.setOnClickListener(v -> startSelected());
         formRest.addView(placeBtn, lp(-1, -2, 0, 18, 0, 0));
@@ -449,9 +463,13 @@ final class OrderPanelView extends ScrollView {
         LinearLayout pane = new LinearLayout(host);
         pane.setOrientation(LinearLayout.VERTICAL);
         pane.setVisibility(GONE);
+        pane.setBackground(Ui.card(host, 16.0f));
+        int panelPad = Ui.dp(host, 16.0f);
+        pane.setPadding(panelPad, panelPad, panelPad, panelPad);
 
-        TextView historyTitle = CardUi.label(host, "Order history", 18.0f, R.color.text, true);
-        pane.addView(historyTitle, lp(-1, -2, 2, 0, 0, 10));
+        TextView historyTitle = CardUi.label(host, "Order history", 20.0f, R.color.text, true);
+        pane.addView(historyTitle, lp(-1, -2, 0, 0, 0, 4));
+        pane.addView(CardUi.label(host, "Track running, completed and stopped orders.", 12.0f, R.color.muted, false), lp(-1, -2, 0, 0, 0, 12));
         LinearLayout bar = new LinearLayout(host);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -476,7 +494,7 @@ final class OrderPanelView extends ScrollView {
     // ---------- service box ----------
 
     private void bindHeader() {
-        if (serviceView != null) serviceView.setText("🇧🇩  Bangladeshi Facebook Followers");
+        if (serviceView != null) serviceView.setText(SERVICE_LABEL);
         updateInfo();
     }
 
@@ -522,8 +540,14 @@ final class OrderPanelView extends ScrollView {
 
     /** The fixed Bangladesh Followers service. Other services are never offered in New Order. */
     private Choice defaultChoice() {
-        OwnServices.Service service = OwnServices.find(host, OwnServices.DEFAULT_ID);
-        return service == null ? null : new Choice(KIND_SETTINGS, OwnServices.DEFAULT_NAME, service);
+        // New Order must not depend on a saved Own Services record: older installs may not have one.
+        OwnServices.Service service = new OwnServices.Service();
+        service.id = OwnServices.DEFAULT_ID;
+        service.name = "Bangladeshi Facebook Followers";
+        service.min = 1;
+        service.max = 0;
+        service.price = 0.0d;
+        return new Choice(KIND_SETTINGS, service.name, service);
     }
 
     private View choiceRow(final Choice c, String sub) {
@@ -552,7 +576,8 @@ final class OrderPanelView extends ScrollView {
 
     private void refresh() {
         boolean picked = selected != null;
-        formRest.setVisibility(picked ? VISIBLE : GONE);
+        // Link and quantity controls remain visible even if stored service preferences are missing.
+        formRest.setVisibility(VISIBLE);
         List<Account> ownPages = ownAccounts();
         int pages = ownPages.size();
         // One window per link by default: the signed-in pages open one after another. The "Open at once"
@@ -571,7 +596,7 @@ final class OrderPanelView extends ScrollView {
         boolean valid = runnable && count >= 1;
         placeBtn.setEnabled(valid);
         placeBtn.setAlpha(valid ? 1.0f : 0.5f);
-        placeBtn.setText(count > 1 ? "Start (" + count + " links)" : "Start");
+        placeBtn.setText(count > 1 ? "Start order (" + count + " links)" : "Start order");
     }
 
     /** Start for the chosen service: the Bangladeshi own service, or one of your own services. */
@@ -1681,7 +1706,7 @@ final class OrderPanelView extends ScrollView {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         final int h = Ui.dp(host, 56.0f);
-        final int radius = Ui.dp(host, 14.0f);
+        final int radius = Ui.dp(host, 12.0f);
         final EditText box = field("https://");
         box.setSingleLine(true);
         box.setText(text);
@@ -1694,6 +1719,7 @@ final class OrderPanelView extends ScrollView {
         // Quantity of this link only: its own pages, separate from every other link.
         final EditText qty = new EditText(host);
         qty.setHint("Qty");
+        qty.setContentDescription("Quantity for this Facebook link");
         qty.setHintTextColor(Ui.color(host, R.color.muted));
         qty.setTextColor(Ui.color(host, R.color.text));
         qty.setSingleLine(true);
@@ -1702,7 +1728,7 @@ final class OrderPanelView extends ScrollView {
         qty.setTextSize(15.0f);
         qty.setBackground(Ui.shape(Ui.color(host, R.color.chip), radius));
         qty.setPadding(Ui.dp(host, 4.0f), 0, Ui.dp(host, 4.0f), 0);
-        LinearLayout.LayoutParams qtyLp = new LinearLayout.LayoutParams(Ui.dp(host, 64.0f), h);
+        LinearLayout.LayoutParams qtyLp = new LinearLayout.LayoutParams(Ui.dp(host, 72.0f), h);
         qtyLp.leftMargin = Ui.dp(host, 8.0f);
         row.addView(qty, qtyLp);
         row.setTag(qty);
