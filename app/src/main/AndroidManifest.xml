@@ -44,7 +44,7 @@
             android:name="app.androidfarming.SplashActivity"
             android:exported="true"
             android:noHistory="true"
-            android:screenOrientation="sensorLandscape">
+            android:screenOrientation="unspecified">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -53,11 +53,11 @@
         <activity
             android:name="app.androidfarming.OnboardingActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:screenOrientation="unspecified"/>
         <activity
             android:name="app.androidfarming.AccountCheckActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:screenOrientation="unspecified"/>
         <receiver
             android:name="app.androidfarming.AccountCheckReceiver"
             android:exported="false">
@@ -158,7 +158,7 @@
         <activity
             android:name="app.androidfarming.authenticator.AuthenticatorActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:screenOrientation="unspecified"/>
         <activity
             android:name="app.androidfarming.SettingsActivity"
             android:exported="false"
@@ -167,24 +167,24 @@
         <activity
             android:name="app.androidfarming.OwnServicesActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:screenOrientation="unspecified"/>
 
         <activity
             android:name="app.androidfarming.LinksActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:screenOrientation="unspecified"/>
         <activity
             android:name="app.androidfarming.WorkPlaceActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:screenOrientation="unspecified"/>
         <activity
             android:name="app.androidfarming.PageCreationActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:screenOrientation="unspecified"/>
         <activity
             android:name="app.androidfarming.PageControlActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"/>
+            android:screenOrientation="unspecified"/>
         <service
             android:name="app.androidfarming.PopupService1"
             android:exported="false"
@@ -341,7 +341,7 @@
             <activity
             android:name="app.androidfarming.AccountWebActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="unspecified" />
             <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.reports"
