@@ -1013,13 +1013,31 @@ public final class AccountStore {
                         && byId.cookies != null && plat.loggedIn(byId.cookies)) {
                     return false;
                 }
+
+                // Enforce account identity at the storage boundary, not only in individual WebView
+                // callers. A stale window or future caller must never replace this account with
+                // another Facebook user's live cookies.
+                String cookieUserId = str2 == null ? null : SessionManager.value(str2, plat.userCookie);
+                if (plat == Platform.FACEBOOK && str2 != null && plat.loggedIn(str2)) {
+                    String knownUserId = byId.userId;
+                    if (knownUserId == null || knownUserId.trim().isEmpty()) {
+                        knownUserId = SessionManager.value(byId.cookies, plat.userCookie);
+                    }
+                    if (cookieUserId == null || cookieUserId.trim().isEmpty()
+                            || (knownUserId != null && !knownUserId.trim().isEmpty()
+                            && !knownUserId.equals(cookieUserId))
+                            || SessionManager.wouldDowngrade(byId.cookies, str2)
+                            || SessionManager.wouldDowngrade(byId.goodCookies, str2)) {
+                        return false;
+                    }
+                }
+
                 byId.cookies = str2;
-                if (str2 != null && Platform.get(byId.platform).loggedIn(str2)) {
+                if (str2 != null && plat.loggedIn(str2)) {
                     byId.goodCookies = str2;
                 }
                 // The c_user cookie is the stable Facebook identity; prefer it over any stale
                 // display/slot metadata passed by the browser window.
-                String cookieUserId = str2 == null ? null : SessionManager.value(str2, "c_user");
                 if (cookieUserId != null && !cookieUserId.trim().isEmpty()) {
                     byId.userId = cookieUserId;
                 } else if (str3 != null) {
