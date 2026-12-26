@@ -1039,20 +1039,30 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    /** Scales the desktop uniformly so it fills the screen, centred, without changing its proportions. */
+    /**
+     * Keep the desktop canvas at the stage's real size. Scaling the complete canvas to fit
+     * shrinks every label, button and touch target on phones with system-bar insets or a
+     * slightly different aspect ratio. Let the existing weighted layouts use the real
+     * available width and height instead.
+     */
     private static void fitCanvas(FrameLayout stage, View canvas) {
-        int w = canvas.getWidth();
-        int h = canvas.getHeight();
-        if (w <= 0 || h <= 0 || stage.getWidth() <= 0 || stage.getHeight() <= 0) {
+        int width = stage.getWidth();
+        int height = stage.getHeight();
+        if (width <= 0 || height <= 0) {
             return;
         }
-        float scale = Math.min((float) stage.getWidth() / w, (float) stage.getHeight() / h);
+        ViewGroup.LayoutParams params = canvas.getLayoutParams();
+        if (params != null && (params.width != width || params.height != height)) {
+            params.width = width;
+            params.height = height;
+            canvas.setLayoutParams(params);
+        }
         canvas.setPivotX(0f);
         canvas.setPivotY(0f);
-        canvas.setScaleX(scale);
-        canvas.setScaleY(scale);
-        canvas.setTranslationX((stage.getWidth() - w * scale) / 2f);
-        canvas.setTranslationY((stage.getHeight() - h * scale) / 2f);
+        canvas.setScaleX(1.0f);
+        canvas.setScaleY(1.0f);
+        canvas.setTranslationX(0.0f);
+        canvas.setTranslationY(0.0f);
     }
 
     private GradientDrawable panelBackground() {
