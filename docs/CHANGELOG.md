@@ -1,5 +1,13 @@
 # Android Farming: changelog
 
+## 1.10.396
+
+- Make the desktop workspace the default app-wide interface instead of a separate order-only mode.
+- Add persistent desktop navigation for New Order, Accounts, Pages, Work Place links, Account Check, Settings and Own Services; each section opens inside the desktop window manager.
+- Keep the desktop workspace in landscape orientation across launches and replace the old mode toggle with a clear desktop-mode indicator.
+- Preserve the existing account/session storage, page data, order history and Auto Clicker implementation; no automation action scripts or action speeds are changed.
+
+
 ## 1.10.395
 
 - Always load the desktop Facebook website with a desktop User-Agent in Computer-section browser windows, including on phone-sized displays; fit the desktop page to each responsive window instead of switching to the mobile site.
