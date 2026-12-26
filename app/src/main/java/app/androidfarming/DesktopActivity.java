@@ -407,14 +407,16 @@ public class DesktopActivity extends BaseActivity {
     /** One account's result in the run report. */
     private static final class RunRow {
         final String name;
-        final String status;
+        String status;
         final String detail;
         final long at;
 
         RunRow(String name, String status, String detail, long at) {
             this.name = name;
-            this.status = status;
-            this.detail = detail;
+            this.status = "Pending";
+            String original = status == null || status.isEmpty() ? "unknown" : status;
+            String explanation = detail == null || detail.isEmpty() ? "" : " · " + detail;
+            this.detail = "System result (unverified): " + original + explanation;
             this.at = at;
         }
     }
@@ -459,16 +461,16 @@ public class DesktopActivity extends BaseActivity {
         if (runRows.isEmpty()) {
             return;
         }
-        int followed = 0;
-        int flagged = 0;
+        int done = 0;
+        int pendingCount = 0;
         int failed = 0;
         for (RunRow r : runRows) {
-            if ("Followed".equals(r.status)) {
-                followed++;
-            } else if ("Flagged".equals(r.status)) {
-                flagged++;
-            } else {
+            if ("Done".equals(r.status)) {
+                done++;
+            } else if ("Failed".equals(r.status)) {
                 failed++;
+            } else {
+                pendingCount++;
             }
         }
         long took = Math.max(0L, System.currentTimeMillis() - runStartedAt) / 1000L;
@@ -497,9 +499,9 @@ public class DesktopActivity extends BaseActivity {
         tiles.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams tilesLp = new LinearLayout.LayoutParams(-1, -2);
         tilesLp.topMargin = Ui.dp(this, 14.0f);
-        tiles.addView(statTile(String.valueOf(followed), "Followed", 0xFF16A34A), tileParams(0));
-        tiles.addView(statTile(String.valueOf(flagged), "Flagged", 0xFFD97706), tileParams(6));
-        tiles.addView(statTile(String.valueOf(failed), "Not followed", 0xFFDC2626), tileParams(6));
+        tiles.addView(statTile(String.valueOf(done), "Done", 0xFF16A34A), tileParams(0));
+        tiles.addView(statTile(String.valueOf(pendingCount), "Pending", 0xFFD97706), tileParams(6));
+        tiles.addView(statTile(String.valueOf(failed), "Failed", 0xFFDC2626), tileParams(6));
         tiles.addView(statTile(time, "Time", 0xFF4F46E5), tileParams(6));
         card.addView(tiles, tilesLp);
 
@@ -519,11 +521,24 @@ public class DesktopActivity extends BaseActivity {
             String detail = r.name + (r.detail.isEmpty() ? "" : "  ·  " + r.detail);
             texts.addView(Ui.text(this, detail, 12.0f, R.color.muted, false), new LinearLayout.LayoutParams(-1, -2));
             row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            int color = "Followed".equals(r.status) ? 0xFF16A34A : "Flagged".equals(r.status) ? 0xFFD97706 : 0xFFDC2626;
-            TextView badge = Ui.text(this, r.status, 12.0f, R.color.text, true);
+            int color = "Done".equals(r.status) ? 0xFF16A34A : "Failed".equals(r.status) ? 0xFFDC2626 : 0xFFD97706;
+            TextView badge = Ui.text(this, r.status + "  ▾", 12.0f, R.color.text, true);
             badge.setTextColor(color);
-            badge.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 3.0f), Ui.dp(this, 8.0f), Ui.dp(this, 3.0f));
+            badge.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 7.0f), Ui.dp(this, 8.0f), Ui.dp(this, 7.0f));
             badge.setBackground(Ui.shape(0x1F000000 | (color & 0x00FFFFFF), Ui.dp(this, 8.0f)));
+            badge.setOnClickListener(v -> {
+                final String[] choices = {"Done", "Pending", "Failed"};
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Manually verify: " + r.name)
+                        .setMessage("Check the page yourself, then choose its correct status. The system result is shown as unverified.")
+                        .setItems(choices, (dialog, which) -> {
+                            r.status = choices[which];
+                            renderReport();
+                            refreshTaskbar();
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
             row.addView(badge, new LinearLayout.LayoutParams(-2, -2));
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
             rowLp.topMargin = Ui.dp(this, 8.0f);
@@ -575,10 +590,16 @@ public class DesktopActivity extends BaseActivity {
         final int width = 595;
         final int height = 842;
         android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
-        int followed = 0;
+        int done = 0;
+        int pendingCount = 0;
+        int failed = 0;
         for (RunRow r : runRows) {
-            if ("Followed".equals(r.status)) {
-                followed++;
+            if ("Done".equals(r.status)) {
+                done++;
+            } else if ("Failed".equals(r.status)) {
+                failed++;
+            } else {
+                pendingCount++;
             }
         }
         long took = Math.max(0L, System.currentTimeMillis() - runStartedAt) / 1000L;
@@ -643,12 +664,13 @@ public class DesktopActivity extends BaseActivity {
         canvas.drawText(link, cx, 462, text);
         text.setColor(0xFF64748B);
         text.setTextSize(11.0f);
-        canvas.drawText("COMPLETED", cx - 110, 508, text);
+        canvas.drawText("DONE / PENDING / FAILED", cx - 110, 508, text);
         canvas.drawText("TIME TAKEN", cx + 110, 508, text);
         text.setColor(0xFF0F172A);
         text.setFakeBoldText(true);
+        text.setTextSize(20.0f);
+        canvas.drawText(done + " / " + pendingCount + " / " + failed, cx - 110, 542, text);
         text.setTextSize(26.0f);
-        canvas.drawText(String.valueOf(followed), cx - 110, 542, text);
         canvas.drawText((took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L), cx + 110, 542, text);
         text.setFakeBoldText(false);
         text.setTextSize(11.0f);
@@ -1117,9 +1139,9 @@ public class DesktopActivity extends BaseActivity {
         int done = 0;
         int failed = 0;
         for (RunRow r : runRows) {
-            if ("Followed".equals(r.status)) {
+            if ("Done".equals(r.status)) {
                 done++;
-            } else {
+            } else if ("Failed".equals(r.status)) {
                 failed++;
             }
         }
