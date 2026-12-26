@@ -126,9 +126,10 @@ public class AccountWebActivity extends Activity {
             finish();
             return;
         }
-        // Portrait/phone-sized workspaces use Facebook's mobile layout; wide monitor windows
-        // keep the desktop site. This avoids shrinking an 800px page into a tiny phone card.
-        this.desktopPage = getResources().getConfiguration().smallestScreenWidthDp >= 600;
+        // This activity belongs to the Computer section: always request the desktop website,
+        // even when the app is running on a phone-sized screen. The desktop page is then fitted
+        // to the available window bounds below; mobile mode remains unchanged in other sections.
+        this.desktopPage = true;
         final String url = Links.forMode(rawUrl, this.desktopPage);
         this.winId = getIntent().getStringExtra("winId");
         this.run = this.winId != null;
