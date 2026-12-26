@@ -18,17 +18,16 @@ final class ModeSwitch {
     private ModeSwitch() {
     }
 
-    /** Chooses the mode and switches to it. Not possible while pages are running in the desktop. */
+    /** The app now stays in desktop mode; legacy entry points can only open that workspace. */
     static void to(Activity from, boolean landscape) {
-        if (Prefs.landscape(from) == landscape) {
+        if (!landscape) {
+            Toast.makeText(from, "Desktop workspace is enabled throughout the app.", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (DesktopActivity.hasRunWindows()) {
-            Toast.makeText(from, "Stop the running pages first, then change the mode.", Toast.LENGTH_LONG).show();
+        if (from instanceof DesktopActivity && DesktopActivity.isOpen()) {
             return;
         }
-        // commit(): the new mode must be on disk before the new screen reads it.
-        Prefs.setLandscape(from, landscape);
+        Prefs.setLandscape(from, true);
         apply(from);
     }
 
