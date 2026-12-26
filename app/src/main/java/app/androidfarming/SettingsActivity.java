@@ -48,6 +48,13 @@ public class SettingsActivity extends BaseActivity {
         followPhoneRotation(this);
         super.onCreate(bundle);
         setContentView(buildUi());
+        if (DriveSync.signedIn(this) != null && DriveSync.needsNewPassphrase(this)) {
+            getWindow().getDecorView().post(() -> {
+                if (!isFinishing()) {
+                    askNewPassphrase();
+                }
+            });
+        }
     }
 
     private View buildUi() {
@@ -531,7 +538,34 @@ public class SettingsActivity extends BaseActivity {
         return getString(R.string.st_backup_now_desc);
     }
 
+    private void askNewPassphrase() {
+        final android.widget.EditText input = new android.widget.EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        input.setHint("12 characters or more");
+        Prompt.form(this, "New backup passphrase", input, getString(R.string.st_save), () -> {
+            final String next = input.getText().toString();
+            if (next.length() < 12) {
+                driveToast(getString(R.string.drv_pass_short));
+                return;
+            }
+            driveToast(getString(R.string.st_backing_up));
+            final Context app = getApplicationContext();
+            new Thread(() -> {
+                try {
+                    DriveSync.changePassphrase(app, next);
+                    Notifier.backupDone(app, getString(R.string.st_saved_to_drive));
+                } catch (Exception e) {
+                    Notifier.backupFailed(app, e.getMessage() == null ? getString(R.string.st_unknown_error) : e.getMessage());
+                }
+            }).start();
+        }).show();
+    }
+
     private void backupNow() {
+        if (DriveSync.needsNewPassphrase(this)) {
+            askNewPassphrase();
+            return;
+        }
         driveToast(getString(R.string.st_backing_up));
         final Context appContext = getApplicationContext();
         new Thread(new Runnable() {

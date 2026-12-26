@@ -99,7 +99,7 @@ public class MainActivity extends BaseActivity {
 
     /** Backup icon: turns automatic backup back on if it was stopped, and uploads now. */
     private void backupNow() {
-        if (DriveSync.signedIn(this) == null || !DriveSync.hasPassphrase(this)) {
+        if (DriveSync.signedIn(this) == null || !DriveSync.hasPassphrase(this) || DriveSync.needsNewPassphrase(this)) {
             Ui.toast(this, R.string.backup_setup_first);
             startActivity(new Intent(this, SettingsActivity.class));
             return;
@@ -438,8 +438,6 @@ public class MainActivity extends BaseActivity {
         addDrawerSection(menu, "MAIN");
         addDrawerItem(menu, R.drawable.ic_accounts, getString(R.string.main_accounts), () -> switchMainTab("accounts"));
         addDrawerItem(menu, R.drawable.ic_pages, getString(R.string.main_pages), () -> switchMainTab("pages"));
-        addDrawerItem(menu, R.drawable.ic_page_control, getString(R.string.page_control_title), () ->
-                openDrawerActivity(new Intent(this, PageControlActivity.class)));
         addDrawerSection(menu, "TOOLS");
         addDrawerItem(menu, R.drawable.ic_desktop, "Open Computer", () -> {
             closeDrawer();

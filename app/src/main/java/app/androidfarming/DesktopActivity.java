@@ -266,6 +266,9 @@ public class DesktopActivity extends BaseActivity {
             return;
         }
         this.runQueue.clear();
+        // "Following" counts this link's run only.
+        followingCount = 0L;
+        Prefs.setFollowingDone(this, 0L);
         this.runAll.clear();
         this.runAll.addAll(accounts);
         this.retryFailed.clear();
@@ -781,6 +784,7 @@ public class DesktopActivity extends BaseActivity {
         // The window was placed before it was known to be a run window: lay the desktop out again.
         tile();
         updateKeepAwake();
+        refreshTaskbar();
     }
 
     @Override
@@ -1024,8 +1028,9 @@ public class DesktopActivity extends BaseActivity {
         name.setText(label);
         name.setTextSize(13.0f * this.sideScale);
         name.setTextColor(Ui.color(this, R.color.text));
-        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-2, -2);
         nameLp.leftMargin = Ui.dp(this, 8.0f * this.sideScale);
+        nameLp.rightMargin = Ui.dp(this, 8.0f * this.sideScale);
         row.addView(name, nameLp);
         TextView value = new TextView(this);
         value.setText("0");

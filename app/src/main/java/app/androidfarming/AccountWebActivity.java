@@ -415,12 +415,18 @@ public class AccountWebActivity extends Activity {
     }
 
     private void sendTap(float x, float y) {
-        long t = SystemClock.uptimeMillis();
-        MotionEvent down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
-        MotionEvent up = MotionEvent.obtain(t, t + 60L, MotionEvent.ACTION_UP, x, y, 0);
-        this.web.dispatchTouchEvent(down);
-        this.web.dispatchTouchEvent(up);
-        down.recycle();
-        up.recycle();
+        final long t = SystemClock.uptimeMillis();
+        press(MotionEvent.ACTION_DOWN, t, t, x, y);
+        this.handler.postDelayed(() -> press(MotionEvent.ACTION_UP, t, SystemClock.uptimeMillis(), x, y), 70L);
+    }
+
+    private void press(int action, long downAt, long at, float x, float y) {
+        if (this.gone || this.web == null) {
+            return;
+        }
+        MotionEvent event = MotionEvent.obtain(downAt, at, action, x, y, 0);
+        event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        this.web.dispatchTouchEvent(event);
+        event.recycle();
     }
 }

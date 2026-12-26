@@ -73,6 +73,14 @@ public final class DriveSync {
         if (!autoReady(c)) {
             return true; // nothing to back up right now; not a failure
         }
+        if (needsNewPassphrase(c)) {
+            if (!prefs(c).getBoolean("short_pass_told", false)) {
+                prefs(c).edit().putBoolean("short_pass_told", true).apply();
+                Notifier.driveFailed(c, "Open Settings and set a new passphrase (12 characters or more)");
+            }
+            markFailed(c, "A new passphrase of 12 characters or more is needed");
+            return true;
+        }
         try {
             if (uploadInternal(c, false)) {
                 Notifier.driveDone(c, "Backup saved to Google Drive");
@@ -107,6 +115,36 @@ public final class DriveSync {
 
     public static boolean hasPassphrase(Context c) {
         return passphrase(c) != null;
+    }
+
+    /** True when the saved passphrase is older than the 12-character rule, so no new backup can be written. */
+    public static boolean needsNewPassphrase(Context c) {
+        String pass = passphrase(c);
+        return pass != null && pass.length() < 12;
+    }
+
+    /**
+     * Re-locks the Drive backup with a new passphrase. The old file is first opened with the old one and
+     * merged into this phone, so nothing in it is lost. Blocking: call off the UI thread.
+     */
+    public static synchronized void changePassphrase(Context c, String next) throws Exception {
+        GoogleSignInAccount account = signedIn(c);
+        String old = passphrase(c);
+        if (account == null || old == null || next == null || next.length() < 12) {
+            throw new IllegalStateException(c.getString(R.string.drv_pass_short));
+        }
+        String token = token(c, account);
+        String folder = folderId(token, false);
+        String fileId = folder == null ? null : fileId(token, folder);
+        if (fileId != null) {
+            mergeRemote(c, token, fileId, old);
+            byte[] reply = send("GET", "https://www.googleapis.com/drive/v3/files/" + fileId + "?fields=md5Checksum",
+                    token, null, null, null);
+            prefs(c).edit().putString(KEY_MD5,
+                    new JSONObject(new String(reply, StandardCharsets.UTF_8)).optString("md5Checksum", "")).commit();
+        }
+        savePassphrase(c, next);
+        uploadInternal(c, true);
     }
 
     public static void savePassphrase(Context c, String passphrase) {

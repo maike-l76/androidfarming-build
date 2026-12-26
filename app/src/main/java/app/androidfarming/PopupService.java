@@ -1543,39 +1543,40 @@ public abstract class PopupService extends Service {
             "var E=(t.indexOf('pointer')===0&&window.PointerEvent)?PointerEvent:MouseEvent;target.dispatchEvent(new E(t,o));});}\n" +
             "catch(e){try{target.click();}catch(e2){}}}\n" +
             "function pointTo(target){var r=target.getBoundingClientRect();try{if(window.AFField)AFField.pointer(r.left+r.width/2,r.top+r.height/2);}catch(e){}}\n" +
-            "function attempt(target,n){\n" +
-            "if(done)return;\n" +
+            "var confirming=false;\n" +
+            "function retry(){if(done)return;var p=problem();if(p){report(p);return;}\n" +
+            "if(reloads<RELOADS){reloadPage();return;}\n" +
+            "report('not-confirmed');}\n" +
+            // Following seen: look once more a moment later, and count it only if it is still there.
+            "function confirmFollow(){if(done||confirming)return;confirming=true;\n" +
+            "setTimeout(function(){if(done)return;if(find(FOLLOWING)){report('follow');return;}retry();},700);}\n" +
+            "function attempt(target){\n" +
+            "if(done||confirming)return;\n" +
             "try{target.scrollIntoView({block:'center',behavior:'instant'});}catch(e){}\n" +
             "if(!onTop(target)){\n" +
             "covered++;if(covered>8){report('covered');return;}\n" +
-            "setTimeout(function(){if(done)return;var again=find(FOLLOW);if(again)attempt(again,n);},@VERIFY@);\n" +
+            "setTimeout(function(){if(done||confirming)return;var again=find(FOLLOW);if(again)attempt(again);else retry();},@VERIFY@);\n" +
             "return;}\n" +
             "pointTo(target);\n" +
             "setTimeout(function(){\n" +
-            "if(done)return;\n" +
-            "if(reloads%2===1||n===3){domClick(target);}else if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
+            "if(done||confirming)return;\n" +
+            // The page may have redrawn its button: press the one that is on screen now.
+            "var live=find(FOLLOW)||target;\n" +
+            "if(reloads%2===1||!tapAt(live)){domClick(live);}\n" +
             "try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
-            "},n===1?@CLICK1@:@CLICKN@);\n" +
-            "setTimeout(function(){\n" +
-            "if(done)return;\n" +
-            "if(find(FOLLOWING)){report('follow');return;}\n" +
-            "var p=problem();if(p){report(p);return;}\n" +
-            "if(reloads<RELOADS){reloadPage();return;}\n" +
-            "var again=find(FOLLOW);\n" +
-            "if(!again){setTimeout(function(){if(done)return;report(find(FOLLOWING)?'follow':'not-confirmed');},@VERIFY@);return;}\n" +
-            "if(n<5)attempt(again,n+1);else report('not-confirmed');\n" +
-            "},@VERIFY@);}\n" +
+            "setTimeout(function(){if(done||confirming)return;if(find(FOLLOWING)){confirmFollow();return;}retry();},@VERIFY@);\n" +
+            "},@CLICK1@);}\n" +
             "function check(){\n" +
-            "if(done)return;\n" +
+            "if(done||confirming)return;\n" +
             "var now=Date.now();\n" +
             "if(now-startedAt>180000){report('timeout');return;}\n" +
             "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=now+@NAVARM@;lastNav=now;loadedAt=0;return;}\n" +
             "if(now<armedAt)return;\n" +
             "if(window.AFField&&!AFField.gate())return;\n" +
-            "if(find(FOLLOWING)){report('follow');return;}\n" +
+            "if(find(FOLLOWING)){confirmFollow();return;}\n" +
             "if(autoDone)return;\n" +
             "var f=find(FOLLOW);\n" +
-            "if(f){autoDone=true;setTimeout(function(){attempt(f,1);},@AUTO@);return;}\n" +
+            "if(f){autoDone=true;setTimeout(function(){attempt(f);},@AUTO@);return;}\n" +
             "var p=problem();if(p){report(p);return;}\n" +
             "if(document.readyState==='complete'){if(!loadedAt)loadedAt=now;if(now-loadedAt>@NAVARM@*3)report('wrong-page');}\n" +
             "}\n" +
