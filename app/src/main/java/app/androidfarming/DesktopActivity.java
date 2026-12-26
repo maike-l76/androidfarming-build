@@ -867,8 +867,7 @@ public class DesktopActivity extends BaseActivity {
 
     // ---- Layout -----------------------------------------------------------
 
-    /** The desktop is laid out at this fixed size (dp) and scaled to fit the phone screen, so every size and font stays in proportion. */
-    private static final int CANVAS_H_DP = 720;
+    /** Keep the desktop canvas in the device's actual dp size so controls retain normal touch targets. */
     private static final int NAV_DP = 150;
     private static final int NAV_SLIM_DP = 64;
 
@@ -904,8 +903,10 @@ public class DesktopActivity extends BaseActivity {
             }
         };
         stage.setBackgroundColor(Ui.color(this, R.color.bg));
-        int canvasW = sideways ? canvasWidthDp() : screenDp(true);
-        int canvasH = sideways ? CANVAS_H_DP : screenDp(false);
+        // Use native screen dp in both orientations. Scaling a 720dp virtual canvas down to
+        // a phone's landscape height made every control and embedded WebView touch target tiny.
+        int canvasW = screenDp(true);
+        int canvasH = screenDp(false);
         stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasW), Ui.dp(this, canvasH)));
         return stage;
     }
@@ -924,17 +925,6 @@ public class DesktopActivity extends BaseActivity {
         canvas.setScaleY(scale);
         canvas.setTranslationX((stage.getWidth() - w * scale) / 2f);
         canvas.setTranslationY((stage.getHeight() - h * scale) / 2f);
-    }
-
-    /** The canvas keeps its height and takes the screen's own width, so the whole screen is used. */
-    private int canvasWidthDp() {
-        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        float long_side = Math.max(metrics.widthPixels, metrics.heightPixels);
-        float short_side = Math.min(metrics.widthPixels, metrics.heightPixels);
-        if (short_side <= 0f) {
-            return 1280;
-        }
-        return Math.round(CANVAS_H_DP * long_side / short_side);
     }
 
     /** Upright, the desktop is laid out at the screen's own size in dp, so it is not scaled. */
