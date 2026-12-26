@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.397
+
+- Fix desktop workspace sizing to use the actual available stage dimensions instead of uniformly shrinking the entire interface.
+- Preserve normal dp-sized labels, buttons and touch targets across phone landscape and external displays.
+- Keep automated action concurrency and scripts unchanged.
+
+
 ## 1.10.396
 
 - Make the desktop workspace the default app-wide interface instead of a separate order-only mode.
