@@ -1,5 +1,14 @@
 # Android Farming: changelog
 
+## 1.10.385
+
+- Fix New Order so the fixed Bangladesh Facebook Followers service, link field and quantity field always appear, including on older installs missing the saved default-service preference.
+- Rework New Order and Order History into clear, responsive sections with consistent surfaces and labels.
+- Improve contrast for primary controls and selected tabs in light mode while preserving the dark-mode palette.
+- Make the logo's menu action easier to recognize and standardize the drawer's icon tiles.
+- Refresh the adaptive launcher/splash background to match the warm-white and pale-yellow brand palette.
+
+
 ## 1.10.364
 
 - Verify update APK SHA-256 before installation and reject incomplete or malformed release metadata.

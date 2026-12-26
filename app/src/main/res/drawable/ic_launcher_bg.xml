@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Brand background for the launcher icon and the splash screen: white, with the black AF logo. -->
+<!-- Warm-white and pale-yellow brand background for the adaptive app icon and splash screen. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#ffffffff"/>
+    <solid android:color="#FFFFF8E8"/>
 </shape>

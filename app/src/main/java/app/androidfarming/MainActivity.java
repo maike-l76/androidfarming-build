@@ -246,15 +246,33 @@ public class MainActivity extends BaseActivity {
         this.backButton.setVisibility(View.GONE);
         header.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 48)));
 
+        // A visible menu affordance sits over the brand mark; the entire logo tile opens the drawer.
+        FrameLayout menuButton = new FrameLayout(this);
+        menuButton.setBackground(Ui.ripple(this,
+                Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 13)), 13));
+        menuButton.setClickable(true);
+        menuButton.setFocusable(true);
+        menuButton.setContentDescription("Open navigation menu");
+        menuButton.setVisibility(DesktopActivity.isOpen() ? View.GONE : View.VISIBLE);
         ImageView logo = new ImageView(this);
         Ui.setPrimaryLogo(logo, this);
-        logo.setVisibility(DesktopActivity.isOpen() ? View.GONE : View.VISIBLE);
-        logo.setClickable(true);
-        logo.setContentDescription("Open navigation menu");
-        logo.setOnClickListener(v -> toggleDrawer());
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
-        logoLp.rightMargin = Ui.dp(this, 10);
-        header.addView(logo, logoLp);
+        FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 31), Ui.dp(this, 31), Gravity.CENTER);
+        menuButton.addView(logo, logoInside);
+
+        FrameLayout menuBadge = new FrameLayout(this);
+        menuBadge.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 10)));
+        ImageView menuGlyph = new ImageView(this);
+        menuGlyph.setImageResource(R.drawable.ic_menu);
+        menuGlyph.setColorFilter(Ui.color(this, R.color.on_primary));
+        menuGlyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        menuBadge.addView(menuGlyph, new FrameLayout.LayoutParams(Ui.dp(this, 12), Ui.dp(this, 12), Gravity.CENTER));
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19), Gravity.BOTTOM | Gravity.END);
+        menuButton.addView(menuBadge, badgeLp);
+        menuButton.setOnClickListener(v -> toggleDrawer());
+        Ui.pressFeedback(menuButton);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
+        logoLp.rightMargin = Ui.dp(this, 9);
+        header.addView(menuButton, logoLp);
 
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
@@ -425,20 +443,20 @@ public class MainActivity extends BaseActivity {
         menuScroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
 
         addDrawerSection(menu, "MAIN");
-        addDrawerItem(menu, "⌂", getString(R.string.main_accounts), () -> switchMainTab("accounts"));
-        addDrawerItem(menu, "▤", getString(R.string.main_pages), () -> switchMainTab("pages"));
-        addDrawerItem(menu, "▣", getString(R.string.page_control_title), () ->
+        addDrawerItem(menu, R.drawable.ic_accounts, getString(R.string.main_accounts), () -> switchMainTab("accounts"));
+        addDrawerItem(menu, R.drawable.ic_pages, getString(R.string.main_pages), () -> switchMainTab("pages"));
+        addDrawerItem(menu, R.drawable.ic_page_control, getString(R.string.page_control_title), () ->
                 openDrawerActivity(new Intent(this, PageControlActivity.class)));
         addDrawerSection(menu, "TOOLS");
-        addDrawerItem(menu, "▣", "Computer Mode / Orders", () -> {
+        addDrawerItem(menu, R.drawable.ic_desktop, "Computer Mode / Orders", () -> {
             closeDrawer();
             ModeSwitch.to(MainActivity.this, true);
         });
-        addDrawerItem(menu, "◉", "Account Check", () ->
+        addDrawerItem(menu, R.drawable.ic_account_check, "Account Check", () ->
                 openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
 
         addDrawerSection(menu, "APP");
-        addDrawerItem(menu, "⚙", getString(R.string.desk_settings), () ->
+        addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.desk_settings), () ->
                 openDrawerActivity(new Intent(this, SettingsActivity.class)));
 
         this.drawerPanel.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -455,12 +473,33 @@ public class MainActivity extends BaseActivity {
         parent.addView(heading);
     }
 
-    private void addDrawerItem(LinearLayout parent, String symbol, String label, Runnable action) {
-        TextView item = Ui.text(this, symbol + "    " + label, Ui.TEXT_BODY, R.color.text, true);
+    private void addDrawerItem(LinearLayout parent, int iconResource, String label, Runnable action) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setMinHeight(Ui.dp(this, 50));
-        item.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 12), 0);
-        item.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.bg), Ui.dp(this, 8)), 8));
+        item.setMinimumHeight(Ui.dp(this, 52));
+        item.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
+        item.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.bg), Ui.dp(this, 10)), 10));
+
+        FrameLayout iconTile = new FrameLayout(this);
+        iconTile.setBackground(Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 9)));
+        ImageView glyph = new ImageView(this);
+        glyph.setImageResource(iconResource);
+        glyph.setColorFilter(Ui.color(this, R.color.primary_text));
+        glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iconTile.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
+        item.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
+
+        TextView title = Ui.text(this, label, Ui.TEXT_BODY, R.color.text, true);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        titleLp.leftMargin = Ui.dp(this, 13);
+        item.addView(title, titleLp);
+
+        ImageView chevron = new ImageView(this);
+        chevron.setImageResource(R.drawable.ic_chevron_right);
+        chevron.setColorFilter(Ui.color(this, R.color.muted));
+        chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        item.addView(chevron, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
         item.setOnClickListener(v -> action.run());
         parent.addView(item, new LinearLayout.LayoutParams(-1, -2));
     }
