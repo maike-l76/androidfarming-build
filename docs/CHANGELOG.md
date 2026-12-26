@@ -1,5 +1,10 @@
 # Android Farming: changelog
 
+## 1.10.395
+
+- Always load the desktop Facebook website with a desktop User-Agent in Computer-section browser windows, including on phone-sized displays; fit the desktop page to each responsive window instead of switching to the mobile site.
+- Keep the normal mobile browsing behavior in non-Computer sections unchanged.
+
 ## 1.10.394
 
 - Limit simultaneously visible floating windows by usable screen size and available memory: two on phones, up to four on larger displays; additional pages remain queued.
