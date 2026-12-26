@@ -868,8 +868,8 @@ public abstract class PopupService extends Service {
         this.winParams.width = w;
         this.winParams.height = h;
         if (this.expanded) {
-            this.winParams.x = (fullW - w) / 2;
-            this.winParams.y = top + (fullH - h) / 2;
+            this.winParams.x = baseX + (fullW - w) / 2;
+            this.winParams.y = baseY + (fullH - h) / 2;
         } else if (this.customPos) {
             // Dragged by the user: keep the place inside the usable group area, not just inside
             // the whole display. This prevents a relayout from leaving a window half outside its card.
