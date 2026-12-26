@@ -838,15 +838,11 @@ public class DesktopActivity extends BaseActivity {
                 new int[] {Ui.color(this, R.color.bg), Ui.color(this, R.color.surface)});
         canvas.setBackground(wallpaper);
 
-        // Both panels are built (the window list uses them); upright they are not shown.
+        // New Order is the only initial desktop screen; navigation controls appear in the bottom dock after Start.
         boolean sideways = Prefs.landscape(this);
-        View nav = buildNav();
         this.canvasView = canvas;
-        this.navView = nav;
-        this.navWidthPx = Ui.dp(this, NAV_DP);
-        if (sideways) {
-            canvas.addView(nav, new LinearLayout.LayoutParams(this.navWidthPx, -1));
-        }
+        this.navView = null;
+        this.navWidthPx = 0;
         this.desk = new FrameLayout(this);
         // A quiet app-name watermark gives the empty desktop a finished, branded feel.
         TextView watermark = Ui.text(this, getString(R.string.app_name), 38.0f, R.color.muted, true);
@@ -854,7 +850,10 @@ public class DesktopActivity extends BaseActivity {
         watermark.setAlpha(0.08f);
         watermark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         this.desk.addView(watermark, new FrameLayout.LayoutParams(-1, -1));
-        canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, -1));
+        this.runBox = buildRunDock();
+        this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 62), Gravity.BOTTOM));
+        this.runBox.setVisibility(View.GONE);
 
         FrameLayout stage = new FrameLayout(this) {
             @Override
@@ -910,65 +909,34 @@ public class DesktopActivity extends BaseActivity {
         return background;
     }
 
-    /** The left rail: the screens the desktop opens, each with its icon. */
-    private View buildNav() {
-        this.navBuiltCollapsed = this.navCollapsed;
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.VERTICAL);
-        int navPad = Ui.dp(this, this.navBuiltCollapsed ? 6.0f : 8.0f);
-        nav.setPadding(navPad, Ui.dp(this, 12.0f), navPad, Ui.dp(this, 12.0f));
-        nav.setBackground(panelBackground());
-        for (App app : APPS) {
-            nav.addView(launcher(app), pillParams(this.sideScale));
-        }
-        // The control panel sits right under New order and shows only while windows are open.
-        LinearLayout runBox = new LinearLayout(this);
-        runBox.setOrientation(LinearLayout.VERTICAL);
-        int cp = Ui.dp(this, 10.0f * this.sideScale);
-        runBox.setPadding(cp, cp, cp, cp);
-        runBox.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 14.0f)));
-        TextView cpTitle = new TextView(this);
-        cpTitle.setText("CONTROL PANEL");
-        cpTitle.setTextSize(10.0f * this.sideScale);
-        cpTitle.setLetterSpacing(0.12f);
-        cpTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-        cpTitle.setTextColor(Ui.color(this, R.color.muted));
-        cpTitle.setPadding(0, 0, 0, Ui.dp(this, 6.0f * this.sideScale));
-        if (!this.navBuiltCollapsed) {
-            runBox.addView(cpTitle, new LinearLayout.LayoutParams(-1, -2));
-        }
-        this.statRunning = statRow(runBox, "Running", 0xFF3B82F6);
-        this.statDone = statRow(runBox, "Done", 0xFF16A34A);
-        this.statFailed = statRow(runBox, "Failed", 0xFFDC2626);
-        View gap = new View(this);
-        runBox.addView(gap, new LinearLayout.LayoutParams(-1, Ui.dp(this, 6.0f * this.sideScale)));
-        runBox.addView(actionButton(R.drawable.ic_stop, "Stop all", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                stopAll();
-            }
-        }), pillParams());
-        this.restoreButton = actionButton(R.drawable.ic_minimize, "Restore all", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                restoreAll();
-            }
-        });
-        runBox.addView(this.restoreButton, pillParams());
-        this.runBox = runBox;
-        runBox.setVisibility(View.GONE);
-        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(-1, -2);
-        boxLp.topMargin = Ui.dp(this, 4.0f * this.sideScale);
-        nav.addView(runBox, boxLp);
-        // The admin panel switch sits at the bottom of the rail.
-        nav.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        nav.addView(actionButton(R.drawable.ic_users, "Admin panel", new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                ModeSwitch.to(DesktopActivity.this, false);
-            }
-        }), pillParams());
-        return nav;
+    /** Bottom control dock: hidden until Start; it does not reduce the desktop's width. */
+    private View buildRunDock() {
+        this.navBuiltCollapsed = false;
+        LinearLayout dock = new LinearLayout(this);
+        dock.setOrientation(LinearLayout.HORIZONTAL);
+        dock.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = Ui.dp(this, 8);
+        dock.setPadding(pad, Ui.dp(this, 5), pad, Ui.dp(this, 5));
+        dock.setBackground(panelBackground());
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        stats.setGravity(Gravity.CENTER_VERTICAL);
+        this.statRunning = statRow(stats, "Running", 0xFF3B82F6);
+        this.statDone = statRow(stats, "Done", 0xFF16A34A);
+        this.statFailed = statRow(stats, "Failed", 0xFFDC2626);
+        dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
+        dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 104), -1));
+        this.restoreButton = actionButton(R.drawable.ic_minimize, "Restore", v -> restoreAll());
+        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 104), -1);
+        restoreLp.leftMargin = Ui.dp(this, 6);
+        dock.addView(this.restoreButton, restoreLp);
+        this.restoreButton.setVisibility(View.GONE);
+        View admin = actionButton(R.drawable.ic_users, "Admin", v -> ModeSwitch.to(DesktopActivity.this, false));
+        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 92), -1);
+        adminLp.leftMargin = Ui.dp(this, 6);
+        dock.addView(admin, adminLp);
+        return dock;
     }
 
     private TextView statRunning;
@@ -1030,8 +998,8 @@ public class DesktopActivity extends BaseActivity {
         value.setTypeface(null, android.graphics.Typeface.BOLD);
         value.setTextColor(color);
         row.addView(value, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = Ui.dp(this, 3.0f * this.sideScale);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1.0f);
+        lp.rightMargin = Ui.dp(this, 4.0f);
         parent.addView(row, lp);
         return value;
     }
@@ -1163,21 +1131,20 @@ public class DesktopActivity extends BaseActivity {
         if (this.restoreButton != null) {
             this.restoreButton.setVisibility(anyMinimized ? View.VISIBLE : View.GONE);
         }
-        if (this.navView instanceof ViewGroup && ((ViewGroup) this.navView).getChildCount() > 0) {
-            // Keep the New Order launcher out of the display until the current run has fully stopped.
-            ((ViewGroup) this.navView).getChildAt(0).setVisibility(this.activeLinkId == null ? View.VISIBLE : View.GONE);
-        }
         if (this.runBox != null) {
-            boolean show = !(this.windows.isEmpty() && runRows.isEmpty());
+            boolean show = this.activeLinkId != null || !this.windows.isEmpty() || !runRows.isEmpty();
             if (show && this.runBox.getVisibility() != View.VISIBLE) {
                 this.runBox.setAlpha(0f);
                 this.runBox.setTranslationY(-Ui.dp(this, 14.0f));
                 this.runBox.setVisibility(View.VISIBLE);
-                this.runBox.animate().alpha(1f).translationY(0f).setDuration(320L)
+                this.runBox.animate().alpha(1f).translationY(0f).setDuration(220L)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                this.desk.post(this::tile);
             } else if (!show) {
                 this.runBox.setVisibility(View.GONE);
+                this.desk.post(this::tile);
             }
+            if (show) this.runBox.bringToFront();
         }
     }
 
@@ -1867,11 +1834,11 @@ public class DesktopActivity extends BaseActivity {
      * they were opened. When there are many, the cards shrink so that all of them stay visible.
      */
     private void tile() {
-        boolean sideways = Prefs.landscape(this) && this.canvasView != null && this.navView != null
-                && this.canvasView.getWidth() > 0;
+        boolean sideways = false;
         int navMin = Ui.dp(this, NAV_DP);
         int ctlMin = 0;
-        int deskH = this.desk.getHeight();
+        int dockH = this.runBox != null && this.runBox.getVisibility() == View.VISIBLE ? this.runBox.getMeasuredHeight() : 0;
+        int deskH = Math.max(1, this.desk.getHeight() - dockH);
         // Sideways, the window area can use everything the side panels do not need at their smallest.
         int deskW = sideways ? this.canvasView.getWidth() - navMin - ctlMin : this.desk.getWidth();
         if (deskW <= 0 || deskH <= 0) {
@@ -1909,10 +1876,7 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.navCollapsed = apps.isEmpty() && !runs.isEmpty();
-        if (sideways && this.navCollapsed) {
-            navMin = slimWidthPx();
-            deskW = this.canvasView.getWidth() - navMin - ctlMin;
-        }
+        // Controls are docked below the running windows; they do not occupy a side rail.
         Collections.sort(apps, (a, b) -> a.slot - b.slot);
         Collections.sort(runs, (a, b) -> a.slot - b.slot);
 
@@ -1927,44 +1891,12 @@ public class DesktopActivity extends BaseActivity {
 
         tileMain(apps, margin, margin, Math.max(1, appsW), availH, gap);
         tileCards(runs, runsX, margin, Math.max(1, runsW), availH, gap);
-        if (!sideways) {
-            return;
-        }
-        applySides(deskW, navMin, ctlMin);
+        // No side rail is used in the desktop layout.
     }
 
     /**
      * Sets the window area to the width it uses. The side panels keep their compact width.
      */
-    private void applySides(int deskUsed, int navMin, int ctlMin) {
-        int total = this.canvasView.getWidth();
-        // The panels keep their compact size; everything else is the window area, so the display is as large as it can be.
-        int nav = navMin;
-        setWidth(this.desk, deskUsed);
-        setWidth(this.navView, nav);
-        this.navWidthPx = nav;
-        if (Math.abs(this.sideScale - 1f) > 0.05f || this.navBuiltCollapsed != this.navCollapsed) {
-            this.sideScale = 1f;
-            rebuildSides();
-        }
-    }
-
-    private void setWidth(View view, int width) {
-        ViewGroup.LayoutParams current = view.getLayoutParams();
-        if (current != null && current.width == width) {
-            return;
-        }
-        view.setLayoutParams(new LinearLayout.LayoutParams(width, -1));
-    }
-
-    /** Rebuilds both side panels at the current scale (their items grow or shrink with the free width). */
-    private void rebuildSides() {
-        this.canvasView.removeView(this.navView);
-        this.navView = buildNav();
-        this.canvasView.addView(this.navView, 0, new LinearLayout.LayoutParams(this.navWidthPx, -1));
-        refreshTaskbar();
-    }
-
     /** Main screens: one fills the area; several share it in a grid, each kept landscape. */
     private void tileMain(List<DeskWindow> list, int x0, int y0, int w, int h, int gap) {
         int n = list.size();
