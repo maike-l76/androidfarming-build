@@ -69,6 +69,10 @@ public class MainActivity extends BaseActivity {
     private AccountStore store;
     private TextView subtitleView;
     private LinearLayout tabBar;
+    private FrameLayout drawerOverlay;
+    private LinearLayout drawerPanel;
+    private View drawerScrim;
+    private int drawerWidth;
     private TextView titleView;
     private ImageButton usersIcon;
     private List<Account> headerAll = new ArrayList();
@@ -195,6 +199,7 @@ public class MainActivity extends BaseActivity {
     public void onResume() {
         super.onResume();
         this.opening = false;
+        this.tabBar.setVisibility(View.GONE);
         this.orderActive = false;
         try {
             refresh();
@@ -244,7 +249,10 @@ public class MainActivity extends BaseActivity {
         ImageView logo = new ImageView(this);
         Ui.setPrimaryLogo(logo, this);
         logo.setVisibility(DesktopActivity.isOpen() ? View.GONE : View.VISIBLE);
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28));
+        logo.setClickable(true);
+        logo.setContentDescription("Open navigation menu");
+        logo.setOnClickListener(v -> toggleDrawer());
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
         logoLp.rightMargin = Ui.dp(this, 10);
         header.addView(logo, logoLp);
 
@@ -261,33 +269,12 @@ public class MainActivity extends BaseActivity {
         heading.addView(this.subtitleView);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
 
-        if (!DesktopActivity.isOpen()) {
-            TextView computer = Ui.textButton(this, "Computer", R.color.primary_text);
-            computer.setTextSize(Ui.TEXT_SMALL);
-            computer.setMinHeight(Ui.dp(this, 40));
-            computer.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
-            computer.setOnClickListener(v -> ModeSwitch.to(MainActivity.this, true));
-            header.addView(computer);
-        }
-
-        this.usersIcon = plainIcon(R.drawable.ic_users, R.string.page_control_title,
-                v -> startActivity(new Intent(MainActivity.this, PageControlActivity.class)));
-        header.addView(this.usersIcon, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 48)));
-
-        this.linkIcon = plainIcon(R.drawable.ic_link, R.string.links_title, v -> {
-            Intent intent = new Intent(MainActivity.this, WorkPlaceActivity.class);
-            if (MainActivity.this.parentId != null) intent.putExtra("main_id", MainActivity.this.parentId);
-            startActivity(intent);
-        });
-        header.addView(this.linkIcon, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 48)));
-
-        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
+        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 60)));
         screen.addView(Ui.divider(this));
 
-        View tabs = buildTabs();
-        LinearLayout.LayoutParams tabsLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
-        tabsLp.setMargins(Ui.contentInset(this), Ui.dp(this, 6), Ui.contentInset(this), Ui.dp(this, 2));
-        screen.addView(tabs, tabsLp);
+        // Keep the existing tab state logic, but remove the visible tab strip.
+        buildTabs();
+        this.tabBar.setVisibility(View.GONE);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -370,6 +357,7 @@ public class MainActivity extends BaseActivity {
         FrameLayout.LayoutParams selectLp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         selectLp.bottomMargin = Ui.dp(this, 18);
         root.addView(this.selectBar, selectLp);
+        buildNavigationDrawer(root);
         return root;
     }
 
@@ -382,6 +370,132 @@ public class MainActivity extends BaseActivity {
             this.parentId = null;
             this.animateTiles = true;
             Prefs.setTab(this, requested);
+            refresh();
+        }
+    }
+
+
+    /** Opens the app navigation from the logo, using a lightweight Facebook-style side drawer. */
+    private void buildNavigationDrawer(FrameLayout root) {
+        this.drawerWidth = Math.min(Ui.dp(this, 320),
+                Math.max(Ui.dp(this, 250), getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 48)));
+        this.drawerOverlay = new FrameLayout(this);
+        this.drawerOverlay.setVisibility(View.GONE);
+        this.drawerScrim = new View(this);
+        this.drawerScrim.setBackgroundColor(0x66000000);
+        this.drawerScrim.setOnClickListener(v -> closeDrawer());
+        this.drawerOverlay.addView(this.drawerScrim, new FrameLayout.LayoutParams(-1, -1));
+
+        this.drawerPanel = new LinearLayout(this);
+        this.drawerPanel.setOrientation(LinearLayout.VERTICAL);
+        this.drawerPanel.setBackgroundColor(Ui.color(this, R.color.bg));
+        this.drawerPanel.setElevation(Ui.dp(this, 3));
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(this.drawerWidth, -1, Gravity.LEFT);
+        this.drawerOverlay.addView(this.drawerPanel, panelParams);
+
+        LinearLayout drawerHeader = new LinearLayout(this);
+        drawerHeader.setOrientation(LinearLayout.HORIZONTAL);
+        drawerHeader.setGravity(Gravity.CENTER_VERTICAL);
+        drawerHeader.setPadding(Ui.dp(this, 20), Ui.dp(this, 22), Ui.dp(this, 16), Ui.dp(this, 18));
+        ImageView mark = new ImageView(this);
+        Ui.setPrimaryLogo(mark, this);
+        drawerHeader.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        brand.addView(Ui.text(this, getString(R.string.app_name), Ui.TEXT_HEADLINE, R.color.text, true));
+        brand.addView(Ui.text(this, "All tools in one place", Ui.TEXT_SMALL, R.color.muted, false));
+        drawerHeader.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        this.drawerPanel.addView(drawerHeader);
+        this.drawerPanel.addView(Ui.divider(this));
+
+        ScrollView menuScroll = new ScrollView(this);
+        menuScroll.setFillViewport(true);
+        menuScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 18));
+        menuScroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
+
+        addDrawerSection(menu, "MAIN");
+        addDrawerItem(menu, "⌂", getString(R.string.main_accounts), () -> switchMainTab("accounts"));
+        addDrawerItem(menu, "▤", getString(R.string.main_pages), () -> switchMainTab("pages"));
+        addDrawerItem(menu, "▣", getString(R.string.page_control_title), () ->
+                openDrawerActivity(new Intent(this, PageControlActivity.class)));
+        addDrawerSection(menu, "TOOLS");
+        addDrawerItem(menu, "▣", "Computer Mode / Orders", () -> {
+            closeDrawer();
+            ModeSwitch.to(MainActivity.this, true);
+        });
+        addDrawerItem(menu, "◉", "Account Check", () ->
+                openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
+        addDrawerItem(menu, "◎", "My Services", () ->
+                openDrawerActivity(new Intent(this, OwnServicesActivity.class)));
+
+        addDrawerSection(menu, "APP");
+        addDrawerItem(menu, "⚙", getString(R.string.desk_settings), () ->
+                openDrawerActivity(new Intent(this, SettingsActivity.class)));
+
+        this.drawerPanel.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView footer = Ui.text(this, "Simple • Clean • Lightweight", Ui.TEXT_SMALL, R.color.muted, false);
+        footer.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 16));
+        this.drawerPanel.addView(Ui.divider(this));
+        this.drawerPanel.addView(footer);
+        root.addView(this.drawerOverlay, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void addDrawerSection(LinearLayout parent, String label) {
+        TextView heading = Ui.text(this, label, Ui.TEXT_SMALL, R.color.muted, true);
+        heading.setPadding(Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 10), Ui.dp(this, 7));
+        parent.addView(heading);
+    }
+
+    private void addDrawerItem(LinearLayout parent, String symbol, String label, Runnable action) {
+        TextView item = Ui.text(this, symbol + "    " + label, Ui.TEXT_BODY, R.color.text, true);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setMinHeight(Ui.dp(this, 50));
+        item.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 12), 0);
+        item.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.bg), Ui.dp(this, 8)), 8));
+        item.setOnClickListener(v -> action.run());
+        parent.addView(item, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void toggleDrawer() {
+        if (this.drawerOverlay == null) return;
+        if (this.drawerOverlay.getVisibility() == View.VISIBLE) closeDrawer();
+        else {
+            this.drawerOverlay.setVisibility(View.VISIBLE);
+            this.drawerPanel.setTranslationX(-this.drawerWidth);
+            this.drawerPanel.animate().cancel();
+            this.drawerPanel.animate().translationX(0).setDuration(190).start();
+            this.drawerScrim.setAlpha(0f);
+            this.drawerScrim.animate().alpha(1f).setDuration(190).start();
+        }
+    }
+
+    private void closeDrawer() {
+        if (this.drawerOverlay == null || this.drawerOverlay.getVisibility() != View.VISIBLE) return;
+        this.drawerPanel.animate().cancel();
+        this.drawerScrim.animate().cancel();
+        this.drawerPanel.animate().translationX(-this.drawerWidth).setDuration(160).withEndAction(() -> {
+            if (this.drawerOverlay != null) this.drawerOverlay.setVisibility(View.GONE);
+        }).start();
+        this.drawerScrim.animate().alpha(0f).setDuration(160).start();
+    }
+
+    private void openDrawerActivity(Intent intent) {
+        closeDrawer();
+        startActivity(intent);
+    }
+
+    private void switchMainTab(String key) {
+        closeDrawer();
+        if (!this.tab.equals(key) || this.parentId != null) {
+            this.tab = key;
+            this.parentId = null;
+            Prefs.setTab(this, key);
+            this.animateTiles = false;
+            exitSelectionQuiet();
             refresh();
         }
     }
@@ -652,7 +766,7 @@ public class MainActivity extends BaseActivity {
                 this.orderActive = true;
                 this.orderView.activate();
             }
-            this.tabBar.setVisibility(8);
+            this.tabBar.setVisibility(View.GONE);
             styleTabs();
             return;
         }
@@ -1212,8 +1326,7 @@ public class MainActivity extends BaseActivity {
         if (account == null) {
             this.titleView.setText(R.string.app_name);
             this.backButton.setVisibility(8);
-            this.usersIcon.setVisibility(0);
-            this.linkIcon.setVisibility(8);
+            // Navigation actions now live in the logo drawer.
             Iterator<Account> it = this.headerAll.iterator();
             while (true) {
                 i2 = i3;
@@ -1234,8 +1347,7 @@ public class MainActivity extends BaseActivity {
         }
         this.titleView.setText(account.name);
         this.backButton.setVisibility(0);
-        this.usersIcon.setVisibility(8);
-        this.linkIcon.setVisibility(8);
+        // Keep the header minimal while viewing an account.
         int max = Math.max(0, i - 1);
         this.subtitleView.setText(max + (max == 1 ? " page" : " pages"));
     }
