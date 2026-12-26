@@ -298,13 +298,7 @@ final class OrderPanelView extends ScrollView {
 
     /** Called each time the Order section is shown: reloads the services and the run history. */
     void activate() {
-        if (selected != null && selected.own != null) {
-            OwnServices.Service fresh = OwnServices.find(host, selected.own.id);
-            selected = fresh == null ? null : new Choice(KIND_SETTINGS, fresh.name, fresh);
-        }
-        if (selected == null) {
-            selected = defaultChoice();
-        }
+        selected = defaultChoice();
         bindHeader();
         refresh();
         // The history cards are built only when they are on screen (or on the desktop, which shows both columns):
@@ -386,10 +380,12 @@ final class OrderPanelView extends ScrollView {
         card.setPadding(pad, pad, pad, pad);
 
         card.addView(CardUi.label(host, "New order", 22.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
-        card.addView(CardUi.label(host, "Choose a service, add your link and start when ready.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 16));
+        card.addView(CardUi.label(host, "Add your Facebook link and quantity, then start.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 2, 0, 16));
         card.addView(fieldLabel("1.  Service"), lp(-1, -2, 0, 0, 0, 6));
-        serviceDd = new Dropdown(this::buildServiceList);
-        card.addView(serviceDd.root, lp(-1, -2, 0, 0, 0, 0));
+        serviceView = CardUi.label(host, "🇧🇩  Bangladeshi Facebook Followers", 15.0f, R.color.text, true);
+        serviceView.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
+        serviceView.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 14.0f), Ui.dp(host, 12.0f), Ui.dp(host, 14.0f));
+        card.addView(serviceView, lp(-1, -2, 0, 0, 0, 0));
 
         notReadyText = CardUi.label(host, NOT_READY, 13.0f, R.color.warn, true);
         notReadyText.setVisibility(GONE);
@@ -415,11 +411,6 @@ final class OrderPanelView extends ScrollView {
         rebuildLinkBoxes();
         linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
-
-        formRest.addView(fieldLabel("3.  WhatsApp number (optional)"), lp(-1, -2, 0, 14, 0, 6));
-        whatsappField = field("e.g. 8801XXXXXXXXX");
-        whatsappField.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
-        formRest.addView(whatsappField, lp(-1, -2, 0, 0, 0, 0));
 
         placeBtn = Ui.primaryButton(host, "Start", R.color.primary);
         placeBtn.setMinHeight(Ui.dp(host, 54.0f));
@@ -484,14 +475,7 @@ final class OrderPanelView extends ScrollView {
     // ---------- service box ----------
 
     private void bindHeader() {
-        if (serviceDd == null) {
-            return;
-        }
-        if (selected == null) {
-            serviceDd.content(Ui.text(host, "Choose a service", 15.0f, R.color.muted, false));
-        } else {
-            serviceDd.content(choiceLine(selected));
-        }
+        if (serviceView != null) serviceView.setText("🇧🇩  Bangladeshi Facebook Followers");
         updateInfo();
     }
 
@@ -535,10 +519,10 @@ final class OrderPanelView extends ScrollView {
         }
     }
 
-    /** The service picked by default: the first one in the list (the Bangladeshi service at first). */
+    /** The fixed Bangladesh Followers service. Other services are never offered in New Order. */
     private Choice defaultChoice() {
-        List<OwnServices.Service> own = OwnServices.all(host);
-        return own.isEmpty() ? null : new Choice(KIND_SETTINGS, own.get(0).name, own.get(0));
+        OwnServices.Service service = OwnServices.find(host, OwnServices.DEFAULT_ID);
+        return service == null ? null : new Choice(KIND_SETTINGS, OwnServices.DEFAULT_NAME, service);
     }
 
     private View choiceRow(final Choice c, String sub) {
@@ -692,9 +676,8 @@ final class OrderPanelView extends ScrollView {
             Toast.makeText(host, "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
             return;
         }
-        final String whatsapp = whatsappField == null ? null : whatsappField.getText().toString().trim();
         showRunDialog("Start run", safe, pool, pageStats(existing),
-                (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce, title, null, whatsapp));
+                (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce, title, null, null));
     }
 
     /** Saves the link to the current Work Place, then starts the chosen pages. */
@@ -721,9 +704,6 @@ final class OrderPanelView extends ScrollView {
             return;
         }
         linksField.setText("");
-        if (whatsappField != null) {
-            whatsappField.setText("");
-        }
         startLinkRun(link.id, title != null ? title : link.display(), safe, chosen, atOnce, batch, whatsapp);
     }
 
