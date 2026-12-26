@@ -8,12 +8,12 @@
     <color name="scrim">#66000000</color>
     <color name="text">#FF24231F</color>
     <color name="muted">#FF5F5D56</color>
-    <color name="primary">#FFE4C66F</color>
+    <color name="primary">#FF96700F</color>
     <color name="primary_text">#FF51400D</color>
-    <color name="primary_light">#FFFFF3CE</color>
+    <color name="primary_light">#FFFFF3D1</color>
     <color name="primary_soft">#FFFFF8E8</color>
-    <color name="on_primary">#FF302811</color>
-    <color name="ripple">#22A78A36</color>
+    <color name="on_primary">#FFFFFFFF</color>
+    <color name="ripple">#2296700F</color>
     <color name="success">#FF28643A</color>
     <color name="success_soft">#FFE5F0E5</color>
     <color name="warn">#FF805000</color>
