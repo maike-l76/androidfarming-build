@@ -226,6 +226,7 @@ final class OrderPanelView extends ScrollView {
     private boolean syncingBoxes;
 
     private Dropdown serviceDd;
+    private TextView serviceView;
     private TextView notReadyText;
     private LinearLayout orderPane;
     private LinearLayout historyPane;
