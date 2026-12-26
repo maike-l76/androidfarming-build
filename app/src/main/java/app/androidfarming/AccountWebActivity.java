@@ -176,9 +176,7 @@ public class AccountWebActivity extends Activity {
                     BgWork.run(() -> AccountStore.get(AccountWebActivity.this.getApplicationContext()).touch(usedId));
                 }
                 AccountWebActivity.this.injected = false;
-                if (AccountWebActivity.this.loader != null) {
-                    AccountWebActivity.this.loader.show(30000L);
-                }
+                // No blocking server overlay: the WebView remains visible while navigation proceeds.
             }
 
             @Override
@@ -191,12 +189,9 @@ public class AccountWebActivity extends Activity {
         this.container.setBackgroundColor(Ui.color(this, R.color.bg));
         this.web.setBackgroundColor(Ui.color(this, R.color.bg));
         this.container.addView(this.web, new FrameLayout.LayoutParams(-2, -2));
-        // Never a black window: "Connecting to server" covers the page until its Follow button is there.
-        this.loader = new LoadingView(this).textOnly();
-        this.loader.setCaption("Connecting to server");
-        this.container.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
+        // Keep the page visible during navigation; readiness polling still gates the automated action.
+        this.loader = null;
         this.loadStartedAt = System.currentTimeMillis();
-        this.loader.show(30000L);
         setContentView(this.container);
         // Whenever the window changes size (windows opened or closed, or resized) the page is fitted again.
         this.container.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {

@@ -647,10 +647,7 @@ public abstract class PopupService extends Service {
         this.content = new FrameLayout(this.ui);
         this.progress = new ProgressLine(this.ui);
         this.content.addView(this.progress, new FrameLayout.LayoutParams(-1, Ui.dp(this.ui, 3.0f)));
-        this.loader = new LoadingView(this.ui, 52, true).textOnly();
-        this.loader.setCaption("Connecting to server");
-        this.content.addView(this.loader, new FrameLayout.LayoutParams(-1, -1));
-        this.loader.show(12000L);
+        this.loader = null; // Page progress is shown by ProgressLine; no blocking Connecting overlay.
         column.addView(this.content, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         this.window.addView(column, new FrameLayout.LayoutParams(-1, -1));
         this.pointer = pointerView();
@@ -1456,8 +1453,11 @@ public abstract class PopupService extends Service {
     // Reports text fields to FieldBridge. Waits briefly on focus loss so moving between fields does not flicker.
     static final String FIELD_SCRIPT = "(function(){if(window.__afField)return;window.__afField=true;"
             + "var t=null;function isField(el){if(!el)return false;var n=(el.tagName||'').toLowerCase();"
-            + "if(n==='textarea'||el.isContentEditable)return true;"
-            + "return n==='input'&&!/^(button|submit|checkbox|radio|range|file|color|image|reset|hidden)$/i.test(el.type||'text');}"
+            + "if(el.disabled||el.readOnly||el.getAttribute('aria-disabled')==='true')return false;"
+            + "if(el.closest&&el.closest('button,a,[role=button],[role=link],[role=menuitem]'))return false;"
+            + "if(n==='textarea')return true;"
+            + "if(el.isContentEditable)return el.getAttribute('role')==='textbox'||el.getAttribute('contenteditable')==='true';"
+            + "return n==='input'&&/^(text|search|email|url|tel|password|number)$/i.test(el.type||'text')&&el.getClientRects().length>0;}"
             + "document.addEventListener('focusin',function(e){if(t){clearTimeout(t);t=null;}"
             + "if(isField(e.target)&&window.AFField)AFField.field(true);},true);"
             + "document.addEventListener('focusout',function(){if(t)clearTimeout(t);"
@@ -1838,8 +1838,7 @@ public abstract class PopupService extends Service {
             @Override // android.webkit.WebViewClient
             public void onPageStarted(WebView webView, String str, android.graphics.Bitmap bitmap) {
                 CrashLog.trace(PopupService.this.getApplicationContext(), "page started: slot " + PopupService.this.slot());
-                // Every load and every reload shows the Connecting to server animation until the page is ready.
-                PopupService.this.loader.show(20000L);
+                // Keep the page interactive while it loads; ProgressLine reports network progress.
                 // A page that opens now is in use now: its "last used" time moves forward.
                 final String usedId = PopupService.this.accountId;
                 if (usedId != null) {

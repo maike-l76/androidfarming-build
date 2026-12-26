@@ -259,15 +259,7 @@ public class MainActivity extends BaseActivity {
         FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 31), Ui.dp(this, 31), Gravity.CENTER);
         menuButton.addView(logo, logoInside);
 
-        FrameLayout menuBadge = new FrameLayout(this);
-        menuBadge.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 10)));
-        ImageView menuGlyph = new ImageView(this);
-        menuGlyph.setImageResource(R.drawable.ic_menu);
-        menuGlyph.setColorFilter(Ui.color(this, R.color.on_primary));
-        menuGlyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        menuBadge.addView(menuGlyph, new FrameLayout.LayoutParams(Ui.dp(this, 12), Ui.dp(this, 12), Gravity.CENTER));
-        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19), Gravity.BOTTOM | Gravity.END);
-        menuButton.addView(menuBadge, badgeLp);
+        // Keep the brand mark clean: the logo itself opens the navigation drawer.
         menuButton.setOnClickListener(v -> toggleDrawer());
         Ui.pressFeedback(menuButton);
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
@@ -448,7 +440,7 @@ public class MainActivity extends BaseActivity {
         addDrawerItem(menu, R.drawable.ic_page_control, getString(R.string.page_control_title), () ->
                 openDrawerActivity(new Intent(this, PageControlActivity.class)));
         addDrawerSection(menu, "TOOLS");
-        addDrawerItem(menu, R.drawable.ic_desktop, "Computer Mode / Orders", () -> {
+        addDrawerItem(menu, R.drawable.ic_desktop, "Open Computer", () -> {
             closeDrawer();
             ModeSwitch.to(MainActivity.this, true);
         });

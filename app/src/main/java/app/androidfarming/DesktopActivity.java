@@ -835,7 +835,7 @@ public class DesktopActivity extends BaseActivity {
         final LinearLayout canvas = new LinearLayout(this);
         canvas.setOrientation(LinearLayout.HORIZONTAL);
         GradientDrawable wallpaper = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {Ui.color(this, R.color.bg), Ui.color(this, R.color.surface)});
+                new int[] {Ui.color(this, R.color.surface), Ui.color(this, R.color.primary_light), Ui.color(this, R.color.bg)});
         canvas.setBackground(wallpaper);
 
         // New Order is the only initial desktop screen; navigation controls appear in the bottom dock after Start.
