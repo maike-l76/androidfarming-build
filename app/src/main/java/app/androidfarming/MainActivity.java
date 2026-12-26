@@ -321,14 +321,21 @@ public class MainActivity extends BaseActivity {
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
 
-        FrameLayout bottom = new FrameLayout(this);
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setGravity(Gravity.CENTER_HORIZONTAL);
         bottom.setBackgroundColor(Ui.color(this, R.color.bg));
-        bottom.setPadding(Ui.contentInset(this), Ui.dp(this, 8), Ui.contentInset(this), Ui.dp(this, 10));
+        bottom.setPadding(Ui.contentInset(this), Ui.dp(this, 7), Ui.contentInset(this), Ui.dp(this, 5));
         this.addButton = Ui.primaryButton(this, "", R.color.primary);
         this.addButton.setTextSize(Ui.TEXT_BODY);
         this.addButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         this.addButton.setOnClickListener(v -> onAdd());
-        bottom.addView(this.addButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 46)));
+        bottom.addView(this.addButton, new LinearLayout.LayoutParams(-1, Ui.dp(this, 44)));
+        TextView copyright = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
+        copyright.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams copyrightLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 20));
+        copyrightLp.topMargin = Ui.dp(this, 3);
+        bottom.addView(copyright, copyrightLp);
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         this.bottomBar = bottom;
 
@@ -1457,7 +1464,7 @@ public class MainActivity extends BaseActivity {
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            TextView openButton = Ui.textButton(this, "Open", R.color.primary);
+            TextView openButton = Ui.textButton(this, "Open", R.color.primary_text);
             openButton.setSingleLine(true);
             openButton.setMinWidth(Ui.dp(this, 72.0f));
             openButton.setOnClickListener(new View.OnClickListener() {
@@ -1892,7 +1899,7 @@ public class MainActivity extends BaseActivity {
         long added = account.isPage() ? 0L : newestPageAdded(account, all);
         TextView lastAdded = CardUi.label(this,
                 added > 0 ? getString(R.string.card_page_added, Dialogs.lastLoginAgo(this, added)) : "No pages added yet",
-                12.0f, added > 0 ? pageAgeColor(added) : R.color.muted, false);
+                Ui.TEXT_SMALL, added > 0 ? pageAgeColor(added) : R.color.muted, true);
         lastAdded.setSingleLine(true);
         lastAdded.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams lastParams = new LinearLayout.LayoutParams(-1, -2);
