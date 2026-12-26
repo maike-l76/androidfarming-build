@@ -3,6 +3,16 @@
 ## 1.10.394
 
 - Limit simultaneously visible floating windows by usable screen size and available memory: two on phones, up to four on larger displays; additional pages remain queued.
+- Choose a responsive portrait/landscape window grid using the available display area and minimum cell sizes, and compact sparse live cells so closed-window gaps do not shrink the remaining windows.
+- Show the active window limit and queued-page count in the floating control panel, and show Running / Queued counts in the desktop dock.
+- Keep the desktop workspace at native screen dp on phones instead of scaling a fixed 720dp canvas down to a tiny landscape height.
+- Use a mobile Facebook viewport inside phone-sized desktop windows; retain the desktop viewport on wide workspaces and monitors.
+- Skip repeated batch-gate work during pure relayout, avoid animated resizing of live embedded browser windows, skip unchanged layout updates, and keep dragged/expanded windows inside the usable group area.
+
+
+## 1.10.394
+
+- Limit simultaneously visible floating windows by usable screen size and available memory: two on phones, up to four on larger displays; additional pages remain queued.
 - Choose a responsive portrait/landscape window grid using the available display area and minimum cell sizes, so two phone windows remain readable and tappable.
 - Show the active window limit and queued page count in the floating control panel, and show Running / Queued counts in the desktop dock.
 - Skip repeated batch-gate work during pure relayout, avoid animated resizing of live embedded browser windows, and skip unchanged layout updates.
