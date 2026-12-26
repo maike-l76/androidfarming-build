@@ -582,7 +582,7 @@ final class OrderPanelView extends ScrollView {
         int pages = ownPages.size();
         // One window per link by default: the signed-in pages open one after another. The "Open at once"
         // value the user sets stays, but never more than the pages there are.
-        ownAtOnce = Math.max(1, Math.min(ownAtOnce, Math.max(1, Math.min(pages, Popups.SLOTS))));
+        ownAtOnce = Math.max(1, Math.min(ownAtOnce, Math.max(1, pages)));
 
         int count = parseLinks(linksField.getText().toString()).size();
         if (count > 1) {
@@ -831,7 +831,7 @@ final class OrderPanelView extends ScrollView {
 
     private void showRunDialog(String heading, String linkLine, final List<Account> pool, String stats, final RunAction action) {
         final int total = pool.size();
-        final int cap = Math.min(total, DesktopActivity.MAX_RUN_WINDOWS);
+        final int cap = total;
         final int startWith = wantedPages > 0 ? Math.min(wantedPages, total) : total;
         wantedPages = 0;
 

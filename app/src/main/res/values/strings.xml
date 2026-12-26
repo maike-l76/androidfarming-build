@@ -278,7 +278,7 @@
     <string name="ui_open_count">Open %d</string>
     <string name="ui_will_open">Will open %1$d of %2$d (%3$s), one by one</string>
     <string name="ui_none">none</string>
-    <string name="ui_at_a_time_range">At a time: enter 1 to 16</string>
+    <string name="ui_at_a_time_range">At a time: enter 1 or more</string>
     <string name="ui_run_started">%1$d pages: %2$d open now, the rest one by one as windows close.</string>
     <string name="ui_floating_progress">Floating progress</string>
     <string name="ui_max_floating">Max %d floating at a time</string>
@@ -346,11 +346,11 @@ Total opens: %4$d</string>
     <string name="main_page_id">Page ID: </string>
     <string name="browser_save_failed">Could not save this page. Try again.</string>
     <string name="browser_save_title">Save this page</string>
-    <string name="dialog_range_err">Enter a number from 1 to 16</string>
+    <string name="dialog_range_err">Enter a number of 1 or more</string>
     <string name="dialog_float_title">Floating pages</string>
     <string name="dialog_never">Never</string>
     <string name="dialog_start">Start</string>
-    <string name="dialog_float_hint">Type how many float at the same time (1-16). Closing one opens the next.</string>
+    <string name="dialog_float_hint">Type how many float at the same time (1 or more). Closing one opens the next.</string>
     <string name="notif_account_check">Account check</string>
     <string name="notif_backup_done">Backup complete</string>
     <string name="notif_backup_failed">Backup failed</string>

@@ -296,12 +296,12 @@ public final class SessionManager {
         ownerFile(context, str).delete();
     }
 
-    /** The browser window (1-16) that already has this account open, or 0 when none. */
+    /** The browser window that already has this account open, or 0 when none. */
     public static int openInOtherWindow(Context context, String mySlotKey, String accountId) {
         if (accountId == null) {
             return 0;
         }
-        for (int n = 1; n <= 16; n++) {
+        for (int n = 1; n <= Popups.SLOTS; n++) {
             String key = "acc" + n;
             if (!key.equals(mySlotKey) && accountId.equals(owner(context, key))) {
                 return n;

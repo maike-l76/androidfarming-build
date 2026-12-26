@@ -797,7 +797,7 @@ public class LinksActivity extends BaseActivity {
                 } catch (Exception e) {
                     i4 = 0;
                 }
-                if (i4 < 1 || i4 > 16) {
+                if (i4 < 1) {
                     Toast.makeText(LinksActivity.this, getString(R.string.ui_at_a_time_range), 0).show();
                     return;
                 }

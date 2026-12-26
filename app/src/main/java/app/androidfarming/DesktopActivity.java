@@ -286,10 +286,7 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.runUrl = url;
-        this.runAtOnce = Math.max(1, Math.min(atOnce, MAX_RUN_WINDOWS));
-        if (atOnce > MAX_RUN_WINDOWS) {
-            android.widget.Toast.makeText(this, "Up to " + MAX_RUN_WINDOWS + " windows can run at once, to avoid overheating and crashes", android.widget.Toast.LENGTH_LONG).show();
-        }
+        this.runAtOnce = Math.max(1, atOnce);
         fillRunWindows();
     }
 
@@ -413,7 +410,15 @@ public class DesktopActivity extends BaseActivity {
 
         RunRow(String name, String status, String detail, long at) {
             this.name = name;
-            this.status = "Pending";
+            if ("Followed".equals(status) || "Unfollowed".equals(status)) {
+                this.status = "Done";
+            } else if ("Not followed".equals(status) || "Needs login".equals(status)
+                    || "Not opened".equals(status) || "Failed".equals(status)
+                    || "Flagged".equals(status)) {
+                this.status = "Failed";
+            } else {
+                this.status = "Pending";
+            }
             String original = status == null || status.isEmpty() ? "unknown" : status;
             String explanation = detail == null || detail.isEmpty() ? "" : " · " + detail;
             this.detail = "System result (unverified): " + original + explanation;
@@ -422,6 +427,7 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private static final List<RunRow> runRows = new ArrayList<>();
+    private static long followingCount = -1L;
     private static long runStartedAt;
     private View reportView;
     /** True from the end of the last run until its report is closed: only the report is shown then. */
@@ -1145,9 +1151,12 @@ public class DesktopActivity extends BaseActivity {
                 failed++;
             }
         }
+        if (followingCount < 0L) {
+            followingCount = Prefs.followingDone(this);
+        }
         if (this.statRunning != null) {
             this.statRunning.setText(String.valueOf(running));
-            this.statDone.setText(String.valueOf(done));
+            this.statDone.setText(String.valueOf(followingCount));
             this.statFailed.setText(String.valueOf(failed));
         }
         if (this.restoreButton != null) {
@@ -1687,9 +1696,20 @@ public class DesktopActivity extends BaseActivity {
             public void run() {
                 for (DeskWindow win : new ArrayList<>(desk.windows)) {
                     if (win.id.equals(winId)) {
+                        if (win.runDone) {
+                            return;
+                        }
                         // The window stays until every window of its batch is done, then the batch closes together.
                         win.runDone = true;
-                        addRunRow(win, "Followed", "");
+                        boolean unfollowed = win.linkId != null && win.linkId.startsWith(RunStore.UNFOLLOW_PREFIX);
+                        addRunRow(win, unfollowed ? "Unfollowed" : "Followed", "");
+                        if (!unfollowed) {
+                            if (followingCount < 0L) {
+                                followingCount = Prefs.followingDone(desk);
+                            }
+                            followingCount++;
+                            Prefs.setFollowingDone(desk, followingCount);
+                        }
                         if (win.linkId != null && win.accountId != null) {
                             final android.content.Context app = desk.getApplicationContext();
                             final String link = win.linkId;
@@ -1845,8 +1865,6 @@ public class DesktopActivity extends BaseActivity {
      */
     /** Landscape proportion of a main screen window (New order, Accounts, Settings, ...). */
     private static final float BIG_RATIO = 1.6f;
-    /** Most run windows open at once: each is a full web page, and more makes the phone hot and unstable. */
-    static final int MAX_RUN_WINDOWS = 12;
     /** Windows glide between places only when there are this many windows or fewer. */
     private static final int ANIMATE_MAX_WINDOWS = 6;
 

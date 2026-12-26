@@ -454,9 +454,9 @@ public final class Dialogs {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = Ui.dp(activity, 8.0f);
         box.addView(text, layoutParams);
-        final EditText field = field(activity, "1-16", 2);
+        final EditText field = field(activity, "1 or more", 6);
         field.setText(String.valueOf(Prefs.floatMax(activity)));
-        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2)});
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
         field.setImeOptions(6);
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams2.topMargin = Ui.dp(activity, 14.0f);
@@ -477,7 +477,7 @@ public final class Dialogs {
                 } catch (Exception e) {
                     i2 = 0;
                 }
-                if (i2 < 1 || i2 > 16) {
+                if (i2 < 1) {
                     Toast.makeText(activity, activity.getString(R.string.dialog_range_err), 0).show();
                     return;
                 }

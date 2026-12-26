@@ -1496,7 +1496,7 @@ public abstract class PopupService extends Service {
             "var done=false,reported=false,covered=0,armedAt=Date.now()+@ARM@,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now(),loadedAt=0;\n" +
             "var RELOADS=3,reloads=0;try{reloads=parseInt(sessionStorage.getItem('__afRel')||'0',10)||0;var st=parseInt(sessionStorage.getItem('__afT0')||'0',10);if(st>0&&Date.now()-st<180000)startedAt=st;else sessionStorage.setItem('__afT0',String(startedAt));}catch(e){}\n" +
             "function reloadPage(){try{sessionStorage.setItem('__afRel',String(reloads+1));}catch(e){}stop();location.reload();}\n" +
-            "var FOLLOW=['follow','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
+            "var FOLLOW=['follow','follow back','add friend','friends','friend','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','friends','friend','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function scan(root,list){var els=root.querySelectorAll('[role=button],button,a');\n" +
             "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent)||norm(el.getAttribute('aria-label'));\n" +
@@ -1515,7 +1515,7 @@ public abstract class PopupService extends Service {
             "function onTop(el){var r=el.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2;\n" +
             "if(cx<0||cy<0||cx>innerWidth||cy>innerHeight)return false;\n" +
             "var top=document.elementFromPoint(cx,cy);return top===el||(top&&(el.contains(top)||top.contains(el)));}\n" +
-            "function stop(){done=true;if(timer)clearInterval(timer);}\n" +
+            "function stop(){done=true;if(timer)clearInterval(timer);try{if(window.__afObserver){window.__afObserver.disconnect();window.__afObserver=null;}}catch(e){}}\n" +
             "function sendDone(r){try{if(window.AFField){if(window.__afTok&&AFField.doneSafe)AFField.doneSafe(r,window.__afTok);else AFField.done(r);}}catch(e){}}\n" +
             "function report(r){if(reported)return;reported=true;stop();sendDone(r);}\n" +
             "function problem(){var p=location.pathname||'';\n" +
@@ -1575,6 +1575,7 @@ public abstract class PopupService extends Service {
             "if(document.readyState==='complete'){if(!loadedAt)loadedAt=now;if(now-loadedAt>@NAVARM@*3)report('wrong-page');}\n" +
             "}\n" +
             "timer=setInterval(check,@CHECK@);\n" +
+            "try{window.__afObserver=new MutationObserver(function(){if(!done)check();});window.__afObserver.observe(document,{subtree:true,childList:true,attributes:true});}catch(e){}\n" +
             "})();\n";
 
     /** Unfollow window: presses Following on the page button, picks Unfollow in the settings sheet, presses Update once it is enabled, then reports. */

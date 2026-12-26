@@ -11,6 +11,7 @@ public final class Prefs {
     private static final String DATA_SAVER = "data_saver";
     private static final String FILE = "settings";
     private static final String FLOAT_MAX = "float_max";
+    private static final String FOLLOWING_DONE = "following_done";
     private static final String FOLLOW_MODE = "follow_mode";
     private static final String LANG = "lang";
     private static final String MARKED = "marked_pages";
@@ -307,7 +308,7 @@ public final class Prefs {
         if (!sp(context).contains(FLOAT_MAX)) {
             return defaultFloatMax(context);
         }
-        return Math.max(1, Math.min(16, sp(context).getInt(FLOAT_MAX, 3)));
+        return Math.max(1, sp(context).getInt(FLOAT_MAX, 3));
     }
 
     /** Bigger screens get more floating windows by default. The user can always change it. */
@@ -345,7 +346,15 @@ public final class Prefs {
     }
 
     public static void setFloatMax(Context context, int i) {
-        sp(context).edit().putInt(FLOAT_MAX, Math.max(1, Math.min(16, i))).commit();
+        sp(context).edit().putInt(FLOAT_MAX, Math.max(1, i)).commit();
+    }
+
+    public static long followingDone(Context context) {
+        return Math.max(0L, sp(context).getLong(FOLLOWING_DONE, 0L));
+    }
+
+    public static void setFollowingDone(Context context, long count) {
+        sp(context).edit().putLong(FOLLOWING_DONE, Math.max(0L, count)).commit();
     }
 
     public static Set<String> marked(Context context) {
