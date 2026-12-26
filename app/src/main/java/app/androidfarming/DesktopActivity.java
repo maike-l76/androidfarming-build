@@ -925,14 +925,14 @@ public class DesktopActivity extends BaseActivity {
         this.statDone = statRow(stats, "Done", 0xFF16A34A);
         this.statFailed = statRow(stats, "Failed", 0xFFDC2626);
         dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        TextView stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
+        View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
         dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 104), -1));
         this.restoreButton = actionButton(R.drawable.ic_minimize, "Restore", v -> restoreAll());
         LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 104), -1);
         restoreLp.leftMargin = Ui.dp(this, 6);
         dock.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
-        TextView admin = actionButton(R.drawable.ic_users, "Admin", v -> ModeSwitch.to(DesktopActivity.this, false));
+        View admin = actionButton(R.drawable.ic_users, "Admin", v -> ModeSwitch.to(DesktopActivity.this, false));
         LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 92), -1);
         adminLp.leftMargin = Ui.dp(this, 6);
         dock.addView(admin, adminLp);
