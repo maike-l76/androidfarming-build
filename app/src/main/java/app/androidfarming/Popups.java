@@ -101,22 +101,31 @@ final class Popups {
     private static final long WINDOW_MB = 170L;
 
     /**
-     * Most windows this phone can hold, from its total RAM, so a small phone is never pushed to 20 web engines
-     * (that is what makes an app freeze). The slot count is still the upper limit.
+     * A WebView window needs both memory and enough physical screen area to remain usable.
+     * Phones are deliberately limited to two visible windows; larger displays may use up to four.
+     * Remaining pages stay queued and take a slot when a visible window closes.
      */
     static int capacity(Context context) {
+        int screenLimit = 2;
         try {
+            android.content.res.Configuration config = context.getResources().getConfiguration();
+            if (config.smallestScreenWidthDp >= 600) {
+                screenLimit = 4;
+            }
+
             ActivityManager am = (ActivityManager) context.getSystemService("activity");
             ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
             am.getMemoryInfo(info);
             long totalMb = info.totalMem / (1024L * 1024L);
-            int byRam = (int) Math.max(2L, totalMb / WINDOW_MB);
+            long availableMb = info.availMem / (1024L * 1024L);
+            int byRam = (int) Math.max(1L, totalMb / WINDOW_MB);
+            int byAvailable = (int) Math.max(1L, availableMb / 512L);
             if (am.isLowRamDevice()) {
-                byRam = Math.min(byRam, 4);
+                screenLimit = Math.min(screenLimit, 2);
             }
-            return Math.max(2, Math.min(SLOTS, byRam));
+            return Math.max(1, Math.min(screenLimit, Math.min(byRam, byAvailable)));
         } catch (Throwable th) {
-            // If RAM information is unavailable, prefer a small safe limit over launching 20 WebViews.
+            // If display or memory information is unavailable, keep the conservative phone limit.
             return 2;
         }
     }
@@ -134,17 +143,49 @@ final class Popups {
     }
 
     /**
-     * Columns and rows for n windows. The layout is chosen so that all n windows fit on the screen at once:
-     * the column count that makes the windows largest. The more windows, the smaller each one becomes.
+     * Chooses a grid from the actual usable screen area. Portrait phones stack two windows so each
+     * keeps a readable width; landscape displays put them side by side. On larger displays the
+     * same scoring keeps cells large enough for reliable manual touch input.
      */
     static int[] grid(Context context, int n) {
         int count = Math.max(1, n);
-        // Windows are stacked one below another, up to 4 in a column (readable size, no crowding).
-        // More windows start a new column beside it.
-        int perColumn = 4;
-        int cols = (count + perColumn - 1) / perColumn;
-        int rows = (count + cols - 1) / cols;
-        return new int[]{cols, rows};
+        if (count == 1) {
+            return new int[]{1, 1};
+        }
+
+        int[] area = areaPx(context);
+        int width = Math.max(1, area[2]);
+        int height = Math.max(1, area[3]);
+        int gap = Ui.dp(context, 6.0f);
+        double targetAspect = width >= height ? 0.90d : (9.0d / 16.0d);
+        double minCellWidth = Ui.dp(context, 160.0f);
+        double minCellHeight = Ui.dp(context, 180.0f);
+        int bestCols = 1;
+        int bestRows = count;
+        double bestScore = Double.MAX_VALUE;
+
+        for (int cols = 1; cols <= count; cols++) {
+            int rows = (count + cols - 1) / cols;
+            double cellW = (width - gap * (cols + 1)) / (double) cols;
+            double cellH = (height - gap * (rows + 1)) / (double) rows;
+            if (cellW <= 0.0d || cellH <= 0.0d) {
+                continue;
+            }
+
+            double score = Math.abs(Math.log((cellW / cellH) / targetAspect));
+            if (cellW < minCellWidth) {
+                score += ((minCellWidth - cellW) / minCellWidth) * 2.0d;
+            }
+            if (cellH < minCellHeight) {
+                score += ((minCellHeight - cellH) / minCellHeight) * 2.0d;
+            }
+            if (score < bestScore) {
+                bestScore = score;
+                bestCols = cols;
+                bestRows = rows;
+            }
+        }
+        return new int[]{bestCols, bestRows};
     }
 
     /** Puts the windows back in their places on the screen. */
