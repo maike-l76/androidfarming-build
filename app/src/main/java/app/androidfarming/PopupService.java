@@ -1499,7 +1499,7 @@ public abstract class PopupService extends Service {
             "var done=false,reported=false,covered=0,armedAt=Date.now()+@ARM@,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now(),loadedAt=0;\n" +
             "var RELOADS=3,reloads=0;try{reloads=parseInt(sessionStorage.getItem('__afRel')||'0',10)||0;var st=parseInt(sessionStorage.getItem('__afT0')||'0',10);if(st>0&&Date.now()-st<180000)startedAt=st;else sessionStorage.setItem('__afT0',String(startedAt));}catch(e){}\n" +
             "function reloadPage(){try{sessionStorage.setItem('__afRel',String(reloads+1));}catch(e){}stop();location.reload();}\n" +
-            "var FOLLOW=['follow','follow back','add friend','friends','friend','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','friends','friend','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
+            "var FOLLOW=['follow','follow back','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
             "function norm(s){return (s||'').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
             "function scan(root,list){var els=root.querySelectorAll('[role=button],button,a');\n" +
             "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent)||norm(el.getAttribute('aria-label'));\n" +
@@ -1510,9 +1510,10 @@ public abstract class PopupService extends Service {
             "if(typeof el.closest==='function'&&el.closest('[role=complementary],[role=navigation],[role=dialog],nav,aside,footer'))s-=100;\n" +
             "if(r.top<0||r.top>innerHeight*0.6)s-=20;return s;}\n" +
             "function find(list){var main=document.querySelector('[role=main]')||document.body;var best=null,bs=-1e9;\n" +
-            "var pools=[main,document];for(var p=0;p<pools.length;p++){var els=pools[p].querySelectorAll('[role=button],button,a');\n" +
+            "var sel=list===FOLLOWING?'[role=button],button':'[role=button],button,a';\n" +
+            "var pools=[main,document];for(var p=0;p<pools.length;p++){var els=pools[p].querySelectorAll(sel);\n" +
             "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent)||norm(el.getAttribute('aria-label'));\n" +
-            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0&&el.getAttribute('aria-disabled')!=='true'&&!el.disabled){var s=score(el);if(s>bs){bs=s;best=el;}}}\n" +
+            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0&&el.getAttribute('aria-disabled')!=='true'&&!el.disabled&&!el.closest('[role=navigation],[role=banner],nav')){var s=score(el);if(s>bs){bs=s;best=el;}}}\n" +
             "if(best)return best;}\n" +
             "return null;}\n" +
             "function onTop(el){var r=el.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2;\n" +
@@ -1552,7 +1553,7 @@ public abstract class PopupService extends Service {
             "pointTo(target);\n" +
             "setTimeout(function(){\n" +
             "if(done)return;\n" +
-            "if(window.__afJsClick||n===3){domClick(target);}else if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
+            "if(reloads%2===1||n===3){domClick(target);}else if(n>=4){try{target.click();}catch(e){}}else{tapAt(target);}\n" +
             "try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
             "},n===1?@CLICK1@:@CLICKN@);\n" +
             "setTimeout(function(){\n" +

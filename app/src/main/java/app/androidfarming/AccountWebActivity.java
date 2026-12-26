@@ -52,8 +52,6 @@ public class AccountWebActivity extends Activity {
         }
         this.injected = true;
         WebView view = this.web;
-        // Clicks in this window are sent as page events, which do not depend on screen coordinates.
-        view.evaluateJavascript("window.__afJsClick=true;", null);
         view.evaluateJavascript("window.__afTok='" + this.afToken + "';", null);
         view.evaluateJavascript(PopupService.FIELD_SCRIPT, null);
         view.evaluateJavascript(this.unfollow
@@ -63,7 +61,7 @@ public class AccountWebActivity extends Activity {
 
     /** 1 once the page shows a Follow / Following (or friend) button, so the window is really ready. */
     private static final String READY_JS = "(function(){function ok(s){s=(s||'').trim().toLowerCase();"
-            + "return s==='follow'||s==='following'||s==='follow back'||s==='add friend'||s==='friends'||s==='friend'"
+            + "return s==='follow'||s==='following'||s==='follow back'"
             + "||s==='\\u09ab\\u09b2\\u09cb'||s==='\\u09ab\\u09b2\\u09cb\\u09af\\u09bc\\u09bf\\u0982';}"
             + "var n=document.querySelectorAll('[role=button],button,a');"
             + "for(var i=0;i<n.length;i++){var e=n[i];if(e.disabled||e.getAttribute('aria-disabled')==='true'||e.getClientRects().length===0)continue;"
