@@ -14,9 +14,9 @@ public abstract class BaseActivity extends Activity {
     private NetGuard netGuard;
 
     /**
-     * The manifest locks most screens to landscape. In normal (phone) mode a screen that is
-     * opened on its own must follow the phone's rotation so it shows upright. Screens inside
-     * the desktop are never changed here: the desktop sets the orientation for them.
+     * Phone screens follow the orientation preference selected in Settings. The manifest leaves
+     * these screens unspecified so Android does not briefly force landscape before this is applied.
+     * Screens inside the desktop are never changed here: the desktop sets their orientation.
      */
     public static void followPhoneRotation(Activity activity) {
         if (activity.getParent() == null) {
