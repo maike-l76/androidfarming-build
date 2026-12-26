@@ -477,7 +477,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setMinHeight(Ui.dp(this, 52));
+        item.setMinimumHeight(Ui.dp(this, 52));
         item.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
         item.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.bg), Ui.dp(this, 10)), 10));
 
