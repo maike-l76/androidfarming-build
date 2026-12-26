@@ -436,8 +436,8 @@ public class MainActivity extends BaseActivity {
         });
         addDrawerItem(menu, "◉", "Account Check", () ->
                 openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
-        addDrawerItem(menu, "◎", "My Services", () ->
-                openDrawerActivity(new Intent(this, OwnServicesActivity.class)));
+        addDrawerItem(menu, "🇧🇩", "Bangladeshi Facebook Followers", () ->
+                openDrawerActivity(new Intent(this, BangladeshServiceActivity.class)));
 
         addDrawerSection(menu, "APP");
         addDrawerItem(menu, "⚙", getString(R.string.desk_settings), () ->
