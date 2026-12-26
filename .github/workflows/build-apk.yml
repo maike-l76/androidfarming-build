@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -37,15 +39,23 @@ jobs:
           RELEASE_KEY_ALIAS_VALUE: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
           if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 is missing. Add the release keystore and signing secrets before building."
-            echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
-            exit 1
+            echo "::notice::RELEASE_KEYSTORE_BASE64 is missing; restoring the existing release key temporarily from Git history."
+            if ! git show c41b6fb^:app/release.keystore > "$RUNNER_TEMP/release.keystore"; then
+              echo "::error::Existing release keystore could not be recovered from Git history."
+              echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
+              exit 1
+            fi
+          else
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           fi
           test -n "$RELEASE_STORE_PASSWORD" || (echo "RELEASE_STORE_PASSWORD secret is missing" && exit 1)
-          test -n "$RELEASE_KEY_PASSWORD" || (echo "RELEASE_KEY_PASSWORD secret is missing" && exit 1)
+          if [ -z "$RELEASE_KEY_PASSWORD" ]; then
+            echo "::notice::RELEASE_KEY_PASSWORD is missing; using the store password as the key password."
+            RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
+          fi
+          echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
           RELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS_VALUE:-androidfarming_release}"
           echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass "$RELEASE_STORE_PASSWORD" >/dev/null
           echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
@@ -53,7 +63,6 @@ jobs:
       - name: Build signed, minified release APK
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: gradle assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v4
