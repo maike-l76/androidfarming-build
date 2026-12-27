@@ -1052,6 +1052,12 @@ final class Popups {
         AccountStore accountStore = AccountStore.get(context);
         List<Account> currentAccounts = accountStore.all();
         for (Account next : list) {
+            Account refreshed = AccountStore.byId(currentAccounts, next.id);
+            if (refreshed == null) {
+                CrashLog.trace(context, "skip: account or page was removed");
+                continue;
+            }
+            next = refreshed;
             if (next.plat() != Platform.FACEBOOK) {
                 continue;
             }
@@ -1062,7 +1068,8 @@ final class Popups {
                 CrashLog.trace(context, "skip: account not signed in; its account family moved to Repair");
                 continue;
             }
-            if (next.flagged || AccountStore.lockedOut(currentAccounts, next)) {
+            if (next.flagged || AccountStore.lockedOut(currentAccounts, next)
+                    || MainActivity.pageUnderDisabled(currentAccounts, next)) {
                 CrashLog.trace(context, "skip: page or owning account is in Repair");
                 continue;
             }
