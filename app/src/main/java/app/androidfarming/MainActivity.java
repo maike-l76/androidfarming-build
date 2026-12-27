@@ -207,34 +207,35 @@ public class MainActivity extends BaseActivity {
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setBackgroundColor(Ui.color(this, R.color.bg));
 
-        // One compact header shared by the Accounts and Pages screens.
+        // A compact, consistent header shared by the Accounts and Pages screens.
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        header.setPadding(Ui.contentInset(this), 0, Ui.contentInset(this), 0);
+        header.setBackgroundColor(Ui.color(this, R.color.surface));
+        header.setPadding(Ui.contentInset(this), Ui.dp(this, 6), Ui.contentInset(this), Ui.dp(this, 6));
 
         this.backButton = plainIcon(R.drawable.ic_back, R.string.back, v -> exitAccount());
         this.backButton.setVisibility(View.GONE);
-        header.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 48)));
+        header.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
 
         // A visible menu affordance sits over the brand mark; the entire logo tile opens the drawer.
         FrameLayout menuButton = new FrameLayout(this);
         menuButton.setBackground(Ui.ripple(this,
-                Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 13)), 13));
+                Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 14)), 14));
         menuButton.setClickable(true);
         menuButton.setFocusable(true);
         menuButton.setContentDescription("Open navigation menu");
         menuButton.setVisibility(DesktopActivity.isOpen() ? View.GONE : View.VISIBLE);
         ImageView logo = new ImageView(this);
         Ui.setPrimaryLogo(logo, this);
-        FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 31), Ui.dp(this, 31), Gravity.CENTER);
+        FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34), Gravity.CENTER);
         menuButton.addView(logo, logoInside);
 
         // Keep the brand mark clean: the logo itself opens the navigation drawer.
         menuButton.setOnClickListener(v -> toggleDrawer());
         Ui.pressFeedback(menuButton);
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
-        logoLp.rightMargin = Ui.dp(this, 9);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 50), Ui.dp(this, 50));
+        logoLp.rightMargin = Ui.dp(this, 6);
         header.addView(menuButton, logoLp);
 
         LinearLayout heading = new LinearLayout(this);
@@ -253,7 +254,7 @@ public class MainActivity extends BaseActivity {
         // The Computer workspace is intentionally chrome-free: use every vertical pixel for the order workspace.
         boolean computerMode = DesktopActivity.isOpen();
         header.setVisibility(computerMode ? View.GONE : View.VISIBLE);
-        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 60)));
+        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 68)));
         View headerDivider = Ui.divider(this);
         headerDivider.setVisibility(computerMode ? View.GONE : View.VISIBLE);
         screen.addView(headerDivider);
@@ -268,7 +269,7 @@ public class MainActivity extends BaseActivity {
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(Ui.contentInset(this), Ui.dp(this, 10), Ui.contentInset(this), Ui.dp(this, 88));
+        content.setPadding(Ui.contentInset(this), Ui.dp(this, 12), Ui.contentInset(this), Ui.dp(this, 120));
         scroll.addView(content, new FrameLayout.LayoutParams(-1, -2));
 
         this.searchBox = new EditText(this);
@@ -277,8 +278,8 @@ public class MainActivity extends BaseActivity {
         this.searchBox.setTextSize(2, Ui.TEXT_BODY);
         this.searchBox.setTextColor(Ui.color(this, R.color.text));
         this.searchBox.setHintTextColor(Ui.color(this, R.color.muted));
-        this.searchBox.setBackground(Ui.card(this, Ui.RADIUS_M));
-        this.searchBox.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+        this.searchBox.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_M), Ui.RADIUS_M));
+        this.searchBox.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), 0);
         this.searchBox.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int st, int before, int count) {}
@@ -287,8 +288,8 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.refresh();
             }
         });
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 46));
-        searchLp.bottomMargin = Ui.dp(this, 10);
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
+        searchLp.bottomMargin = Ui.dp(this, 12);
         content.addView(this.searchBox, searchLp);
 
         this.list = new LinearLayout(this);
@@ -310,17 +311,23 @@ public class MainActivity extends BaseActivity {
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setGravity(Gravity.CENTER_HORIZONTAL);
-        bottom.setBackgroundColor(Ui.color(this, R.color.bg));
-        bottom.setPadding(Ui.contentInset(this), Ui.dp(this, 7), Ui.contentInset(this), Ui.dp(this, 5));
+        bottom.setBackgroundColor(Ui.color(this, R.color.surface));
+        bottom.setPadding(Ui.contentInset(this), Ui.dp(this, 8), Ui.contentInset(this), Ui.dp(this, 8));
+        View topDivider = Ui.divider(this);
+        bottom.addView(topDivider, new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(this, 1.0f))));
         this.addButton = Ui.primaryButton(this, "", R.color.primary);
         this.addButton.setTextSize(Ui.TEXT_BODY);
+        this.addButton.setMinHeight(Ui.dp(this, 52.0f));
         this.addButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        this.addButton.setElevation(Ui.dp(this, 2.0f));
+        this.addButton.setClipToOutline(true);
+        Ui.roundOutline(this, 16.0f);
         this.addButton.setOnClickListener(v -> onAdd());
-        bottom.addView(this.addButton, new LinearLayout.LayoutParams(-1, Ui.dp(this, 44)));
+        bottom.addView(this.addButton, new LinearLayout.LayoutParams(-1, Ui.dp(this, 52)));
         TextView copyright = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
         copyright.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams copyrightLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 20));
-        copyrightLp.topMargin = Ui.dp(this, 3);
+        LinearLayout.LayoutParams copyrightLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 22));
+        copyrightLp.topMargin = Ui.dp(this, 4);
         bottom.addView(copyright, copyrightLp);
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         this.bottomBar = bottom;
@@ -328,9 +335,10 @@ public class MainActivity extends BaseActivity {
         this.selectBar = new LinearLayout(this);
         this.selectBar.setOrientation(LinearLayout.HORIZONTAL);
         this.selectBar.setGravity(Gravity.CENTER_VERTICAL);
-        this.selectBar.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
-        this.selectBar.setBackground(Ui.card(this, Ui.RADIUS_M));
-        this.selectBar.setElevation(0);
+        this.selectBar.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
+        this.selectBar.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_L), Ui.RADIUS_L));
+        this.selectBar.setElevation(Ui.dp(this, 4));
+        Ui.roundOutline(this, 16.0f);
         this.selectBar.setVisibility(View.GONE);
 
         TextView cancel = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
@@ -370,8 +378,8 @@ public class MainActivity extends BaseActivity {
 
     /** Opens the app navigation from the logo, using a lightweight Facebook-style side drawer. */
     private void buildNavigationDrawer(FrameLayout root) {
-        this.drawerWidth = Math.min(Ui.dp(this, 320),
-                Math.max(Ui.dp(this, 250), getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 48)));
+        this.drawerWidth = Math.min(Ui.dp(this, 340),
+                Math.max(Ui.dp(this, 280), getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 48)));
         this.drawerOverlay = new FrameLayout(this);
         this.drawerOverlay.setVisibility(View.GONE);
         this.drawerScrim = new View(this);
@@ -381,21 +389,21 @@ public class MainActivity extends BaseActivity {
 
         this.drawerPanel = new LinearLayout(this);
         this.drawerPanel.setOrientation(LinearLayout.VERTICAL);
-        this.drawerPanel.setBackgroundColor(Ui.color(this, R.color.bg));
-        this.drawerPanel.setElevation(Ui.dp(this, 3));
+        this.drawerPanel.setBackgroundColor(Ui.color(this, R.color.surface));
+        this.drawerPanel.setElevation(Ui.dp(this, 6));
         FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(this.drawerWidth, -1, Gravity.LEFT);
         this.drawerOverlay.addView(this.drawerPanel, panelParams);
 
         LinearLayout drawerHeader = new LinearLayout(this);
         drawerHeader.setOrientation(LinearLayout.HORIZONTAL);
         drawerHeader.setGravity(Gravity.CENTER_VERTICAL);
-        drawerHeader.setPadding(Ui.dp(this, 20), Ui.dp(this, 22), Ui.dp(this, 16), Ui.dp(this, 18));
+        drawerHeader.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 16));
         ImageView mark = new ImageView(this);
         Ui.setPrimaryLogo(mark, this);
-        drawerHeader.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
+        drawerHeader.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
-        brand.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        brand.setPadding(Ui.dp(this, 14), 0, 0, 0);
         brand.addView(Ui.text(this, getString(R.string.app_name), Ui.TEXT_HEADLINE, R.color.text, true));
         brand.addView(Ui.text(this, "All tools in one place", Ui.TEXT_SMALL, R.color.muted, false));
         drawerHeader.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
@@ -407,7 +415,7 @@ public class MainActivity extends BaseActivity {
         menuScroll.setVerticalScrollBarEnabled(false);
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 18));
+        menu.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 18));
         menuScroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
 
         addDrawerSection(menu, "MAIN");
@@ -433,16 +441,17 @@ public class MainActivity extends BaseActivity {
                 openDrawerActivity(new Intent(this, SettingsActivity.class)));
 
         this.drawerPanel.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView footer = Ui.text(this, "© Android Farming", Ui.TEXT_SMALL, R.color.muted, false);
-        footer.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 16));
+        TextView footer = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
+        footer.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 18));
         this.drawerPanel.addView(Ui.divider(this));
         this.drawerPanel.addView(footer);
         root.addView(this.drawerOverlay, new FrameLayout.LayoutParams(-1, -1));
     }
 
     private void addDrawerSection(LinearLayout parent, String label) {
-        TextView heading = Ui.text(this, label, Ui.TEXT_SMALL, R.color.muted, true);
-        heading.setPadding(Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 10), Ui.dp(this, 7));
+        TextView heading = Ui.text(this, label, Ui.TEXT_CAPTION, R.color.muted, true);
+        heading.setLetterSpacing(0.08f);
+        heading.setPadding(Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 8));
         parent.addView(heading);
     }
 
@@ -450,29 +459,29 @@ public class MainActivity extends BaseActivity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setMinimumHeight(Ui.dp(this, 52));
-        item.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
-        item.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.bg), Ui.dp(this, 10)), 10));
+        item.setMinimumHeight(Ui.dp(this, 56));
+        item.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        item.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)), 12));
 
         FrameLayout iconTile = new FrameLayout(this);
-        iconTile.setBackground(Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 9)));
+        iconTile.setBackground(Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 12)));
         ImageView glyph = new ImageView(this);
         glyph.setImageResource(iconResource);
         glyph.setColorFilter(Ui.color(this, R.color.primary_text));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iconTile.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
-        item.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
+        iconTile.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
+        item.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
 
         TextView title = Ui.text(this, label, Ui.TEXT_BODY, R.color.text, true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        titleLp.leftMargin = Ui.dp(this, 13);
+        titleLp.leftMargin = Ui.dp(this, 14);
         item.addView(title, titleLp);
 
         ImageView chevron = new ImageView(this);
         chevron.setImageResource(R.drawable.ic_chevron_right);
         chevron.setColorFilter(Ui.color(this, R.color.muted));
         chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        item.addView(chevron, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
+        item.addView(chevron, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
         item.setOnClickListener(v -> action.run());
         parent.addView(item, new LinearLayout.LayoutParams(-1, -2));
     }
@@ -578,15 +587,16 @@ public class MainActivity extends BaseActivity {
     private View buildSuspendedBox(List<Account> suspended, List<Account> ordered) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 12.0f);
+        int pad = Ui.dp(this, 16.0f);
         box.setPadding(pad, pad, pad, pad);
-        GradientDrawable background = Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 14.0f));
+        GradientDrawable background = Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, Ui.RADIUS_CARD));
         background.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.danger));
         box.setBackground(background);
         LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(-1, -2);
-        boxParams.bottomMargin = Ui.dp(this, 10.0f);
-        box.addView(CardUi.label(this, getString(R.string.suspended_section, suspended.size()), 14.0f, R.color.danger, true));
-        box.addView(CardUi.label(this, getString(R.string.suspended_hint), 12.0f, R.color.muted, false));
+        boxParams.bottomMargin = Ui.dp(this, 12.0f);
+        box.setLayoutParams(boxParams);
+        box.addView(CardUi.label(this, getString(R.string.suspended_section, suspended.size()), 16.0f, R.color.danger, true));
+        box.addView(CardUi.label(this, getString(R.string.suspended_hint), 13.0f, R.color.muted, false));
         for (Account account : suspended) {
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
             cardParams.topMargin = Ui.dp(this, 10.0f);
@@ -598,8 +608,9 @@ public class MainActivity extends BaseActivity {
 
     /** A small Open button: enters the main ID of the account in its browser. */
     private View openRow(final Account account) {
-        TextView chip = CardUi.label(this, getString(R.string.open_account), 13.0f, R.color.primary, true);
-        chip.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 6.0f), Ui.dp(this, 14.0f), Ui.dp(this, 6.0f));
+        TextView chip = CardUi.label(this, getString(R.string.open_account), 14.0f, R.color.primary, true);
+        chip.setMinHeight(Ui.dp(this, 48.0f));
+        chip.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 10.0f), Ui.dp(this, 16.0f), Ui.dp(this, 10.0f));
         chip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10.0f)));
         chip.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -620,16 +631,25 @@ public class MainActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClickable(true);
+        row.setMinimumHeight(Ui.dp(this, 68.0f));
         row.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f));
-        row.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 14.0f)), 14.0f));
+        row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
+        row.setElevation(Ui.dp(this, 2.0f));
+        Ui.roundOutline(this, 16.0f);
+        ImageView icon = Ui.icon(this, R.drawable.ic_alert, 22, R.color.danger);
+        FrameLayout iconTile = new FrameLayout(this);
+        iconTile.setBackground(Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 12.0f)));
+        iconTile.addView(icon, new FrameLayout.LayoutParams(Ui.dp(this, 22.0f), Ui.dp(this, 22.0f), Gravity.CENTER));
+        row.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
-        text.addView(CardUi.label(this, getString(R.string.limited_section), 14.0f, R.color.text, true));
+        text.setPadding(Ui.dp(this, 12.0f), 0, 0, 0);
+        text.addView(CardUi.label(this, getString(R.string.limited_section), 15.0f, R.color.text, true));
         text.addView(CardUi.label(this, getString(R.string.limited_hint), 12.0f, R.color.muted, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
         TextView pill = CardUi.label(this, String.valueOf(count), 12.0f, R.color.danger, true);
-        pill.setBackground(Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 10.0f)));
-        pill.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 3.0f), Ui.dp(this, 10.0f), Ui.dp(this, 3.0f));
+        pill.setBackground(Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, Ui.RADIUS_PILL)));
+        pill.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 4.0f), Ui.dp(this, 10.0f), Ui.dp(this, 4.0f));
         row.addView(pill, new LinearLayout.LayoutParams(-2, -2));
         TextView chevron = CardUi.label(this, this.limitedOpen ? "\u25B4" : "\u25BE", 16.0f, R.color.muted, true);
         chevron.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 6.0f), 0);
@@ -746,8 +766,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private View buildEmpty() {
-        this.emptyTitle = Ui.text(this, "", Ui.TEXT_TITLE, R.color.text, true);
-        this.emptyBody = Ui.text(this, "", Ui.TEXT_BODY, R.color.muted, false);
+        this.emptyTitle = Ui.text(this, "", Ui.TEXT_HEADLINE, R.color.text, true);
+        this.emptyBody = Ui.text(this, "", Ui.TEXT_BODY + 1f, R.color.muted, false);
         return Ui.emptyState(this, R.drawable.ic_users, this.emptyTitle, this.emptyBody);
     }
 
@@ -903,7 +923,9 @@ public class MainActivity extends BaseActivity {
         if (byId == null && searchHits(ordered) == null) {
             LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
             summaryParams.bottomMargin = Ui.dp(this, 12.0f);
-            this.list.addView(buildSummary(all), summaryParams);
+            View summary = buildSummary(all);
+            this.wideViews.add(summary);
+            this.list.addView(summary, summaryParams);
         }
         if (byId == null && !this.tab.equals("pages") && !this.selecting && searchHits(ordered) == null) {
             this.list.addView(buildTools(all));
@@ -1035,7 +1057,7 @@ public class MainActivity extends BaseActivity {
                         }
                     });
                     row.addView(openDisabled, new LinearLayout.LayoutParams(-2, -2));
-                    row.addView(more, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+                    row.addView(more, new LinearLayout.LayoutParams(Ui.dp(this, 48.0f), Ui.dp(this, 48.0f)));
                     arrayList2.add(row);
                 }
                 if (disabled.isEmpty()) {
@@ -1161,24 +1183,46 @@ public class MainActivity extends BaseActivity {
         }
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setBackground(Ui.card(this, Ui.RADIUS_CARD));
-        int pad = Ui.dp(this, 16.0f);
-        card.setPadding(pad, pad, pad, pad);
+        card.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
+        card.setElevation(Ui.dp(this, 2.0f));
+        Ui.roundOutline(this, 16.0f);
+        int pad = Ui.dp(this, 18.0f);
+        card.setPadding(pad, Ui.dp(this, 16.0f), pad, Ui.dp(this, 16.0f));
         card.addView(statCell(String.valueOf(accounts), getString(R.string.main_stat_accounts), R.color.text),
                 new LinearLayout.LayoutParams(0, -2, 1.0f));
+        card.addView(divider(this, true), new LinearLayout.LayoutParams(Math.max(1, Ui.dp(this, 1.0f)), -1));
         card.addView(statCell(String.valueOf(pages), getString(R.string.main_stat_pages)
                         + (limitedPages > 0 ? " (+" + limitedPages + " limited)" : ""), R.color.text),
                 new LinearLayout.LayoutParams(0, -2, 1.0f));
+        card.addView(divider(this, true), new LinearLayout.LayoutParams(Math.max(1, Ui.dp(this, 1.0f)), -1));
         card.addView(statCell(String.valueOf(attention), getString(R.string.main_stat_attention),
                 attention > 0 ? R.color.danger : R.color.success), new LinearLayout.LayoutParams(0, -2, 1.0f));
         return card;
     }
 
+    /** A vertical hairline used inside the summary card. */
+    private View divider(Context context, boolean vertical) {
+        View view = new View(context);
+        view.setBackgroundColor(Ui.color(context, R.color.outline));
+        view.setLayoutParams(vertical
+                ? new LinearLayout.LayoutParams(Math.max(1, Ui.dp(context, 1.0f)), -1)
+                : new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(context, 1.0f))));
+        return view;
+    }
+
     private View statCell(String value, String label, int valueColor) {
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
-        cell.addView(Ui.text(this, value, Ui.TEXT_HEADLINE, valueColor, true));
-        cell.addView(Ui.text(this, label, Ui.TEXT_CAPTION, R.color.muted, false));
+        cell.setGravity(17);
+        TextView valueView = Ui.text(this, value, Ui.TEXT_HEADLINE, valueColor, true);
+        valueView.setGravity(17);
+        cell.addView(valueView);
+        TextView labelView = Ui.text(this, label, Ui.TEXT_CAPTION, R.color.muted, false);
+        labelView.setGravity(17);
+        labelView.setLineSpacing(0.0f, 1.2f);
+        labelView.setMaxLines(2);
+        labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        cell.addView(labelView);
         return cell;
     }
 
@@ -1284,16 +1328,13 @@ public class MainActivity extends BaseActivity {
             }
             return wide >= 460.0f ? 2 : 1;
         }
-        float dpWidth = Math.min(widthPx, Ui.dp(this, 760.0f)) / dm.density;
-        if (dpWidth >= 1000.0f) {
-            return 3;
-        }
-        return dpWidth >= 640.0f ? 2 : 1;
+        // Phone: one column. Landscape phone / small tablet: two. Large screens: three.
+        return Math.min(Ui.columnsFor(this, 300), 3);
     }
 
     private void placeTiles(List<View> list) {
         int columns = gridColumns();
-        int gap = Ui.dp(this, 6.0f);
+        int gap = Ui.dp(this, 10.0f);
         LinearLayout row = null;
         int i = 0;
         for (View view : list) {
@@ -1302,14 +1343,14 @@ public class MainActivity extends BaseActivity {
                 padRow(row, columns);
                 row = null;
                 LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-                layoutParams.bottomMargin = Ui.dp(this, 12.0f);
+                layoutParams.bottomMargin = Ui.dp(this, 14.0f);
                 this.list.addView(view, layoutParams);
             } else {
                 if (row == null || row.getChildCount() >= columns) {
                     row = new LinearLayout(this);
                     row.setOrientation(LinearLayout.HORIZONTAL);
                     LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-                    rowParams.bottomMargin = Ui.dp(this, 12.0f);
+                    rowParams.bottomMargin = Ui.dp(this, 14.0f);
                     this.list.addView(row, rowParams);
                 }
                 LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
@@ -1418,15 +1459,32 @@ public class MainActivity extends BaseActivity {
     }
 
     private View buildBackupBanner() {
-        TextView text = CardUi.label(this, getString(R.string.backup_failed_banner), 14.0f, R.color.danger, true);
-        text.setSingleLine(false);
         LinearLayout box = new LinearLayout(this);
-        box.setOrientation(0);
-        box.setGravity(16);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
         box.setClickable(true);
-        box.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
-        box.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 14.0f)), 14.0f));
-        box.addView(text, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        box.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 12.0f), Ui.dp(this, 14.0f));
+        box.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, Ui.RADIUS_CARD)), Ui.RADIUS_CARD));
+        box.setElevation(Ui.dp(this, 2.0f));
+        Ui.roundOutline(this, 16.0f);
+        FrameLayout iconTile = new FrameLayout(this);
+        iconTile.setBackground(Ui.shape(Ui.color(this, R.color.danger), Ui.dp(this, 12.0f)));
+        iconTile.addView(Ui.icon(this, R.drawable.ic_alert, 22, R.color.on_primary),
+                new FrameLayout.LayoutParams(Ui.dp(this, 22.0f), Ui.dp(this, 22.0f), Gravity.CENTER));
+        box.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setPadding(Ui.dp(this, 12.0f), 0, 0, 0);
+        text.addView(CardUi.label(this, getString(R.string.backup_failed_banner), 15.0f, R.color.danger, true));
+        TextView hint = Ui.text(this, "Open Settings to repair the backup.", Ui.TEXT_SMALL, R.color.muted, false);
+        hint.setLineSpacing(0.0f, 1.2f);
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, -2);
+        hintParams.topMargin = Ui.dp(this, 2.0f);
+        text.addView(hint, hintParams);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        textParams.leftMargin = Ui.dp(this, 12.0f);
+        box.addView(text, textParams);
+        box.addView(Ui.icon(this, R.drawable.ic_forward, 20, R.color.danger), new LinearLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f)));
         box.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -1438,20 +1496,33 @@ public class MainActivity extends BaseActivity {
 
     private View buildPermBanner() {
         LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(0);
-        linearLayout.setGravity(16);
+        linearLayout.setOrientation(LinearLayout.HORIZONTAL);
+        linearLayout.setGravity(Gravity.CENTER_VERTICAL);
         linearLayout.setClickable(true);
-        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
-        linearLayout.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 18.0f)), 18.0f));
-        linearLayout.addView(Ui.icon(this, R.drawable.ic_float, 24, R.color.primary_text), new LinearLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f)));
+        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 12.0f), Ui.dp(this, 14.0f));
+        linearLayout.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, Ui.RADIUS_CARD)), Ui.RADIUS_CARD));
+        linearLayout.setElevation(Ui.dp(this, 2.0f));
+        Ui.roundOutline(this, 16.0f);
+        FrameLayout iconTile = new FrameLayout(this);
+        iconTile.setBackground(Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 12.0f)));
+        iconTile.addView(Ui.icon(this, R.drawable.ic_float, 22, R.color.primary_text),
+                new FrameLayout.LayoutParams(Ui.dp(this, 22.0f), Ui.dp(this, 22.0f), Gravity.CENTER));
+        linearLayout.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
         LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(1);
-        linearLayout2.addView(CardUi.label(this, getString(R.string.main_setup_float), 16.0f, R.color.text, true));
-        linearLayout2.addView(CardUi.label(this, getString(R.string.main_setup_float_desc), 14.0f, R.color.muted, false));
+        linearLayout2.setOrientation(LinearLayout.VERTICAL);
+        linearLayout2.setPadding(Ui.dp(this, 12.0f), 0, 0, 0);
+        linearLayout2.addView(CardUi.label(this, getString(R.string.main_setup_float), 15.0f, R.color.text, true));
+        TextView desc = Ui.text(this, getString(R.string.main_setup_float_desc), Ui.TEXT_SMALL, R.color.muted, false);
+        desc.setLineSpacing(0.0f, 1.2f);
+        desc.setMaxLines(3);
+        desc.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
+        descParams.topMargin = Ui.dp(this, 2.0f);
+        linearLayout2.addView(desc, descParams);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
         layoutParams.leftMargin = Ui.dp(this, 12.0f);
         linearLayout.addView(linearLayout2, layoutParams);
-        linearLayout.addView(Ui.icon(this, R.drawable.ic_forward, 20, R.color.primary_text), new LinearLayout.LayoutParams(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f)));
+        linearLayout.addView(Ui.icon(this, R.drawable.ic_forward, 20, R.color.primary_text), new LinearLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f)));
         linearLayout.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.11
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -1519,7 +1590,7 @@ public class MainActivity extends BaseActivity {
             actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
             TextView openButton = Ui.textButton(this, "Open", R.color.primary_text);
             openButton.setSingleLine(true);
-            openButton.setMinWidth(Ui.dp(this, 72.0f));
+            openButton.setMinWidth(Ui.dp(this, 84.0f));
             openButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -1527,7 +1598,7 @@ public class MainActivity extends BaseActivity {
                 }
             });
             actions.addView(openButton, new LinearLayout.LayoutParams(-2, -2));
-            actions.addView(iconButton, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+            actions.addView(iconButton, new LinearLayout.LayoutParams(Ui.dp(this, 48.0f), Ui.dp(this, 48.0f)));
             check = actions;
         } else {
             check = z2 ? CardUi.check(this, z3) : new View(this);
@@ -1855,10 +1926,12 @@ public class MainActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        int pad = Ui.dp(this, 14.0f);
+        int pad = Ui.dp(this, 16.0f);
+        row.setMinimumHeight(Ui.dp(this, 64.0f));
         row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
-        row.setBackground(Ui.ripple(this, Ui.card(this, 16.0f), 16.0f));
-        row.setElevation(0f);
+        row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
+        row.setElevation(Ui.dp(this, 2.0f));
+        Ui.roundOutline(this, 16.0f);
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1868,23 +1941,23 @@ public class MainActivity extends BaseActivity {
         });
         AvatarView avatar = new AvatarView(this);
         avatar.bind(account.id, account.name, null);
-        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
-        TextView titleView = CardUi.label(this, title, 14.0f, R.color.text, true);
+        TextView titleView = CardUi.label(this, title, 15.0f, R.color.text, true);
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(titleView);
-        TextView subtitleView = CardUi.label(this, subtitle, 11.0f, R.color.muted, false);
+        TextView subtitleView = CardUi.label(this, subtitle, 12.0f, R.color.muted, false);
         subtitleView.setSingleLine(true);
         subtitleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(subtitleView);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        textParams.leftMargin = Ui.dp(this, 12.0f);
+        textParams.leftMargin = Ui.dp(this, 14.0f);
         row.addView(text, textParams);
-        TextView pillView = CardUi.label(this, pill, 12.0f, pillText, true);
-        pillView.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 4.0f), Ui.dp(this, 10.0f), Ui.dp(this, 4.0f));
-        pillView.setBackground(Ui.shape(Ui.color(this, pillBg), Ui.dp(this, 12.0f)));
+        TextView pillView = CardUi.label(this, pill, Ui.TEXT_CAPTION, pillText, true);
+        pillView.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 5.0f), Ui.dp(this, 10.0f), Ui.dp(this, 5.0f));
+        pillView.setBackground(Ui.shape(Ui.color(this, pillBg), Ui.dp(this, Ui.RADIUS_PILL)));
         if (onPill != null) {
             pillView.setOnClickListener(onPill);
         }
@@ -1898,12 +1971,14 @@ public class MainActivity extends BaseActivity {
      * Tap enters the account (or opens it when it has no pages). Details expands every detail and the actions.
      */
     private View accountRow(final Account account, List<Account> all) {
+        final boolean narrow = Ui.widthDp(this) < 420f;
         final LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 14.0f);
-        card.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 10.0f));
-        card.setBackground(Ui.ripple(this, Ui.card(this, 16.0f), 16.0f));
-        card.setElevation(0f);
+        int pad = Ui.dp(this, 16.0f);
+        card.setPadding(pad, Ui.dp(this, 14.0f), pad, Ui.dp(this, 14.0f));
+        card.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
+        card.setElevation(Ui.dp(this, 2.0f));
+        Ui.roundOutline(this, 16.0f);
         card.setClickable(true);
         card.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1921,11 +1996,11 @@ public class MainActivity extends BaseActivity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         AvatarView avatar = new AvatarView(this);
         avatar.bind(account.id, account.name, null);
-        top.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+        top.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 48.0f), Ui.dp(this, 48.0f)));
 
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
-        TextView name = CardUi.label(this, account.name, 15.0f, R.color.text, true);
+        TextView name = CardUi.label(this, account.name, 16.0f, R.color.text, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(name);
@@ -1935,13 +2010,11 @@ public class MainActivity extends BaseActivity {
         boolean signed = account.signedIn();
         boolean good = signed && !account.disabled;
         String status = account.disabled ? "Disabled" : signed ? "Active" : getString(R.string.sign_in_needed);
-        TextView pill = CardUi.label(this, status, 11.0f, good ? R.color.primary_text : R.color.warn, true);
-        pill.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 2.0f), Ui.dp(this, 8.0f), Ui.dp(this, 2.0f));
-        pill.setBackground(Ui.shape(Ui.color(this, good ? R.color.primary_soft : R.color.warn_soft), Ui.dp(this, 10.0f)));
+        TextView pill = CardUi.label(this, status, Ui.TEXT_CAPTION, good ? R.color.primary_text : R.color.warn, true);
+        pill.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 5.0f), Ui.dp(this, 10.0f), Ui.dp(this, 5.0f));
+        pill.setBackground(Ui.shape(Ui.color(this, good ? R.color.primary_soft : R.color.warn_soft), Ui.dp(this, Ui.RADIUS_PILL)));
         line.addView(pill, new LinearLayout.LayoutParams(-2, -2));
         int pages = pageCount(account);
-        String id = account.userId == null || account.userId.length() == 0 ? "—" : account.userId;
-        // Page count is always on the front of the card, next to the status.
         TextView sub = CardUi.label(this, pages + (pages == 1 ? " page" : " pages"), 13.0f, R.color.text, true);
         sub.setSingleLine(true);
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
@@ -1956,15 +2029,15 @@ public class MainActivity extends BaseActivity {
         lastAdded.setSingleLine(true);
         lastAdded.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams lastParams = new LinearLayout.LayoutParams(-1, -2);
-        lastParams.topMargin = Ui.dp(this, 3.0f);
+        lastParams.topMargin = Ui.dp(this, 4.0f);
         text.addView(lastAdded, lastParams);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        textParams.leftMargin = Ui.dp(this, 12.0f);
+        textParams.leftMargin = Ui.dp(this, 14.0f);
         top.addView(text, textParams);
 
         TextView openButton = Ui.textButton(this, "Open", R.color.primary_text);
         openButton.setSingleLine(true);
-        openButton.setMinWidth(Ui.dp(this, 72.0f));
+        openButton.setMinWidth(Ui.dp(this, 76.0f));
         openButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -1973,31 +2046,15 @@ public class MainActivity extends BaseActivity {
         });
         final TextView detailsButton = Ui.textButton(this, "Details", R.color.muted);
         detailsButton.setSingleLine(true);
-        detailsButton.setMinWidth(Ui.dp(this, 72.0f));
-        top.addView(openButton, new LinearLayout.LayoutParams(-2, -2));
-        top.addView(detailsButton, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(top, new LinearLayout.LayoutParams(-1, -2));
-
-        // Small lines at the bottom: last page added, group, limit and suspension.
-        if (!account.isPage()) {
-            if (account.group != null) {
-                CardUi.addFooter(this, card, "Group: " + account.group, R.color.primary_text);
-            }
-            if (account.limitedSince > 0) {
-                CardUi.addFooter(this, card, getString(R.string.card_limited, limitedFor(System.currentTimeMillis() - account.limitedSince)), R.color.danger);
-            }
-            if (isSuspended(account)) {
-                CardUi.addFooter(this, card, AccountCheck.label(this, AccountCheck.status(this, account.id)), R.color.danger);
-            }
-        }
+        detailsButton.setMinWidth(Ui.dp(this, 84.0f));
 
         // Details: every detail of the account, plus its actions. Hidden until Details is tapped.
         final LinearLayout details = new LinearLayout(this);
         details.setOrientation(LinearLayout.VERTICAL);
-        details.setPadding(0, Ui.dp(this, 10.0f), 0, 0);
+        details.setPadding(0, Ui.dp(this, 12.0f), 0, 0);
         details.setVisibility(View.GONE);
         long checked = AccountCheck.time(this, account.id);
-        details.addView(detailRow("Main ID", id));
+        details.addView(detailRow("Main ID", account.userId == null || account.userId.length() == 0 ? "—" : account.userId));
         details.addView(detailRow("Pages", String.valueOf(pages)));
         details.addView(detailRow("Last checked", checked > 0 ? Dialogs.lastLoginAgo(this, checked) : "—"));
         details.addView(detailRow("Group", account.group == null ? "—" : account.group));
@@ -2005,7 +2062,8 @@ public class MainActivity extends BaseActivity {
         details.addView(detailRow("Saved login", account.password != null && account.password.length() > 0 ? "Number and password saved" : "Not saved"));
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        TextView addPage = Ui.textButton(this, getString(R.string.main_new_page), R.color.primary);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        TextView addPage = Ui.primaryButton(this, getString(R.string.main_new_page), R.color.primary);
         addPage.setSingleLine(true);
         addPage.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2014,7 +2072,7 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.newPage();
             }
         });
-        TextView allActions = Ui.textButton(this, "All actions", R.color.primary);
+        TextView allActions = Ui.tonalButton(this, "All actions");
         allActions.setSingleLine(true);
         allActions.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2023,11 +2081,12 @@ public class MainActivity extends BaseActivity {
             }
         });
         actions.addView(addPage, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        actions.addView(allActions, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
-        actionParams.topMargin = Ui.dp(this, 8.0f);
-        details.addView(actions, actionParams);
-        card.addView(details, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        actionParams.leftMargin = Ui.dp(this, 8.0f);
+        actions.addView(allActions, actionParams);
+        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(-1, -2);
+        detailsParams.topMargin = Ui.dp(this, 12.0f);
+        details.addView(actions, detailsParams);
 
         detailsButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2037,7 +2096,55 @@ public class MainActivity extends BaseActivity {
                 detailsButton.setText(show ? "Hide" : "Details");
             }
         });
+
+        if (narrow) {
+            LinearLayout actionsRow = new LinearLayout(this);
+            actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+            actionsRow.setGravity(Gravity.CENTER_VERTICAL);
+            actionsRow.setPadding(0, Ui.dp(this, 12.0f), 0, 0);
+            actionsRow.addView(openButton, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            LinearLayout.LayoutParams detailsLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+            detailsLp.leftMargin = Ui.dp(this, 8.0f);
+            actionsRow.addView(detailsButton, detailsLp);
+            card.addView(top, new LinearLayout.LayoutParams(-1, -2));
+            card.addView(actionsRow, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            top.addView(openButton, new LinearLayout.LayoutParams(-2, -2));
+            top.addView(detailsButton, new LinearLayout.LayoutParams(-2, -2));
+            card.addView(top, new LinearLayout.LayoutParams(-1, -2));
+        }
+        card.addView(details, new LinearLayout.LayoutParams(-1, -2));
+
+        // Small lines at the bottom: last page added, group, limit and suspension.
+        if (!account.isPage()) {
+            if (account.group != null) {
+                cardFooter(card, "Group: " + account.group, R.color.primary_text);
+            }
+            if (account.limitedSince > 0) {
+                cardFooter(card, getString(R.string.card_limited, limitedFor(System.currentTimeMillis() - account.limitedSince)), R.color.danger);
+            }
+            if (isSuspended(account)) {
+                cardFooter(card, AccountCheck.label(this, AccountCheck.status(this, account.id)), R.color.danger);
+            }
+        }
+
         return card;
+    }
+
+    /** A hairline + caption line at the bottom of a card, used by the compact account rows. */
+    private void cardFooter(LinearLayout card, String text, int color) {
+        View divider = new View(this);
+        divider.setBackgroundColor(Ui.color(this, R.color.outline));
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(this, 1.0f)));
+        dividerParams.topMargin = Ui.dp(this, 10.0f);
+        card.addView(divider, dividerParams);
+        TextView footer = Ui.text(this, text, Ui.TEXT_CAPTION, color, false);
+        footer.setLineSpacing(0.0f, 1.25f);
+        footer.setMaxLines(2);
+        footer.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
+        footerParams.topMargin = Ui.dp(this, 6.0f);
+        card.addView(footer, footerParams);
     }
 
     /** One label and value line inside the Details panel. */
@@ -2046,7 +2153,7 @@ public class MainActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, Ui.dp(this, 3.0f), 0, Ui.dp(this, 3.0f));
         TextView labelView = CardUi.label(this, label, 12.0f, R.color.muted, false);
-        row.addView(labelView, new LinearLayout.LayoutParams(Ui.dp(this, 120.0f), -2));
+        row.addView(labelView, new LinearLayout.LayoutParams(Ui.dp(this, Ui.widthDp(this) < 420f ? 96.0f : 120.0f), -2));
         TextView valueView = CardUi.label(this, value, 13.0f, R.color.text, false);
         row.addView(valueView, new LinearLayout.LayoutParams(0, -2, 1.0f));
         return row;
@@ -2125,9 +2232,9 @@ public class MainActivity extends BaseActivity {
     }
 
     private View segmentBar(int accounts, int safe, int disabled, int servers, int repair) {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout track = new LinearLayout(this);
         track.setOrientation(LinearLayout.HORIZONTAL);
         int inset = Ui.dp(this, 4.0f);
@@ -2138,7 +2245,12 @@ public class MainActivity extends BaseActivity {
         addSegment(track, "disabled", "Disabled", disabled);
         addSegment(track, "servers", "Servers", servers);
         addSegment(track, "repair", "Repair", repair);
-        bar.addView(track, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        scroll.addView(track, new android.widget.HorizontalScrollView.LayoutParams(Ui.WRAP, Ui.MATCH));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.addView(scroll, new LinearLayout.LayoutParams(0, -2, 1.0f));
         android.widget.ImageButton more = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.text);
         more.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2153,15 +2265,19 @@ public class MainActivity extends BaseActivity {
         return bar;
     }
 
-    /** One section of the bar: a small caption above a bold count, so the names never get cut short. */
+    /** One section of the bar: a small caption above a bold count, inside a tappable pill. */
     private void addSegment(LinearLayout track, final String key, String label, int count) {
         boolean on = key.equals(this.activeSection);
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER);
-        int padV = Ui.dp(this, 8.0f);
-        cell.setPadding(Ui.dp(this, 4.0f), padV, Ui.dp(this, 4.0f), padV);
-        TextView caption = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH), 8.5f, on ? R.color.on_primary : R.color.muted, true);
+        cell.setMinimumWidth(Ui.dp(this, 68.0f));
+        cell.setMinimumHeight(Ui.dp(this, 48.0f));
+        cell.setWidth(Ui.dp(this, 76.0f));
+        cell.setPadding(Ui.dp(this, 6.0f), Ui.dp(this, 7.0f), Ui.dp(this, 6.0f), Ui.dp(this, 7.0f));
+        cell.setBackground(Ui.ripple(this,
+                Ui.shape(Ui.color(this, on ? R.color.primary : R.color.chip), Ui.dp(this, 10.0f)), 10.0f));
+        TextView caption = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH), 10.0f, on ? R.color.on_primary : R.color.muted, true);
         caption.setGravity(Gravity.CENTER);
         caption.setSingleLine(true);
         caption.setEllipsize(TextUtils.TruncateAt.END);
@@ -2170,9 +2286,6 @@ public class MainActivity extends BaseActivity {
         TextView number = CardUi.label(this, String.valueOf(count), 15.0f, on ? R.color.on_primary : R.color.text, true);
         number.setGravity(Gravity.CENTER);
         cell.addView(number, new LinearLayout.LayoutParams(-1, -2));
-        if (on) {
-            cell.setBackground(Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 10.0f)));
-        }
         cell.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -2181,7 +2294,7 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.refresh();
             }
         });
-        track.addView(cell, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        track.addView(cell, new LinearLayout.LayoutParams(Ui.dp(this, 76), -2));
     }
 
     /** A muted note shown when the chosen section is empty. */

@@ -212,7 +212,7 @@ public class LinksActivity extends BaseActivity {
                 LinksActivity.this.showEditor(null);
             }
         });
-        frameLayout2.addView(primaryButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44.0f)));
+        frameLayout2.addView(primaryButton, new FrameLayout.LayoutParams(-1, Ui.dp(this, 48.0f)));
         frameLayout.addView(frameLayout2, new FrameLayout.LayoutParams(-1, -2, 80));
         return frameLayout;
     }

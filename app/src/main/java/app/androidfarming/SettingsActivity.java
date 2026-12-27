@@ -152,8 +152,8 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         lastErrorStatus = new TextView(this);
-        lastErrorStatus.setTextSize(13f);
-        lastErrorStatus.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), Ui.dp(this, 12.0f));
+        lastErrorStatus.setTextSize(12f);
+        lastErrorStatus.setPadding(Ui.dp(this, 18.0f), 0, Ui.dp(this, 18.0f), Ui.dp(this, 16.0f));
         group4.addView(lastErrorStatus);
         showLastErrorStatus();
         group4.addView(row(getString(R.string.clear_cache), getString(R.string.clear_cache_desc), null, new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.14
@@ -225,19 +225,19 @@ public class SettingsActivity extends BaseActivity {
         linearLayout3.addView(group6);
         linearLayout3.addView(sectionTitle(R.string.section_about));
         LinearLayout group7 = group();
-        group7.setPadding(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f), Ui.dp(this, 18.0f), Ui.dp(this, 18.0f));
+        group7.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f));
         LinearLayout linearLayout4 = new LinearLayout(this);
         linearLayout4.setOrientation(0);
         linearLayout4.setGravity(16);
         ImageView imageView = new ImageView(this);
         Ui.setPrimaryLogo(imageView, this);
-        linearLayout4.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 52.0f), Ui.dp(this, 52.0f)));
+        linearLayout4.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 56.0f), Ui.dp(this, 56.0f)));
         LinearLayout linearLayout5 = new LinearLayout(this);
         linearLayout5.setOrientation(1);
-        linearLayout5.addView(Ui.text(this, getString(R.string.app_name), 18.0f, R.color.text, true));
+        linearLayout5.addView(Ui.text(this, getString(R.string.app_name), 20.0f, R.color.text, true));
         linearLayout5.addView(Ui.text(this, getString(R.string.version, new Object[]{versionName()}), 13.0f, R.color.muted, false));
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams2.leftMargin = Ui.dp(this, 14.0f);
+        layoutParams2.leftMargin = Ui.dp(this, 16.0f);
         linearLayout4.addView(linearLayout5, layoutParams2);
         group7.addView(linearLayout4);
         group7.addView(Ui.divider(this));
@@ -290,12 +290,12 @@ public class SettingsActivity extends BaseActivity {
             card.addView(row(info.displayName, "Total names: " + info.total + " · Copy uses: " + info.used,
                 Ui.textButton(this, "Remove", R.color.danger), new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        new android.app.AlertDialog.Builder(SettingsActivity.this)
-                            .setTitle("Remove name list?")
-                            .setMessage("Remove " + info.displayName + " from this phone?")
-                            .setNegativeButton("Cancel", null)
-                            .setPositiveButton("Remove", (d, w) -> { NameListStore.remove(SettingsActivity.this, info.fileName); setContentView(buildUi()); })
-                            .show();
+                        Prompt.confirm(SettingsActivity.this, "Remove name list?",
+                                "Remove " + info.displayName + " from this phone?",
+                                "Remove", () -> {
+                                    NameListStore.remove(SettingsActivity.this, info.fileName);
+                                    setContentView(buildUi());
+                                }).show();
                     }
                 }));
         }
@@ -327,8 +327,9 @@ public class SettingsActivity extends BaseActivity {
     private LinearLayout group() {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
-        linearLayout.setBackground(Ui.card(this, Ui.RADIUS_CARD));
-        linearLayout.setElevation(0f);
+        linearLayout.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
+        linearLayout.setElevation(Ui.dp(this, 2.0f));
+        Ui.roundOutline(this, 16.0f);
         // A hairline between the rows of one group, as in the system settings.
         GradientDrawable divider = new GradientDrawable();
         divider.setColor(Ui.color(this, R.color.outline));
@@ -398,23 +399,25 @@ public class SettingsActivity extends BaseActivity {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setMinimumHeight(Ui.dp(this, 64.0f));
-        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 16.0f), Ui.dp(this, 12.0f));
+        linearLayout.setMinimumHeight(Ui.dp(this, 72.0f));
+        linearLayout.setPadding(Ui.dp(this, 18.0f), Ui.dp(this, 16.0f), Ui.dp(this, 18.0f), Ui.dp(this, 16.0f));
         linearLayout.setBackground(Ui.ripple(this, null, Ui.RADIUS_CARD));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(1);
-        linearLayout2.addView(Ui.text(this, str, Ui.TEXT_LARGE + 0.5f, R.color.text, true));
+        linearLayout2.addView(Ui.text(this, str, Ui.TEXT_LARGE, R.color.text, true));
         if (str2 != null) {
-            TextView text = Ui.text(this, str2, Ui.TEXT_SMALL, R.color.muted, false);
-            text.setLineSpacing(Ui.dp(this, 1.0f), 1.0f);
+            TextView text = Ui.text(this, str2, Ui.TEXT_BODY, R.color.muted, false);
+            text.setLineSpacing(Ui.dp(this, 2.0f), 1.15f);
+            text.setMaxLines(4);
+            text.setEllipsize(android.text.TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
-            layoutParams.topMargin = Ui.dp(this, 2.0f);
+            layoutParams.topMargin = Ui.dp(this, 4.0f);
             linearLayout2.addView(text, layoutParams);
         }
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(0, -2, 1.0f));
         if (view != null) {
             LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
-            layoutParams2.leftMargin = Ui.dp(this, 12.0f);
+            layoutParams2.leftMargin = Ui.dp(this, 16.0f);
             linearLayout.addView(view, layoutParams2);
         }
         linearLayout.setOnClickListener(onClickListener);

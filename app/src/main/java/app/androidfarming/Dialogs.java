@@ -309,7 +309,7 @@ public final class Dialogs {
         buttonRow.addView(save);
         box.addView(buttonRow);
 
-        final Dialog modal = Ui.modal(activity, box);
+        final Dialog modal = Ui.modalScroll(activity, box);
         modal.setOnCancelListener(new DialogInterface.OnCancelListener() {
             @Override
             public void onCancel(DialogInterface dialog) {

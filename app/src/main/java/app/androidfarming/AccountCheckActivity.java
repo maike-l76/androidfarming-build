@@ -66,13 +66,15 @@ public class AccountCheckActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 16.0f);
+        int pad = Ui.dp(this, 20.0f);
         body.setPadding(pad, Ui.dp(this, 8.0f), pad, pad);
 
-        hint = Ui.text(this, "", 13.0f, R.color.muted, false);
+        hint = Ui.text(this, "", 14.0f, R.color.muted, false);
+        hint.setLineSpacing(0.0f, 1.3f);
         body.addView(hint);
 
         button = Ui.primaryButton(this, getString(R.string.account_check_start), R.color.primary);
+        button.setMinHeight(Ui.dp(this, 52.0f));
         button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -122,7 +124,7 @@ public class AccountCheckActivity extends BaseActivity {
             }
         }
         if (accounts.isEmpty()) {
-            list.addView(Ui.text(this, getString(R.string.account_check_none), 14.0f, R.color.muted, false));
+            list.addView(Ui.text(this, getString(R.string.account_check_none), 15.0f, R.color.muted, false));
             return;
         }
         // Broken accounts come first: Repair brings the login back to normal, Remove deletes the account.
@@ -140,7 +142,7 @@ public class AccountCheckActivity extends BaseActivity {
             }
         }
         list.addView(Ui.text(this, getString(R.string.account_check_summary, accounts.size(), active, problems.size(), unchecked),
-                13.0f, R.color.muted, false), summaryParams());
+                14.0f, R.color.muted, false), summaryParams());
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.bottomMargin = Ui.dp(this, 8.0f);
         if (!problems.isEmpty()) {
@@ -193,14 +195,15 @@ public class AccountCheckActivity extends BaseActivity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 14.0f);
-        row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
-        row.setBackground(Ui.card(this, Ui.RADIUS_M));
+        int pad = Ui.dp(this, 16.0f);
+        row.setPadding(pad, Ui.dp(this, 16.0f), pad, Ui.dp(this, 16.0f));
+        row.setBackground(Ui.card(this, Ui.RADIUS_L));
+        Ui.liftCard(this, row);
 
         String name = account.name == null || account.name.isEmpty() ? getString(R.string.account_check_unnamed) : account.name;
-        row.addView(Ui.text(this, name, 15.0f, R.color.text, true));
+        row.addView(Ui.text(this, name, Ui.TEXT_LARGE, R.color.text, true));
 
-        TextView statusText = Ui.text(this, AccountCheck.label(this, status), 13.0f, colorOf(status), false);
+        TextView statusText = Ui.text(this, AccountCheck.label(this, status), Ui.TEXT_BODY, colorOf(status), false);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
         statusParams.topMargin = Ui.dp(this, 4.0f);
         row.addView(statusText, statusParams);
@@ -256,10 +259,10 @@ public class AccountCheckActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         for (int k = 0; k < views.size(); k++) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, Ui.dp(this, 44.0f), 1.0f);
-            params.topMargin = Ui.dp(this, 10.0f);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, Ui.dp(this, 48.0f), 1.0f);
+            params.topMargin = Ui.dp(this, 12.0f);
             if (k > 0) {
-                params.leftMargin = Ui.dp(this, 8.0f);
+                params.leftMargin = Ui.dp(this, 12.0f);
             }
             row.addView(views.get(k), params);
         }
@@ -288,18 +291,19 @@ public class AccountCheckActivity extends BaseActivity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 14.0f);
-        row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
-        row.setBackground(Ui.card(this, Ui.RADIUS_M));
+        int pad = Ui.dp(this, 16.0f);
+        row.setPadding(pad, Ui.dp(this, 16.0f), pad, Ui.dp(this, 16.0f));
+        row.setBackground(Ui.card(this, Ui.RADIUS_L));
+        Ui.liftCard(this, row);
 
         String name = account.name == null || account.name.isEmpty() ? getString(R.string.account_check_unnamed) : account.name;
-        row.addView(Ui.text(this, name, 15.0f, R.color.text, true));
+        row.addView(Ui.text(this, name, Ui.TEXT_LARGE, R.color.text, true));
 
         String line = AccountCheck.label(this, status);
         if (when > 0) {
             line = line + "  ·  " + android.text.format.DateFormat.format("dd MMM yyyy, HH:mm", when);
         }
-        TextView statusText = Ui.text(this, line, 13.0f, colorOf(status), false);
+        TextView statusText = Ui.text(this, line, Ui.TEXT_BODY, colorOf(status), false);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = Ui.dp(this, 4.0f);
         row.addView(statusText, params);

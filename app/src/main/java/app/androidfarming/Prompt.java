@@ -77,7 +77,7 @@ public final class Prompt {
         });
         box.addView(cancel, margin(c, 16));
         box.addView(ok, margin(c, 10));
-        holder[0] = Ui.modal(c, box);
+        holder[0] = Ui.modalScroll(c, box);
         return holder[0];
     }
 

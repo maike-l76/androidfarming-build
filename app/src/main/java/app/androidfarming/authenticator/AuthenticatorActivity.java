@@ -345,7 +345,7 @@ public class AuthenticatorActivity extends BaseActivity {
         card.addView(text, spaced(6.0f));
         TextView add = Ui.primaryButton(this, getString(R.string.auth_add), R.color.primary);
         add.setOnClickListener(view -> showEditor());
-        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 46.0f));
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48.0f));
         addParams.topMargin = Ui.dp(this, 16.0f);
         card.addView(add, addParams);
         return card;

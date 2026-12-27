@@ -41,8 +41,8 @@ public class OwnServicesActivity extends BaseActivity {
         scroll.setVerticalScrollBarEnabled(false);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 16.0f);
-        content.setPadding(pad, Ui.dp(this, 4.0f), pad, pad * 2);
+        int pad = Ui.dp(this, 20.0f);
+        content.setPadding(pad, Ui.dp(this, 8.0f), pad, pad * 2);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         return root;
@@ -51,12 +51,22 @@ public class OwnServicesActivity extends BaseActivity {
     private void render() {
         content.removeAllViews();
         TextView add = Ui.primaryButton(this, getString(R.string.own_service_add), R.color.primary);
+        add.setMinHeight(Ui.dp(this, 52.0f));
+        add.setElevation(Ui.dp(this, 2.0f));
+        add.setClipToOutline(true);
+        Ui.roundOutline(this, 16.0f);
         add.setOnClickListener(v -> showEditor(null));
-        content.addView(add, lp(-1, Ui.dp(this, 50.0f), 0, 0, 0, 14));
+        content.addView(add, lp(-1, Ui.dp(this, 52.0f), 0, 0, 0, 16));
 
         List<OwnServices.Service> list = OwnServices.all(this);
         if (list.isEmpty()) {
-            content.addView(CardUi.label(this, getString(R.string.own_services_none), 15.0f, R.color.muted, false));
+            TextView title = Ui.text(this, "No services yet", Ui.TEXT_HEADLINE, R.color.text, true);
+            title.setGravity(17);
+            TextView body = Ui.text(this, "Add the service you sell, then use it in a New Order.", Ui.TEXT_BODY, R.color.muted, false);
+            body.setGravity(17);
+            body.setLineSpacing(0.0f, 1.3f);
+            content.addView(Ui.emptyState(this, R.drawable.ic_users, title, body),
+                    new LinearLayout.LayoutParams(-1, -2));
         }
         for (OwnServices.Service s : list) {
             content.addView(serviceCard(s), lp(-1, -2, 0, 0, 0, 14));
@@ -66,30 +76,43 @@ public class OwnServicesActivity extends BaseActivity {
     private View serviceCard(final OwnServices.Service s) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.card(this, 18.0f));
-        int pad = Ui.dp(this, 16.0f);
+        card.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_L), Ui.RADIUS_L));
+        card.setElevation(Ui.dp(this, 2.0f));
+        Ui.roundOutline(this, 20.0f);
+        int pad = Ui.dp(this, 20.0f);
         card.setPadding(pad, pad, pad, pad);
 
-        card.addView(CardUi.label(this, s.name, 16.0f, R.color.text, true));
+        TextView name = CardUi.label(this, s.name, 18.0f, R.color.text, true);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(name);
         card.addView(CardUi.label(this, s.category, 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 0));
+        String range = s.min + " – " + (s.max > 0 ? String.valueOf(s.max) : "∞");
+        String price = s.price > 0 ? String.valueOf(s.price) + " per 1000" : "Price not set";
+        card.addView(CardUi.label(this, "Min/max: " + range + "   ·   " + price, 13.0f, R.color.muted, false),
+                lp(-1, -2, 0, 2, 0, 0));
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END);
-        TextView edit = Ui.tonalButton(this, getString(R.string.own_service_edit));
-        edit.setOnClickListener(v -> showEditor(s));
+        actions.setGravity(Gravity.CENTER_VERTICAL);
         TextView remove = Ui.textButton(this, getString(R.string.own_service_delete), R.color.danger);
         remove.setOnClickListener(v -> confirmDelete(s));
-        actions.addView(remove);
-        actions.addView(edit, lp(-2, -2, 8, 0, 0, 0));
-        card.addView(actions, lp(-1, -2, 0, 10, 0, 0));
+        TextView edit = Ui.tonalButton(this, getString(R.string.own_service_edit));
+        edit.setOnClickListener(v -> showEditor(s));
+        actions.addView(remove, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(-2, -2);
+        editLp.leftMargin = Ui.dp(this, 8.0f);
+        actions.addView(edit, editLp);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
+        actionParams.topMargin = Ui.dp(this, 16.0f);
+        card.addView(actions, actionParams);
         return card;
     }
 
     private void showEditor(final OwnServices.Service existing) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 20.0f);
+        int pad = Ui.dp(this, 24.0f);
         box.setPadding(pad, pad, pad, pad);
         box.setBackground(Ui.card(this, 22.0f));
         box.addView(CardUi.label(this, getString(existing == null ? R.string.own_service_add : R.string.own_service_edit),
@@ -99,40 +122,44 @@ public class OwnServicesActivity extends BaseActivity {
         if (existing != null) {
             name.setText(existing.name);
         }
-        box.addView(name, lp(-1, -2, 0, 12, 0, 0));
+        box.addView(name, lp(-1, -2, 0, 14, 0, 0));
 
         // Category: picked after the name. Required, so the service always knows what it does.
         final String[] chosenCategory = {existing == null ? null : existing.category};
         final TextView categoryBtn = Ui.tonalButton(this, chosenCategory[0] == null
                 ? getString(R.string.own_service_pick_category) : chosenCategory[0]);
+        categoryBtn.setMinHeight(Ui.dp(this, 52.0f));
         categoryBtn.setOnClickListener(v -> {
             LinearLayout list = new LinearLayout(this);
             list.setOrientation(LinearLayout.VERTICAL);
-            int lp = Ui.dp(this, 20.0f);
+            int lp = Ui.dp(this, 24.0f);
             list.setPadding(lp, lp, lp, lp);
             list.setBackground(Ui.card(this, 22.0f));
-            list.addView(CardUi.label(this, getString(R.string.own_service_category), 16.0f, R.color.text, true));
+            list.addView(CardUi.label(this, getString(R.string.own_service_category), 18.0f, R.color.text, true));
             final Dialog[] pick = new Dialog[1];
             for (final String cat : OwnServices.CATEGORIES) {
                 TextView item = Ui.textButton(this, cat, R.color.text);
+                item.setMinHeight(Ui.dp(this, 52.0f));
                 item.setOnClickListener(x -> {
                     chosenCategory[0] = cat;
                     categoryBtn.setText(cat);
                     pick[0].dismiss();
                 });
-                list.addView(item, lp(-1, Ui.dp(this, 48.0f), 0, 4, 0, 0));
+                list.addView(item, lp(-1, Ui.dp(this, 52.0f), 0, 6, 0, 0));
             }
             pick[0] = Ui.modal(this, list);
             pick[0].show();
         });
-        box.addView(categoryBtn, lp(-1, Ui.dp(this, 48.0f), 0, 10, 0, 0));
+        box.addView(categoryBtn, lp(-1, Ui.dp(this, 52.0f), 0, 12, 0, 0));
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         final Dialog[] holder = new Dialog[1];
         TextView cancel = Ui.textButton(this, getString(R.string.own_service_cancel), R.color.muted);
+        cancel.setMinHeight(Ui.dp(this, 52.0f));
         cancel.setOnClickListener(v -> holder[0].dismiss());
         TextView save = Ui.primaryButton(this, getString(R.string.own_service_save), R.color.primary);
+        save.setMinHeight(Ui.dp(this, 52.0f));
         save.setOnClickListener(v -> {
             String n = name.getText().toString().trim();
             if (n.isEmpty()) {
@@ -156,9 +183,9 @@ public class OwnServicesActivity extends BaseActivity {
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         saveLp.leftMargin = Ui.dp(this, 10.0f);
         row.addView(save, saveLp);
-        box.addView(row, lp(-1, -2, 0, 18, 0, 0));
+        box.addView(row, lp(-1, -2, 0, 20, 0, 0));
 
-        holder[0] = Ui.modal(this, box);
+        holder[0] = Ui.modalScroll(this, box);
         holder[0].show();
     }
 
@@ -203,11 +230,13 @@ public class OwnServicesActivity extends BaseActivity {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setSingleLine(true);
+        e.setTextSize(16.0f);
         e.setTextColor(Ui.color(this, R.color.text));
         e.setHintTextColor(Ui.color(this, R.color.muted));
-        int p = Ui.dp(this, 12.0f);
-        e.setPadding(p, p, p, p);
-        e.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
+        e.setMinHeight(Ui.dp(this, 52.0f));
+        int p = Ui.dp(this, 18.0f);
+        e.setPadding(p, Ui.dp(this, 14.0f), p, Ui.dp(this, 14.0f));
+        e.setBackground(Ui.ripple(this, Ui.card(this, 14.0f), 14.0f));
         return e;
     }
 
