@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.400
+
+- Start a landscape-first professional UI foundation with a calmer neutral workspace, stronger rail separation and larger navigation touch targets.
+- Reflow New Order and Order History into balanced side-by-side work areas on sufficiently wide landscape displays, retaining a stacked layout on narrower displays.
+- Refresh light and dark neutral surfaces while retaining the warm-gold brand accent.
+- Keep account/session storage, Auto Clicker scripts, order execution, retries, WebView profiles and floating-window ownership unchanged.
+
 ## 1.10.399
 
 - Remove the forced 20-25% text enlargement on desktop-mode screens.
