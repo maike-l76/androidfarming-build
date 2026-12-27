@@ -1292,10 +1292,6 @@ public class DesktopActivity extends BaseActivity {
             this.statQueued.setText(String.valueOf(this.runQueue.size() + this.opening));
             this.statFollowing.setText(String.valueOf(followingCount));
         }
-        if (this.adminButton != null) {
-            // The mode cannot change while pages are running, so the button is only shown afterwards.
-            this.adminButton.setVisibility(this.activeLinkId != null ? View.GONE : View.VISIBLE);
-        }
         if (this.restoreButton != null) {
             this.restoreButton.setVisibility(anyMinimized ? View.VISIBLE : View.GONE);
         }
