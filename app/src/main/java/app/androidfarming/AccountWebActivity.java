@@ -266,6 +266,35 @@ public class AccountWebActivity extends Activity {
         this.web.setScaleY((float) scale);
     }
 
+    /**
+     * Called by the desktop when this window is minimised (off-screen / not the focused window): the
+     * page's rendering and JS timers are paused to save CPU and battery, while the WebView itself, its
+     * cookies and its DOM state are kept, so the page is exactly as it was when the window comes back.
+     */
+    void suspend() {
+        if (this.gone || this.web == null) {
+            return;
+        }
+        try {
+            this.web.onPause();
+            this.web.pauseTimers();
+        } catch (Throwable ignored) {
+            // Suspending is a best-effort optimisation: it must never stop the window from working.
+        }
+    }
+
+    /** Called when this window is brought back into view: resumes rendering and JS timers. */
+    void resume() {
+        if (this.gone || this.web == null) {
+            return;
+        }
+        try {
+            this.web.onResume();
+            this.web.resumeTimers();
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     protected void onDestroy() {
         keepLogin();

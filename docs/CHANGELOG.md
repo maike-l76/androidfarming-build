@@ -1,5 +1,14 @@
 # Android Farming: changelog
 
+## 1.10.398
+
+- Desktop workspace: honour the exact "Open at once" window count the owner chooses for a run (2, 4, 6, 8, 10, 16, or any typed number up to the number of pages) instead of silently capping it to the device's rough comfortable estimate; show a clear warning instead when the chosen count is above that estimate, so the owner decides.
+- Add the 2 / 4 / 6 / 8 / 10 / 16 preset buttons to the run window-count picker, with the existing typed number field always visible beside them for any other count (12, 20, 30...), on phone and desktop alike.
+- Make the desktop sidebar actually collapse to an icon-only rail while pages are running (maximising the workspace) and restore to full width with text labels once the run stops and its report is closed; this state was tracked before but never applied to the rail's width.
+- Pause each account window's WebView (rendering and JS timers) when it is minimised, and resume it when it is brought back into view, to reduce CPU/battery use from background windows without losing their page or session state.
+- Warn (at most once every 30 seconds) when the device is genuinely low on memory while pages are open, so the owner can lower "Open at once" instead of the phone slowing down or a window being killed without explanation.
+- Keep account/page storage, saved sessions, settings and the Auto Clicker (Follow/Unfollow) scripts, speeds and safety limits unchanged.
+
 ## 1.10.397
 
 - Fix desktop workspace sizing to use the actual available stage dimensions instead of uniformly shrinking the entire interface.
