@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -18,7 +19,7 @@ import org.json.JSONObject;
  * A network-isolated text-detection playground. It scans only the bundled sample page below;
  * it is deliberately not connected to account windows, Facebook pages, or the production run scripts.
  */
-public final class TextScanLabActivity extends BaseActivity {
+public final class TextScanLabActivity extends Activity {
     private static final String LAB_ORIGIN = "https://text-scan-lab.invalid/";
     private static final String HTML =
             "<!doctype html><html lang='en'><head><meta charset='utf-8'>" +
@@ -67,23 +68,12 @@ public final class TextScanLabActivity extends BaseActivity {
     private int lastHeight;
 
     @Override
-    protected boolean animateEntrance() {
-        return false;
-    }
-
-    @Override
-    protected boolean phoneFrame() {
-        return false;
-    }
-
-    @Override
-    protected int readableMaxDp() {
-        return 0;
-    }
-
-    @Override
-    protected void onCreate(Bundle state) {
+    public void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().setStatusBarColor(Ui.color(this, R.color.bg));
+        getWindow().setNavigationBarColor(Ui.color(this, R.color.bg));
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
