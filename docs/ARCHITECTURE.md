@@ -17,11 +17,11 @@ This guide maps the app's code by sector so a new developer can find the right f
 | File | Role |
 |---|---|
 | `App.java` | Application class: process-wide setup. |
-| `SplashActivity.java` | First screen; routes to onboarding or the main screen. |
-| `OnboardingActivity.java` | First-run setup. |
-| `MainActivity.java` | Admin panel: tabs for Accounts, Pages and Settings, plus the section bar (Accounts / Safe area / Servers / Disabled). |
-| `DesktopActivity.java` | Landscape "control panel": New order (Dashboard), run tiles, control rail, run windows. |
-| `ModeSwitch.java` | Moves between normal (admin) and landscape (control panel) mode. |
+| `SplashActivity.java` | Starts the normal portrait application. |
+| `OnboardingActivity.java` | First-run setup; returns to the normal application. |
+| `MainActivity.java` | Normal-mode home for Accounts and Pages, with navigation to Saved Links, Account Check, Own Services and Settings. |
+| `DesktopActivity.java` | The separate Landscape-only Computer section: New Order, run dock and account/page windows. |
+| `ModeSwitch.java` | Opens Computer above the normal activity stack; Back returns to the same normal screen. |
 | `BaseActivity.java` | Parent of most activities: locale refresh, system bars, `NetGuard` attach. |
 | `NetGuard.java` | Full-screen "No internet connection" overlay; blocks taps while offline. |
 | `LocaleHelper.java` | Language switching. |
