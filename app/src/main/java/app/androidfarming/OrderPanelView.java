@@ -6,8 +6,6 @@ import android.app.Dialog;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Handler;
@@ -18,7 +16,6 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -36,8 +33,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * The Order section on the main screen. Pick a service, paste one or more links, and the floating windows
- * open them. The services are the built-in entries plus your own services from Settings → Own services.
+ * The Order section on the main screen. Paste one Facebook page link, choose a quantity, pick the
+ * pages and the floating windows open them. The service is the fixed Bangladeshi Followers service.
  */
 final class OrderPanelView extends ScrollView {
     private static final int MAX_HISTORY = 5;
@@ -47,166 +44,7 @@ final class OrderPanelView extends ScrollView {
     private int historyLimit = MAX_HISTORY;
     private static final String SEC_NEW = "new";
     private static final String SEC_HISTORY = "history";
-    private static final String NOT_READY = "The steps for this option are not set up yet. Start is off until they are.";
-    private static final String SERVICE_LABEL = "🇧🇩  Bangladeshi Facebook Followers";
-
-    private static final int KIND_BANGLA = 0;
-    private static final int KIND_SETTINGS = 3;
-
-    /** One entry of the service box. Own services from Settings carry their service. */
-    private static final class Choice {
-        final int kind;
-        final String name;
-        final OwnServices.Service own;
-
-        Choice(int kind, String name, OwnServices.Service own) {
-            this.kind = kind;
-            this.name = name;
-            this.own = own;
-        }
-
-        /** Only the Bangladeshi own service and the services from Settings start floating windows. */
-        boolean runnable() {
-            return kind == KIND_BANGLA || kind == KIND_SETTINGS;
-        }
-
-        boolean sameAs(Choice other) {
-            if (other == null || kind != other.kind) {
-                return false;
-            }
-            return own == null ? other.own == null : other.own != null && own.id.equals(other.own.id);
-        }
-    }
-
-    /** A box that opens a list right under it, like a web dropdown. */
-    private final class Dropdown {
-        final LinearLayout root = new LinearLayout(host);
-        final LinearLayout header = new LinearLayout(host);
-        final LinearLayout slot = new LinearLayout(host);
-        final ImageView caret;
-        final MaxScroll scroll;
-        final LinearLayout list = new LinearLayout(host);
-        final Runnable onOpen;
-        boolean open;
-
-        Dropdown(Runnable onOpen) {
-            this.onOpen = onOpen;
-            root.setOrientation(LinearLayout.VERTICAL);
-            header.setOrientation(LinearLayout.HORIZONTAL);
-            header.setGravity(Gravity.CENTER_VERTICAL);
-            header.setClickable(true);
-            header.setMinimumHeight(Ui.dp(host, 52.0f));
-            header.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 6.0f), Ui.dp(host, 10.0f), Ui.dp(host, 6.0f));
-            slot.setOrientation(LinearLayout.HORIZONTAL);
-            slot.setGravity(Gravity.CENTER_VERTICAL);
-            header.addView(slot, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            caret = new ImageView(host);
-            caret.setImageResource(R.drawable.ic_chevron_down);
-            caret.setImageTintList(ColorStateList.valueOf(Ui.color(host, R.color.muted)));
-            caret.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            header.addView(caret, new LinearLayout.LayoutParams(Ui.dp(host, 22.0f), Ui.dp(host, 22.0f)));
-            root.addView(header, new LinearLayout.LayoutParams(-1, -2));
-
-            list.setOrientation(LinearLayout.VERTICAL);
-            scroll = new MaxScroll(host, Ui.dp(host, 320.0f));
-            scroll.addView(list);
-            GradientDrawable border = Ui.shape(Ui.color(host, R.color.surface), Ui.dp(host, 12.0f));
-            border.setStroke(Ui.dp(host, 1.0f), Ui.color(host, R.color.outline_strong));
-            scroll.setBackground(border);
-            scroll.setVisibility(GONE);
-            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
-            sp.topMargin = Ui.dp(host, 6.0f);
-            root.addView(scroll, sp);
-            header.setOnClickListener(v -> setOpen(!open));
-            paint();
-        }
-
-        void setOpen(boolean on) {
-            if (on && onOpen != null) {
-                onOpen.run();
-            }
-            open = on;
-            scroll.setVisibility(on ? VISIBLE : GONE);
-            caret.setRotation(on ? 180.0f : 0.0f);
-            paint();
-        }
-
-        private void paint() {
-            GradientDrawable bg = Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f));
-            if (open) {
-                bg.setStroke(Ui.dp(host, 2.0f), Ui.color(host, R.color.primary));
-            }
-            header.setBackground(bg);
-        }
-
-        void content(View v) {
-            slot.removeAllViews();
-            slot.addView(v, new LinearLayout.LayoutParams(-1, -2));
-        }
-    }
-
-    /**
-     * The single centred column that holds the order form and the history.
-     * Its side padding is worked out in onMeasure from the exact width it is given, so it is
-     * correct on the very first layout and after every resize, and text can never push it wider
-     * than the screen. On the desktop the full order workspace is capped at 920dp and centred, leaving clear margins on both sides.
-     */
-    private static final class Column extends LinearLayout {
-        private final Activity host;
-        private int appliedPad = -1;
-
-        Column(Activity host) {
-            super(host);
-            this.host = host;
-            setOrientation(LinearLayout.VERTICAL);
-        }
-
-        @Override
-        protected void onMeasure(int widthSpec, int heightSpec) {
-            int full = MeasureSpec.getSize(widthSpec);
-            int side = Ui.dp(host, 16.0f);
-            int pad = side;
-            if (DesktopActivity.isOpen() && full > 0) {
-                int cap = Ui.dp(host, 920.0f);
-                int colW = Math.min(cap, Math.max(0, full - 2 * side));
-                pad = Math.max(side, (full - colW) / 2);
-            }
-            if (pad != appliedPad) {
-                appliedPad = pad;
-                setPadding(pad, Ui.dp(host, 12.0f), pad, Ui.dp(host, 32.0f));
-            }
-            super.onMeasure(widthSpec, heightSpec);
-        }
-    }
-
-    /** A scroll area that wraps its content up to a maximum height and keeps scroll gestures to itself. */
-    private static final class MaxScroll extends ScrollView {
-        private final int maxPx;
-
-        MaxScroll(Context c, int maxPx) {
-            super(c);
-            this.maxPx = maxPx;
-            setVerticalScrollBarEnabled(false);
-        }
-
-        @Override
-        protected void onMeasure(int w, int h) {
-            super.onMeasure(w, MeasureSpec.makeMeasureSpec(maxPx, MeasureSpec.AT_MOST));
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent e) {
-            if (getParent() != null) {
-                getParent().requestDisallowInterceptTouchEvent(canScrollVertically(-1) || canScrollVertically(1));
-            }
-            return super.dispatchTouchEvent(e);
-        }
-    }
-
-    /** Chooses one entry from a list; called with the chosen index. */
-    interface Pick {
-        void on(int index);
-    }
+    private static final String SERVICE_NAME = "Bangladeshi Facebook Followers";
 
     /** Chooses a run: how many pages to open and how many at the same time. */
     private interface RunAction {
@@ -218,28 +56,18 @@ final class OrderPanelView extends ScrollView {
     private final Column content;
 
 
-    private Choice selected;
     private String section = SEC_NEW;
-    /** Pages the next run dialog starts with (the restart's count); 0 means all pages. */
-    private int wantedPages;
     /** How many pages the run opens at the same time. */
     private int ownAtOnce = 1;
-    private boolean syncingBoxes;
 
-    private Dropdown serviceDd;
-    private TextView serviceView;
-    private TextView notReadyText;
     private LinearLayout orderPane;
     private LinearLayout historyPane;
     private LinearLayout formRest;
     private TextView segNew;
     private TextView segHistory;
-    private TextView linkCount;
     private EditText linksField;
-    /** Optional: notify this WhatsApp number when the order starts and when it completes. */
-    private EditText whatsappField;
-    /** One box per link: the boxes are what the user edits; linksField keeps their text, one link per line. */
-    private LinearLayout linkBoxes;
+    private EditText qtyField;
+    private TextView pagesSummary;
     private TextView placeBtn;
     private LinearLayout historyList;
     private TextView historyEmpty;
@@ -262,8 +90,7 @@ final class OrderPanelView extends ScrollView {
         content.addView(orderPane, lp(-1, -2, 0, 0, 0, 0));
         historyPane = buildHistoryPane();
         content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
-        selected = defaultChoice();
-        bindHeader();
+        refresh();
         if (DesktopActivity.isOpen()) {
             // Landscape workspace: use two balanced work areas when there is enough width.
             // On narrower landscape displays, keep the proven single-column flow.
@@ -316,8 +143,6 @@ final class OrderPanelView extends ScrollView {
 
     /** Called each time the Order section is shown: reloads the services and the run history. */
     void activate() {
-        selected = defaultChoice();
-        bindHeader();
         refresh();
         // The history cards are built only when they are on screen (or on the desktop, which shows both columns):
         // opening New order no longer waits for every past order to be drawn.
@@ -399,61 +224,50 @@ final class OrderPanelView extends ScrollView {
         int pad = Ui.dp(host, DesktopActivity.isOpen() ? 24.0f : 18.0f);
         card.setPadding(pad, pad, pad, pad);
 
-        card.addView(CardUi.label(host, "Create new order", DesktopActivity.isOpen() ? 25.0f : 22.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
-        card.addView(CardUi.label(host, "Enter one Facebook page link and the quantity to open.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 16));
-        card.addView(fieldLabel("1.  Service"), lp(-1, -2, 0, 0, 0, 6));
-        serviceView = CardUi.label(host, SERVICE_LABEL, DesktopActivity.isOpen() ? 17.0f : 15.0f, R.color.primary_text, true);
-        serviceView.setBackground(Ui.shape(Ui.color(host, R.color.primary_light), Ui.dp(host, 12.0f)));
-        serviceView.setPadding(Ui.dp(host, 14.0f), Ui.dp(host, DesktopActivity.isOpen() ? 12.0f : 14.0f), Ui.dp(host, 14.0f), Ui.dp(host, DesktopActivity.isOpen() ? 12.0f : 14.0f));
-        card.addView(serviceView, lp(-1, -2, 0, 0, 0, 0));
-
-        notReadyText = CardUi.label(host, NOT_READY, 13.0f, R.color.warn, true);
-        notReadyText.setVisibility(GONE);
-        card.addView(notReadyText, lp(-1, -2, 0, 12, 0, 0));
+        card.addView(CardUi.label(host, "New order", DesktopActivity.isOpen() ? 25.0f : 22.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
+        card.addView(CardUi.label(host, "Paste one page link, choose the quantity, then pick the pages.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 16));
 
         formRest = new LinearLayout(host);
         formRest.setOrientation(LinearLayout.VERTICAL);
         formRest.setVisibility(VISIBLE);
 
-        formRest.addView(fieldLabel("2.  Facebook page link"), lp(-1, -2, 0, 18, 0, 4));
-        // Holds the text of all link boxes (one link per line). The boxes below are what the user edits.
-        linksField = field("https://");
-        linksField.setSingleLine(false);
-        linksField.setMaxLines(6);
-        linksField.setVisibility(View.GONE);
+        formRest.addView(fieldLabel("Facebook page link"), lp(-1, -2, 0, 6, 0, 6));
+        linksField = field("https://www.facebook.com/");
+        linksField.setSingleLine(true);
+        linksField.setMaxLines(1);
         linksField.addTextChangedListener(watcher(this::refresh));
-        linksField.addTextChangedListener(watcher(this::rebuildLinkBoxes));
-        formRest.addView(linksField, lp(-1, -2, 0, 0, 0, 0));
+        formRest.addView(linksField, lp(-1, -2, 0, 0, 0, 12));
 
-        LinearLayout linkColumnLabels = new LinearLayout(host);
-        linkColumnLabels.setOrientation(LinearLayout.HORIZONTAL);
-        TextView linkColumn = CardUi.label(host, "Facebook link", 11.0f, R.color.muted, true);
-        linkColumnLabels.addView(linkColumn, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView quantityColumn = CardUi.label(host, "Quantity", 11.0f, R.color.muted, true);
-        quantityColumn.setGravity(Gravity.CENTER);
-        linkColumnLabels.addView(quantityColumn, new LinearLayout.LayoutParams(Ui.dp(host, 72.0f), -2));
-        formRest.addView(linkColumnLabels, lp(-1, -2, 0, 4, 0, 4));
+        formRest.addView(fieldLabel("Quantity"), lp(-1, -2, 0, 0, 0, 6));
+        qtyField = new EditText(host);
+        qtyField.setHint("All pages");
+        qtyField.setSingleLine(true);
+        qtyField.setInputType(InputType.TYPE_CLASS_NUMBER);
+        qtyField.setTextColor(Ui.color(host, R.color.text));
+        qtyField.setHintTextColor(Ui.color(host, R.color.muted));
+        qtyField.setContentDescription("Number of pages to open");
+        int fp = Ui.dp(host, 14.0f);
+        qtyField.setPadding(fp, fp, fp, fp);
+        qtyField.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
+        qtyField.addTextChangedListener(watcher(this::refresh));
+        formRest.addView(qtyField, lp(-1, -2, 0, 0, 0, 12));
 
-        linkBoxes = new LinearLayout(host);
-        linkBoxes.setOrientation(LinearLayout.VERTICAL);
-        formRest.addView(linkBoxes, lp(-1, -2, 0, 6, 0, 0));
-        rebuildLinkBoxes();
-        linkCount = CardUi.label(host, "", 12.0f, R.color.muted, false);
-        formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
+        pagesSummary = CardUi.label(host, "", 12.0f, R.color.muted, false);
+        formRest.addView(pagesSummary, lp(-1, -2, 0, 0, 0, 14));
 
         placeBtn = Ui.primaryButton(host, "Start order", R.color.primary);
         placeBtn.setMinHeight(Ui.dp(host, DesktopActivity.isOpen() ? 48.0f : 52.0f));
         placeBtn.setTextColor(Ui.color(host, R.color.on_primary));
         placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)), 16.0f));
-        placeBtn.setOnClickListener(v -> startSelected());
-        formRest.addView(placeBtn, lp(-1, -2, 0, 18, 0, 0));
+        placeBtn.setOnClickListener(v -> startOwnWork());
+        formRest.addView(placeBtn, lp(-1, -2, 0, 0, 0, 0));
 
         card.addView(formRest);
         pane.addView(card);
         return pane;
     }
 
-    /** A step heading: a numbered badge and the step's name, e.g. "2.  Link". */
+    /** A small heading; a leading number gets a badge, plain text stays a label. */
     private View fieldLabel(String text) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)\\.\\s+(.*)$").matcher(text);
         if (!m.matches()) {
@@ -505,63 +319,75 @@ final class OrderPanelView extends ScrollView {
         return pane;
     }
 
-    // ---------- service box ----------
+    // ---------- form state ----------
 
-    private void bindHeader() {
-        if (serviceView != null) serviceView.setText(SERVICE_LABEL);
-        updateInfo();
+    /** Leaves quantity empty or zero to open every page; a negative value means invalid. */
+    private int quantity() {
+        String t = qtyField == null ? "" : qtyField.getText().toString().trim();
+        if (t.isEmpty()) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(t);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
-    /** Shows the note for a service that is not set up yet. */
-    private void updateInfo() {
-        notReadyText.setVisibility(selected != null && !selected.runnable() ? VISIBLE : GONE);
+    /** True only when the field holds exactly one http(s) link, with no second token. */
+    private static boolean singleLink(String raw) {
+        String t = raw == null ? "" : raw.trim();
+        while (t.endsWith(",")) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        if (t.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (Character.isWhitespace(c) || c == ',') {
+                return false;
+            }
+        }
+        return linkValid(t);
     }
-
-    /** The fixed Bangladesh Followers service. Other services are never offered in New Order. */
-    private Choice defaultChoice() {
-        // New Order must not depend on a saved Own Services record: older installs may not have one.
-        OwnServices.Service service = new OwnServices.Service();
-        service.id = OwnServices.DEFAULT_ID;
-        service.name = "Bangladeshi Facebook Followers";
-        service.min = 1;
-        service.max = 0;
-        service.price = 0.0d;
-        return new Choice(KIND_SETTINGS, service.name, service);
-    }
-
-    // ---------- state ----------
 
     private void refresh() {
-        boolean picked = selected != null;
-        // Link and quantity controls remain visible even if stored service preferences are missing.
         formRest.setVisibility(VISIBLE);
         List<Account> ownPages = ownAccounts();
-        int pages = ownPages.size();
-        // One window per link by default: the signed-in pages open one after another. The "Open at once"
-        // value the user sets stays, but never more than the pages there are.
-        ownAtOnce = Math.max(1, Math.min(ownAtOnce, Math.max(1, pages)));
+        // The saved "open at once" stays, but never more than the pages there are.
+        ownAtOnce = Math.max(1, Math.min(ownAtOnce, Math.max(1, ownPages.size())));
 
-        int count = parseLinks(linksField.getText().toString()).size();
-        if (count > 1) {
-            linkCount.setText("Only one link at a time: remove the extra links");
-        } else {
-            linkCount.setText("");
-        }
-        linkCount.setVisibility(count > 1 ? VISIBLE : GONE);
-
-        boolean runnable = picked && selected.runnable();
-        boolean valid = runnable && count >= 1;
+        boolean valid = singleLink(linksField.getText().toString()) && quantity() >= 0;
         placeBtn.setEnabled(valid);
         placeBtn.setAlpha(valid ? 1.0f : 0.5f);
-        placeBtn.setText(count > 1 ? "Start order (" + count + " links)" : "Start order");
+        placeBtn.setText("Start order");
+        updateSummary(ownPages);
     }
 
-    /** Start for the chosen service: the Bangladeshi own service, or one of your own services. */
-    private void startSelected() {
-        if (selected == null || !selected.runnable()) {
+    private void updateSummary(List<Account> pages) {
+        if (pagesSummary == null) {
             return;
         }
-        startOwnWork(selected.kind == KIND_SETTINGS ? selected.name : null);
+        int signed = 0;
+        for (Account a : pages) {
+            if (a.signedIn()) {
+                signed++;
+            }
+        }
+        pagesSummary.setText(pages.size() + " pages \u00b7 " + signed + " signed in");
+    }
+
+    /** The pages a run can open now: signed in and not already used up by this link. */
+    private List<Account> runPool(String existingLinkId) {
+        List<Account> source = existingLinkId == null ? ownAccounts() : OpenedStore.pending(host, existingLinkId);
+        List<Account> out = new ArrayList<>();
+        for (Account a : source) {
+            if (a.signedIn() && !out.contains(a)) {
+                out.add(a);
+            }
+        }
+        return out;
     }
 
     /** The Facebook pages the run can open: the pages of each personal profile, plus pages with no profile. */
@@ -577,73 +403,19 @@ final class OrderPanelView extends ScrollView {
         return p;
     }
 
-    private void openPicker(String title, List<String> labels, int selectedIndex, final Pick pick) {
-        openPicker(title, null, labels, selectedIndex, pick);
-    }
-
-    private void openPicker(String title, String subtitle, List<String> labels, int selectedIndex, final Pick pick) {
-        LinearLayout box = new LinearLayout(host);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 20.0f);
-        box.setPadding(pad, pad, pad, Ui.dp(host, 28.0f));
-        box.addView(Ui.text(host, title, 18.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 10));
-        if (subtitle != null) {
-            box.addView(CardUi.label(host, subtitle, 13.0f, R.color.muted, false), lp(-1, -2, 0, 0, 0, 10));
-        }
-
-        LinearLayout list = new LinearLayout(host);
-        list.setOrientation(LinearLayout.VERTICAL);
-        final Dialog[] holder = new Dialog[1];
-        for (int i = 0; i < labels.size(); i++) {
-            final int idx = i;
-            boolean on = i == selectedIndex;
-            TextView row = Ui.text(host, labels.get(i), 16.0f, on ? R.color.primary_text : R.color.text, on);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinHeight(Ui.dp(host, 52.0f));
-            row.setPadding(Ui.dp(host, 4.0f), 0, Ui.dp(host, 4.0f), 0);
-            row.setClickable(true);
-            if (on) {
-                row.setCompoundDrawablesWithIntrinsicBounds(0, 0, android.R.drawable.checkbox_on_background, 0);
-            }
-            row.setOnClickListener(v -> {
-                if (holder[0] != null) {
-                    holder[0].dismiss();
-                }
-                pick.on(idx);
-            });
-            list.addView(row);
-            list.addView(Ui.divider(host));
-        }
-        ScrollView scroll = new ScrollView(host);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(list);
-        int maxH = (int) (host.getResources().getDisplayMetrics().heightPixels * 0.55f);
-        box.addView(scroll, new LinearLayout.LayoutParams(-1, Math.min(maxH, Ui.dp(host, 56.0f) * Math.max(1, labels.size()))));
-        holder[0] = Ui.sheet(host, box);
-        holder[0].show();
-    }
-
     // ---------- start ----------
 
-    /** Checks the link(s), then asks how many pages to open and how many at once. title is null for the built-in service. */
-    private void startOwnWork(String title) {
-        List<String> links = parseLinks(linksField.getText().toString());
+    /** Checks the one link, then opens the page picker with the quantity as the default selection. */
+    private void startOwnWork() {
+        String raw = linksField.getText().toString();
+        List<String> links = parseLinks(raw);
         if (links.isEmpty()) {
-            Toast.makeText(host, linksField.getText().toString().trim().isEmpty()
+            Toast.makeText(host, raw.trim().isEmpty()
                     ? "Paste a link first." : "The link must start with http:// or https://", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (links.size() > 1) {
-            Toast.makeText(host, "Only one link at a time. Paste one link, then choose how many pages to open at once.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (ownAccounts().isEmpty()) {
-            Ui.toast(host, R.string.popup_signin_first);
-            return;
-        }
-        if (links.size() > 1) {
-            // Several links at once are off: start one link at a time. A new start joins the open page.
-            Toast.makeText(host, "Enter one link at a time.", Toast.LENGTH_SHORT).show();
+        if (links.size() != 1) {
+            Toast.makeText(host, "Only one link at a time. Paste one link, then choose the pages.", Toast.LENGTH_LONG).show();
             return;
         }
         final String url = links.get(0);
@@ -652,15 +424,22 @@ final class OrderPanelView extends ScrollView {
             Ui.toast(host, R.string.link_unsafe);
             return;
         }
-        // A link that already opened some pages never opens them again: only the rest are offered.
         String existing = existingLinkId(url);
-        List<Account> pool = capPool(existing == null ? ownAccounts() : OpenedStore.pending(host, existing), qtyOf(url));
+        List<Account> pool = runPool(existing);
         if (pool.isEmpty()) {
-            Toast.makeText(host, "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, existing == null
+                    ? "No signed-in page to run. Check the accounts first."
+                    : "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
             return;
         }
-        showRunDialog("Start run", safe, pool, pageStats(existing),
-                (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce, title, null, null));
+        int qty = quantity();
+        if (qty < 0) {
+            Toast.makeText(host, "Quantity must be a number, or leave it empty for every page.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        int initial = qty > 0 ? Math.min(qty, pool.size()) : pool.size();
+        showRunSheet("Start run", safe, pool, initial, pageStats(existing),
+                (chosen, atOnce) -> runOwn(url, safe, chosen, atOnce, SERVICE_NAME, null, null));
     }
 
     /** Saves the link to the current Work Place, then starts the chosen pages. */
@@ -668,7 +447,7 @@ final class OrderPanelView extends ScrollView {
         WorkPlaceStore.WorkPlace place = currentPlace();
         int saved = LinkStore.get(host).add(host, null, url, place.id);
         if (saved == LinkStore.FULL) {
-            showText("This work place is full. Choose another one.");
+            showText("This link list is full. Try again later.");
             return;
         }
         if (saved == 0) {
@@ -687,6 +466,7 @@ final class OrderPanelView extends ScrollView {
             return;
         }
         linksField.setText("");
+        qtyField.setText("");
         startLinkRun(link.id, title != null ? title : link.display(), safe, chosen, atOnce, batch, whatsapp);
     }
 
@@ -735,28 +515,6 @@ final class OrderPanelView extends ScrollView {
         ui.postDelayed(this::renderHistory, 800L);
     }
 
-    /** The Qty typed on the box row that holds this link, or "" when none was typed. */
-    private String qtyOf(String url) {
-        if (linkBoxes == null) {
-            return "";
-        }
-        for (int i = 0; i < linkBoxes.getChildCount(); i++) {
-            View child = linkBoxes.getChildAt(i);
-            if (!(child instanceof LinearLayout)) {
-                continue;
-            }
-            LinearLayout row = (LinearLayout) child;
-            if (row.getChildCount() < 2 || !(row.getChildAt(0) instanceof EditText)) {
-                continue;
-            }
-            String text = ((EditText) row.getChildAt(0)).getText().toString().trim();
-            if (url.equals(text) && row.getTag() instanceof EditText) {
-                return ((EditText) row.getTag()).getText().toString();
-            }
-        }
-        return "";
-    }
-
     private String existingLinkId(String url) {
         WorkPlaceStore.WorkPlace place = currentPlace();
         for (SavedLink x : LinkStore.get(host).all()) {
@@ -767,147 +525,170 @@ final class OrderPanelView extends ScrollView {
         return null;
     }
 
-    /** The quantity typed beside one link: the first N pages of its pool. Never more than the pool holds. */
-    private List<Account> capPool(List<Account> pool, String qtyText) {
-        String typed = qtyText == null ? "" : qtyText.trim();
-        if (typed.isEmpty()) {
-            return pool;
-        }
-        try {
-            int wanted = Integer.parseInt(typed);
-            if (wanted >= 1 && wanted < pool.size()) {
-                return new ArrayList<>(pool.subList(0, wanted));
-            }
-        } catch (NumberFormatException ignored) {
-            // not a number: the whole pool is used
-        }
-        return pool;
-    }
-
     private View runPanel;
 
-    private void showRunDialog(String heading, String linkLine, final List<Account> pool, String stats, final RunAction action) {
-        final int total = pool.size();
-        final int cap = total;
-        final int startWith = wantedPages > 0 ? Math.min(wantedPages, total) : total;
-        wantedPages = 0;
-
-        // The run form is a card inside this screen (not a popup): it sits at the top until Start or Cancel.
+    /**
+     * The focused run sheet: one link, a checklist of pages, how many to open at once and the speed.
+     * It is a card at the top of the page, so the form and history stay one tap away.
+     */
+    private void showRunSheet(String heading, String linkLine, List<Account> pool, int initialCount, String stats, RunAction action) {
         closeRunPanel();
+        if (pool == null || pool.isEmpty()) {
+            Toast.makeText(host, "No pages to run.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final List<Account> items = new ArrayList<>(pool);
+        final List<Boolean> checked = new ArrayList<>();
+        int initial = Math.max(0, Math.min(initialCount, items.size()));
+        for (int i = 0; i < items.size(); i++) {
+            checked.add(i < initial);
+        }
+
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(host, 20.0f);
-        box.setPadding(pad, pad, pad, Ui.dp(host, 12.0f));
-        box.addView(CardUi.label(host, heading, 20.0f, R.color.text, true));
+        box.setPadding(pad, pad, pad, Ui.dp(host, 16.0f));
+        box.setBackground(Ui.card(host, 22.0f));
+
+        box.addView(CardUi.label(host, heading, 20.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 4));
         TextView linkText = CardUi.label(host, linkLine == null ? "" : linkLine, 12.0f, R.color.muted, false);
         linkText.setSingleLine(true);
         linkText.setEllipsize(TextUtils.TruncateAt.END);
-        box.addView(linkText, lp(-1, -2, 0, 6, 0, 0));
+        box.addView(linkText, lp(-1, -2, 0, 2, 0, 0));
+        box.addView(CardUi.label(host, stats, 13.0f, R.color.text, true), lp(-1, -2, 0, 10, 0, 12));
 
-        box.addView(CardUi.label(host, stats, 14.0f, R.color.text, true), lp(-1, -2, 0, 14, 0, 0));
+        LinearLayout pagesHead = new LinearLayout(host);
+        pagesHead.setOrientation(LinearLayout.HORIZONTAL);
+        pagesHead.setGravity(Gravity.CENTER_VERTICAL);
+        pagesHead.addView(CardUi.label(host, "Pages", 13.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        final TextView selectedLabel = CardUi.label(host, "", 12.0f, R.color.primary_text, true);
+        pagesHead.addView(selectedLabel, lp(-2, -2, 0, 0, 0, 0));
+        box.addView(pagesHead, lp(-1, -2, 0, 0, 0, 6));
 
-        box.addView(CardUi.label(host, "Pages to open  (1 to " + total + ")", 13.0f, R.color.muted, true), lp(-1, -2, 0, 20, 0, 0));
-        final EditText toOpen = numberField(String.valueOf(startWith));
-        box.addView(toOpen, lp(-1, -2, 0, 6, 0, 0));
+        LinearLayout rows = new LinearLayout(host);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        List<TextView> marks = new ArrayList<>();
+        List<View> rowViews = new ArrayList<>();
+        for (int i = 0; i < items.size(); i++) {
+            final int idx = i;
+            final Account account = items.get(i);
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 6.0f), Ui.dp(host, 10.0f), Ui.dp(host, 6.0f));
+            row.setClickable(true);
+            row.setFocusable(true);
+            TextView mark = Ui.text(host, "", 16.0f, R.color.on_primary, true);
+            mark.setGravity(Gravity.CENTER);
+            mark.setMinWidth(Ui.dp(host, 24.0f));
+            mark.setMinHeight(Ui.dp(host, 24.0f));
+            mark.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
+            row.addView(mark, new LinearLayout.LayoutParams(Ui.dp(host, 32.0f), Ui.dp(host, 32.0f)));
+            TextView name = CardUi.label(host, pageLabel(account), 14.0f, R.color.text, false);
+            name.setMaxLines(2);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            rows.addView(row, lp(-1, -2, 0, 0, 0, 2));
+            marks.add(mark);
+            rowViews.add(row);
+        }
+        ScrollView listScroll = new ScrollView(host);
+        listScroll.setVerticalScrollBarEnabled(false);
+        listScroll.addView(rows);
+        int listMax = Math.min(Ui.dp(host, 360.0f), (int) (host.getResources().getDisplayMetrics().heightPixels * 0.38f));
+        listScroll.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(120, listMax)));
+        box.addView(listScroll, lp(-1, -2, 0, 8, 0, 12));
 
-        box.addView(CardUi.label(host, "Open at once", 13.0f, R.color.muted, true), lp(-1, -2, 0, 14, 0, 0));
-        final EditText atOnce = numberField(String.valueOf(Math.max(1, Math.min(ownAtOnce, cap))));
+        box.addView(CardUi.label(host, "Open at once", 13.0f, R.color.muted, true), lp(-1, -2, 0, 0, 0, 6));
+        final EditText atOnce = numberField(String.valueOf(Math.max(1, Math.min(ownAtOnce, items.size()))));
+        box.addView(atOnce, lp(-1, -2, 0, 0, 0, 6));
         final List<TextView> windowPills = new ArrayList<>();
         LinearLayout windowChoices = new LinearLayout(host);
         windowChoices.setOrientation(LinearLayout.HORIZONTAL);
-        // Fixed presets the owner asked for, plus the number field above/below for any other count
-        // (12, 20, 30...). The field always stays visible and works the same on phone and desktop.
-        int[] suggestions = new int[]{2, 4, 6, 8, 10, 16};
+        int[] suggestions = new int[]{2, 4, 8};
         for (final int suggestion : suggestions) {
-            if (suggestion > cap) {
-                continue;
-            }
-            TextView pill = Ui.text(host, String.valueOf(suggestion), 16.0f, R.color.text, true);
-            pill.setGravity(android.view.Gravity.CENTER);
-            pill.setMinHeight(Ui.dp(host, 44.0f));
+            TextView pill = Ui.text(host, String.valueOf(suggestion), 15.0f, R.color.text, true);
+            pill.setGravity(Gravity.CENTER);
+            pill.setMinHeight(Ui.dp(host, 40.0f));
             pill.setClickable(true);
-            pill.setOnClickListener(v -> atOnce.setText(String.valueOf(suggestion)));
             windowPills.add(pill);
             LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
             pillLp.rightMargin = Ui.dp(host, 6.0f);
             windowChoices.addView(pill, pillLp);
         }
-        box.addView(windowChoices, lp(-1, -2, 0, 6, 0, 0));
-        box.addView(CardUi.label(host, "Or type any number of windows", 11.0f, R.color.muted, false), lp(-1, -2, 0, 8, 0, 0));
-        box.addView(atOnce, lp(-1, -2, 0, 6, 0, 0));
-        final Runnable repaintWindows = () -> {
-            int selected = intOf(atOnce, -1);
-            for (TextView pill : windowPills) {
-                int value = Integer.parseInt(pill.getText().toString());
-                boolean on = value == selected;
-                pill.setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
-                pill.setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
-            }
-        };
+        box.addView(windowChoices, lp(-1, -2, 0, 4, 0, 12));
 
-        box.addView(CardUi.label(host, "Window opening speed", 13.0f, R.color.muted, true), lp(-1, -2, 0, 16, 0, 0));
+        box.addView(CardUi.label(host, "Window opening speed", 13.0f, R.color.muted, true), lp(-1, -2, 0, 0, 0, 6));
         final int[] speed = {Prefs.openSpeed(host)};
         final List<TextView> speedPills = new ArrayList<>();
         LinearLayout speedRow = new LinearLayout(host);
         speedRow.setOrientation(LinearLayout.HORIZONTAL);
         for (int level = 1; level <= 3; level++) {
-            final int selectedSpeed = level;
-            TextView pill = Ui.text(host, level + "x", 16.0f, R.color.text, true);
-            pill.setGravity(android.view.Gravity.CENTER);
-            pill.setMinHeight(Ui.dp(host, 46.0f));
+            TextView pill = Ui.text(host, level + "x", 15.0f, R.color.text, true);
+            pill.setGravity(Gravity.CENTER);
+            pill.setMinHeight(Ui.dp(host, 44.0f));
             pill.setClickable(true);
-            pill.setOnClickListener(v -> {
-                speed[0] = selectedSpeed;
-                for (int i = 0; i < speedPills.size(); i++) {
-                    boolean on = i + 1 == speed[0];
-                    speedPills.get(i).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
-                    speedPills.get(i).setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
-                }
-            });
             speedPills.add(pill);
             LinearLayout.LayoutParams speedLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
             speedLp.rightMargin = Ui.dp(host, 8.0f);
             speedRow.addView(pill, speedLp);
         }
-        box.addView(speedRow, lp(-1, -2, 0, 6, 0, 0));
-        for (int i = 0; i < speedPills.size(); i++) {
-            boolean on = i + 1 == speed[0];
-            speedPills.get(i).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
-            speedPills.get(i).setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
-        }
+        box.addView(speedRow, lp(-1, -2, 0, 0, 0, 14));
 
-        LinearLayout outer = new LinearLayout(host);
-        outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackground(Ui.card(host, 22.0f));
-        outer.addView(box, new LinearLayout.LayoutParams(-1, -2));
         final TextView cancel = Ui.tonalButton(host, "Cancel");
         final TextView go = Ui.primaryButton(host, "Start run", R.color.primary);
         cancel.setOnClickListener(v -> closeRunPanel());
-        final Runnable check = () -> {
-            int k = intOf(toOpen, -1);
-            int a2 = intOf(atOnce, -1);
-            boolean ok = k >= 1 && k <= total && a2 >= 1 && a2 <= cap;
-            go.setEnabled(ok);
-            go.setAlpha(ok ? 1.0f : 0.5f);
-        };
-        toOpen.addTextChangedListener(watcher(check));
-        atOnce.addTextChangedListener(watcher(() -> {
-            repaintWindows.run();
-            check.run();
-        }));
-        repaintWindows.run();
-        check.run();
-        go.setOnClickListener(v -> {
-            int k = intOf(toOpen, -1);
-            int a2 = intOf(atOnce, -1);
-            if (k < 1 || k > total || a2 < 1 || a2 > cap) {
-                return;
+
+        Runnable repaintSelection = () -> {
+            int n = 0;
+            for (boolean b : checked) {
+                if (b) n++;
             }
-            ownAtOnce = a2;
-            Prefs.setOpenSpeed(host, speed[0]);
-            closeRunPanel();
-            action.run(pool.subList(0, k), a2);
-        });
+            selectedLabel.setText(n + " selected");
+            go.setEnabled(n > 0);
+            go.setAlpha(n > 0 ? 1.0f : 0.5f);
+        };
+        Runnable repaintWindows = () -> {
+            int selected = intOf(atOnce, -1);
+            for (TextView pill : windowPills) {
+                boolean on = Integer.parseInt(pill.getText().toString()) == selected;
+                pill.setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
+                pill.setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
+            }
+        };
+        Runnable repaintSpeed = () -> {
+            for (int i = 0; i < speedPills.size(); i++) {
+                boolean on = i + 1 == speed[0];
+                speedPills.get(i).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
+                speedPills.get(i).setTextColor(Ui.color(host, on ? R.color.on_primary : R.color.text));
+            }
+        };
+
+        for (int i = 0; i < rowViews.size(); i++) {
+            final int idx = i;
+            rowViews.get(i).setOnClickListener(v -> {
+                boolean on = !checked.get(idx);
+                checked.set(idx, on);
+                marks.get(i).setText(on ? "\u2713" : "");
+                marks.get(i).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
+                repaintSelection.run();
+            });
+        }
+        for (TextView pill : windowPills) {
+            final int value = Integer.parseInt(pill.getText().toString());
+            pill.setOnClickListener(v -> {
+                atOnce.setText(String.valueOf(value));
+                repaintWindows.run();
+            });
+        }
+        for (int i = 0; i < speedPills.size(); i++) {
+            final int level = i + 1;
+            speedPills.get(i).setOnClickListener(v -> {
+                speed[0] = level;
+                repaintSpeed.run();
+            });
+        }
+        atOnce.addTextChangedListener(watcher(() -> repaintWindows.run()));
 
         LinearLayout buttons = new LinearLayout(host);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
@@ -915,11 +696,33 @@ final class OrderPanelView extends ScrollView {
         LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         goLp.leftMargin = Ui.dp(host, 10.0f);
         buttons.addView(go, goLp);
-        int footPad = Ui.dp(host, 22.0f);
-        buttons.setPadding(footPad, Ui.dp(host, 8.0f), footPad, footPad);
-        outer.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
-        runPanel = outer;
-        content.addView(outer, 0, lp(-1, -2, 0, 0, 0, 14));
+        buttons.setPadding(Ui.dp(host, 22.0f), Ui.dp(host, 8.0f), Ui.dp(host, 22.0f), Ui.dp(host, 4.0f));
+        box.addView(buttons, lp(-1, -2, 0, 14, 0, 0));
+
+        go.setOnClickListener(v -> {
+            int n = 0;
+            for (boolean b : checked) {
+                if (b) n++;
+            }
+            if (n == 0) return;
+            List<Account> chosen = new ArrayList<>();
+            for (int i = 0; i < items.size(); i++) {
+                if (checked.get(i)) chosen.add(items.get(i));
+            }
+            int a2 = intOf(atOnce, -1);
+            if (a2 < 1) a2 = 1;
+            if (a2 > chosen.size()) a2 = chosen.size();
+            ownAtOnce = a2;
+            Prefs.setOpenSpeed(host, speed[0]);
+            closeRunPanel();
+            action.run(chosen, a2);
+        });
+
+        runPanel = box;
+        content.addView(box, 0, lp(-1, -2, 0, 0, 0, 14));
+        repaintSelection.run();
+        repaintWindows.run();
+        repaintSpeed.run();
         smoothScrollTo(0, 0);
     }
 
@@ -1589,7 +1392,7 @@ final class OrderPanelView extends ScrollView {
         final String fid = id;
         final String fsafe = safe;
         final String ftitle = "Remove followers: " + (r.title == null ? safe : r.title);
-        showRunDialog("Remove followers", safe, pages, pages.size() + " pages followed this link", new RunAction() {
+        showRunSheet("Remove followers", safe, pages, pages.size(), pages.size() + " pages followed this link", new RunAction() {
             @Override
             public void run(List<Account> chosen, int atOnce) {
                 List<String> cids = new ArrayList<>();
@@ -1602,9 +1405,9 @@ final class OrderPanelView extends ScrollView {
         });
     }
 
-    /** Restart: only the pages this link has not opened yet, chosen by count and speed. */
+    /** Restart: only the pages this link has not opened yet. */
     private void showRestartDialog(final RunStore.Run r) {
-        List<Account> pool = OpenedStore.pending(host, r.linkId);
+        List<Account> pool = runPool(r.linkId);
         if (pool.isEmpty()) {
             Toast.makeText(host, "Every page is already opened for this link. Use Reset to open them again.", Toast.LENGTH_SHORT).show();
             return;
@@ -1617,99 +1420,13 @@ final class OrderPanelView extends ScrollView {
             }
         }
         final String carryWhatsapp = lastWhatsapp;
-        showRunDialog("Restart run", r.url, pool, pageStats(r.linkId), (chosen, atOnce) ->
+        showRunSheet("Restart run", r.url, pool, pool.size(), pageStats(r.linkId), (chosen, atOnce) ->
                 startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, chosen, atOnce, null, carryWhatsapp));
     }
 
-    // ---------- link boxes ----------
-
-    /** Rebuilds the boxes from the link text (after a paste, a restore or a clear). */
-    private void rebuildLinkBoxes() {
-        if (linkBoxes == null || linksField == null || syncingBoxes) {
-            return;
-        }
-        syncingBoxes = true;
-        try {
-            linkBoxes.removeAllViews();
-            for (String line : linksField.getText().toString().split("\n", -1)) {
-                addLinkBoxView(line);
-            }
-        } finally {
-            syncingBoxes = false;
-        }
-            // New views created here must get the same desktop text size as the rest.
-        enlargeForDesktop();
-    }
-
-    private void addLinkBoxView(String text) {
-        LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        final int h = Ui.dp(host, 56.0f);
-        final int radius = Ui.dp(host, 12.0f);
-        final EditText box = field("https://");
-        box.setSingleLine(true);
-        box.setText(text);
-        box.setTextSize(15.0f);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setBackground(Ui.shape(Ui.color(host, R.color.chip), radius));
-        box.setPadding(Ui.dp(host, 14.0f), 0, Ui.dp(host, 14.0f), 0);
-        box.addTextChangedListener(watcher(this::syncFromBoxes));
-        row.addView(box, new LinearLayout.LayoutParams(0, h, 1.0f));
-        // Quantity of this link only: its own pages, separate from every other link.
-        final EditText qty = new EditText(host);
-        qty.setHint("Qty");
-        qty.setContentDescription("Quantity for this Facebook link");
-        qty.setHintTextColor(Ui.color(host, R.color.muted));
-        qty.setTextColor(Ui.color(host, R.color.text));
-        qty.setSingleLine(true);
-        qty.setInputType(InputType.TYPE_CLASS_NUMBER);
-        qty.setGravity(Gravity.CENTER);
-        qty.setTextSize(15.0f);
-        qty.setBackground(Ui.shape(Ui.color(host, R.color.chip), radius));
-        qty.setPadding(Ui.dp(host, 4.0f), 0, Ui.dp(host, 4.0f), 0);
-        LinearLayout.LayoutParams qtyLp = new LinearLayout.LayoutParams(Ui.dp(host, 72.0f), h);
-        qtyLp.leftMargin = Ui.dp(host, 8.0f);
-        row.addView(qty, qtyLp);
-        row.setTag(qty);
-        // Paste the link from the clipboard straight into this box.
-        TextView paste = Ui.tonalButton(host, "Paste");
-        paste.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary_light), radius), 14.0f));
-        paste.setGravity(Gravity.CENTER);
-        paste.setPadding(Ui.dp(host, 16.0f), 0, Ui.dp(host, 16.0f), 0);
-        paste.setOnClickListener(v -> {
-            ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
-                CharSequence clip = cm.getPrimaryClip().getItemAt(0).coerceToText(host);
-                box.setText(clip == null ? "" : clip.toString().trim());
-                box.setSelection(box.getText().length());
-            }
-        });
-        LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(-2, h);
-        pasteLp.leftMargin = Ui.dp(host, 8.0f);
-        row.addView(paste, pasteLp);
-        linkBoxes.addView(row, lp(-1, -2, 0, 0, 0, 6));
-    }
-
-    /** Copies the text of every box into linksField, so Start and the other readers see all links. */
-    private void syncFromBoxes() {
-        if (syncingBoxes || linkBoxes == null || linksField == null) {
-            return;
-        }
-        syncingBoxes = true;
-        try {
-            if (linkBoxes.getChildCount() == 0) {
-                addLinkBoxView("");
-            }
-            List<String> texts = new ArrayList<>();
-            for (int i = 0; i < linkBoxes.getChildCount(); i++) {
-                LinearLayout row = (LinearLayout) linkBoxes.getChildAt(i);
-                texts.add(((EditText) row.getChildAt(0)).getText().toString());
-            }
-            linksField.setText(TextUtils.join("\n", texts));
-        } finally {
-            syncingBoxes = false;
-        }
+    private static String pageLabel(Account a) {
+        String n = a.name;
+        return n == null || n.isEmpty() ? "Page " + a.id : n;
     }
 
     // ---------- helpers ----------

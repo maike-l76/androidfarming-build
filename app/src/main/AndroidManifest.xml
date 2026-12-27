@@ -164,14 +164,6 @@
             android:exported="false"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
             android:screenOrientation="unspecified"/>
-        <activity
-            android:name="app.androidfarming.OwnServicesActivity"
-            android:exported="false"
-            android:screenOrientation="unspecified"/>
-        <activity
-            android:name="app.androidfarming.LinksActivity"
-            android:exported="false"
-            android:screenOrientation="unspecified"/>
         <service
             android:name="app.androidfarming.PopupService1"
             android:exported="false"

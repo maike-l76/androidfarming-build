@@ -23,7 +23,7 @@ public final class LinkStore {
     public static final int ADDED = 1;
     public static final int EXISTS = 2;
     public static final int FULL = 3;
-    public static final int MAX = 100;
+    public static final int MAX = 1000;
     private static final Object MONITOR = new Object();
     private static LinkStore instance;
     private final File dataFile;

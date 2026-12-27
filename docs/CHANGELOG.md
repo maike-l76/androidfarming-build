@@ -1,5 +1,16 @@
 # Android Farming: changelog
 
+## 1.10.413
+
+- Simplify the app around the main job: removed the Work Place links and Own services screens and their menu entries.
+- New Order is now one focused page: a single Facebook page link, a quantity, and a run sheet with a page checklist, "open at once" and opening speed. The fixed Bangladeshi Followers service is used automatically.
+- Saved links and Work Places remain internal tracking data. The saved-link list limit was raised to 1000 so the default list does not fill quickly.
+
+## 1.10.412
+
+- Full-app professional UI redesign with a central design system, responsive account cards, a cleaner drawer and modern dialogs; dead/test code and legacy components removed.
+- Desktop/Computer workspace cleaned up: removed the dead navigation rail, entry animation and Admin button, and replaced stock dialogs with the app's modal style.
+
 ## 1.10.411
 
 - Create the selected number of fixed Agent frame slots before launching WebViews. A completed or failed page releases only its Activity; the next page mounts inside that same slot, so the remaining windows do not expand, shrink or reflow during every handoff.

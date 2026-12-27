@@ -1485,9 +1485,6 @@ public abstract class BrowserActivity extends BaseActivity {
                     case 9:
                         BrowserActivity.this.saveCurrentLink();
                         break;
-                    case 10:
-                        BrowserActivity.this.showTargetLinks();
-                        break;
                     case 11:
                         try {
                             BrowserActivity.this.startActivity(new Intent("android.intent.action.VIEW_DOWNLOADS"));
@@ -1791,85 +1788,6 @@ public abstract class BrowserActivity extends BaseActivity {
         dialogArr[0].show();
     }
 
-    public void showTargetLinks() {
-        List<SavedLink> all = LinkStore.inPlace(LinkStore.get(this).all(), WorkPlaceStore.currentId(this));
-        LinearLayout linearLayout = new LinearLayout(this);
-        int i = 1;
-        linearLayout.setOrientation(1);
-        linearLayout.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 16.0f));
-        linearLayout.addView(Ui.text(this, getString(R.string.menu_saved_links), 19.0f, R.color.text, true));
-        final Dialog[] dialogArr = new Dialog[1];
-        float f = 10.0f;
-        if (all.isEmpty()) {
-            View text = Ui.text(this, getString(R.string.links_empty_body), 14.0f, R.color.muted, false);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-            layoutParams.topMargin = Ui.dp(this, 10.0f);
-            linearLayout.addView(text, layoutParams);
-        } else {
-            LinearLayout linearLayout2 = new LinearLayout(this);
-            linearLayout2.setOrientation(1);
-            Iterator<SavedLink> it = all.iterator();
-            while (true) {
-                float f2 = f;
-                if (!it.hasNext()) {
-                    break;
-                }
-                final SavedLink next = it.next();
-                LinearLayout linearLayout3 = new LinearLayout(this);
-                linearLayout3.setOrientation(i);
-                linearLayout3.setGravity(16);
-                linearLayout3.setClickable(true);
-                linearLayout3.setPadding(Ui.dp(this, f2), Ui.dp(this, 8.0f), Ui.dp(this, f2), Ui.dp(this, 8.0f));
-                linearLayout3.setBackground(Ui.ripple(this, null, 16.0f));
-                TextView text2 = Ui.text(this, next.display(), 16.0f, R.color.text, true);
-                text2.setSingleLine(true);
-                text2.setEllipsize(TextUtils.TruncateAt.END);
-                linearLayout3.addView(text2);
-                TextView text3 = Ui.text(this, Links.label(next.url), 12.0f, R.color.muted, false);
-                text3.setSingleLine(true);
-                text3.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-                linearLayout3.addView(text3);
-                linearLayout3.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.BrowserActivity.17
-                    @Override // android.view.View.OnClickListener
-                    public void onClick(View view) {
-                        dialogArr[0].dismiss();
-                        String safe = Links.safe(next.url);
-                        if (safe != null && BrowserActivity.this.web != null) {
-                            BrowserActivity.this.hideError();
-                            BrowserActivity.this.web.loadUrl(Links.forMode(safe, BrowserActivity.this.desktop));
-                        }
-                    }
-                });
-                linearLayout2.addView(linearLayout3, new LinearLayout.LayoutParams(-1, Ui.dp(this, 60.0f)));
-                i = 1;
-                f = 10.0f;
-            }
-            ScrollView scrollView = new ScrollView(this);
-            scrollView.setVerticalScrollBarEnabled(false);
-            scrollView.addView(linearLayout2);
-            int i2 = (int) (getResources().getDisplayMetrics().heightPixels * 0.5f);
-            if (all.size() * Ui.dp(this, 60.0f) <= i2) {
-                i2 = -2;
-            }
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, i2);
-            layoutParams2.topMargin = Ui.dp(this, 8.0f);
-            linearLayout.addView(scrollView, layoutParams2);
-        }
-        TextView textButton = Ui.textButton(this, getString(R.string.links_manage), R.color.primary);
-        textButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.BrowserActivity.18
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                dialogArr[0].dismiss();
-                BrowserActivity.this.startActivity(new Intent(BrowserActivity.this, (Class<?>) LinksActivity.class));
-            }
-        });
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams3.topMargin = Ui.dp(this, 8.0f);
-        layoutParams3.gravity = 8388613;
-        linearLayout.addView(textButton, layoutParams3);
-        dialogArr[0] = Ui.sheet(this, linearLayout);
-        dialogArr[0].show();
-    }
 
     @Override // android.app.Activity
     protected void onActivityResult(int i, int i2, Intent intent) {

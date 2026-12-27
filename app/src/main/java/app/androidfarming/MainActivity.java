@@ -421,12 +421,8 @@ public class MainActivity extends BaseActivity {
             closeDrawer();
             ModeSwitch.to(MainActivity.this, true);
         });
-        addDrawerItem(menu, R.drawable.ic_link, getString(R.string.menu_saved_links), () ->
-                openDrawerActivity(new Intent(this, LinksActivity.class)));
         addDrawerItem(menu, R.drawable.ic_account_check, getString(R.string.account_check), () ->
                 openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
-        addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.own_services_title), () ->
-                openDrawerActivity(new Intent(this, OwnServicesActivity.class)));
 
         addDrawerSection(menu, "APP");
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.desk_settings), () ->

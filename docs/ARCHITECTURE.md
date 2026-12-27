@@ -19,7 +19,7 @@ This guide maps the app's code by sector so a new developer can find the right f
 | `App.java` | Application class: process-wide setup. |
 | `SplashActivity.java` | Starts the normal portrait application. |
 | `OnboardingActivity.java` | First-run setup; returns to the normal application. |
-| `MainActivity.java` | Normal-mode home for Accounts and Pages, with navigation to Saved Links, Account Check, Own Services and Settings. |
+| `MainActivity.java` | Normal-mode home for Accounts and Pages, with navigation to Account Check and Settings. |
 | `DesktopActivity.java` | The separate Landscape-only Computer section: New Order, run dock and account/page windows. |
 | `ModeSwitch.java` | Opens Computer above the normal activity stack; Back returns to the same normal screen. |
 | `BaseActivity.java` | Parent of most activities: locale refresh, system bars, `NetGuard` attach. |
@@ -47,9 +47,8 @@ This guide maps the app's code by sector so a new developer can find the right f
 | File | Role |
 |---|---|
 | `OwnPages.java` | Lists the user's own pages, excluding flagged pages and pages under disabled accounts. |
-| `OwnServices.java`, `OwnServicesActivity.java` | Services (pages grouped under a server) and their screen. |
-| `Links.java`, `LinkStore.java`, `SavedLink.java` | Target links to follow, stored per order. |
-| `LinksActivity.java` | Link list and editing. |
+| `OwnServices.java` | Service store used by backups/restores (the built-in Followers service). No own-service screen. |
+| `Links.java`, `LinkStore.java`, `SavedLink.java` | Target links to follow, stored per order. Saved links are internal tracking data now; there is no link-list screen. |
 | `LinkHistory.java`, `OpenedStore.java` | Which links were opened; `OpenedStore.remove` lets a link be given again after unfollow. |
 | `Browsers.java` | Opens a page in a browser window. Refuses pages whose parent is disabled, or whose status is SUSPENDED or CHECKPOINT. |
 
@@ -57,7 +56,7 @@ This guide maps the app's code by sector so a new developer can find the right f
 
 | File | Role |
 |---|---|
-| `OrderPanelView.java` | The New order form and order history (Restart, Remove followers). |
+| `OrderPanelView.java` | The New order page (link, quantity, page checklist/run sheet) and order history (Restart, Remove followers). |
 | `RunStore.java` | Run state: start, finish, `forgetFollow`. |
 | `BatchGate.java` | Limits how many windows run at once. |
 | `FollowSpeed.java` | Timing of follow steps. |
