@@ -167,7 +167,7 @@ final class OrderPanelView extends ScrollView {
             int side = Ui.dp(host, 16.0f);
             int pad = side;
             if (DesktopActivity.isOpen() && full > 0) {
-                int cap = Ui.dp(host, 1280.0f);
+                int cap = Ui.dp(host, 1600.0f);
                 int colW = Math.min(cap, Math.max(0, full - 2 * side));
                 pad = Math.max(side, (full - colW) / 2);
             }
@@ -276,10 +276,10 @@ final class OrderPanelView extends ScrollView {
 
             if (splitWorkspace) {
                 content.setOrientation(LinearLayout.HORIZONTAL);
-                LinearLayout.LayoutParams orderParams = new LinearLayout.LayoutParams(0, -2, 1.12f);
+                LinearLayout.LayoutParams orderParams = new LinearLayout.LayoutParams(0, -2, 1.35f);
                 orderParams.rightMargin = Ui.dp(host, 12.0f);
                 content.addView(orderPane, orderParams);
-                content.addView(historyPane, new LinearLayout.LayoutParams(0, -2, 0.88f));
+                content.addView(historyPane, new LinearLayout.LayoutParams(0, -2, 0.65f));
             } else {
                 content.setOrientation(LinearLayout.VERTICAL);
                 content.addView(orderPane, lp(-1, -2, 0, 0, 0, 18));
@@ -396,15 +396,15 @@ final class OrderPanelView extends ScrollView {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(host, 16.0f));
         card.setElevation(0.0f);
-        int pad = Ui.dp(host, 18.0f);
+        int pad = Ui.dp(host, DesktopActivity.isOpen() ? 24.0f : 18.0f);
         card.setPadding(pad, pad, pad, pad);
 
-        card.addView(CardUi.label(host, "Create new order", 22.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
+        card.addView(CardUi.label(host, "Create new order", DesktopActivity.isOpen() ? 25.0f : 22.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 0));
         card.addView(CardUi.label(host, "Enter one Facebook page link and the quantity to open.", 13.0f, R.color.muted, false), lp(-1, -2, 0, 4, 0, 16));
         card.addView(fieldLabel("1.  Service"), lp(-1, -2, 0, 0, 0, 6));
-        serviceView = CardUi.label(host, SERVICE_LABEL, 15.0f, R.color.primary_text, true);
+        serviceView = CardUi.label(host, SERVICE_LABEL, DesktopActivity.isOpen() ? 17.0f : 15.0f, R.color.primary_text, true);
         serviceView.setBackground(Ui.shape(Ui.color(host, R.color.primary_light), Ui.dp(host, 12.0f)));
-        serviceView.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 14.0f), Ui.dp(host, 12.0f), Ui.dp(host, 14.0f));
+        serviceView.setPadding(Ui.dp(host, 14.0f), Ui.dp(host, DesktopActivity.isOpen() ? 12.0f : 14.0f), Ui.dp(host, 14.0f), Ui.dp(host, DesktopActivity.isOpen() ? 12.0f : 14.0f));
         card.addView(serviceView, lp(-1, -2, 0, 0, 0, 0));
 
         notReadyText = CardUi.label(host, NOT_READY, 13.0f, R.color.warn, true);
@@ -442,7 +442,7 @@ final class OrderPanelView extends ScrollView {
         formRest.addView(linkCount, lp(-1, -2, 0, 6, 0, 0));
 
         placeBtn = Ui.primaryButton(host, "Start order", R.color.primary);
-        placeBtn.setMinHeight(Ui.dp(host, 52.0f));
+        placeBtn.setMinHeight(Ui.dp(host, DesktopActivity.isOpen() ? 48.0f : 52.0f));
         placeBtn.setTextColor(Ui.color(host, R.color.on_primary));
         placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)), 16.0f));
         placeBtn.setOnClickListener(v -> startSelected());
