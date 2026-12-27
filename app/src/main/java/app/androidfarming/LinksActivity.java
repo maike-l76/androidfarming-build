@@ -152,25 +152,10 @@ public class LinksActivity extends BaseActivity {
         frameLayout.setBackgroundColor(Ui.color(this, R.color.bg));
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        linearLayout2.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 20.0f), 0);
-        ImageButton iconButton = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
-        iconButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.LinksActivity.2
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                LinksActivity.this.finish();
-            }
-        });
-        linearLayout2.addView(iconButton);
-        TextView text = this.titleView = Ui.text(this, placeName(), 20.0f, R.color.text, true);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        layoutParams.leftMargin = Ui.dp(this, 8.0f);
-        linearLayout2.addView(text, layoutParams);
-        this.countView = Ui.text(this, "", 13.0f, R.color.muted, true);
-        linearLayout2.addView(this.countView);
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
+        this.titleView = Ui.screenTitle(this, placeName());
+        this.countView = Ui.text(this, "", Ui.TEXT_SMALL, R.color.muted, true);
+        linearLayout.addView(Ui.screenHeader(this, this.titleView, () -> finish(), this.countView),
+                new LinearLayout.LayoutParams(-1, -2));
         this.searchView = new EditText(this);
         this.searchView.setHint(getString(R.string.ui_search_links));
         this.searchView.setHintTextColor(Ui.color(this, R.color.muted));

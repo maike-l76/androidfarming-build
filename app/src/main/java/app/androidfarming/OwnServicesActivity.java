@@ -33,21 +33,9 @@ public class OwnServicesActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.color(this, R.color.bg));
 
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 16.0f), 0);
-        ImageButton back = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
-        back.setOnClickListener(v -> finish());
-        top.addView(back);
-        ImageView appLogo = new ImageView(this);
-        Ui.setPrimaryLogo(appLogo, this);
-        appLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 28.0f), Ui.dp(this, 28.0f));
-        logoLp.rightMargin = Ui.dp(this, 8.0f);
-        top.addView(appLogo, logoLp);
-        top.addView(Ui.text(this, getString(R.string.own_services_title), 20.0f, R.color.text, true));
-        root.addView(top, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
+        TextView headerTitle = Ui.screenTitle(this, getString(R.string.own_services_title));
+        root.addView(Ui.screenHeader(this, headerTitle, () -> finish(), null),
+                new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);

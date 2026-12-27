@@ -137,6 +137,43 @@ public final class Ui {
         return text;
     }
 
+    /**
+     * Consistent activity header for secondary sections. The caller owns the title view so
+     * screens with live counts or a two-line title can keep updating it after the header is built.
+     */
+    public static LinearLayout screenHeader(Context context, View titleContent, Runnable onBack, View trailing) {
+        LinearLayout shell = new LinearLayout(context);
+        shell.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(context, 8.0f), 0, dp(context, 12.0f), 0);
+
+        ImageButton back = iconButton(context, R.drawable.ic_back, R.string.back, R.color.text);
+        if (onBack == null) {
+            back.setVisibility(View.GONE);
+        } else {
+            back.setOnClickListener(v -> onBack.run());
+        }
+        row.addView(back, new LinearLayout.LayoutParams(dp(context, 48.0f), dp(context, 48.0f)));
+
+        if (titleContent != null) {
+            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, WRAP, 1.0f);
+            titleParams.leftMargin = dp(context, 8.0f);
+            row.addView(titleContent, titleParams);
+        }
+        if (trailing != null) {
+            LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(WRAP, dp(context, TOUCH_MIN + 4.0f));
+            actionParams.leftMargin = dp(context, 8.0f);
+            row.addView(trailing, actionParams);
+        }
+
+        shell.addView(row, new LinearLayout.LayoutParams(MATCH, dp(context, 56.0f)));
+        shell.addView(divider(context), new LinearLayout.LayoutParams(MATCH, Math.max(1, dp(context, 1.0f))));
+        return shell;
+    }
+
     /** Group heading above a list of cards or rows: small, muted, medium weight, with air above it. */
     public static TextView sectionTitle(Context context, CharSequence charSequence) {
         TextView text = text(context, charSequence, TEXT_SMALL, R.color.muted, true);

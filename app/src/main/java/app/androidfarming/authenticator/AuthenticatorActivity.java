@@ -147,22 +147,14 @@ public class AuthenticatorActivity extends BaseActivity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(Ui.dp(this, 8.0f), 0, Ui.dp(this, 12.0f), 0);
-        ImageButton back = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
-        back.setOnClickListener(view -> finish());
-        header.addView(back);
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(Ui.text(this, getString(R.string.auth_title), 20.0f, R.color.text, true));
-        titles.addView(Ui.text(this, getString(R.string.auth_subtitle), 12.0f, R.color.muted, false));
-        header.addView(titles, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        titles.addView(Ui.text(this, getString(R.string.auth_title), Ui.TEXT_HEADLINE, R.color.text, true));
+        titles.addView(Ui.text(this, getString(R.string.auth_subtitle), Ui.TEXT_SMALL, R.color.muted, false));
         ImageButton add = Ui.iconButton(this, R.drawable.ic_plus, R.string.auth_add, R.color.primary);
         add.setOnClickListener(view -> showEditor());
-        header.addView(add);
-        column.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        column.addView(Ui.screenHeader(this, titles, () -> finish(), add),
+                new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);

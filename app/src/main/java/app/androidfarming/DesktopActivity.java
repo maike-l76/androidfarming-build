@@ -895,9 +895,8 @@ public class DesktopActivity extends BaseActivity {
     private View buildUi() {
         final LinearLayout canvas = new LinearLayout(this);
         canvas.setOrientation(LinearLayout.HORIZONTAL);
-        GradientDrawable wallpaper = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {Ui.color(this, R.color.surface), Ui.color(this, R.color.primary_light), Ui.color(this, R.color.bg)});
-        canvas.setBackground(wallpaper);
+        // A calm, solid workspace keeps app content and floating windows visually dominant.
+        canvas.setBackgroundColor(Ui.color(this, R.color.bg));
 
         // Always build a landscape desktop workspace, even when the app was launched on a phone.
         this.canvasView = canvas;
@@ -925,6 +924,7 @@ public class DesktopActivity extends BaseActivity {
         this.navSlimWidthPx = Ui.dp(this, 56);
 
         this.desk = new FrameLayout(this);
+        this.desk.setBackgroundColor(Ui.color(this, R.color.bg));
         // A quiet app-name watermark gives the empty desktop a finished, branded feel.
         TextView watermark = Ui.text(this, getString(R.string.app_name), 38.0f, R.color.muted, true);
         watermark.setGravity(android.view.Gravity.CENTER);
@@ -934,6 +934,9 @@ public class DesktopActivity extends BaseActivity {
 
         this.navView = buildNavigationRail();
         canvas.addView(this.navView, new LinearLayout.LayoutParams(this.navWidthPx, -1));
+        View railDivider = new View(this);
+        railDivider.setBackgroundColor(Ui.color(this, R.color.outline));
+        canvas.addView(railDivider, new LinearLayout.LayoutParams(Math.max(1, Ui.dp(this, 1)), -1));
         canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
         this.runBox = buildRunDock();
         this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 62), Gravity.BOTTOM));
@@ -988,7 +991,7 @@ public class DesktopActivity extends BaseActivity {
             View item = buildNavigationItem(app);
             this.navApps.add(app);
             this.navItems.add(item);
-            menu.addView(item, new LinearLayout.LayoutParams(-1, Ui.dp(this, 42)));
+            menu.addView(item, new LinearLayout.LayoutParams(-1, Ui.dp(this, 46)));
         }
         rail.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
@@ -1136,9 +1139,9 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
         stats.setGravity(Gravity.CENTER_VERTICAL);
-        this.statRunning = statRow(stats, "Running", 0xFF3B82F6);
-        this.statQueued = statRow(stats, "Queued", 0xFFD97706);
-        this.statFollowing = statRow(stats, "Following", 0xFF8B5CF6);
+        this.statRunning = statRow(stats, "Running", Ui.color(this, R.color.success));
+        this.statQueued = statRow(stats, "Queued", Ui.color(this, R.color.warn));
+        this.statFollowing = statRow(stats, "Following", Ui.color(this, R.color.primary));
         dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
         View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
         dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 104), -1));
@@ -1461,13 +1464,13 @@ public class DesktopActivity extends BaseActivity {
         final TextView title = new TextView(this);
         title.setText(windowTitle);
         boolean accountWindow = intent.hasExtra("accountId");
-        title.setTextColor(Ui.color(this, accountWindow ? R.color.on_primary : R.color.text));
+        title.setTextColor(Ui.color(this, accountWindow ? R.color.primary_text : R.color.text));
         title.setTextSize(14.0f);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setSingleLine(true);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        // Account windows get the blue Facebook-style header, like the phone cards in the reference design.
-        title.setBackground(Ui.shape(Ui.color(this, accountWindow ? R.color.primary : R.color.chip), 0.0f));
+        // Account windows use the same restrained warm accent as the rest of the workspace.
+        title.setBackground(Ui.shape(Ui.color(this, accountWindow ? R.color.primary_light : R.color.chip), 0.0f));
         title.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 6.0f), 0);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
