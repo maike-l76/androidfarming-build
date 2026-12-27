@@ -167,7 +167,7 @@ final class OrderPanelView extends ScrollView {
             int side = Ui.dp(host, 16.0f);
             int pad = side;
             if (DesktopActivity.isOpen() && full > 0) {
-                int cap = Ui.dp(host, 920.0f);
+                int cap = Ui.dp(host, 1280.0f);
                 int colW = Math.min(cap, Math.max(0, full - 2 * side));
                 pad = Math.max(side, (full - colW) / 2);
             }
@@ -265,12 +265,26 @@ final class OrderPanelView extends ScrollView {
         selected = defaultChoice();
         bindHeader();
         if (DesktopActivity.isOpen()) {
-            // Landscape: the order form on top, the order history right below it. No tabs are needed.
+            // Landscape workspace: use two balanced work areas when there is enough width.
+            // On narrower landscape displays, keep the proven single-column flow.
             segments.setVisibility(GONE);
             content.removeAllViews();
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.addView(orderPane, lp(-1, -2, 0, 0, 0, 18));
-            content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
+            android.util.DisplayMetrics metrics = host.getResources().getDisplayMetrics();
+            float density = metrics.density > 0f ? metrics.density : 1f;
+            int workspaceWidthDp = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
+            boolean splitWorkspace = workspaceWidthDp >= 880;
+
+            if (splitWorkspace) {
+                content.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams orderParams = new LinearLayout.LayoutParams(0, -2, 1.12f);
+                orderParams.rightMargin = Ui.dp(host, 12.0f);
+                content.addView(orderPane, orderParams);
+                content.addView(historyPane, new LinearLayout.LayoutParams(0, -2, 0.88f));
+            } else {
+                content.setOrientation(LinearLayout.VERTICAL);
+                content.addView(orderPane, lp(-1, -2, 0, 0, 0, 18));
+                content.addView(historyPane, lp(-1, -2, 0, 0, 0, 0));
+            }
             orderPane.setVisibility(VISIBLE);
             historyPane.setVisibility(VISIBLE);
         }
