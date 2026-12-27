@@ -31,6 +31,7 @@ public class AccountWebActivity extends Activity {
     private int fitH = -1;
     private double fitScale = -1;
     private String winId;
+    private int runGeneration;
     private String accountId;
     private boolean run;
     /** Use the desktop site only when the activity has enough width to render it at readable size. */
@@ -132,6 +133,7 @@ public class AccountWebActivity extends Activity {
         this.desktopPage = true;
         final String url = Links.forMode(rawUrl, this.desktopPage);
         this.winId = getIntent().getStringExtra("winId");
+        this.runGeneration = getIntent().getIntExtra("runGeneration", 0);
         this.run = this.winId != null;
         this.unfollow = getIntent().getBooleanExtra("unfollow", false);
 
@@ -356,7 +358,7 @@ public class AccountWebActivity extends Activity {
         }
         this.finished = true;
         keepLogin();
-        DesktopActivity.finishRunWindow(this.winId, result);
+        DesktopActivity.finishRunWindow(this.winId, result, this.accountId, this.runGeneration);
     }
 
     /** Reasons that point at the account or its page: the page is flagged, the way a problem page always was. */
@@ -377,9 +379,9 @@ public class AccountWebActivity extends Activity {
         }
         this.finished = true;
         if (flagsAccount(reason)) {
-            DesktopActivity.flagRunWindow(this.winId, this.accountId, reason);
+            DesktopActivity.flagRunWindow(this.winId, this.accountId, reason, this.runGeneration);
         } else {
-            DesktopActivity.failRunWindow(this.winId, reason);
+            DesktopActivity.failRunWindow(this.winId, reason, this.accountId, this.runGeneration);
         }
     }
 

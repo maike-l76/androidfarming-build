@@ -1,5 +1,11 @@
 # Android Farming: changelog
 
+## 1.10.411
+
+- Create the selected number of fixed Agent frame slots before launching WebViews. A completed or failed page releases only its Activity; the next page mounts inside that same slot, so the remaining windows do not expand, shrink or reflow during every handoff.
+- Keep the Agent number, position, card bounds and toolbar attached to the frame for the full run; destroy all reserved frames only when the run finishes or the report transition begins.
+- Bind completion, failure and timeout callbacks to the account and generation currently assigned to a reused frame, preventing late events from a previous WebView from closing or marking its replacement.
+
 ## 1.10.410
 
 - Make the Agent label and all four floating-window controls scale together from the card's width and height, so compact windows keep more visible page area and larger cards remain comfortable to use.

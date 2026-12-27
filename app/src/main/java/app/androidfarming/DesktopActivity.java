@@ -81,6 +81,12 @@ public class DesktopActivity extends BaseActivity {
         String accountId;
         boolean run;
         boolean runDone;
+        /** A fixed run frame can be waiting for its first or next account. */
+        boolean slotWaiting;
+        boolean slotOpening;
+        boolean slotHasRun;
+        int runGeneration;
+        int agentNo;
         /** The status strip across the top of an account window (null for app windows). */
         TextView statusView;
         /** Why a run window ended without a Follow (null when it finished or is still running). */
@@ -197,7 +203,7 @@ public class DesktopActivity extends BaseActivity {
 
     /** True while a run is going on in the desktop, so the mode cannot be changed now. */
     static boolean hasRunWindows() {
-        return current != null && current.runWindowCount() > 0;
+        return current != null && (current.activeLinkId != null || current.runWindowCount() > 0);
     }
 
     /** Opens the mode chosen in Settings with the switching animation, without leaving the app. */
@@ -291,8 +297,10 @@ public class DesktopActivity extends BaseActivity {
         this.retryFlagged.clear();
         this.retryPass = false;
         this.activeLinkId = linkId;
+        // A previous report or completed run must not leave old frame slots behind.
+        clearRunSlots();
         refreshTaskbar();
-        // A run shows only its windows: the other screens (settings, accounts, pages...) close by themselves.
+        // A run shows only its frames: the other screens close by themselves.
         closeNonRunWindows();
         AccountStore accountStore = AccountStore.get(this);
         List<Account> latestAccounts = accountStore.all();
@@ -329,11 +337,15 @@ public class DesktopActivity extends BaseActivity {
         int recommended = Popups.capacity(this);
         if (this.runAtOnce > recommended) {
             Toast.makeText(this,
-                    "Opening " + this.runAtOnce + " windows as requested. This device's estimated "
+                    "Opening " + this.runAtOnce + " fixed frames as requested. This device's estimated "
                             + "comfortable limit is " + recommended
                             + "; heavy pages may slow the phone.",
                     Toast.LENGTH_LONG).show();
         }
+        // Build every frame before starting a WebView. The frame count and grid stay fixed
+        // for the whole run; completed pages are replaced inside their original frame.
+        createRunSlots(this.runAtOnce);
+        tile();
         fillRunWindows();
         completeIfIdle();
     }
@@ -370,7 +382,7 @@ public class DesktopActivity extends BaseActivity {
         this.desk.postDelayed(this.runPumpTask, Math.max(0L, delayMs));
     }
 
-    /** Opens the full number of windows selected by the user, then refills each free slot. */
+    /** Opens queued accounts in already-created frame slots; it never changes the frame grid. */
     private void fillRunWindows() {
         if (this.stopping || this.activeLinkId == null || this.runQueue.isEmpty()) {
             return;
@@ -378,6 +390,10 @@ public class DesktopActivity extends BaseActivity {
         int free = this.runAtOnce - runWindowCount() - this.opening;
         int n = 0;
         while (free > 0 && !this.runQueue.isEmpty()) {
+            final DeskWindow slot = nextFreeRunSlot();
+            if (slot == null) {
+                break;
+            }
             final Account queued = this.runQueue.remove(0);
             AccountStore store = AccountStore.get(this);
             List<Account> latest = store.all();
@@ -403,12 +419,14 @@ public class DesktopActivity extends BaseActivity {
                 continue;
             }
             final Account next = found.copy();
+            slot.slotOpening = true;
             this.opening++;
             this.desk.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     DesktopActivity.this.opening = Math.max(0, DesktopActivity.this.opening - 1);
                     if (DesktopActivity.this.stopping || DesktopActivity.this.activeLinkId == null) {
+                        slot.slotOpening = false;
                         DesktopActivity.this.completeIfIdle();
                         DesktopActivity.this.refreshTaskbar();
                         return;
@@ -418,6 +436,7 @@ public class DesktopActivity extends BaseActivity {
                     Account live = AccountStore.byId(liveAccounts, next.id);
                     if (live == null || live.flagged || AccountStore.lockedOut(liveAccounts, live)
                             || MainActivity.pageUnderDisabled(liveAccounts, live) || !live.signedIn()) {
+                        slot.slotOpening = false;
                         if (live != null && !live.signedIn()) {
                             liveStore.markLoginRequired(live.id);
                         }
@@ -429,7 +448,7 @@ public class DesktopActivity extends BaseActivity {
                         refreshTaskbar();
                         return;
                     }
-                    openRunWindow(live.copy());
+                    openRunWindow(live.copy(), slot);
                 }
             }, n * openStaggerMs(DesktopActivity.this));
             n++;
@@ -438,12 +457,15 @@ public class DesktopActivity extends BaseActivity {
         refreshTaskbar();
     }
 
-    /** Remove finished WebViews immediately, then give Android a short renderer-release window before filling slots. */
+    /**
+     * A completed page releases only its WebView. The surrounding frame stays in the grid,
+     * ready for the next account; other pages are never resized to fill the gap.
+     */
     private void checkBatch() {
         this.closingBatch = true;
         for (DeskWindow win : new ArrayList<>(this.windows)) {
-            if (win.run && win.runDone) {
-                removeWindowNow(win);
+            if (win.run && win.runDone && win.accountId != null) {
+                releaseRunSlot(win);
             }
         }
         this.closingBatch = false;
@@ -496,16 +518,24 @@ public class DesktopActivity extends BaseActivity {
         String linkId = this.activeLinkId;
         this.activeLinkId = null;
         this.stopping = false;
+        // Suppress the Dashboard's return animation while the fixed run frames are removed.
+        this.reportPending = true;
+        clearRunSlots();
         finishLink(linkId);
-        this.reportPending = this.linkQueue.isEmpty();
-        refreshTaskbar();
-        if (this.reportPending) {
-            renderReport();
-        }
         if (!this.linkQueue.isEmpty()) {
+            this.reportPending = false;
             PendingRun next = this.linkQueue.remove(0);
             beginRun(next.linkId, next.accounts, next.url, next.atOnce);
+            return;
         }
+        if (runRows.isEmpty()) {
+            this.reportPending = false;
+            openApp(APPS[0]);
+            return;
+        }
+        this.reportPending = true;
+        refreshTaskbar();
+        renderReport();
     }
 
     /** Gives a link's order its final count and sends the run notice. Safe to call more than once. */
@@ -843,54 +873,282 @@ public class DesktopActivity extends BaseActivity {
         return tile;
     }
 
+    /** Counts live account activities, not the fixed frame shells waiting for their next page. */
     private int runWindowCount() {
         int n = 0;
         for (DeskWindow win : this.windows) {
-            if (win.run) {
+            if (win.run && !win.runDone && win.accountId != null) {
                 n++;
             }
         }
         return n;
     }
 
-    private void openRunWindow(Account a) {
+    /** Creates exactly the number of fixed phone frames selected for this run. */
+    private void createRunSlots(int count) {
+        for (int i = 1; i <= count; i++) {
+            createRunSlot(i);
+        }
+    }
+
+    /** One persistent frame shell. Only its embedded AccountWebActivity is replaced between pages. */
+    private DeskWindow createRunSlot(final int agentNo) {
+        String id = "win" + (++this.sequence);
+        final FrameLayout root = new FrameLayout(this);
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable border = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 14.0f));
+        border.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline_strong));
+        column.setBackground(border);
+        column.setClipToOutline(true);
+
+        final FrameLayout frame = new FrameLayout(this) {
+            @Override
+            public boolean onInterceptTouchEvent(MotionEvent ev) {
+                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    focusFrom(this);
+                }
+                return false;
+            }
+        };
+        column.addView(frame, new LinearLayout.LayoutParams(-1, -1));
+        root.addView(column, new FrameLayout.LayoutParams(-1, -1));
+
+        final LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackground(Ui.shape(android.graphics.Color.argb(200, 10, 14, 22), Ui.dp(this, 14.0f)));
+        bar.setPadding(Ui.dp(this, 4.0f), 0, Ui.dp(this, 4.0f), 0);
+
+        bar.addView(windowButton(R.drawable.ic_flag, false, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                DeskWindow win = findById(root);
+                if (win != null && win.accountId != null) {
+                    flagAccount(win.accountId);
+                    if (win.run && !win.runDone) {
+                        win.runDone = true;
+                        win.runFailed = "flagged";
+                        addRunRow(win, "Flagged", "manually flagged from its frame");
+                        removeWindow(win);
+                    }
+                }
+            }
+        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+
+        bar.addView(windowButton(R.drawable.ic_refresh, false, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                DeskWindow win = findById(root);
+                if (win != null && win.accountId != null) {
+                    reloadWindow(win);
+                }
+            }
+        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+
+        bar.addView(windowButton(R.drawable.ic_minimize, false, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                DeskWindow win = findById(root);
+                if (win != null) {
+                    minimize(win);
+                }
+            }
+        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+
+        bar.addView(windowButton(R.drawable.ic_close, true, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                DeskWindow win = findById(root);
+                if (win != null) {
+                    removeWindow(win);
+                }
+            }
+        }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
+
+        bar.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View view) {
+                DeskWindow win = findById(root);
+                if (win != null) {
+                    showWindowMenu(win, view);
+                }
+                return true;
+            }
+        });
+        FrameLayout.LayoutParams pill = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 32.0f), Gravity.BOTTOM | Gravity.END);
+        pill.setMargins(0, 0, Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
+        root.addView(bar, pill);
+
+        final TextView strip = new TextView(this);
+        strip.setSingleLine(true);
+        strip.setEllipsize(TextUtils.TruncateAt.END);
+        strip.setTextSize(9.0f);
+        strip.setTypeface(null, android.graphics.Typeface.BOLD);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 6.0f)));
+        FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 16.0f),
+                Gravity.TOP | Gravity.START);
+        stripParams.setMargins(Ui.dp(this, 3.0f), Ui.dp(this, 3.0f), 0, 0);
+        root.addView(strip, stripParams);
+
+        DeskWindow slot = new DeskWindow(ACCOUNT_APP, id, ++this.slotSeq, root, frame, bar);
+        slot.statusView = strip;
+        slot.title = "Agent " + agentNo;
+        slot.run = true;
+        slot.runDone = true;
+        slot.slotWaiting = true;
+        slot.agentNo = agentNo;
+        slot.runFailed = null;
+        this.windows.add(slot);
+        this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
+
+        root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l != or - ol || b - t != ob - ot) {
+                    fitWindowButtons(bar, r - l, b - t);
+                    fitAgentLabel(strip, r - l, b - t);
+                }
+            }
+        });
+        addWaitingPlaceholder(slot);
+        paintStatusStrip(slot, agentNo);
+        return slot;
+    }
+
+    /** A light placeholder makes the reserved frame visible without leaving a dead/blank gap. */
+    private void addWaitingPlaceholder(DeskWindow slot) {
+        if (slot == null || slot.frame == null) {
+            return;
+        }
+        slot.frame.removeAllViews();
+        TextView waiting = Ui.text(this,
+                slot.slotHasRun ? "Waiting for next page" : "Waiting for page",
+                11.0f, R.color.muted, false);
+        waiting.setGravity(Gravity.CENTER);
+        waiting.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        waiting.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
+        slot.frame.addView(waiting, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    /** Returns the next reserved frame that is not occupied or already waiting to launch. */
+    private DeskWindow nextFreeRunSlot() {
+        DeskWindow best = null;
+        for (DeskWindow win : this.windows) {
+            if (win.run && win.slotWaiting && win.accountId == null
+                    && !win.slotOpening && !win.removed
+                    && (best == null || win.agentNo < best.agentNo)) {
+                best = win;
+            }
+        }
+        return best;
+    }
+
+    /** Starts a new page Activity inside the exact same frame/root/id, preserving the card's bounds. */
+    private boolean mountRunAccount(DeskWindow slot, Account account) {
+        int generation = slot.runGeneration + 1;
         Intent intent = new Intent(this, AccountWebActivity.class);
-        intent.putExtra("accountId", a.id);
-        intent.putExtra("cookies", a.cookies);
+        intent.putExtra("winId", slot.id);
+        intent.putExtra("runGeneration", generation);
+        intent.putExtra("accountId", account.id);
+        intent.putExtra("cookies", account.cookies);
         intent.putExtra("url", this.runUrl);
-        // A "Remove followers" run presses Unfollow in its windows instead of Follow.
-        intent.putExtra("unfollow", this.activeLinkId != null && this.activeLinkId.startsWith(RunStore.UNFOLLOW_PREFIX));
-        DeskWindow win = openWindowWith(ACCOUNT_APP, intent, a.name == null ? a.id : a.name);
-        if (win == null) {
-            // Window creation can fail before a DeskWindow exists. Preserve the page in the retry
-            // queue instead of silently losing it after it has already been removed from runQueue.
-            if (!this.retryPass && a.signedIn()) {
-                this.retryFailed.add(a.id);
+        intent.putExtra("unfollow", this.activeLinkId != null
+                && this.activeLinkId.startsWith(RunStore.UNFOLLOW_PREFIX));
+
+        Window window = this.manager.startActivity(slot.id, intent);
+        if (window == null) {
+            return false;
+        }
+        View content = window.getDecorView();
+        ViewGroup oldParent = (ViewGroup) content.getParent();
+        if (oldParent != null) {
+            oldParent.removeView(content);
+        }
+        slot.frame.removeAllViews();
+        slot.frame.addView(content, new FrameLayout.LayoutParams(-1, -1));
+
+        slot.intent = intent;
+        slot.title = account.name == null ? account.id : account.name;
+        slot.accountId = account.id;
+        slot.linkId = this.activeLinkId;
+        slot.run = true;
+        slot.runDone = false;
+        slot.runFailed = null;
+        slot.slotWaiting = false;
+        slot.slotOpening = false;
+        slot.slotHasRun = true;
+        slot.runGeneration = generation;
+        slot.removed = false;
+        slot.root.setAlpha(1.0f);
+        if (!slot.minimized) {
+            slot.root.setVisibility(View.VISIBLE);
+            slot.root.bringToFront();
+        }
+        paintStatusStrip(slot, slot.agentNo);
+        return true;
+    }
+
+    /** Destroys only the Activity inside a run frame; the frame/root itself remains in place. */
+    private void releaseRunSlot(DeskWindow slot) {
+        if (slot == null || !slot.run) {
+            return;
+        }
+        if (slot.accountId != null) {
+            try {
+                this.manager.destroyActivity(slot.id, true);
+            } catch (RuntimeException ignored) {
+                // The slot remains usable even if Android already destroyed its Activity.
+            }
+            slot.frame.removeAllViews();
+            slot.accountId = null;
+            slot.intent = null;
+            slot.linkId = null;
+            slot.title = "Agent " + slot.agentNo;
+        }
+        slot.slotOpening = false;
+        slot.slotWaiting = true;
+        addWaitingPlaceholder(slot);
+        paintStatusStrip(slot, slot.agentNo);
+        updateKeepAwake();
+    }
+
+    /** Opens an account in its reserved frame, or leaves the same frame ready if startup fails. */
+    private void openRunWindow(Account account, DeskWindow slot) {
+        if (slot == null || !mountRunAccount(slot, account)) {
+            if (slot != null) {
+                slot.slotOpening = false;
+                slot.runDone = true;
+                slot.runFailed = "open";
+                slot.slotWaiting = true;
+                addWaitingPlaceholder(slot);
+                paintStatusStrip(slot, slot.agentNo);
+            }
+            if (!this.retryPass && account.signedIn()) {
+                this.retryFailed.add(account.id);
             } else {
-                runRows.add(new RunRow(a.name == null ? a.id : a.name,
-                        "Not opened", "The floating window could not be created after retry.",
+                runRows.add(new RunRow(account.name == null ? account.id : account.name,
+                        "Not opened", "The fixed frame could not start this page after retry.",
                         System.currentTimeMillis()));
             }
             checkBatch();
             return;
         }
-        win.run = true;
-        win.accountId = a.id;
-        win.linkId = this.activeLinkId;
-        final String watchedId = win.id;
+
+        final int generation = slot.runGeneration;
+        final String accountId = account.id;
         this.desk.postDelayed(new Runnable() {
             @Override
             public void run() {
-                for (DeskWindow w : DesktopActivity.this.windows) {
-                    if (w.id.equals(watchedId) && !w.runDone) {
-                        // Too slow: the window is marked timed out, so its slot goes to the next account.
-                        failRunWindow(watchedId, "timeout");
-                        return;
-                    }
+                if (slot.run && slot.runGeneration == generation && !slot.runDone
+                        && accountId.equals(slot.accountId)) {
+                    // Too slow: release this Activity but preserve its frame for the next account.
+                    failRunWindow(slot.id, "timeout", accountId, generation);
                 }
             }
         }, RUN_WINDOW_TIMEOUT_MS);
-        // The window was placed before it was known to be a run window: lay the desktop out again.
         tile();
         updateKeepAwake();
         refreshTaskbar();
@@ -1554,7 +1812,7 @@ public class DesktopActivity extends BaseActivity {
         } else {
             statusColor = 0xFF93C5FD;
         }
-        String head = "Agent " + index;
+        String head = "Agent " + (win.agentNo > 0 ? win.agentNo : index);
         String tail = "  " + status + reason;
         android.text.SpannableString text = new android.text.SpannableString(head + tail);
         text.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), 0, head.length(), 0);
@@ -1568,6 +1826,9 @@ public class DesktopActivity extends BaseActivity {
     private String runStatus(DeskWindow win) {
         if (win.runFailed != null) {
             return "Failed";
+        }
+        if (win.slotWaiting) {
+            return win.slotHasRun ? "Done" : "Queued";
         }
         if (win.runDone) {
             return "Done";
@@ -2065,7 +2326,7 @@ public class DesktopActivity extends BaseActivity {
     private static final App ACCOUNT_APP = new App(AccountWebActivity.class, 0, null, R.drawable.ic_s_user);
 
     /** A run window whose page has no Follow button: the page is flagged and the window closes. */
-    static void flagRunWindow(final String winId, final String accountId, final String reason) {
+    static void flagRunWindow(final String winId, final String accountId, final String reason, final int runGeneration) {
         final DesktopActivity desk = current;
         if (desk == null) {
             return;
@@ -2074,7 +2335,13 @@ public class DesktopActivity extends BaseActivity {
             @Override
             public void run() {
                 for (DeskWindow win : new ArrayList<>(desk.windows)) {
-                    if (win.id.equals(winId)) {
+                    if (win.id.equals(winId) && accountId != null && accountId.equals(win.accountId)
+                            && win.runGeneration == runGeneration) {
+                        if (win.runDone) {
+                            return;
+                        }
+                        win.runDone = true;
+                        win.runFailed = reason;
                         addRunRow(win, "Flagged", reasonText(reason));
                         if (accountId != null && "login".equals(reason)) {
                             AccountStore.get(desk).markLoginRequired(accountId);
@@ -2099,8 +2366,9 @@ public class DesktopActivity extends BaseActivity {
         });
     }
 
-    /** Called by a run window when its page is done: the window closes and the next account opens. */
-    static void finishRunWindow(final String winId, final String result) {
+    /** Called by the current Activity in a frame when its page is done. */
+    static void finishRunWindow(final String winId, final String result, final String accountId,
+                                final int runGeneration) {
         final DesktopActivity desk = current;
         if (desk == null) {
             return;
@@ -2109,7 +2377,8 @@ public class DesktopActivity extends BaseActivity {
             @Override
             public void run() {
                 for (DeskWindow win : new ArrayList<>(desk.windows)) {
-                    if (win.id.equals(winId)) {
+                    if (win.id.equals(winId) && accountId != null && accountId.equals(win.accountId)
+                            && win.runGeneration == runGeneration) {
                         if (win.runDone) {
                             return;
                         }
@@ -2156,7 +2425,8 @@ public class DesktopActivity extends BaseActivity {
     }
 
     /** A run window that ended without a Follow (login, error, no confirmation). Not counted; the batch goes on. */
-    static void failRunWindow(final String winId, final String reason) {
+    static void failRunWindow(final String winId, final String reason, final String accountId,
+                              final int runGeneration) {
         final DesktopActivity desk = current;
         if (desk == null) {
             return;
@@ -2165,7 +2435,11 @@ public class DesktopActivity extends BaseActivity {
             @Override
             public void run() {
                 for (DeskWindow win : new ArrayList<>(desk.windows)) {
-                    if (win.id.equals(winId)) {
+                    if (win.id.equals(winId) && accountId != null && accountId.equals(win.accountId)
+                            && win.runGeneration == runGeneration) {
+                        if (win.runDone) {
+                            return;
+                        }
                         win.runDone = true;
                         win.runFailed = reason;
                         addRunRow(win, "Not followed", reasonText(reason));
@@ -2505,9 +2779,29 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void removeWindow(DeskWindow win) {
+        if (win.run) {
+            if (!win.runDone) {
+                win.runDone = true;
+                win.runFailed = "closed";
+                addRunRow(win, "Not followed", "The frame was closed manually.");
+            }
+            releaseRunSlot(win);
+            if (!this.closingBatch) {
+                checkBatch();
+            }
+            refreshTaskbar();
+            updateKeepAwake();
+            return;
+        }
         removeWindowNow(win);
-        if (win.run && !this.closingBatch) {
-            checkBatch();
+    }
+
+    /** Removes the fixed frame grid only after the entire run/report transition is complete. */
+    private void clearRunSlots() {
+        for (DeskWindow win : new ArrayList<>(this.windows)) {
+            if (win.run) {
+                removeWindowNow(win);
+            }
         }
     }
 
@@ -2571,7 +2865,7 @@ public class DesktopActivity extends BaseActivity {
                 other.runDone = true;
                 other.runFailed = "login";
                 addRunRow(other, "Moved to Repair", "Sign-in is needed for this account.");
-                removeWindowNow(other);
+                releaseRunSlot(other);
             }
         }
         this.closingBatch = wasClosingBatch;
@@ -2594,7 +2888,7 @@ public class DesktopActivity extends BaseActivity {
 
     /** While any run window is open the phone stays awake, so the run is not interrupted. */
     private void updateKeepAwake() {
-        if (runWindowCount() > 0) {
+        if (this.activeLinkId != null || runWindowCount() > 0) {
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
