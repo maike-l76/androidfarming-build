@@ -797,10 +797,7 @@ public abstract class BrowserActivity extends BaseActivity {
                 final String src = hit.getExtra();
                 if ((type == WebView.HitTestResult.IMAGE_TYPE || type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)
                         && src != null && (src.startsWith("https://") || src.startsWith("data:") || src.startsWith("blob:"))) {
-                    new android.app.AlertDialog.Builder(this)
-                            .setItems(new CharSequence[]{getString(R.string.save_image)},
-                                    (d, which) -> startDownload(src, this.web.getSettings().getUserAgentString(), null, "image/jpeg"))
-                            .show();
+                    startDownload(src, this.web.getSettings().getUserAgentString(), null, "image/jpeg");
                     return true;
                 }
             } catch (Throwable ignored) {

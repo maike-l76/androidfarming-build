@@ -54,7 +54,7 @@ public class OwnServicesActivity extends BaseActivity {
         add.setMinHeight(Ui.dp(this, 52.0f));
         add.setElevation(Ui.dp(this, 2.0f));
         add.setClipToOutline(true);
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(add, 16.0f);
         add.setOnClickListener(v -> showEditor(null));
         content.addView(add, lp(-1, Ui.dp(this, 52.0f), 0, 0, 0, 16));
 
@@ -78,7 +78,7 @@ public class OwnServicesActivity extends BaseActivity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_L), Ui.RADIUS_L));
         card.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(this, 20.0f);
+        Ui.roundOutline(card, 20.0f);
         int pad = Ui.dp(this, 20.0f);
         card.setPadding(pad, pad, pad, pad);
 

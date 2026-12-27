@@ -145,22 +145,7 @@ public class DesktopActivity extends BaseActivity {
     private static long pendingAt;
     /** The canvas and its panels, so the side panels can be sized to the free width. */
     private LinearLayout canvasView;
-    private View navView;
-    private final List<App> navApps = new ArrayList<>();
-    private final List<View> navItems = new ArrayList<>();
-    private App selectedApp;
-    /** The rail shows icons only while pages are running and the Dashboard window is tucked away. */
-    private boolean navCollapsed;
-    /** The collapse state the rail's width and labels were last set to, so it is only changed when it flips. */
-    private Boolean navCollapseApplied;
-    private boolean navBuiltCollapsed;
-    private TextView navBrandName;
-    private TextView navFooter;
-    private int navFullWidthPx;
-    private int navSlimWidthPx;
     private int lastRunCount;
-    private int navWidthPx;
-    private boolean compactNavigation;
     /** Scale of the side panels' items: 1 at the normal width, up to 1.8 when the windows leave room. */
     private float sideScale = 1f;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
@@ -689,17 +674,40 @@ public class DesktopActivity extends BaseActivity {
             badge.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 7.0f), Ui.dp(this, 8.0f), Ui.dp(this, 7.0f));
             badge.setBackground(Ui.shape(0x1F000000 | (color & 0x00FFFFFF), Ui.dp(this, 8.0f)));
             badge.setOnClickListener(v -> {
-                final String[] choices = {"Done", "Pending", "Failed"};
-                new android.app.AlertDialog.Builder(this)
-                        .setTitle("Manually verify: " + r.name)
-                        .setMessage("Check the page yourself, then choose its correct status. The system result is shown as unverified.")
-                        .setItems(choices, (dialog, which) -> {
-                            r.status = choices[which];
-                            renderReport();
-                            refreshTaskbar();
-                        })
-                        .setNegativeButton("Cancel", null)
-                        .show();
+                LinearLayout box = new LinearLayout(this);
+                box.setOrientation(LinearLayout.VERTICAL);
+                box.addView(Ui.text(this, "Manually verify: " + r.name, 19.0f, R.color.text, true));
+                TextView msg = Ui.text(this, "Check the page yourself, then choose its correct status. The system result is shown as unverified.", 14.0f, R.color.muted, false);
+                msg.setLineSpacing(0.0f, 1.2f);
+                LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(-1, -2);
+                msgLp.topMargin = Ui.dp(this, 8.0f);
+                box.addView(msg, msgLp);
+                String[] choices = {"Done", "Pending", "Failed"};
+                final android.app.Dialog[] holder = new android.app.Dialog[1];
+                for (String c : choices) {
+                    TextView b = Ui.tonalButton(this, c);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                    lp.topMargin = Ui.dp(this, 8.0f);
+                    box.addView(b, lp);
+                    b.setOnClickListener(v2 -> {
+                        r.status = c;
+                        renderReport();
+                        refreshTaskbar();
+                        if (holder[0] != null) {
+                            holder[0].dismiss();
+                        }
+                    });
+                }
+                TextView cancel = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
+                LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(-1, -2);
+                cancelLp.topMargin = Ui.dp(this, 8.0f);
+                box.addView(cancel, cancelLp);
+                cancel.setOnClickListener(v2 -> {
+                    if (holder[0] != null) {
+                        holder[0].dismiss();
+                    }
+                });
+                holder[0] = Ui.modal(this, box);
             });
             row.addView(badge, new LinearLayout.LayoutParams(-2, -2));
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
@@ -1242,7 +1250,6 @@ public class DesktopActivity extends BaseActivity {
 
     /** Keep the desktop canvas in the device's actual dp size so controls retain normal touch targets. */
     private static final int NAV_DP = 150;
-    private static final int NAV_SLIM_DP = 64;
 
     private View buildUi() {
         final LinearLayout canvas = new LinearLayout(this);
@@ -1256,29 +1263,9 @@ public class DesktopActivity extends BaseActivity {
         float density = metrics.density > 0f ? metrics.density : 1f;
         int canvasW = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
         int canvasH = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
-        // Phones use an icon-only rail so navigation does not consume half of the workspace.
-        int navWidthDp;
-        if (canvasW < 520) {
-            navWidthDp = 56;
-            this.compactNavigation = true;
-        } else if (canvasW < 800) {
-            navWidthDp = 142;
-            this.compactNavigation = false;
-        } else if (canvasW < 1100) {
-            navWidthDp = 170;
-            this.compactNavigation = false;
-        } else {
-            navWidthDp = 190;
-            this.compactNavigation = false;
-        }
-        this.navWidthPx = Ui.dp(this, navWidthDp);
-        this.navFullWidthPx = this.navWidthPx;
-        this.navSlimWidthPx = Ui.dp(this, 56);
-
-        this.desk = new FrameLayout(this);
+this.desk = new FrameLayout(this);
         this.desk.setBackgroundColor(Ui.color(this, R.color.bg));
-        // Minimal Computer workspace: no brand header, navigation rail or decorative watermark.
-        // The work area takes the full screen; the compact run dock overlays only its bottom edge.
+        // Minimal Computer workspace: full-screen work area, compact run dock overlays the bottom edge.
         canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, -1));
         this.runBox = buildRunDock();
         this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44), Gravity.BOTTOM));
@@ -1296,147 +1283,8 @@ public class DesktopActivity extends BaseActivity {
         return stage;
     }
 
-    /** Permanent app navigation: every section opens as a desktop window. */
-    private View buildNavigationRail() {
-        LinearLayout rail = new LinearLayout(this);
-        rail.setOrientation(LinearLayout.VERTICAL);
-        rail.setBackgroundColor(Ui.color(this, R.color.surface));
-        int sidePad = Ui.dp(this, 9);
-        rail.setPadding(sidePad, Ui.dp(this, 10), sidePad, Ui.dp(this, 8));
 
-        LinearLayout brand = new LinearLayout(this);
-        brand.setOrientation(LinearLayout.HORIZONTAL);
-        brand.setGravity(Gravity.CENTER_VERTICAL);
-        brand.setPadding(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 2), Ui.dp(this, 12));
-        ImageView logo = new ImageView(this);
-        Ui.setPrimaryLogo(logo, this);
-        brand.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
-        TextView brandName = Ui.text(this, getString(R.string.app_name), 14.0f, R.color.text, true);
-        brandName.setSingleLine(true);
-        brandName.setEllipsize(TextUtils.TruncateAt.END);
-        brandName.setVisibility(this.compactNavigation ? View.GONE : View.VISIBLE);
-        this.navBrandName = brandName;
-        LinearLayout.LayoutParams brandTextLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        brandTextLp.leftMargin = Ui.dp(this, 7);
-        brand.addView(brandName, brandTextLp);
-        rail.addView(brand, new LinearLayout.LayoutParams(-1, -2));
-        rail.addView(Ui.divider(this));
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout menu = new LinearLayout(this);
-        menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
-        scroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
-        for (App app : APPS) {
-            View item = buildNavigationItem(app);
-            this.navApps.add(app);
-            this.navItems.add(item);
-            menu.addView(item, new LinearLayout.LayoutParams(-1, Ui.dp(this, 48)));
-        }
-        rail.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-
-        rail.addView(Ui.divider(this));
-        TextView footer = Ui.text(this, "COMPUTER · LANDSCAPE", 9.0f, R.color.muted, true);
-        footer.setGravity(Gravity.CENTER);
-        footer.setSingleLine(true);
-        footer.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 2));
-        rail.addView(footer, new LinearLayout.LayoutParams(-1, -2));
-        this.navFooter = footer;
-        return rail;
-    }
-
-    /**
-     * Auto-collapses the sidebar to an icon-only rail while pages are running, so the workspace keeps
-     * as much room as possible for the open windows; it comes back full width, with text labels, once
-     * the run stops or the opening batch finishes. Phones that already use the slim icon rail
-     * (compactNavigation) are left as they are: they have nothing further to collapse.
-     */
-    private void applyNavCollapse() {
-        if (this.navView == null || this.compactNavigation) {
-            return;
-        }
-        boolean collapse = this.navCollapsed;
-        if (this.navCollapseApplied != null && this.navCollapseApplied == collapse) {
-            return;
-        }
-        this.navCollapseApplied = collapse;
-        ViewGroup.LayoutParams params = this.navView.getLayoutParams();
-        int targetWidth = collapse ? this.navSlimWidthPx : this.navFullWidthPx;
-        if (params != null) {
-            params.width = targetWidth;
-            this.navView.setLayoutParams(params);
-        }
-        if (this.navBrandName != null) {
-            this.navBrandName.setVisibility(collapse ? View.GONE : View.VISIBLE);
-        }
-        if (this.navFooter != null) {
-            this.navFooter.setVisibility(collapse ? View.GONE : View.VISIBLE);
-        }
-        for (View item : this.navItems) {
-            Object tag = item.getTag();
-            if (tag instanceof View[]) {
-                View[] parts = (View[]) tag;
-                if (parts.length > 1 && parts[1] != null) {
-                    parts[1].setVisibility(collapse ? View.GONE : View.VISIBLE);
-                }
-            }
-        }
-    }
-
-    private View buildNavigationItem(final App app) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.HORIZONTAL);
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setMinimumHeight(Ui.dp(this, 48.0f));
-        item.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 6), 0);
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(app.iconRes);
-        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        item.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
-        TextView label = Ui.text(this, getString(app.titleRes), 13.0f, R.color.text, false);
-        label.setSingleLine(true);
-        label.setEllipsize(TextUtils.TruncateAt.END);
-        label.setVisibility(this.compactNavigation ? View.GONE : View.VISIBLE);
-        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        labelLp.leftMargin = Ui.dp(this, 8);
-        item.addView(label, labelLp);
-        item.setContentDescription(getString(app.titleRes));
-        item.setTooltipText(getString(app.titleRes));
-        item.setClickable(true);
-        item.setFocusable(true);
-        item.setOnClickListener(v -> {
-            Haptics.click(v);
-            openApp(app);
-        });
-        item.setTag(new View[]{icon, label});
-        return item;
-    }
-
-    private void selectNavigationItem(App app) {
-        this.selectedApp = app;
-        for (int i = 0; i < this.navItems.size(); i++) {
-            View item = this.navItems.get(i);
-            boolean selected = this.navApps.get(i) == app;
-            item.setBackground(Ui.ripple(this,
-                    Ui.shape(Ui.color(this, selected ? R.color.primary_soft : R.color.surface), Ui.dp(this, 9)),
-                    9));
-            Object tag = item.getTag();
-            if (tag instanceof View[]) {
-                View[] parts = (View[]) tag;
-                int color = Ui.color(this, selected ? R.color.primary_text : R.color.muted);
-                if (parts[0] instanceof ImageView) {
-                    ((ImageView) parts[0]).setColorFilter(color);
-                }
-                if (parts[1] instanceof TextView) {
-                    TextView text = (TextView) parts[1];
-                    text.setTextColor(Ui.color(this, selected ? R.color.primary_text : R.color.text));
-                    text.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-                }
-            }
-        }
-    }
 
     /**
      * Keep the desktop canvas at the stage's real size. Scaling the complete canvas to fit
@@ -1472,7 +1320,6 @@ public class DesktopActivity extends BaseActivity {
 
     /** Bottom run dock: a clear live status bar with consistent touch targets and a quiet, rounded surface. */
     private View buildRunDock() {
-        this.navBuiltCollapsed = false;
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER_VERTICAL);
@@ -1514,11 +1361,6 @@ public class DesktopActivity extends BaseActivity {
         dock.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
 
-        View admin = dockTextButton("Admin  ↗", v -> startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)));
-        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 34));
-        adminLp.leftMargin = Ui.dp(this, 4);
-        dock.addView(admin, adminLp);
-
         dock.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int left, int top, int right, int bottom,
@@ -1536,7 +1378,7 @@ public class DesktopActivity extends BaseActivity {
 
     /** Scales the run dock with the real landscape area, keeping it slim on every screen size. */
     private void fitRunDock(LinearLayout dock, int widthPx, int heightPx) {
-        if (widthPx <= 0 || heightPx <= 0 || dock.getChildCount() < 5) {
+        if (widthPx <= 0 || heightPx <= 0 || dock.getChildCount() < 4) {
             return;
         }
         float density = getResources().getDisplayMetrics().density;
@@ -1631,27 +1473,6 @@ public class DesktopActivity extends BaseActivity {
 
     /** One line of the control panel: a coloured dot, the label and the number on the right. */
     private TextView statRow(LinearLayout parent, String label, int color) {
-        if (this.navBuiltCollapsed) {
-            LinearLayout cell = new LinearLayout(this);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER);
-            TextView num = new TextView(this);
-            num.setText("0");
-            num.setTextSize(16.0f);
-            num.setTypeface(null, android.graphics.Typeface.BOLD);
-            num.setTextColor(color);
-            cell.addView(num, new LinearLayout.LayoutParams(-2, -2));
-            TextView tiny = new TextView(this);
-            tiny.setText(label);
-            tiny.setSingleLine(true);
-            tiny.setTextSize(10.5f);
-            tiny.setTextColor(Ui.color(this, R.color.muted));
-            cell.addView(tiny, new LinearLayout.LayoutParams(-2, -2));
-            LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(-1, -2);
-            cellLp.bottomMargin = Ui.dp(this, 4.0f);
-            parent.addView(cell, cellLp);
-            return num;
-        }
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1688,19 +1509,13 @@ public class DesktopActivity extends BaseActivity {
         icon.setImageResource(iconRes);
         icon.setImageTintList(ColorStateList.valueOf(Ui.color(this, R.color.text)));
         pill.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f)));
-        if (this.navBuiltCollapsed) {
-            pill.setGravity(Gravity.CENTER);
-            pill.setPadding(0, 0, 0, 0);
-            pill.setContentDescription(text);
-        } else {
-            TextView label = new TextView(this);
-            label.setText(text);
-            label.setTextColor(Ui.color(this, R.color.text));
-            label.setTextSize(13.0f);
-            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
-            labelParams.leftMargin = Ui.dp(this, 10.0f);
-            pill.addView(label, labelParams);
-        }
+        TextView label = new TextView(this);
+        label.setText(text);
+        label.setTextColor(Ui.color(this, R.color.text));
+        label.setTextSize(13.0f);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
+        labelParams.leftMargin = Ui.dp(this, 10.0f);
+        pill.addView(label, labelParams);
         pill.setClickable(true);
         pill.setOnClickListener(v -> {
             Haptics.click(v);
@@ -1875,14 +1690,10 @@ public class DesktopActivity extends BaseActivity {
                 removeWindow(existing);
             } else {
                 focus(existing);
-                selectNavigationItem(app);
                 return;
             }
         }
         openWindow(app);
-        if (find(app.type) != null) {
-            selectNavigationItem(app);
-        }
     }
 
     private DeskWindow find(Class<?> type) {
@@ -2079,17 +1890,9 @@ public class DesktopActivity extends BaseActivity {
         this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
         // Embedded browser windows appear at their final bounds: scaling them while their
         // WebView is starting makes first touch coordinates and rendering feel unstable.
-        if (accountWindow) {
-            root.setAlpha(1f);
-            root.setScaleX(1f);
-            root.setScaleY(1f);
-        } else {
-            root.setAlpha(0f);
-            root.setScaleX(0.94f);
-            root.setScaleY(0.94f);
-            root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-        }
+        root.setAlpha(1f);
+        root.setScaleX(1f);
+        root.setScaleY(1f);
         focus(win);
         tile();
         return win;
@@ -2118,34 +1921,34 @@ public class DesktopActivity extends BaseActivity {
     /** Long-press on a window's title bar: the settings that apply to this one window. */
     private void showWindowMenu(final DeskWindow win, View anchor) {
         final Account account = win.accountId != null ? AccountStore.get(this).find(win.accountId) : null;
-        android.widget.PopupMenu popup = new android.widget.PopupMenu(this, anchor);
-        popup.getMenu().add(0, 1, 0, "Reload");
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(Ui.text(this, "Window options", 19.0f, R.color.text, true));
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        Runnable dismiss = () -> { if (holder[0] != null) holder[0].dismiss(); };
+        TextView reloadBtn = Ui.tonalButton(this, "Reload");
+        reloadBtn.setOnClickListener(v -> { reloadWindow(win); dismiss.run(); });
+        LinearLayout.LayoutParams reloadLp = new LinearLayout.LayoutParams(-1, -2);
+        reloadLp.topMargin = Ui.dp(this, 10.0f);
+        box.addView(reloadBtn, reloadLp);
         if (account != null) {
-            popup.getMenu().add(0, 2, 1, "Rename");
-            popup.getMenu().add(0, 3, 2, "Credentials");
+            TextView renameBtn = Ui.tonalButton(this, "Rename");
+            renameBtn.setOnClickListener(v -> { Dialogs.rename(this, account, false, null); dismiss.run(); });
+            LinearLayout.LayoutParams renameLp = new LinearLayout.LayoutParams(-1, -2);
+            renameLp.topMargin = Ui.dp(this, 8.0f);
+            box.addView(renameBtn, renameLp);
+            TextView credBtn = Ui.tonalButton(this, "Credentials");
+            credBtn.setOnClickListener(v -> { askCredentials(account); dismiss.run(); });
+            LinearLayout.LayoutParams credLp = new LinearLayout.LayoutParams(-1, -2);
+            credLp.topMargin = Ui.dp(this, 8.0f);
+            box.addView(credBtn, credLp);
         }
-        popup.getMenu().add(0, 4, 3, "Close");
-        popup.setOnMenuItemClickListener(new android.widget.PopupMenu.OnMenuItemClickListener() {
-            @Override
-            public boolean onMenuItemClick(android.view.MenuItem item) {
-                switch (item.getItemId()) {
-                    case 1:
-                        DesktopActivity.this.reloadWindow(win);
-                        break;
-                    case 2:
-                        Dialogs.rename(DesktopActivity.this, account, false, null);
-                        break;
-                    case 3:
-                        DesktopActivity.this.askCredentials(account);
-                        break;
-                    default:
-                        DesktopActivity.this.removeWindow(win);
-                        break;
-                }
-                return true;
-            }
-        });
-        popup.show();
+        TextView closeBtn = Ui.primaryButton(this, "Close", R.color.danger);
+        closeBtn.setOnClickListener(v -> { removeWindow(win); dismiss.run(); });
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(-1, -2);
+        closeLp.topMargin = Ui.dp(this, 10.0f);
+        box.addView(closeBtn, closeLp);
+        holder[0] = Ui.modal(this, box);
     }
 
     private Account pendingCredentials;
@@ -2631,8 +2434,6 @@ public class DesktopActivity extends BaseActivity {
                 (win.run ? runs : apps).add(win);
             }
         }
-        this.navCollapsed = apps.isEmpty() && !runs.isEmpty();
-        applyNavCollapse();
         // Controls are docked below the running windows; they do not occupy a side rail.
         Collections.sort(apps, (a, b) -> a.slot - b.slot);
         Collections.sort(runs, (a, b) -> a.slot - b.slot);

@@ -58,8 +58,6 @@ public class MainActivity extends BaseActivity {
     private LinearLayout selectBar;
     private TextView selectCount;
     private boolean selecting;
-    /** The group chosen on the Accounts list (GroupUi.ALL shows every account). */
-    private String groupFilter = GroupUi.ALL;
     private TextView selectGroup;
     private TextView selectExport;
     /** Whether the "Limited accounts" group at the end of the Accounts list is open. */
@@ -68,7 +66,6 @@ public class MainActivity extends BaseActivity {
     private final java.util.Set<View> wideViews = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<View, Boolean>());
     private AccountStore store;
     private TextView subtitleView;
-    private LinearLayout tabBar;
     private FrameLayout drawerOverlay;
     private LinearLayout drawerPanel;
     private View drawerScrim;
@@ -82,8 +79,6 @@ public class MainActivity extends BaseActivity {
 
     private String activeSection = "accounts";
     private boolean repairMode;
-    private String tab = "accounts";
-    private final TextView[] tabViews = new TextView[3];
     private boolean addVisible = true;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
 
@@ -170,7 +165,6 @@ public class MainActivity extends BaseActivity {
     public void onResume() {
         super.onResume();
         this.opening = false;
-        this.tabBar.setVisibility(View.GONE);
         this.orderActive = false;
         try {
             refresh();
@@ -259,9 +253,8 @@ public class MainActivity extends BaseActivity {
         headerDivider.setVisibility(computerMode ? View.GONE : View.VISIBLE);
         screen.addView(headerDivider);
 
-        // Keep the existing tab state logic, but remove the visible tab strip.
-        buildTabs();
-        this.tabBar.setVisibility(View.GONE);
+        // The existing tab state (accounts/pages) is kept; the old tab strip was never shown.
+
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -321,7 +314,7 @@ public class MainActivity extends BaseActivity {
         this.addButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         this.addButton.setElevation(Ui.dp(this, 2.0f));
         this.addButton.setClipToOutline(true);
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(this.addButton, 16.0f);
         this.addButton.setOnClickListener(v -> onAdd());
         bottom.addView(this.addButton, new LinearLayout.LayoutParams(-1, Ui.dp(this, 52)));
         TextView copyright = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
@@ -338,7 +331,7 @@ public class MainActivity extends BaseActivity {
         this.selectBar.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
         this.selectBar.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_L), Ui.RADIUS_L));
         this.selectBar.setElevation(Ui.dp(this, 4));
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(this.selectBar, 16.0f);
         this.selectBar.setVisibility(View.GONE);
 
         TextView cancel = Ui.textButton(this, getString(R.string.cancel), R.color.muted);
@@ -433,8 +426,6 @@ public class MainActivity extends BaseActivity {
                 openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.own_services_title), () ->
                 openDrawerActivity(new Intent(this, OwnServicesActivity.class)));
-        addDrawerItem(menu, R.drawable.ic_account_check, "Local Text Scan Lab", () ->
-                openDrawerActivity(new Intent(this, TextScanLabActivity.class)));
 
         addDrawerSection(menu, "APP");
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.desk_settings), () ->
@@ -526,54 +517,6 @@ public class MainActivity extends BaseActivity {
         }
     }
 
-    private View buildTabs() {
-        this.tabBar = new LinearLayout(this);
-        this.tabBar.setOrientation(LinearLayout.HORIZONTAL);
-        this.tabBar.setGravity(Gravity.CENTER_VERTICAL);
-        this.tabBar.setBackgroundColor(Ui.color(this, R.color.bg));
-        String[] keys = {"accounts", "pages", "settings"};
-        String[] labels = {getString(R.string.main_accounts), getString(R.string.main_pages), getString(R.string.desk_settings)};
-        for (int i = 0; i < keys.length; i++) {
-            final String key = keys[i];
-            TextView item = Ui.text(this, labels[i], Ui.TEXT_BODY, R.color.muted, true);
-            item.setGravity(Gravity.CENTER);
-            item.setSingleLine(true);
-            item.setClickable(true);
-            item.setOnClickListener(v -> {
-                if ("settings".equals(key)) {
-                    startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-                } else if (!MainActivity.this.tab.equals(key)) {
-                    MainActivity.this.tab = key;
-                    Prefs.setTab(MainActivity.this, key);
-                    MainActivity.this.animateTiles = false;
-                    MainActivity.this.exitSelectionQuiet();
-                    MainActivity.this.refresh();
-                    MainActivity.this.styleTabs();
-                }
-            });
-            this.tabViews[i] = item;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-            this.tabBar.addView(item, lp);
-        }
-        return this.tabBar;
-    }
-
-    private void styleTabs() {
-        String[] keys = {"accounts", "pages", "settings"};
-        for (int i = 0; i < this.tabViews.length && i < keys.length; i++) {
-            TextView item = this.tabViews[i];
-            if (item == null) continue;
-            boolean active = keys[i].equals(this.tab);
-            item.setTextColor(Ui.color(this, active ? R.color.primary_text : R.color.muted));
-            item.setTextSize(2, active ? Ui.TEXT_BODY : Ui.TEXT_SMALL);
-            item.setBackground(active
-                    ? Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 6))
-                    : Ui.shape(Ui.color(this, R.color.bg), Ui.dp(this, 6)));
-            item.setElevation(0);
-        }
-    }
-
-    /** The one small row that holds every limited account: closed by default, count on the right. */
     /** True when the last account check found this account suspended, disabled or waiting for verification. */
     private boolean isSuspended(Account account) {
         if (account.isPage()) {
@@ -635,7 +578,7 @@ public class MainActivity extends BaseActivity {
         row.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f));
         row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         row.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(row, 16.0f);
         ImageView icon = Ui.icon(this, R.drawable.ic_alert, 22, R.color.danger);
         FrameLayout iconTile = new FrameLayout(this);
         iconTile.setBackground(Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 12.0f)));
@@ -789,8 +732,6 @@ public class MainActivity extends BaseActivity {
                 this.orderActive = true;
                 this.orderView.activate();
             }
-            this.tabBar.setVisibility(View.GONE);
-            styleTabs();
             return;
         }
         this.orderActive = false;
@@ -882,29 +823,7 @@ public class MainActivity extends BaseActivity {
                 }
             }
         }
-        if (byId == null && !"pages".equals(this.tab) && Servers.isSection(this.groupFilter)) {
-            // Servers and Safe area show the accounts that belong to them, worked out from every account.
-            List<Account> sectionMembers = Servers.members(all, this.groupFilter);
-            if (Servers.FILTER_SAFE.equals(this.groupFilter)) {
-                // A checkpointed/suspended 15-page account is protected in Safe area even though
-                // its page count also meets the automatic server threshold.
-                for (Account candidate : all) {
-                    if (!candidate.isPage() && !Servers.isDisabled(candidate)
-                            && isSuspended(candidate) && !sectionMembers.contains(candidate)) {
-                        sectionMembers.add(candidate);
-                    }
-                }
-            }
-            arrayList.retainAll(sectionMembers);
-        } else if (byId == null && !"pages".equals(this.tab) && this.groupFilter != GroupUi.ALL) {
-            // A user group that no longer has any account goes back to showing everything.
-            // The Servers and Safe area sections stay selected and simply show an empty list.
-            if (GroupUi.apply(arrayList, this.groupFilter).isEmpty()) {
-                this.groupFilter = GroupUi.ALL;
-            } else {
-                arrayList.retainAll(GroupUi.apply(arrayList, this.groupFilter));
-            }
-        }
+
         this.headerAll = all;
         updateHeader(byId, arrayList.size());
         // The summary card below already shows the account and page totals, so the header line is only for an open account.
@@ -927,15 +846,10 @@ public class MainActivity extends BaseActivity {
             this.wideViews.add(summary);
             this.list.addView(summary, summaryParams);
         }
-        if (byId == null && !this.tab.equals("pages") && !this.selecting && searchHits(ordered) == null) {
-            this.list.addView(buildTools(all));
-        }
+
         ArrayList arrayList2 = new ArrayList();
         boolean z = byId == null && this.tab.equals("pages");
-        // On the desktop each tab is its own window, so the tab bar is not needed.
-        this.tabBar.setVisibility(byId == null && !DesktopActivity.isOpen() ? 0 : 8);
         this.searchBox.setVisibility(byId == null && this.tab.equals("pages") ? 0 : 8);
-        styleTabs();
         List<Account> hits = searchHits(ordered);
         if (hits != null) {
             for (Account hit : hits) {
@@ -1185,7 +1099,7 @@ public class MainActivity extends BaseActivity {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         card.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(card, 16.0f);
         int pad = Ui.dp(this, 18.0f);
         card.setPadding(pad, Ui.dp(this, 16.0f), pad, Ui.dp(this, 16.0f));
         card.addView(statCell(String.valueOf(accounts), getString(R.string.main_stat_accounts), R.color.text),
@@ -1466,7 +1380,7 @@ public class MainActivity extends BaseActivity {
         box.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 12.0f), Ui.dp(this, 14.0f));
         box.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, Ui.RADIUS_CARD)), Ui.RADIUS_CARD));
         box.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(box, 16.0f);
         FrameLayout iconTile = new FrameLayout(this);
         iconTile.setBackground(Ui.shape(Ui.color(this, R.color.danger), Ui.dp(this, 12.0f)));
         iconTile.addView(Ui.icon(this, R.drawable.ic_alert, 22, R.color.on_primary),
@@ -1502,7 +1416,7 @@ public class MainActivity extends BaseActivity {
         linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 14.0f), Ui.dp(this, 12.0f), Ui.dp(this, 14.0f));
         linearLayout.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, Ui.RADIUS_CARD)), Ui.RADIUS_CARD));
         linearLayout.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(linearLayout, 16.0f);
         FrameLayout iconTile = new FrameLayout(this);
         iconTile.setBackground(Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 12.0f)));
         iconTile.addView(Ui.icon(this, R.drawable.ic_float, 22, R.color.primary_text),
@@ -1909,14 +1823,7 @@ public class MainActivity extends BaseActivity {
         exitSelection();
     }
 
-    /** Group filter chips above the Accounts list. */
-    private View buildTools(List<Account> all) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(1);
-        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
-        space.bottomMargin = Ui.dp(this, 10.0f);
-        return box;
-    }
+
 
         /**
      * A compact card for the Safe area and Servers sections: avatar, name with a quiet subtitle,
@@ -1931,7 +1838,7 @@ public class MainActivity extends BaseActivity {
         row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
         row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         row.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(row, 16.0f);
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1978,7 +1885,7 @@ public class MainActivity extends BaseActivity {
         card.setPadding(pad, Ui.dp(this, 14.0f), pad, Ui.dp(this, 14.0f));
         card.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         card.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(card, 16.0f);
         card.setClickable(true);
         card.setOnClickListener(new View.OnClickListener() {
             @Override

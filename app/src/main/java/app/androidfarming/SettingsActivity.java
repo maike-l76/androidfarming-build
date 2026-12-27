@@ -329,7 +329,7 @@ public class SettingsActivity extends BaseActivity {
         linearLayout.setOrientation(1);
         linearLayout.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         linearLayout.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(this, 16.0f);
+        Ui.roundOutline(linearLayout, 16.0f);
         // A hairline between the rows of one group, as in the system settings.
         GradientDrawable divider = new GradientDrawable();
         divider.setColor(Ui.color(this, R.color.outline));

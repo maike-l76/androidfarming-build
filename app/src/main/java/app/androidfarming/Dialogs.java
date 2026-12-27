@@ -431,19 +431,6 @@ public final class Dialogs {
     }
 
 
-    private static EditText field(Activity activity, String str, int i) {
-        EditText editText = new EditText(activity);
-        editText.setHint(str);
-        editText.setSingleLine(true);
-        editText.setInputType(i);
-        editText.setTextSize(16.0f);
-        editText.setTextColor(Ui.color(activity, R.color.text));
-        editText.setHintTextColor(Ui.color(activity, R.color.muted));
-        int dp = Ui.dp(activity, 14.0f);
-        editText.setPadding(dp, Ui.dp(activity, 12.0f), dp, Ui.dp(activity, 12.0f));
-        editText.setBackground(Ui.card(activity, 14.0f));
-        return editText;
-    }
 
     public static void floatCount(final Activity activity, int i, final CountCallback countCallback) {
         LinearLayout box = box(activity);
@@ -452,8 +439,8 @@ public final class Dialogs {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = Ui.dp(activity, 8.0f);
         box.addView(text, layoutParams);
-        final EditText field = field(activity, "1 or more", 6);
-        field.setText(String.valueOf(Prefs.floatMax(activity)));
+        final EditText field = plainField(activity, String.valueOf(Prefs.floatMax(activity)), 0, 6);
+        field.setHint("1 or more");
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
         field.setImeOptions(6);
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);

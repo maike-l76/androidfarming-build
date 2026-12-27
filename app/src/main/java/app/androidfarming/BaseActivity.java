@@ -68,9 +68,6 @@ public abstract class BaseActivity extends Activity {
         // looked like a black flash. Only screens that wait for a web page keep the loading cover.
         if (!useLoader() || !holdLoading()) {
             super.setContentView(readable(view));
-            if (animateEntrance()) {
-                Motion.stagger(view);
-            }
             return;
         }
         FrameLayout frameLayout = new FrameLayout(this);
@@ -80,9 +77,6 @@ public abstract class BaseActivity extends Activity {
         this.loading = loadingView;
         frameLayout.addView(loadingView, new FrameLayout.LayoutParams(-1, -1));
         super.setContentView(frameLayout);
-        if (animateEntrance()) {
-            Motion.stagger(view);
-        }
         loadingView.show(holdLoading() ? 12000L : 600L);
         if (!holdLoading()) {
             frameLayout.postDelayed(new Runnable() { // from class: app.androidfarming.BaseActivity.1

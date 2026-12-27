@@ -998,10 +998,6 @@ final class OrderPanelView extends ScrollView {
             shown++;
             View card = (View) item[1];
             historyList.addView(card, lp(-1, -2, 0, 0, 0, 10));
-            // Only cards that are new on screen (first draw, Load more) glide in; live refreshes redraw quietly.
-            if (shown > historyAnimated) {
-                Motion.enter(card, shown - historyAnimated - 1);
-            }
         }
         historyAnimated = Math.max(historyAnimated, shown);
         // Nothing is hidden silently: older orders stay one tap away.
