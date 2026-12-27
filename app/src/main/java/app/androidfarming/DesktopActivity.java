@@ -923,21 +923,11 @@ public class DesktopActivity extends BaseActivity {
 
         this.desk = new FrameLayout(this);
         this.desk.setBackgroundColor(Ui.color(this, R.color.bg));
-        // A quiet app-name watermark gives the empty desktop a finished, branded feel.
-        TextView watermark = Ui.text(this, getString(R.string.app_name), 38.0f, R.color.muted, true);
-        watermark.setGravity(android.view.Gravity.CENTER);
-        watermark.setAlpha(0.08f);
-        watermark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        this.desk.addView(watermark, new FrameLayout.LayoutParams(-1, -1));
-
-        this.navView = buildNavigationRail();
-        canvas.addView(this.navView, new LinearLayout.LayoutParams(this.navWidthPx, -1));
-        View railDivider = new View(this);
-        railDivider.setBackgroundColor(Ui.color(this, R.color.outline));
-        canvas.addView(railDivider, new LinearLayout.LayoutParams(Math.max(1, Ui.dp(this, 1)), -1));
-        canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        // Minimal Computer workspace: no brand header, navigation rail or decorative watermark.
+        // The work area takes the full screen; the compact run dock overlays only its bottom edge.
+        canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, -1));
         this.runBox = buildRunDock();
-        this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 62), Gravity.BOTTOM));
+        this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 38), Gravity.BOTTOM));
         this.runBox.setVisibility(View.GONE);
 
         FrameLayout stage = new FrameLayout(this) {
@@ -1131,8 +1121,9 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = Ui.dp(this, 8);
-        dock.setPadding(pad, Ui.dp(this, 5), pad, Ui.dp(this, 5));
+        int pad = Ui.dp(this, 5);
+        dock.setPadding(pad, Ui.dp(this, 2), pad, Ui.dp(this, 2));
+        dock.setMinimumHeight(Ui.dp(this, 34));
         dock.setBackground(panelBackground());
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
@@ -1141,18 +1132,40 @@ public class DesktopActivity extends BaseActivity {
         this.statQueued = statRow(stats, "Queued", Ui.color(this, R.color.warn));
         this.statFollowing = statRow(stats, "Following", Ui.color(this, R.color.primary));
         dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
-        dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 104), -1));
-        this.restoreButton = actionButton(R.drawable.ic_minimize, "Restore", v -> restoreAll());
-        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 104), -1);
-        restoreLp.leftMargin = Ui.dp(this, 6);
+        View stop = dockTextButton("■  Stop", v -> stopAll());
+        dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 66), -1));
+        this.restoreButton = dockTextButton("Restore", v -> restoreAll());
+        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 72), -1);
+        restoreLp.leftMargin = Ui.dp(this, 4);
         dock.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
+        View admin = dockTextButton("Admin Panel  ↗", v -> finish());
+        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 112), -1);
+        adminLp.leftMargin = Ui.dp(this, 4);
+        dock.addView(admin, adminLp);
         return dock;
     }
     private TextView statRunning;
     private TextView statQueued;
     private TextView statFollowing;
+
+    /** Small text-only control used by the low-profile bottom dock. */
+    private View dockTextButton(String label, View.OnClickListener listener) {
+        TextView button = new TextView(this);
+        button.setText(label);
+        button.setSingleLine(true);
+        button.setGravity(Gravity.CENTER);
+        button.setTextSize(11.0f);
+        button.setTypeface(null, android.graphics.Typeface.BOLD);
+        button.setTextColor(Ui.color(this, R.color.text));
+        button.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+        button.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 8)), 8));
+        button.setOnClickListener(v -> {
+            Haptics.click(v);
+            listener.onClick(v);
+        });
+        return button;
+    }
 
     /** One line of the control panel: a coloured dot, the label and the number on the right. */
     private TextView statRow(LinearLayout parent, String label, int color) {
@@ -1181,24 +1194,24 @@ public class DesktopActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         View dot = new View(this);
-        dot.setBackground(Ui.shape(color, Ui.dp(this, 8.0f)));
-        row.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 8.0f * this.sideScale), Ui.dp(this, 8.0f * this.sideScale)));
+        dot.setBackground(Ui.shape(color, Ui.dp(this, 5.0f)));
+        row.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 5.0f), Ui.dp(this, 5.0f)));
         TextView name = new TextView(this);
         name.setText(label);
-        name.setTextSize(13.0f * this.sideScale);
+        name.setTextSize(10.0f);
         name.setTextColor(Ui.color(this, R.color.text));
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-2, -2);
-        nameLp.leftMargin = Ui.dp(this, 8.0f * this.sideScale);
-        nameLp.rightMargin = Ui.dp(this, 8.0f * this.sideScale);
+        nameLp.leftMargin = Ui.dp(this, 4.0f);
+        nameLp.rightMargin = Ui.dp(this, 3.0f);
         row.addView(name, nameLp);
         TextView value = new TextView(this);
         value.setText("0");
-        value.setTextSize(16.0f * this.sideScale);
+        value.setTextSize(12.0f);
         value.setTypeface(null, android.graphics.Typeface.BOLD);
         value.setTextColor(color);
         row.addView(value, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1.0f);
-        lp.rightMargin = Ui.dp(this, 4.0f);
+        lp.rightMargin = Ui.dp(this, 2.0f);
         parent.addView(row, lp);
         return value;
     }
