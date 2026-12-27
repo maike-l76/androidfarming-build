@@ -1,5 +1,11 @@
 # Android Farming: changelog
 
+## 1.10.403
+
+- Center the Computer New Order workspace in a refined, narrower desktop column with generous side margins.
+- Hide the Android Farming title/header and its divider only in Computer landscape mode, preserving the normal-mode header.
+
+
 ## 1.10.402
 
 - Remove the Computer section's left navigation rail, brand header and watermark so the work area uses the full landscape screen.
