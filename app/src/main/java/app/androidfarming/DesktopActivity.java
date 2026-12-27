@@ -1139,7 +1139,7 @@ public class DesktopActivity extends BaseActivity {
         restoreLp.leftMargin = Ui.dp(this, 4);
         dock.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
-        View admin = dockTextButton("Admin Panel  ↗", v -> finish());
+        View admin = dockTextButton("Admin Panel  ↗", v -> startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)));
         LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 112), -1);
         adminLp.leftMargin = Ui.dp(this, 4);
         dock.addView(admin, adminLp);
