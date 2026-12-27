@@ -424,6 +424,8 @@ public class MainActivity extends BaseActivity {
                 openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.own_services_title), () ->
                 openDrawerActivity(new Intent(this, OwnServicesActivity.class)));
+        addDrawerItem(menu, R.drawable.ic_account_check, "Local Text Scan Lab", () ->
+                openDrawerActivity(new Intent(this, TextScanLabActivity.class)));
 
         addDrawerSection(menu, "APP");
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.desk_settings), () ->
