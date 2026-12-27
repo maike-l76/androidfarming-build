@@ -27,9 +27,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The desktop of the app. Every screen opens as a window on it. Each window is a phone-shaped card
- * (9:19.5), and the open windows sit side by side in a row inside the desktop area, in the order they
- * were opened. When there are many, the cards shrink so that all of them stay visible.
+ * The Computer section of the app. It runs only in landscape; normal accounts, pages and settings
+ * remain in the regular app. This workspace hosts New Order and its account/page run windows.
  */
 public class DesktopActivity extends BaseActivity {
     /** Phone proportions for one window card: width : height. */
@@ -64,15 +63,10 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    // Every core section is launched inside the same desktop workspace.
+    // Only the Computer / New Order destination belongs in this landscape workspace.
+    // Account management, pages, links, account check and settings stay in normal mode.
     private static final App[] APPS = {
-        new App(MainActivity.class, R.string.desktop_order, "order", R.drawable.ic_plus),
-        new App(MainActivity.class, R.string.main_accounts, "accounts", R.drawable.ic_accounts),
-        new App(MainActivity.class, R.string.main_pages, "pages", R.drawable.ic_pages),
-        new App(LinksActivity.class, R.string.menu_saved_links, null, R.drawable.ic_link),
-        new App(AccountCheckActivity.class, R.string.account_check, null, R.drawable.ic_account_check),
-        new App(SettingsActivity.class, R.string.desk_settings, null, R.drawable.ic_settings),
-        new App(OwnServicesActivity.class, R.string.own_services_title, null, R.drawable.ic_settings),
+        new App(MainActivity.class, R.string.desktop_mode_title, "order", R.drawable.ic_desktop),
     };
 
     /** One open window. The list is in focus order: the last item is the focused one. */
@@ -814,8 +808,7 @@ public class DesktopActivity extends BaseActivity {
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         current = this;
-        // Desktop is now the app-wide interface, not an optional order-only mode.
-        Prefs.setLandscape(this, true);
+        // Only Computer is landscape; do not change the orientation preference of normal screens.
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         this.manager = new LocalActivityManager(this, false);
         this.manager.dispatchCreate(null);
@@ -877,8 +870,13 @@ public class DesktopActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        // Back puts the focused window away first; with no window open it leaves the desktop.
+        // Back from the Computer home screen returns directly to the normal app.
+        // Live account/run windows keep their existing minimize behaviour.
         DeskWindow top = topVisible();
+        if (top != null && !top.run && top.accountId == null) {
+            finish();
+            return;
+        }
         if (top != null) {
             minimize(top);
             return;
@@ -996,7 +994,7 @@ public class DesktopActivity extends BaseActivity {
         rail.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
         rail.addView(Ui.divider(this));
-        TextView footer = Ui.text(this, "DESKTOP WORKSPACE", 9.0f, R.color.muted, true);
+        TextView footer = Ui.text(this, "COMPUTER · LANDSCAPE", 9.0f, R.color.muted, true);
         footer.setGravity(Gravity.CENTER);
         footer.setSingleLine(true);
         footer.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 2));
@@ -1150,15 +1148,8 @@ public class DesktopActivity extends BaseActivity {
         restoreLp.leftMargin = Ui.dp(this, 6);
         dock.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
-        View admin = actionButton(R.drawable.ic_users, "Accounts", v -> openApp(APPS[1]));
-        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 100), -1);
-        adminLp.leftMargin = Ui.dp(this, 6);
-        dock.addView(admin, adminLp);
-        this.adminButton = admin;
         return dock;
     }
-
-    private View adminButton;
     private TextView statRunning;
     private TextView statQueued;
     private TextView statFollowing;
