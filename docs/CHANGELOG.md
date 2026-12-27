@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.398
+
+- Collapse the desktop navigation into a small icon rail while page windows are active or opening.
+- Restore the labelled navigation after Stop or when the current window batch finishes.
+- Keep the existing automated window concurrency, Auto Clicker scripts and speeds unchanged.
+
+
 ## 1.10.397
 
 - Fix desktop workspace sizing to use the actual available stage dimensions instead of uniformly shrinking the entire interface.
