@@ -169,16 +169,20 @@ public class DesktopActivity extends BaseActivity {
     private boolean retryPass;
     /** Run windows waiting to open (they open one after another, see fillRunWindows). */
     private int opening;
-    /** Pause between two run windows opening, so the phone does not freeze when many open at once. */
+    /** A delayed queue pump keeps WebView teardown separate from the next renderer startup. */
+    private Runnable runPumpTask;
+    private static final long RUN_WINDOW_RELEASE_DELAY_MS = 700L;
+    private static final long RUN_MEMORY_RETRY_MS = 2500L;
+    /** Pause between new WebView starts; the fastest option still leaves renderers time to initialise. */
     private static long openStaggerMs(android.content.Context context) {
         switch (Prefs.openSpeed(context)) {
-            case 1: return 350L;
-            case 3: return 90L;
-            default: return 180L;
+            case 1: return 650L;
+            case 3: return 260L;
+            default: return 420L;
         }
     }
     /** A run window that has not finished by then is marked timed out, and its slot is given to the next account. */
-    private static final long RUN_WINDOW_TIMEOUT_MS = 45000L;
+    private static final long RUN_WINDOW_TIMEOUT_MS = 60000L;
     private String runUrl;
     private int runAtOnce = 1;
     /** The link whose run is going now (null when none). Its Follows are recorded and its order finished. */
@@ -302,16 +306,14 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.runUrl = url;
-        // The owner's requested count is honoured exactly: it is never silently reduced. A count
-        // beyond what this device can comfortably hold only gets a warning, so the owner can still
-        // choose to go ahead (for example on a tablet or a stronger phone than the rough estimate assumes).
+        // Keep the full requested batch in the queue, but cap live WebViews to the phone/tablet's
+        // current memory and display capacity. Remaining pages continue automatically as slots free.
         this.runAtOnce = Math.max(1, atOnce);
         int recommended = Popups.capacity(this);
         if (this.runAtOnce > recommended) {
             Toast.makeText(this,
-                    "Opening " + this.runAtOnce + " windows at once. This device's estimated "
-                            + "comfortable limit is " + recommended
-                            + "; extra windows may slow the phone down or use more memory.",
+                    "You selected " + this.runAtOnce + " pages. This device will safely run "
+                            + recommended + " window(s) at a time; the rest stay queued and open automatically.",
                     Toast.LENGTH_LONG).show();
         }
         fillRunWindows();
@@ -326,13 +328,45 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    /** Opens queued accounts until atOnce run windows are open. */
-    private void fillRunWindows() {
-        // Slot-based: every free slot (up to "Open at once") takes the next account, as soon as it is free.
-        if (this.stopping) {
+    /** The requested batch size is honoured as a queue size, while live WebViews are capped to device capacity. */
+    private int safeRunWindowLimit() {
+        return Math.max(1, Math.min(this.runAtOnce, Popups.capacity(this)));
+    }
+
+    /** Schedule one queue advance after the previous WebView has been destroyed and memory can settle. */
+    private void scheduleRunPump(long delayMs) {
+        if (this.desk == null || this.activeLinkId == null) {
             return;
         }
-        int free = this.runAtOnce - runWindowCount() - this.opening;
+        if (this.runPumpTask != null) {
+            this.desk.removeCallbacks(this.runPumpTask);
+        }
+        final String expectedLink = this.activeLinkId;
+        this.runPumpTask = new Runnable() {
+            @Override
+            public void run() {
+                DesktopActivity.this.runPumpTask = null;
+                if (!expectedLink.equals(DesktopActivity.this.activeLinkId)) {
+                    return;
+                }
+                fillRunWindows();
+                completeIfIdle();
+                refreshTaskbar();
+            }
+        };
+        this.desk.postDelayed(this.runPumpTask, Math.max(0L, delayMs));
+    }
+
+    /** Opens queued accounts only when the device has capacity for another WebView renderer. */
+    private void fillRunWindows() {
+        if (this.stopping || this.activeLinkId == null || this.runQueue.isEmpty()) {
+            return;
+        }
+        if (Popups.memoryLow(this)) {
+            scheduleRunPump(RUN_MEMORY_RETRY_MS);
+            return;
+        }
+        int free = safeRunWindowLimit() - runWindowCount() - this.opening;
         int n = 0;
         while (free > 0 && !this.runQueue.isEmpty()) {
             final Account next = this.runQueue.remove(0);
@@ -346,18 +380,28 @@ public class DesktopActivity extends BaseActivity {
             this.desk.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    DesktopActivity.this.opening--;
-                    if (!DesktopActivity.this.stopping) {
-                        openRunWindow(next);
+                    DesktopActivity.this.opening = Math.max(0, DesktopActivity.this.opening - 1);
+                    if (DesktopActivity.this.stopping || DesktopActivity.this.activeLinkId == null) {
+                        DesktopActivity.this.completeIfIdle();
+                        DesktopActivity.this.refreshTaskbar();
+                        return;
                     }
+                    if (Popups.memoryLow(DesktopActivity.this)) {
+                        DesktopActivity.this.runQueue.add(0, next);
+                        DesktopActivity.this.scheduleRunPump(RUN_MEMORY_RETRY_MS);
+                        DesktopActivity.this.refreshTaskbar();
+                        return;
+                    }
+                    openRunWindow(next);
                 }
             }, n * openStaggerMs(DesktopActivity.this));
             n++;
             free--;
         }
+        refreshTaskbar();
     }
 
-    /** Called after a run window finished or closed: closes the batch together once every window is done. */
+    /** Remove finished WebViews immediately, then give Android a short renderer-release window before filling slots. */
     private void checkBatch() {
         this.closingBatch = true;
         for (DeskWindow win : new ArrayList<>(this.windows)) {
@@ -366,8 +410,7 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.closingBatch = false;
-        fillRunWindows();
-        completeIfIdle();
+        scheduleRunPump(RUN_WINDOW_RELEASE_DELAY_MS);
     }
 
     private void queueAgain(String accountId) {
@@ -384,7 +427,8 @@ public class DesktopActivity extends BaseActivity {
      * (what was opened, and what was left), the run leaves the Running state, and the run notice is sent.
      */
     private void completeIfIdle() {
-        if (this.activeLinkId == null || runWindowCount() > 0 || !this.runQueue.isEmpty() || this.opening > 0) {
+        if (this.activeLinkId == null || runWindowCount() > 0 || !this.runQueue.isEmpty()
+                || this.opening > 0 || this.runPumpTask != null) {
             return;
         }
         // One final pass: failed accounts first, flagged ones last, each checked once more.
@@ -861,6 +905,10 @@ public class DesktopActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        if (this.desk != null && this.runPumpTask != null) {
+            this.desk.removeCallbacks(this.runPumpTask);
+            this.runPumpTask = null;
+        }
         if (current == this) {
             current = null;
         }
@@ -927,7 +975,7 @@ public class DesktopActivity extends BaseActivity {
         // The work area takes the full screen; the compact run dock overlays only its bottom edge.
         canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, -1));
         this.runBox = buildRunDock();
-        this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 38), Gravity.BOTTOM));
+        this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 50), Gravity.BOTTOM));
         this.runBox.setVisibility(View.GONE);
 
         FrameLayout stage = new FrameLayout(this) {
@@ -1115,33 +1163,51 @@ public class DesktopActivity extends BaseActivity {
         return background;
     }
 
-    /** Bottom control dock: hidden until Start; it does not reduce the desktop's width. */
+    /** Bottom run dock: a clear live status bar with consistent touch targets and a quiet, rounded surface. */
     private View buildRunDock() {
         this.navBuiltCollapsed = false;
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = Ui.dp(this, 5);
-        dock.setPadding(pad, Ui.dp(this, 2), pad, Ui.dp(this, 2));
-        dock.setMinimumHeight(Ui.dp(this, 34));
+        int pad = Ui.dp(this, 8);
+        dock.setPadding(pad, Ui.dp(this, 4), pad, Ui.dp(this, 4));
+        dock.setMinimumHeight(Ui.dp(this, 46));
         dock.setBackground(panelBackground());
+        dock.setElevation(Ui.dp(this, 5));
+
+        LinearLayout live = new LinearLayout(this);
+        live.setOrientation(LinearLayout.HORIZONTAL);
+        live.setGravity(Gravity.CENTER_VERTICAL);
+        View dot = new View(this);
+        dot.setBackground(Ui.shape(Ui.color(this, R.color.success), Ui.dp(this, 5)));
+        live.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 8), Ui.dp(this, 8)));
+        TextView liveText = Ui.text(this, "LIVE", 10.0f, R.color.text, true);
+        liveText.setPadding(Ui.dp(this, 5), 0, Ui.dp(this, 7), 0);
+        live.addView(liveText, new LinearLayout.LayoutParams(-2, -2));
+        dock.addView(live, new LinearLayout.LayoutParams(-2, -1));
+
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
         stats.setGravity(Gravity.CENTER_VERTICAL);
         this.statRunning = statRow(stats, "Running", Ui.color(this, R.color.success));
         this.statQueued = statRow(stats, "Queued", Ui.color(this, R.color.warn));
-        this.statFollowing = statRow(stats, "Following", Ui.color(this, R.color.primary));
+        this.statFollowing = statRow(stats, "Done", Ui.color(this, R.color.primary));
         dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        View stop = dockTextButton("■  Stop", v -> stopAll());
-        dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 66), -1));
+
+        TextView stop = (TextView) dockTextButton("■  Stop", v -> stopAll());
+        stop.setTextColor(android.graphics.Color.WHITE);
+        stop.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.danger), Ui.dp(this, 10)), 10));
+        dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 70), Ui.dp(this, 40)));
+
         this.restoreButton = dockTextButton("Restore", v -> restoreAll());
-        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 72), -1);
-        restoreLp.leftMargin = Ui.dp(this, 4);
+        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 40));
+        restoreLp.leftMargin = Ui.dp(this, 5);
         dock.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
-        View admin = dockTextButton("Admin Panel  ↗", v -> startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)));
-        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 112), -1);
-        adminLp.leftMargin = Ui.dp(this, 4);
+
+        View admin = dockTextButton("Admin  ↗", v -> startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)));
+        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 78), Ui.dp(this, 40));
+        adminLp.leftMargin = Ui.dp(this, 5);
         dock.addView(admin, adminLp);
         return dock;
     }
@@ -1155,11 +1221,11 @@ public class DesktopActivity extends BaseActivity {
         button.setText(label);
         button.setSingleLine(true);
         button.setGravity(Gravity.CENTER);
-        button.setTextSize(11.0f);
+        button.setTextSize(11.5f);
         button.setTypeface(null, android.graphics.Typeface.BOLD);
         button.setTextColor(Ui.color(this, R.color.text));
-        button.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
-        button.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 8)), 8));
+        button.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+        button.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)), 10));
         button.setOnClickListener(v -> {
             Haptics.click(v);
             listener.onClick(v);
@@ -1382,6 +1448,10 @@ public class DesktopActivity extends BaseActivity {
             return;
         }
         this.stopping = true;
+        if (this.runPumpTask != null) {
+            this.desk.removeCallbacks(this.runPumpTask);
+            this.runPumpTask = null;
+        }
         this.runQueue.clear();
         List<PendingRun> queued = new ArrayList<>(this.linkQueue);
         this.linkQueue.clear();
@@ -2271,7 +2341,9 @@ public class DesktopActivity extends BaseActivity {
         tile();
         refreshTaskbar();
         updateKeepAwake();
-        if (win.root.getParent() == null || win.minimized || !Ui.motionOn()) {
+        // Destroy browser windows immediately so their WebView renderers can release memory before
+        // the next queued page starts. Decorative fade animations are kept for non-browser app panels.
+        if (win.run || win.accountId != null || win.root.getParent() == null || win.minimized || !Ui.motionOn()) {
             finishRemoval(win);
             return;
         }
