@@ -52,9 +52,9 @@ public class SplashActivity extends BaseActivity {
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
-        // The entire application now starts in the desktop workspace.
-        Prefs.setLandscape(this, true);
-        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        // Start in the normal phone interface. Computer has its own landscape activity.
+        Prefs.setLandscape(this, false);
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         super.onCreate(bundle);
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setBackgroundResource(R.drawable.ic_launcher_bg);
@@ -105,9 +105,7 @@ public class SplashActivity extends BaseActivity {
 
     public void next() {
         if (!isFinishing()) {
-            Intent intent = DesktopActivity.homeIntent(this);
-            intent.putExtra("first_run", true);
-            startActivity(intent);
+            startActivity(new Intent(this, MainActivity.class));
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             finish();
         }
