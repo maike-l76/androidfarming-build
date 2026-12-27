@@ -2010,8 +2010,8 @@ public class DesktopActivity extends BaseActivity {
         boolean sideways = false;
         int navMin = Ui.dp(this, NAV_DP);
         int ctlMin = 0;
-        int dockH = this.runBox != null && this.runBox.getVisibility() == View.VISIBLE ? this.runBox.getMeasuredHeight() : 0;
-        int deskH = Math.max(1, this.desk.getHeight() - dockH);
+        // Floating run controls overlay the workspace and never reserve layout height.
+        int deskH = Math.max(1, this.desk.getHeight());
         // Sideways, the window area can use everything the side panels do not need at their smallest.
         int deskW = sideways ? this.canvasView.getWidth() - navMin - ctlMin : this.desk.getWidth();
         if (deskW <= 0 || deskH <= 0) {
