@@ -798,8 +798,7 @@ public class MainActivity extends BaseActivity {
                 if (repairOwners.add(ownerId)) {
                     this.store.markLoginRequired(account.id);
                 }
-            } else if (!account.isPage()
-                    && AccountCheck.LOGGED_OUT.equals(AccountCheck.status(this, account.id))
+            } else if (!account.isPage() && !account.signedIn()
                     && repairOwners.add(account.id)) {
                 this.store.markLoginRequired(account.id);
             }
