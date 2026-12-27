@@ -171,7 +171,7 @@ public class DesktopActivity extends BaseActivity {
     private int opening;
     /** A delayed queue pump keeps WebView teardown separate from the next renderer startup. */
     private Runnable runPumpTask;
-    private static final long RUN_WINDOW_RELEASE_DELAY_MS = 700L;
+    private static final long RUN_WINDOW_RELEASE_DELAY_MS = 1000L;
     private static final long RUN_MEMORY_RETRY_MS = 2500L;
     /** Pause between new WebView starts; the fastest option still leaves renderers time to initialise. */
     private static long openStaggerMs(android.content.Context context) {
@@ -182,7 +182,7 @@ public class DesktopActivity extends BaseActivity {
         }
     }
     /** A run window that has not finished by then is marked timed out, and its slot is given to the next account. */
-    private static final long RUN_WINDOW_TIMEOUT_MS = 60000L;
+    private static final long RUN_WINDOW_TIMEOUT_MS = 45000L;
     private String runUrl;
     private int runAtOnce = 1;
     /** The link whose run is going now (null when none). Its Follows are recorded and its order finished. */

@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.407
+
+- Prevent queue stalls between completed account windows: destroy finished browser activities immediately, wait for WebView renderer release, then advance the queue.
+- Keep requested 5/10+ page batches queued while limiting simultaneously live WebViews to the device's reported memory and display capacity.
+- Pause queue advancement during low-memory conditions and retry automatically after memory recovers; stagger new WebView starts to reduce renderer-startup spikes.
+- Refresh the Computer run dock with a clearer LIVE indicator, larger touch controls and Running / Queued / Done status.
+
 ## 1.10.405
 
 - Highlight the unique target control in the isolated local scan fixture and place a mouse-pointer icon at its measured center.
