@@ -1701,8 +1701,6 @@ public class DesktopActivity extends BaseActivity {
             strip.setEllipsize(TextUtils.TruncateAt.END);
             strip.setTextSize(10.0f);
             strip.setTypeface(null, android.graphics.Typeface.BOLD);
-            strip.setSingleLine(true);
-            strip.setEllipsize(TextUtils.TruncateAt.END);
             strip.setGravity(Gravity.CENTER_VERTICAL);
             strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 7.0f)));
             FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 20.0f), Gravity.TOP | Gravity.START);
@@ -1723,18 +1721,19 @@ public class DesktopActivity extends BaseActivity {
                                 Math.max(2.0f, Math.min(6.0f, widthDp / 32.0f)));
                         final int inset = Ui.dp(DesktopActivity.this,
                                 Math.max(2.0f, Math.min(5.0f, widthDp / 40.0f)));
+                        final int labelMaxWidth = Math.max(Ui.dp(DesktopActivity.this, 36.0f),
+                                (r - l) - inset * 2);
                         label.post(new Runnable() {
                             @Override
                             public void run() {
                                 label.setTextSize(size);
                                 label.setPadding(horizontal, 0, horizontal, 0);
+                                label.setMaxWidth(labelMaxWidth);
                                 ViewGroup.LayoutParams lp = label.getLayoutParams();
                                 if (lp instanceof FrameLayout.LayoutParams) {
                                     FrameLayout.LayoutParams fp = (FrameLayout.LayoutParams) lp;
                                     fp.height = height;
                                     fp.setMargins(inset, inset, 0, 0);
-                                    fp.width = Math.max(Ui.dp(DesktopActivity.this, 36.0f),
-                                            label.getRootView().getWidth() - inset * 2);
                                     label.setLayoutParams(fp);
                                 }
                             }
