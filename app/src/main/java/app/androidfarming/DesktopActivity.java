@@ -2004,9 +2004,7 @@ public class DesktopActivity extends BaseActivity {
                 button.setLayoutParams(new FrameLayout.LayoutParams(unit, unit));
                 button.setPadding(pad, pad, pad, pad);
                 button.setBackground(Ui.shape(
-                        Ui.color(this, button.getImageTintList() != null
-                                && button.getImageTintList().getDefaultColor()
-                                == Ui.color(this, R.color.on_primary)
+                        Ui.color(this, Boolean.TRUE.equals(button.getTag())
                                 ? R.color.danger : R.color.chip), radius));
             }
         }
@@ -2027,6 +2025,7 @@ public class DesktopActivity extends BaseActivity {
         wrap.setPadding(Ui.dp(this, 2.0f), Ui.dp(this, 2.0f), Ui.dp(this, 2.0f), Ui.dp(this, 2.0f));
         ImageView button = new ImageView(this);
         button.setImageResource(iconRes);
+        button.setTag(Boolean.valueOf(danger));
         button.setImageTintList(ColorStateList.valueOf(Ui.color(this, danger ? R.color.on_primary : R.color.text)));
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         int pad = Ui.dp(this, 9.0f);
