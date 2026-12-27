@@ -1954,10 +1954,10 @@ public class DesktopActivity extends BaseActivity {
         float density = getResources().getDisplayMetrics().density;
         float widthDp = windowWidth / density;
         float heightDp = windowHeight / density;
-        float scale = Math.max(0.46f, Math.min(1.0f,
-                Math.min(widthDp / 150.0f, heightDp / 180.0f)));
-        float textSize = Math.max(6.2f, Math.min(10.0f, 10.0f * scale));
-        int height = Ui.dp(this, Math.max(12.0f, Math.min(18.0f, 18.0f * scale)));
+        float scale = Math.max(0.42f, Math.min(1.18f,
+                Math.min(widthDp / 155.0f, heightDp / 190.0f)));
+        float textSize = Math.max(6.2f, Math.min(12.0f, 10.0f * scale));
+        int height = Ui.dp(this, Math.max(12.0f, Math.min(22.0f, 18.0f * scale)));
         int horizontal = Ui.dp(this, Math.max(2.0f, 4.0f * scale));
         int inset = Ui.dp(this, Math.max(2.0f, 4.0f * scale));
         int maxWidth = Math.max(Ui.dp(this, 32.0f), windowWidth - inset * 2);
@@ -1979,7 +1979,7 @@ public class DesktopActivity extends BaseActivity {
         float density = getResources().getDisplayMetrics().density;
         float widthDp = windowWidth / density;
         float heightDp = windowHeight / density;
-        float scale = Math.max(0.42f, Math.min(1.0f,
+        float scale = Math.max(0.42f, Math.min(1.18f,
                 Math.min(widthDp / 155.0f, heightDp / 190.0f)));
         int available = Math.max(Ui.dp(this, 12.0f), windowWidth - Ui.dp(this, 6.0f));
         int preferred = Ui.dp(this, 34.0f * scale);
