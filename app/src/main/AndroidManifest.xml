@@ -169,6 +169,10 @@
             android:exported="false"
             android:screenOrientation="unspecified"/>
         <activity
+            android:name="app.androidfarming.TextScanLabActivity"
+            android:exported="false"
+            android:screenOrientation="sensor"/>
+        <activity
             android:name="app.androidfarming.LinksActivity"
             android:exported="false"
             android:screenOrientation="unspecified"/>
