@@ -108,16 +108,8 @@ public class SettingsActivity extends BaseActivity {
                 }
             }
         });
-        final Switch desktopModeSwitch = new Switch(this);
-        desktopModeSwitch.setChecked(true);
-        desktopModeSwitch.setEnabled(false);
         group4.addView(row(getString(R.string.desktop_mode_title), getString(R.string.desktop_mode_desc),
-                desktopModeSwitch, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        // The desktop workspace is the app-wide interface.
-                    }
-                }));
+                Ui.pill(this, "Landscape", R.color.primary_light, R.color.primary_text), null));
         group4.addView(row("Export summary", "A file with account and page counts for the overview page. No passwords, numbers or cookies.", Ui.textButton(this, "Export", R.color.primary), new View.OnClickListener() {
             @Override
             public void onClick(View view) {

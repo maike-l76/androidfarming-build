@@ -1,9 +1,17 @@
 # Android Farming: changelog
 
+## 1.10.401
+
+- Restore separate Normal and Landscape modes: the app starts in the normal interface, and only the Computer section opens in landscape.
+- Keep Accounts, Pages, Saved Links, Account Check, Own Services, Authenticator and Settings in the normal application flow.
+- Make Computer a separate landscape workspace above the normal activity stack; Back returns to the same normal screen.
+- Keep the Computer workspace focused on New Order and its account/page run windows, removing administration shortcuts from its desktop rail/dock.
+- Preserve Auto Clicker scripts, account/session storage, WebView profiles, order queue/retries, floating-window ownership and window-count settings.
+
 ## 1.10.400
 
-- Start a landscape-first professional UI foundation with a calmer neutral workspace, stronger rail separation and larger navigation touch targets.
-- Reflow New Order and Order History into balanced side-by-side work areas on sufficiently wide landscape displays, retaining a stacked layout on narrower displays.
+- Start a professional UI foundation with a calmer neutral workspace, stronger rail separation and larger navigation touch targets.
+- Reflow New Order and Order History into balanced side-by-side work areas inside the wide landscape Computer workspace, retaining a stacked layout on narrower displays.
 - Standardise secondary screen headers across Settings, Account Check, Saved Links, Own Services and Authenticator.
 - Match run-dock status colours and floating account-window title surfaces to the semantic status palette and warm-gold theme.
 - Refresh light and dark neutral surfaces while retaining the warm-gold brand accent.
