@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.399
+
+- Remove the forced 20-25% text enlargement on desktop-mode screens.
+- Make the account window status label much smaller and size it (11-14sp) to the window width.
+- Limit very large system font settings to 1.1x so rows and window cards do not overflow.
+- Smaller figures on the run report.
+
 ## 1.10.398
 
 - Desktop workspace: honour the exact "Open at once" window count the owner chooses for a run (2, 4, 6, 8, 10, 16, or any typed number up to the number of pages) instead of silently capping it to the device's rough comfortable estimate; show a clear warning instead when the chosen count is above that estimate, so the owner decides.

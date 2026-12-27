@@ -667,7 +667,7 @@ public class DesktopActivity extends BaseActivity {
         canvas.drawRect(0, 0, width, 150, fill);
         text.setColor(0xFFFFFFFF);
         text.setFakeBoldText(true);
-        text.setTextSize(30.0f);
+        text.setTextSize(22.0f);
         canvas.drawText("ANDROID FARMING", width / 2f, 82, text);
         text.setFakeBoldText(false);
         text.setTextSize(12.0f);
@@ -695,7 +695,7 @@ public class DesktopActivity extends BaseActivity {
 
         text.setColor(0xFF0F172A);
         text.setFakeBoldText(true);
-        text.setTextSize(34.0f);
+        text.setTextSize(24.0f);
         canvas.drawText("Order completed", cx, 370, text);
 
         // Details card
@@ -716,7 +716,7 @@ public class DesktopActivity extends BaseActivity {
         text.setFakeBoldText(true);
         text.setTextSize(20.0f);
         canvas.drawText(done + " / " + pendingCount + " / " + failed, cx - 110, 542, text);
-        text.setTextSize(26.0f);
+        text.setTextSize(20.0f);
         canvas.drawText((took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L), cx + 110, 542, text);
         text.setFakeBoldText(false);
         text.setTextSize(11.0f);
@@ -1355,7 +1355,6 @@ public class DesktopActivity extends BaseActivity {
         text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, head.length(), 0);
         text.setSpan(new android.text.style.ForegroundColorSpan(statusColor), head.length(), head.length() + tail.length(), 0);
         text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), head.length(), head.length() + tail.length(), 0);
-        text.setSpan(new android.text.style.RelativeSizeSpan(1.12f), head.length(), head.length() + tail.length(), 0);
         win.statusView.setText(text);
     }
 
@@ -1579,14 +1578,31 @@ public class DesktopActivity extends BaseActivity {
             strip = new TextView(this);
             strip.setSingleLine(true);
             strip.setEllipsize(TextUtils.TruncateAt.END);
-            strip.setTextSize(21.0f);
+            strip.setTextSize(13.0f);
             strip.setTypeface(null, android.graphics.Typeface.BOLD);
             strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), 0);
-            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 14.0f)));
-            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 46.0f), Gravity.TOP | Gravity.START);
+            strip.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 10.0f), 0);
+            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 9.0f)));
+            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 28.0f), Gravity.TOP | Gravity.START);
             stripParams.setMargins(Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), 0, 0);
             root.addView(strip, stripParams);
+            final TextView label = strip;
+            root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                    if (r - l != or - ol) {
+                        // 11sp in a narrow window, up to 14sp in a wide one.
+                        float widthDp = (r - l) / getResources().getDisplayMetrics().density;
+                        final float size = Math.max(11.0f, Math.min(14.0f, widthDp / 16.0f));
+                        label.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                label.setTextSize(size);
+                            }
+                        });
+                    }
+                }
+            });
         }
 
         DeskWindow win = new DeskWindow(app, id, ++this.slotSeq, root, frame, bar);

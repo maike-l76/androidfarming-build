@@ -16,6 +16,8 @@ final class LocaleHelper {
         Locale.setDefault(locale);
         Configuration configuration = new Configuration(context.getResources().getConfiguration());
         configuration.setLocale(locale);
+        // Very large system font settings break the fixed-height rows and window cards.
+        configuration.fontScale = Math.min(configuration.fontScale, 1.1f);
         return context.createConfigurationContext(configuration);
     }
 

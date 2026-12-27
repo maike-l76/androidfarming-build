@@ -288,7 +288,7 @@ final class OrderPanelView extends ScrollView {
         if (view instanceof TextView) {
             TextView t = (TextView) view;
             if (!"big".equals(t.getTag())) {
-                t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * 1.25f);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize());
                 t.setTag("big");
             }
         }
