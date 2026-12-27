@@ -176,9 +176,9 @@ public class DesktopActivity extends BaseActivity {
     /** Pause between new WebView starts; the fastest option still leaves renderers time to initialise. */
     private static long openStaggerMs(android.content.Context context) {
         switch (Prefs.openSpeed(context)) {
-            case 1: return 650L;
-            case 3: return 260L;
-            default: return 420L;
+            case 1: return 350L;
+            case 3: return 90L;
+            default: return 180L;
         }
     }
     /** A run window that has not finished by then is marked timed out, and its slot is given to the next account. */
@@ -306,14 +306,16 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.runUrl = url;
-        // Keep the full requested batch in the queue, but cap live WebViews to the phone/tablet's
-        // current memory and display capacity. Remaining pages continue automatically as slots free.
+        // Preserve the user's original concurrency setting: open exactly the requested number
+        // of live windows at once. Stagger startup slightly to avoid launching every WebView
+        // renderer in the same frame; remaining accounts wait only until a live slot is free.
         this.runAtOnce = Math.max(1, atOnce);
         int recommended = Popups.capacity(this);
         if (this.runAtOnce > recommended) {
             Toast.makeText(this,
-                    "You selected " + this.runAtOnce + " pages. This device will safely run "
-                            + recommended + " window(s) at a time; the rest stay queued and open automatically.",
+                    "Opening " + this.runAtOnce + " windows as requested. This device's estimated "
+                            + "comfortable limit is " + recommended
+                            + "; heavy pages may slow the phone.",
                     Toast.LENGTH_LONG).show();
         }
         fillRunWindows();
@@ -326,11 +328,6 @@ public class DesktopActivity extends BaseActivity {
                 removeWindowNow(win);
             }
         }
-    }
-
-    /** The requested batch size is honoured as a queue size, while live WebViews are capped to device capacity. */
-    private int safeRunWindowLimit() {
-        return Math.max(1, Math.min(this.runAtOnce, Popups.capacity(this)));
     }
 
     /** Schedule one queue advance after the previous WebView has been destroyed and memory can settle. */
@@ -357,16 +354,12 @@ public class DesktopActivity extends BaseActivity {
         this.desk.postDelayed(this.runPumpTask, Math.max(0L, delayMs));
     }
 
-    /** Opens queued accounts only when the device has capacity for another WebView renderer. */
+    /** Opens the full number of windows selected by the user, then refills each free slot. */
     private void fillRunWindows() {
         if (this.stopping || this.activeLinkId == null || this.runQueue.isEmpty()) {
             return;
         }
-        if (Popups.memoryLow(this)) {
-            scheduleRunPump(RUN_MEMORY_RETRY_MS);
-            return;
-        }
-        int free = safeRunWindowLimit() - runWindowCount() - this.opening;
+        int free = this.runAtOnce - runWindowCount() - this.opening;
         int n = 0;
         while (free > 0 && !this.runQueue.isEmpty()) {
             final Account next = this.runQueue.remove(0);
@@ -383,12 +376,6 @@ public class DesktopActivity extends BaseActivity {
                     DesktopActivity.this.opening = Math.max(0, DesktopActivity.this.opening - 1);
                     if (DesktopActivity.this.stopping || DesktopActivity.this.activeLinkId == null) {
                         DesktopActivity.this.completeIfIdle();
-                        DesktopActivity.this.refreshTaskbar();
-                        return;
-                    }
-                    if (Popups.memoryLow(DesktopActivity.this)) {
-                        DesktopActivity.this.runQueue.add(0, next);
-                        DesktopActivity.this.scheduleRunPump(RUN_MEMORY_RETRY_MS);
                         DesktopActivity.this.refreshTaskbar();
                         return;
                     }
