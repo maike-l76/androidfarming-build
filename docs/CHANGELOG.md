@@ -1,5 +1,11 @@
 # Android Farming: changelog
 
+## 1.10.408
+
+- Restore the original user-selected simultaneous window count: selecting 5, 10 or more opens that many live windows as requested, rather than silently capping concurrency to estimated device capacity.
+- Restore the original opening-speed intervals while keeping a small stagger between WebView launches to reduce simultaneous renderer startup spikes.
+- Keep the finished-window cleanup and short renderer-release pause before refilling a completed slot.
+
 ## 1.10.407
 
 - Prevent queue stalls between completed account windows: destroy finished browser activities immediately, wait for WebView renderer release, then advance the queue.
