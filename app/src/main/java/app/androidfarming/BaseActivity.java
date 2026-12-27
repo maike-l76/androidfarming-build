@@ -14,15 +14,12 @@ public abstract class BaseActivity extends Activity {
     private NetGuard netGuard;
 
     /**
-     * Phone screens follow the orientation preference selected in Settings. The manifest leaves
-     * these screens unspecified so Android does not briefly force landscape before this is applied.
-     * Screens inside the desktop are never changed here: the desktop sets their orientation.
+     * All ordinary app sections use normal portrait orientation. The Computer activity owns
+     * landscape orientation; screens hosted inside its LocalActivityManager inherit the workspace.
      */
     public static void followPhoneRotation(Activity activity) {
-        if (activity.getParent() == null) {
-            activity.setRequestedOrientation(Prefs.landscape(activity)
-                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        if (activity.getParent() == null && !(activity instanceof DesktopActivity)) {
+            activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         }
     }
 
@@ -41,8 +38,8 @@ public abstract class BaseActivity extends Activity {
 
     /** The widest a screen's content may be (dp). 0 means no limit: the screen uses the whole window. */
     protected int readableMaxDp() {
-        // Inside the desktop a screen fills its window; on a phone it is kept to a readable width.
-        return DesktopActivity.isOpen() ? 0 : 760;
+        // A screen hosted inside Computer fills its desktop window.
+        return getParent() != null ? 0 : 760;
     }
 
     /** Normal mode on a sideways screen shows a tall, phone-shaped screen. The desktop turns this off. */
@@ -51,8 +48,9 @@ public abstract class BaseActivity extends Activity {
     }
 
     private View readable(View view) {
-        // Normal mode: the frame decides from the real window size (tall when the phone is sideways).
-        if (phoneFrame() && !Prefs.landscape(this)) {
+        // Computer-hosted screens fill their landscape window; standalone Activities keep the phone frame.
+        boolean hostedInComputer = getParent() != null;
+        if (phoneFrame() && !hostedInComputer) {
             return new PhoneFrame(this, view, readableMaxDp());
         }
         int max = readableMaxDp();
