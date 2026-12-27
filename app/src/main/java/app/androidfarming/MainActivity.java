@@ -2181,7 +2181,6 @@ public class MainActivity extends BaseActivity {
         cell.setGravity(Gravity.CENTER);
         cell.setMinimumWidth(Ui.dp(this, 68.0f));
         cell.setMinimumHeight(Ui.dp(this, 48.0f));
-        cell.setWidth(Ui.dp(this, 76.0f));
         cell.setPadding(Ui.dp(this, 6.0f), Ui.dp(this, 7.0f), Ui.dp(this, 6.0f), Ui.dp(this, 7.0f));
         cell.setBackground(Ui.ripple(this,
                 Ui.shape(Ui.color(this, on ? R.color.primary : R.color.chip), Ui.dp(this, 10.0f)), 10.0f));
