@@ -1093,9 +1093,10 @@ public class DesktopActivity extends BaseActivity {
         }
 
         for (View item : this.navItems) {
-            item.setGravity(compact ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
-            item.setPadding(compact ? 0 : Ui.dp(this, 9), 0, compact ? 0 : Ui.dp(this, 5), 0);
-            LinearLayout.LayoutParams itemLp = (LinearLayout.LayoutParams) item.getLayoutParams();
+            LinearLayout itemLayout = (LinearLayout) item;
+            itemLayout.setGravity(compact ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+            itemLayout.setPadding(compact ? 0 : Ui.dp(this, 9), 0, compact ? 0 : Ui.dp(this, 5), 0);
+            LinearLayout.LayoutParams itemLp = (LinearLayout.LayoutParams) itemLayout.getLayoutParams();
             int itemHeight = Ui.dp(this, compact ? 40 : 42);
             if (itemLp.height != itemHeight) {
                 itemLp.height = itemHeight;
