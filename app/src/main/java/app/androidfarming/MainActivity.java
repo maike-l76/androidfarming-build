@@ -249,8 +249,11 @@ public class MainActivity extends BaseActivity {
         heading.addView(this.subtitleView);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
 
-        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 60)));
-        screen.addView(Ui.divider(this));
+        // Computer is an immersive workspace: omit the Android Farming title/header completely.
+        if (!DesktopActivity.isOpen()) {
+            screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 60)));
+            screen.addView(Ui.divider(this));
+        }
 
         // Keep the existing tab state logic, but remove the visible tab strip.
         buildTabs();
@@ -311,11 +314,13 @@ public class MainActivity extends BaseActivity {
         this.addButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         this.addButton.setOnClickListener(v -> onAdd());
         bottom.addView(this.addButton, new LinearLayout.LayoutParams(-1, Ui.dp(this, 44)));
-        TextView copyright = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
-        copyright.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams copyrightLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 20));
-        copyrightLp.topMargin = Ui.dp(this, 3);
-        bottom.addView(copyright, copyrightLp);
+        if (!DesktopActivity.isOpen()) {
+            TextView copyright = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
+            copyright.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams copyrightLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 20));
+            copyrightLp.topMargin = Ui.dp(this, 3);
+            bottom.addView(copyright, copyrightLp);
+        }
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         this.bottomBar = bottom;
 
