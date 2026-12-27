@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.402
+
+- Remove the Computer section's left navigation rail, brand header and watermark so the work area uses the full landscape screen.
+- Reduce the Running / Queued / Following dock to a slim bottom strip and add an Admin Panel shortcut that returns to normal mode without destroying the Computer activity underneath.
+- Give New Order more width than History on wide landscape displays and tune the form's spacing and typography for desktop use while preserving the normal phone layout.
+
+
 ## 1.10.401
 
 - Restore separate Normal and Landscape modes: the app starts in the normal interface, and only the Computer section opens in landscape.
