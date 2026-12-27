@@ -801,7 +801,9 @@ final class OrderPanelView extends ScrollView {
         final List<TextView> windowPills = new ArrayList<>();
         LinearLayout windowChoices = new LinearLayout(host);
         windowChoices.setOrientation(LinearLayout.HORIZONTAL);
-        int[] suggestions = new int[]{1, 2, 4, 5, 10};
+        // Fixed presets the owner asked for, plus the number field above/below for any other count
+        // (12, 20, 30...). The field always stays visible and works the same on phone and desktop.
+        int[] suggestions = new int[]{2, 4, 6, 8, 10, 16};
         for (final int suggestion : suggestions) {
             if (suggestion > cap) {
                 continue;
@@ -817,6 +819,7 @@ final class OrderPanelView extends ScrollView {
             windowChoices.addView(pill, pillLp);
         }
         box.addView(windowChoices, lp(-1, -2, 0, 6, 0, 0));
+        box.addView(CardUi.label(host, "Or type any number of windows", 11.0f, R.color.muted, false), lp(-1, -2, 0, 8, 0, 0));
         box.addView(atOnce, lp(-1, -2, 0, 6, 0, 0));
         final Runnable repaintWindows = () -> {
             int selected = intOf(atOnce, -1);

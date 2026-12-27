@@ -151,7 +151,13 @@ public class DesktopActivity extends BaseActivity {
     private App selectedApp;
     /** The rail shows icons only while pages are running and the Dashboard window is tucked away. */
     private boolean navCollapsed;
+    /** The collapse state the rail's width and labels were last set to, so it is only changed when it flips. */
+    private Boolean navCollapseApplied;
     private boolean navBuiltCollapsed;
+    private TextView navBrandName;
+    private TextView navFooter;
+    private int navFullWidthPx;
+    private int navSlimWidthPx;
     private int lastRunCount;
     private int navWidthPx;
     private boolean compactNavigation;
@@ -302,11 +308,16 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.runUrl = url;
-        this.runAtOnce = Math.max(1, Math.min(atOnce, Popups.capacity(this)));
-        if (atOnce > this.runAtOnce) {
+        // The owner's requested count is honoured exactly: it is never silently reduced. A count
+        // beyond what this device can comfortably hold only gets a warning, so the owner can still
+        // choose to go ahead (for example on a tablet or a stronger phone than the rough estimate assumes).
+        this.runAtOnce = Math.max(1, atOnce);
+        int recommended = Popups.capacity(this);
+        if (this.runAtOnce > recommended) {
             Toast.makeText(this,
-                    "This screen keeps up to " + this.runAtOnce
-                            + " windows open. Remaining pages stay queued.",
+                    "Opening " + this.runAtOnce + " windows at once. This device's estimated "
+                            + "comfortable limit is " + recommended
+                            + "; extra windows may slow the phone down or use more memory.",
                     Toast.LENGTH_LONG).show();
         }
         fillRunWindows();
@@ -910,6 +921,8 @@ public class DesktopActivity extends BaseActivity {
             this.compactNavigation = false;
         }
         this.navWidthPx = Ui.dp(this, navWidthDp);
+        this.navFullWidthPx = this.navWidthPx;
+        this.navSlimWidthPx = Ui.dp(this, 56);
 
         this.desk = new FrameLayout(this);
         // A quiet app-name watermark gives the empty desktop a finished, branded feel.
@@ -957,6 +970,7 @@ public class DesktopActivity extends BaseActivity {
         brandName.setSingleLine(true);
         brandName.setEllipsize(TextUtils.TruncateAt.END);
         brandName.setVisibility(this.compactNavigation ? View.GONE : View.VISIBLE);
+        this.navBrandName = brandName;
         LinearLayout.LayoutParams brandTextLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         brandTextLp.leftMargin = Ui.dp(this, 7);
         brand.addView(brandName, brandTextLp);
@@ -984,7 +998,46 @@ public class DesktopActivity extends BaseActivity {
         footer.setSingleLine(true);
         footer.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 2));
         rail.addView(footer, new LinearLayout.LayoutParams(-1, -2));
+        this.navFooter = footer;
         return rail;
+    }
+
+    /**
+     * Auto-collapses the sidebar to an icon-only rail while pages are running, so the workspace keeps
+     * as much room as possible for the open windows; it comes back full width, with text labels, once
+     * the run stops or the opening batch finishes. Phones that already use the slim icon rail
+     * (compactNavigation) are left as they are: they have nothing further to collapse.
+     */
+    private void applyNavCollapse() {
+        if (this.navView == null || this.compactNavigation) {
+            return;
+        }
+        boolean collapse = this.navCollapsed;
+        if (this.navCollapseApplied != null && this.navCollapseApplied == collapse) {
+            return;
+        }
+        this.navCollapseApplied = collapse;
+        ViewGroup.LayoutParams params = this.navView.getLayoutParams();
+        int targetWidth = collapse ? this.navSlimWidthPx : this.navFullWidthPx;
+        if (params != null) {
+            params.width = targetWidth;
+            this.navView.setLayoutParams(params);
+        }
+        if (this.navBrandName != null) {
+            this.navBrandName.setVisibility(collapse ? View.GONE : View.VISIBLE);
+        }
+        if (this.navFooter != null) {
+            this.navFooter.setVisibility(collapse ? View.GONE : View.VISIBLE);
+        }
+        for (View item : this.navItems) {
+            Object tag = item.getTag();
+            if (tag instanceof View[]) {
+                View[] parts = (View[]) tag;
+                if (parts.length > 1 && parts[1] != null) {
+                    parts[1].setVisibility(collapse ? View.GONE : View.VISIBLE);
+                }
+            }
+        }
     }
 
     private View buildNavigationItem(final App app) {
@@ -1197,8 +1250,31 @@ public class DesktopActivity extends BaseActivity {
         return params;
     }
 
+    /** Last time the low-memory warning was shown, so it does not repeat every refresh while memory stays low. */
+    private long lastMemoryWarningAt;
+    private static final long MEMORY_WARNING_COOLDOWN_MS = 30000L;
+
+    /** Warns once in a while, instead of silently slowing down or crashing, when the device is genuinely short on memory. */
+    private void checkMemoryPressure() {
+        if (runWindowCount() == 0) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - this.lastMemoryWarningAt < MEMORY_WARNING_COOLDOWN_MS) {
+            return;
+        }
+        if (Popups.memoryLow(this)) {
+            this.lastMemoryWarningAt = now;
+            Toast.makeText(this,
+                    "This phone is low on memory with " + runWindowCount()
+                            + " windows open. Consider lowering \"Open at once\" for this run.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
     /** Refreshes the run counts, each window's strip, and the run controls in the left rail. */
     private void refreshTaskbar() {
+        checkMemoryPressure();
         // Running counts the open run windows; done and failed come from this run's report rows, so they
         // stay visible after the windows have closed.
         int running = 0;
@@ -2011,6 +2087,7 @@ public class DesktopActivity extends BaseActivity {
             }
         }
         this.navCollapsed = apps.isEmpty() && !runs.isEmpty();
+        applyNavCollapse();
         // Controls are docked below the running windows; they do not occupy a side rail.
         Collections.sort(apps, (a, b) -> a.slot - b.slot);
         Collections.sort(runs, (a, b) -> a.slot - b.slot);
@@ -2117,6 +2194,7 @@ public class DesktopActivity extends BaseActivity {
         if (win.minimized) {
             win.minimized = false;
             win.root.setVisibility(View.VISIBLE);
+            resumeIfAccountWindow(win);
             tile();
         }
         this.windows.remove(win);
@@ -2129,8 +2207,31 @@ public class DesktopActivity extends BaseActivity {
     private void minimize(DeskWindow win) {
         win.minimized = true;
         win.root.setVisibility(View.GONE);
+        suspendIfAccountWindow(win);
         tile();
         refreshTaskbar();
+    }
+
+    /** Pauses an off-screen account window's WebView (rendering and JS timers), keeping its session and page state. */
+    private void suspendIfAccountWindow(DeskWindow win) {
+        if (win.accountId == null) {
+            return;
+        }
+        Activity activity = this.manager.getActivity(win.id);
+        if (activity instanceof AccountWebActivity) {
+            ((AccountWebActivity) activity).suspend();
+        }
+    }
+
+    /** Resumes an account window's WebView after it comes back on screen. */
+    private void resumeIfAccountWindow(DeskWindow win) {
+        if (win.accountId == null) {
+            return;
+        }
+        Activity activity = this.manager.getActivity(win.id);
+        if (activity instanceof AccountWebActivity) {
+            ((AccountWebActivity) activity).resume();
+        }
     }
 
     private void removeWindow(DeskWindow win) {
