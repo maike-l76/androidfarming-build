@@ -2345,7 +2345,7 @@ public class MainActivity extends BaseActivity {
         }
         if (view instanceof TextView && !"big".equals(view.getTag())) {
             TextView t = (TextView) view;
-            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * 1.2f);
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.getTextSize());
             t.setTag("big");
         }
         if (view instanceof android.view.ViewGroup) {
