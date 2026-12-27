@@ -155,6 +155,10 @@ public class DesktopActivity extends BaseActivity {
     private int lastRunCount;
     private int navWidthPx;
     private boolean compactNavigation;
+    private LinearLayout navBrandView;
+    private ImageView navLogo;
+    private TextView navBrandName;
+    private TextView navFooter;
     /** Scale of the side panels' items: 1 at the normal width, up to 1.8 when the windows leave room. */
     private float sideScale = 1f;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
@@ -405,6 +409,8 @@ public class DesktopActivity extends BaseActivity {
         if (this.reportPending) {
             renderReport();
         }
+        // The batch has no more active work: restore the full navigation rail.
+        tile();
         if (!this.linkQueue.isEmpty()) {
             PendingRun next = this.linkQueue.remove(0);
             beginRun(next.linkId, next.accounts, next.url, next.atOnce);
@@ -947,13 +953,16 @@ public class DesktopActivity extends BaseActivity {
         rail.setPadding(sidePad, Ui.dp(this, 10), sidePad, Ui.dp(this, 8));
 
         LinearLayout brand = new LinearLayout(this);
+        this.navBrandView = brand;
         brand.setOrientation(LinearLayout.HORIZONTAL);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         brand.setPadding(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 2), Ui.dp(this, 12));
         ImageView logo = new ImageView(this);
+        this.navLogo = logo;
         Ui.setPrimaryLogo(logo, this);
         brand.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
         TextView brandName = Ui.text(this, getString(R.string.app_name), 14.0f, R.color.text, true);
+        this.navBrandName = brandName;
         brandName.setSingleLine(true);
         brandName.setEllipsize(TextUtils.TruncateAt.END);
         brandName.setVisibility(this.compactNavigation ? View.GONE : View.VISIBLE);
@@ -980,6 +989,7 @@ public class DesktopActivity extends BaseActivity {
 
         rail.addView(Ui.divider(this));
         TextView footer = Ui.text(this, "DESKTOP WORKSPACE", 9.0f, R.color.muted, true);
+        this.navFooter = footer;
         footer.setGravity(Gravity.CENTER);
         footer.setSingleLine(true);
         footer.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 2));
@@ -1036,6 +1046,78 @@ public class DesktopActivity extends BaseActivity {
                     text.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
                 }
             }
+        }
+    }
+
+    /**
+     * Switch to a small icon rail while the page workspace is active, then restore the
+     * labelled navigation when the run is stopped or has finished. This changes only the
+     * desktop shell; it does not change page-window limits or any browser action behavior.
+     */
+    private void applyNavigationState() {
+        if (this.navView == null) {
+            return;
+        }
+        boolean compact = this.compactNavigation || this.navCollapsed;
+        ViewGroup.LayoutParams raw = this.navView.getLayoutParams();
+        if (raw instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) raw;
+            int width = compact ? Ui.dp(this, 52) : this.navWidthPx;
+            if (params.width != width) {
+                params.width = width;
+                this.navView.setLayoutParams(params);
+            }
+        }
+        int sidePad = Ui.dp(this, compact ? 3 : 9);
+        this.navView.setPadding(sidePad, Ui.dp(this, 10), sidePad, Ui.dp(this, 8));
+
+        if (this.navBrandView != null) {
+            this.navBrandView.setGravity(compact ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+            this.navBrandView.setPadding(compact ? 0 : Ui.dp(this, 5), Ui.dp(this, 5),
+                    compact ? 0 : Ui.dp(this, 2), Ui.dp(this, 12));
+        }
+        if (this.navLogo != null) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) this.navLogo.getLayoutParams();
+            int iconSize = Ui.dp(this, compact ? 22 : 30);
+            if (lp.width != iconSize || lp.height != iconSize) {
+                lp.width = iconSize;
+                lp.height = iconSize;
+                this.navLogo.setLayoutParams(lp);
+            }
+        }
+        if (this.navBrandName != null) {
+            this.navBrandName.setVisibility(compact ? View.GONE : View.VISIBLE);
+        }
+        if (this.navFooter != null) {
+            this.navFooter.setVisibility(compact ? View.GONE : View.VISIBLE);
+        }
+
+        for (View item : this.navItems) {
+            item.setGravity(compact ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+            item.setPadding(compact ? 0 : Ui.dp(this, 9), 0, compact ? 0 : Ui.dp(this, 5), 0);
+            LinearLayout.LayoutParams itemLp = (LinearLayout.LayoutParams) item.getLayoutParams();
+            int itemHeight = Ui.dp(this, compact ? 40 : 42);
+            if (itemLp.height != itemHeight) {
+                itemLp.height = itemHeight;
+                item.setLayoutParams(itemLp);
+            }
+            Object tag = item.getTag();
+            if (tag instanceof View[]) {
+                View[] parts = (View[]) tag;
+                ImageView icon = (ImageView) parts[0];
+                LinearLayout.LayoutParams iconLp = (LinearLayout.LayoutParams) icon.getLayoutParams();
+                int iconSize = Ui.dp(this, compact ? 18 : 22);
+                if (iconLp.width != iconSize || iconLp.height != iconSize) {
+                    iconLp.width = iconSize;
+                    iconLp.height = iconSize;
+                    icon.setLayoutParams(iconLp);
+                }
+                parts[1].setVisibility(compact ? View.GONE : View.VISIBLE);
+            }
+        }
+        this.navView.requestLayout();
+        if (this.canvasView != null) {
+            this.canvasView.requestLayout();
         }
     }
 
@@ -2010,7 +2092,8 @@ public class DesktopActivity extends BaseActivity {
                 (win.run ? runs : apps).add(win);
             }
         }
-        this.navCollapsed = apps.isEmpty() && !runs.isEmpty();
+        this.navCollapsed = apps.isEmpty() && (this.activeLinkId != null || !runs.isEmpty());
+        applyNavigationState();
         // Controls are docked below the running windows; they do not occupy a side rail.
         Collections.sort(apps, (a, b) -> a.slot - b.slot);
         Collections.sort(runs, (a, b) -> a.slot - b.slot);
