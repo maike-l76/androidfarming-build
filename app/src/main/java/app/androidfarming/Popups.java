@@ -1049,17 +1049,21 @@ final class Popups {
         java.util.List<String> waiting = new ArrayList<>();
         boolean launchedNow = false;
         boolean gapWait = false;
+        AccountStore accountStore = AccountStore.get(context);
+        List<Account> currentAccounts = accountStore.all();
         for (Account next : list) {
             if (next.plat() != Platform.FACEBOOK) {
                 continue;
             }
             if (!next.signedIn()) {
                 notSignedIn++;
-                CrashLog.trace(context, "skip: account not signed in");
+                accountStore.markLoginRequired(next.id);
+                currentAccounts = accountStore.all();
+                CrashLog.trace(context, "skip: account not signed in; its account family moved to Repair");
                 continue;
             }
-            if (AccountStore.lockedOut(AccountStore.get(context).all(), next)) {
-                CrashLog.trace(context, "skip: the account is locked");
+            if (next.flagged || AccountStore.lockedOut(currentAccounts, next)) {
+                CrashLog.trace(context, "skip: page or owning account is in Repair");
                 continue;
             }
             if (finished.contains(next.id)) {

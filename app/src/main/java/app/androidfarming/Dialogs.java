@@ -350,8 +350,7 @@ public final class Dialogs {
         String bodyText = activity.getString(R.string.remove_body, new Object[]{account.name});
         if (!account.isPage() && savedPages > 0) {
             bodyText += "\n\n" + savedPages + (savedPages == 1 ? " saved page" : " saved pages")
-                    + " will stay in the Pages list. When you sign in to the same Facebook profile again, "
-                    + "the app will reconnect those pages automatically.";
+                    + " under this account will also be permanently removed from this app and its backups.";
         }
         TextView text = Ui.text(activity, bodyText, 15.0f, R.color.muted, false);
         text.setLineSpacing(0.0f, 1.2f);
@@ -382,10 +381,9 @@ public final class Dialogs {
                             + "This does not delete anything from Facebook. Confirm again.";
                 } else {
                     confirmation = "\"" + account.name
-                            + "\" login will be removed from this app. "
-                            + (savedPages > 0
-                                ? savedPages + " saved pages will be kept and can reconnect when the same Facebook profile signs in again. "
-                                : "Any saved pages are kept separately. ")
+                            + "\" login and its " + savedPages
+                            + (savedPages == 1 ? " saved page" : " saved pages")
+                            + " will be permanently removed from this app and its backups. "
                             + "This does not delete anything from Facebook. Confirm again.";
                 }
                 confirm(activity, R.string.remove_title, confirmation,

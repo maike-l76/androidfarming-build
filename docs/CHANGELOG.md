@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.409
+
+- Route logged-out pages and their owning account's entire page family into Repair; prevent queued, delayed, active-sibling and floating run windows from opening those pages again until repaired.
+- Add a Repair section to Accounts as well as Pages, with a shared family-level account lock and a Repaired action that re-enables the pages together.
+- Removing an account now permanently removes all saved pages under it from this app and its backups; removing one page still removes only that page.
+- Scale Agent labels and the floating window's flag, reload, minimise and close controls down with narrow window cards to preserve visible page area.
+
 ## 1.10.408
 
 - Restore the original user-selected simultaneous window count: selecting 5, 10 or more opens that many live windows as requested, rather than silently capping concurrency to estimated device capacity.

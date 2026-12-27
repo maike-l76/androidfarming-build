@@ -224,6 +224,9 @@ public class AccountCheckService extends Service {
             AccountStore.get(this).updateSession(current.id, current.cookies, null);
         }
         AccountCheck.save(this, current.id, status);
+        if (AccountCheck.LOGGED_OUT.equals(status)) {
+            AccountStore.get(this).markLoginRequired(current.id);
+        }
         if (AccountCheck.CHECKPOINT.equals(status) && lockSign) {
             AccountStore.get(this).setLocked(current.id, true);
         }

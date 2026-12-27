@@ -287,7 +287,6 @@ public class DesktopActivity extends BaseActivity {
         this.noButtonInRow = 0;
         Prefs.setFollowingDone(this, 0L);
         this.runAll.clear();
-        this.runAll.addAll(accounts);
         this.retryFailed.clear();
         this.retryFlagged.clear();
         this.retryPass = false;
@@ -295,15 +294,32 @@ public class DesktopActivity extends BaseActivity {
         refreshTaskbar();
         // A run shows only its windows: the other screens (settings, accounts, pages...) close by themselves.
         closeNonRunWindows();
-        for (Account a : accounts) {
-            if (a.signedIn()) {
-                this.runQueue.add(a);
-            } else {
-                // Do not silently drop a selected page whose saved login is no longer valid.
-                runRows.add(new RunRow(a.name == null ? a.id : a.name,
-                        "Needs login", "This page's saved session is not active. Sign in and retry.",
-                        System.currentTimeMillis()));
+        AccountStore accountStore = AccountStore.get(this);
+        List<Account> latestAccounts = accountStore.all();
+        for (Account selected : accounts) {
+            Account a = AccountStore.byId(latestAccounts, selected.id);
+            if (a == null) {
+                runRows.add(new RunRow(selected.name == null ? selected.id : selected.name,
+                        "Not opened", "This page no longer exists in Accounts.", System.currentTimeMillis()));
+                continue;
             }
+            if (a.flagged || AccountStore.lockedOut(latestAccounts, a)
+                    || MainActivity.pageUnderDisabled(latestAccounts, a)) {
+                runRows.add(new RunRow(a.name == null ? a.id : a.name,
+                        "Moved to Repair", "This page or its account is marked for Repair.", System.currentTimeMillis()));
+                continue;
+            }
+            if (!a.signedIn()) {
+                accountStore.markLoginRequired(a.id);
+                latestAccounts = accountStore.all();
+                runRows.add(new RunRow(a.name == null ? a.id : a.name,
+                        "Moved to Repair", "Sign-in is needed. This account and its pages were moved to Repair.",
+                        System.currentTimeMillis()));
+                continue;
+            }
+            Account eligible = a.copy();
+            this.runAll.add(eligible);
+            this.runQueue.add(eligible.copy());
         }
         this.runUrl = url;
         // Preserve the user's original concurrency setting: open exactly the requested number
@@ -362,13 +378,31 @@ public class DesktopActivity extends BaseActivity {
         int free = this.runAtOnce - runWindowCount() - this.opening;
         int n = 0;
         while (free > 0 && !this.runQueue.isEmpty()) {
-            final Account next = this.runQueue.remove(0);
+            final Account queued = this.runQueue.remove(0);
             AccountStore store = AccountStore.get(this);
-            if (AccountStore.lockedOut(store.all(), next)) {
-                runRows.add(new RunRow(next.name == null ? next.id : next.name, "Not opened",
-                        "The account is locked. Repair it in Pages, Repair.", System.currentTimeMillis()));
+            List<Account> latest = store.all();
+            Account found = AccountStore.byId(latest, queued.id);
+            if (found == null) {
+                runRows.add(new RunRow(queued.name == null ? queued.id : queued.name,
+                        "Not opened", "This page was removed from Accounts.", System.currentTimeMillis()));
+                refreshTaskbar();
                 continue;
             }
+            if (found.flagged || AccountStore.lockedOut(latest, found)
+                    || MainActivity.pageUnderDisabled(latest, found)) {
+                runRows.add(new RunRow(found.name == null ? found.id : found.name, "Moved to Repair",
+                        "This page or its account is marked for Repair.", System.currentTimeMillis()));
+                refreshTaskbar();
+                continue;
+            }
+            if (!found.signedIn()) {
+                store.markLoginRequired(found.id);
+                runRows.add(new RunRow(found.name == null ? found.id : found.name, "Moved to Repair",
+                        "Sign-in is needed. This account and its pages were moved to Repair.", System.currentTimeMillis()));
+                refreshTaskbar();
+                continue;
+            }
+            final Account next = found.copy();
             this.opening++;
             this.desk.postDelayed(new Runnable() {
                 @Override
@@ -379,7 +413,23 @@ public class DesktopActivity extends BaseActivity {
                         DesktopActivity.this.refreshTaskbar();
                         return;
                     }
-                    openRunWindow(next);
+                    AccountStore liveStore = AccountStore.get(DesktopActivity.this);
+                    List<Account> liveAccounts = liveStore.all();
+                    Account live = AccountStore.byId(liveAccounts, next.id);
+                    if (live == null || live.flagged || AccountStore.lockedOut(liveAccounts, live)
+                            || MainActivity.pageUnderDisabled(liveAccounts, live) || !live.signedIn()) {
+                        if (live != null && !live.signedIn()) {
+                            liveStore.markLoginRequired(live.id);
+                        }
+                        runRows.add(new RunRow(next.name == null ? next.id : next.name,
+                                live != null && !live.signedIn() ? "Moved to Repair" : "Not opened",
+                                "The page is no longer eligible to open; check Accounts, Repair.", System.currentTimeMillis()));
+                        fillRunWindows();
+                        completeIfIdle();
+                        refreshTaskbar();
+                        return;
+                    }
+                    openRunWindow(live.copy());
                 }
             }, n * openStaggerMs(DesktopActivity.this));
             n++;
@@ -402,8 +452,19 @@ public class DesktopActivity extends BaseActivity {
 
     private void queueAgain(String accountId) {
         for (Account a : this.runAll) {
-            if (a.id.equals(accountId) && a.signedIn()) {
-                this.runQueue.add(a);
+            if (a.id.equals(accountId)) {
+                AccountStore store = AccountStore.get(this);
+                List<Account> latest = store.all();
+                Account live = AccountStore.byId(latest, accountId);
+                if (live == null || live.flagged || AccountStore.lockedOut(latest, live)
+                        || MainActivity.pageUnderDisabled(latest, live)) {
+                    return;
+                }
+                if (!live.signedIn()) {
+                    store.markLoginRequired(live.id);
+                    return;
+                }
+                this.runQueue.add(live.copy());
                 return;
             }
         }
@@ -1638,26 +1699,44 @@ public class DesktopActivity extends BaseActivity {
             strip = new TextView(this);
             strip.setSingleLine(true);
             strip.setEllipsize(TextUtils.TruncateAt.END);
-            strip.setTextSize(13.0f);
+            strip.setTextSize(10.0f);
             strip.setTypeface(null, android.graphics.Typeface.BOLD);
+            strip.setSingleLine(true);
+            strip.setEllipsize(TextUtils.TruncateAt.END);
             strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 10.0f), 0);
-            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 9.0f)));
-            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 28.0f), Gravity.TOP | Gravity.START);
-            stripParams.setMargins(Ui.dp(this, 8.0f), Ui.dp(this, 8.0f), 0, 0);
+            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 7.0f)));
+            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 20.0f), Gravity.TOP | Gravity.START);
+            stripParams.setMargins(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), 0, 0);
             root.addView(strip, stripParams);
             final TextView label = strip;
             root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
                 @Override
                 public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                    if (r - l != or - ol) {
-                        // 11sp in a narrow window, up to 14sp in a wide one.
-                        float widthDp = (r - l) / getResources().getDisplayMetrics().density;
-                        final float size = Math.max(11.0f, Math.min(14.0f, widthDp / 16.0f));
+                    if (r - l != or - ol || b - t != ob - ot) {
+                        float density = getResources().getDisplayMetrics().density;
+                        float widthDp = Math.max(1.0f, (r - l) / density);
+                        float scale = Math.max(0.55f, Math.min(1.0f, widthDp / 180.0f));
+                        final float size = Math.max(7.0f, Math.min(12.0f, 12.0f * scale));
+                        final int height = Ui.dp(DesktopActivity.this,
+                                Math.max(16.0f, Math.min(24.0f, 16.0f + widthDp / 24.0f)));
+                        final int horizontal = Ui.dp(DesktopActivity.this,
+                                Math.max(2.0f, Math.min(6.0f, widthDp / 32.0f)));
+                        final int inset = Ui.dp(DesktopActivity.this,
+                                Math.max(2.0f, Math.min(5.0f, widthDp / 40.0f)));
                         label.post(new Runnable() {
                             @Override
                             public void run() {
                                 label.setTextSize(size);
+                                label.setPadding(horizontal, 0, horizontal, 0);
+                                ViewGroup.LayoutParams lp = label.getLayoutParams();
+                                if (lp instanceof FrameLayout.LayoutParams) {
+                                    FrameLayout.LayoutParams fp = (FrameLayout.LayoutParams) lp;
+                                    fp.height = height;
+                                    fp.setMargins(inset, inset, 0, 0);
+                                    fp.width = Math.max(Ui.dp(DesktopActivity.this, 36.0f),
+                                            label.getRootView().getWidth() - inset * 2);
+                                    label.setLayoutParams(fp);
+                                }
                             }
                         });
                     }
@@ -1806,9 +1885,12 @@ public class DesktopActivity extends BaseActivity {
      * buttons, a narrower one smaller buttons. Each button keeps a small gap from its neighbours.
      */
     private void fitWindowButtons(LinearLayout bar, int windowWidth) {
-        int unit = Math.max(Ui.dp(this, 24.0f), Math.min(Ui.dp(this, 60.0f), windowWidth / 11));
-        int gap = Math.max(Ui.dp(this, 2.0f), unit / 10);
-        int pad = unit / 4;
+        int slots = Math.max(1, bar.getChildCount());
+        int available = Math.max(Ui.dp(this, 14.0f), windowWidth - Ui.dp(this, 8.0f));
+        int unit = Math.max(Ui.dp(this, 14.0f),
+                Math.min(Ui.dp(this, 40.0f), available / (slots + 1)));
+        int gap = Math.max(Ui.dp(this, 1.0f), Math.min(Ui.dp(this, 3.0f), unit / 10));
+        int pad = Math.max(Ui.dp(this, 2.0f), unit / 4);
         for (int i = 0; i < bar.getChildCount(); i++) {
             View slot = bar.getChildAt(i);
             if (!(slot instanceof FrameLayout)) {
@@ -1828,7 +1910,8 @@ public class DesktopActivity extends BaseActivity {
         ViewGroup.LayoutParams current = bar.getLayoutParams();
         if (current instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams pill = (FrameLayout.LayoutParams) current;
-            pill.height = unit + Ui.dp(this, 8.0f);
+            pill.height = unit + Ui.dp(this, 4.0f);
+            pill.setMargins(0, 0, gap * 2, gap * 2);
             bar.setLayoutParams(pill);
         }
         bar.setPadding(0, 0, 0, 0);
@@ -1889,12 +1972,19 @@ public class DesktopActivity extends BaseActivity {
                 for (DeskWindow win : new ArrayList<>(desk.windows)) {
                     if (win.id.equals(winId)) {
                         addRunRow(win, "Flagged", reasonText(reason));
-                        desk.flagAccount(accountId);
-                        if ("checkpoint".equals(reason) && accountId != null) {
+                        if (accountId != null && "login".equals(reason)) {
+                            AccountStore.get(desk).markLoginRequired(accountId);
+                            desk.closeSiblingRunWindowsForOwner(accountId, win.id);
+                        } else if ("checkpoint".equals(reason) && accountId != null) {
                             AccountStore.get(desk).setLocked(accountId, true);
+                            desk.closeSiblingRunWindowsForOwner(accountId, win.id);
+                            desk.flagAccount(accountId);
+                        } else {
+                            desk.flagAccount(accountId);
                         }
                         Toast.makeText(desk, "Page flagged: " + reasonText(reason), Toast.LENGTH_SHORT).show();
-                        if (!desk.retryPass && win.run && accountId != null) {
+                        if (!desk.retryPass && win.run && accountId != null
+                                && !"login".equals(reason) && !"checkpoint".equals(reason)) {
                             desk.retryFlagged.add(accountId);
                         }
                         desk.removeWindow(win);
@@ -2351,6 +2441,36 @@ public class DesktopActivity extends BaseActivity {
         }
         this.manager.destroyActivity(win.id, true);
         this.desk.removeView(win.root);
+    }
+
+    /** Closes every other live run window owned by the same login after that login needs repair. */
+    private void closeSiblingRunWindowsForOwner(String sourceId, String exceptWinId) {
+        List<Account> all = AccountStore.get(this).all();
+        Account source = AccountStore.byId(all, sourceId);
+        if (source == null) {
+            return;
+        }
+        String ownerId = source.isPage() && source.parentId != null ? source.parentId : source.id;
+        boolean wasClosingBatch = this.closingBatch;
+        this.closingBatch = true;
+        for (DeskWindow other : new ArrayList<>(this.windows)) {
+            if (!other.run || other.accountId == null || other.id.equals(exceptWinId)) {
+                continue;
+            }
+            Account candidate = AccountStore.byId(all, other.accountId);
+            if (candidate == null) {
+                continue;
+            }
+            String candidateOwner = candidate.isPage() && candidate.parentId != null
+                    ? candidate.parentId : candidate.id;
+            if (ownerId.equals(candidateOwner)) {
+                other.runDone = true;
+                other.runFailed = "login";
+                addRunRow(other, "Moved to Repair", "Sign-in is needed for this account.");
+                removeWindowNow(other);
+            }
+        }
+        this.closingBatch = wasClosingBatch;
     }
 
     /** Marks the account's page as having a problem, the same as the flag button of the floating windows did. */

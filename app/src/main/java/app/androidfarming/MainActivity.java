@@ -78,7 +78,8 @@ public class MainActivity extends BaseActivity {
     private List<Account> headerAll = new ArrayList();
     private final HashMap<String, Integer> counts = new HashMap<>();
     private boolean animateTiles = true;
-    /** Which section of the accounts list is shown: "accounts", "safe" or "servers". */
+    /** Which account section is shown: accounts, safe, disabled, servers or repair. */
+
     private String activeSection = "accounts";
     private boolean repairMode;
     private String tab = "accounts";
@@ -789,6 +790,20 @@ public class MainActivity extends BaseActivity {
             }
         });
         final List<String> emptyIds = new ArrayList<>();
+        List<Account> beforeRepair = this.store.all();
+        java.util.Set<String> repairOwners = new java.util.HashSet<>();
+        for (Account account : beforeRepair) {
+            if (account.isPage() && !account.signedIn()) {
+                String ownerId = account.parentId == null ? account.id : account.parentId;
+                if (repairOwners.add(ownerId)) {
+                    this.store.markLoginRequired(account.id);
+                }
+            } else if (!account.isPage()
+                    && AccountCheck.LOGGED_OUT.equals(AccountCheck.status(this, account.id))
+                    && repairOwners.add(account.id)) {
+                this.store.markLoginRequired(account.id);
+            }
+        }
         final List<Account> all = this.store.all();
         for (Account account : all) {
             if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
@@ -946,6 +961,19 @@ public class MainActivity extends BaseActivity {
             List<Account> safe = new ArrayList<>();
             List<Account> servers = new ArrayList<>();
             List<Account> disabled = new ArrayList<>();
+            List<Account> repairPages = new ArrayList<>();
+            for (Account candidate : all) {
+                if (candidate.isPage()
+                        && (candidate.flagged || AccountStore.lockedOut(all, candidate))) {
+                    repairPages.add(candidate);
+                }
+            }
+            int repairProfiles = 0;
+            for (Account candidate : all) {
+                if (!candidate.isPage() && candidate.locked) {
+                    repairProfiles++;
+                }
+            }
             for (Object item : arrayList) {
                 Account a = (Account) item;
                 if (Servers.isDisabled(a)) {
@@ -966,8 +994,14 @@ public class MainActivity extends BaseActivity {
             // Back on the top-level list, no server session is open any more.
             Servers.serverSession = null;
             // One section at a time, chosen with the three-part bar at the top of the list.
-            arrayList2.add(segmentBar(normal.size(), safe.size(), disabled.size(), servers.size()));
-            if ("disabled".equals(this.activeSection)) {
+            arrayList2.add(segmentBar(normal.size(), safe.size(), disabled.size(), servers.size(),
+                    repairProfiles + repairPages.size()));
+            if ("repair".equals(this.activeSection)) {
+                arrayList2.addAll(buildRepair(all, repairPages));
+                if (repairPages.isEmpty() && repairProfiles == 0) {
+                    arrayList2.add(emptyNote("Nothing to repair."));
+                }
+            } else if ("disabled".equals(this.activeSection)) {
                 // Only disabled accounts. Tapping one enters the account; its pages stay closed until it is enabled.
                 for (final Account a : disabled) {
                     LinearLayout row = (LinearLayout) sectionRow(a, "Disabled", a.name, "Pages closed", R.color.warn, R.color.warn_soft, null);
@@ -2033,7 +2067,7 @@ public class MainActivity extends BaseActivity {
     private View repairBar(int brokenPages, int lockedAccounts) {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        String repair = "Repair  " + (brokenPages > 0 || lockedAccounts > 0 ? brokenPages : 0);
+        String repair = "Repair  " + (brokenPages + lockedAccounts);
         for (final boolean mode : new boolean[]{false, true}) {
             TextView tab = Ui.textButton(this, mode ? repair : "Pages",
                     this.repairMode == mode ? R.color.on_primary : R.color.text);
@@ -2091,7 +2125,7 @@ public class MainActivity extends BaseActivity {
         return views;
     }
 
-    private View segmentBar(int accounts, int safe, int disabled, int servers) {
+    private View segmentBar(int accounts, int safe, int disabled, int servers, int repair) {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -2104,6 +2138,7 @@ public class MainActivity extends BaseActivity {
         addSegment(track, "safe", "Safe area", safe);
         addSegment(track, "disabled", "Disabled", disabled);
         addSegment(track, "servers", "Servers", servers);
+        addSegment(track, "repair", "Repair", repair);
         bar.addView(track, new LinearLayout.LayoutParams(0, -2, 1.0f));
         android.widget.ImageButton more = Ui.iconButton(this, R.drawable.ic_more, R.string.more, R.color.text);
         more.setOnClickListener(new View.OnClickListener() {
@@ -2127,7 +2162,7 @@ public class MainActivity extends BaseActivity {
         cell.setGravity(Gravity.CENTER);
         int padV = Ui.dp(this, 8.0f);
         cell.setPadding(Ui.dp(this, 4.0f), padV, Ui.dp(this, 4.0f), padV);
-        TextView caption = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH), 10.0f, on ? R.color.on_primary : R.color.muted, true);
+        TextView caption = CardUi.label(this, label.toUpperCase(java.util.Locale.ENGLISH), 8.5f, on ? R.color.on_primary : R.color.muted, true);
         caption.setGravity(Gravity.CENTER);
         caption.setSingleLine(true);
         caption.setEllipsize(TextUtils.TruncateAt.END);

@@ -111,6 +111,30 @@ public final class AccountStore {
         });
     }
 
+    /**
+     * Sends a logged-out page and every page under its login to Repair.
+     * The parent lock is the family-wide gate used by all run-window launchers.
+     */
+    public void markLoginRequired(final String id) {
+        edit(new Edit() {
+            @Override
+            public boolean apply(List<Account> list) {
+                Account found = AccountStore.byId(list, id);
+                if (found == null) {
+                    return false;
+                }
+                Account root = owner(list, found);
+                boolean changed = !root.locked;
+                root.locked = true;
+                if (found.isPage() && !found.flagged) {
+                    found.flagged = true;
+                    changed = true;
+                }
+                return changed;
+            }
+        });
+    }
+
     /** Puts the accounts in a group (null or empty removes them from their group). */
     public void setGroup(final java.util.Collection<String> ids, final String group) {
         final String name = group == null || group.trim().isEmpty() ? null : group.trim();
@@ -794,13 +818,11 @@ public final class AccountStore {
     }
 
     /**
-     * Removes a login without destroying its saved pages. Pages are detached and kept in the
-     * Pages list; when the same Facebook user signs in again, updateSessionOnce reconnects them
-     * by the stable Facebook user id. A page removed on its own is still deleted normally.
+     * Removes an account and all of its child pages in one saved transaction.
+     * Removing a single page still removes only that page.
      */
     public void remove(final String str) {
-        final List<String> discardedDrafts = new ArrayList<>();
-        final boolean[] removed = new boolean[1];
+        final List<String> removedIds = new ArrayList<>();
         edit(new Edit() {
             @Override
             public boolean apply(List<Account> list) {
@@ -809,45 +831,25 @@ public final class AccountStore {
                     return false;
                 }
                 list.remove(account);
-                removed[0] = true;
+                removedIds.add(account.id);
                 if (!account.isPage()) {
-                    String ownerUserId = account.userId;
-                    if (ownerUserId == null || ownerUserId.trim().isEmpty()) {
-                        ownerUserId = SessionManager.value(account.cookies, "c_user");
-                    }
                     Iterator<Account> it = list.iterator();
                     while (it.hasNext()) {
                         Account page = it.next();
-                        if (!page.isPage() || !str.equals(page.parentId)) {
-                            continue;
-                        }
-                        if (page.draft) {
+                        if (page.isPage() && str.equals(page.parentId)) {
                             it.remove();
-                            discardedDrafts.add(page.id);
-                            continue;
+                            removedIds.add(page.id);
                         }
-                        if (page.userId == null || page.userId.trim().isEmpty()) {
-                            String pageUserId = ownerUserId;
-                            if (pageUserId == null || pageUserId.trim().isEmpty()) {
-                                pageUserId = SessionManager.value(page.cookies, "c_user");
-                            }
-                            page.userId = pageUserId;
-                        }
-                        // Keep page id, name, cookies and avatar. Only remove the link to this login.
-                        page.parentId = null;
                     }
                 }
                 applyNames(list, plannedNames(list));
                 return true;
             }
         });
-        if (removed[0]) {
-            avatarFile(str).delete();
-            rememberRemoved(this.f0app, str);
-            for (String draftId : discardedDrafts) {
-                avatarFile(draftId).delete();
-                rememberRemoved(this.f0app, draftId);
-            }
+        for (String removedId : removedIds) {
+            avatarFile(removedId).delete();
+            AccountCheck.clear(this.f0app, removedId);
+            rememberRemoved(this.f0app, removedId);
         }
     }
 
