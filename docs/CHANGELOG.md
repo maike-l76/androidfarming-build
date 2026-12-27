@@ -1,5 +1,13 @@
 # Android Farming: changelog
 
+## 1.10.404
+
+- Add an isolated Local Text Scan Lab with a bundled responsive sample page; no external website or network requests are used.
+- Scan all visible English text and exact visible button labels using the current WebView viewport dimensions; report match count, status, bounds, center and relative position.
+- Allow a manual test click only for one unique, enabled exact-match button on the local fixture; ambiguous, missing or disabled matches never click.
+- Re-scan when the local test window changes size; keep production account windows, Facebook pages, Auto Clicker scripts, sessions and run queues unchanged.
+
+
 ## 1.10.403
 
 - Center the Computer New Order workspace in a refined, narrower desktop column with generous side margins.
