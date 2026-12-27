@@ -891,64 +891,26 @@ public class DesktopActivity extends BaseActivity {
     private static final int NAV_SLIM_DP = 64;
 
     private View buildUi() {
-        final LinearLayout canvas = new LinearLayout(this);
-        canvas.setOrientation(LinearLayout.HORIZONTAL);
-        // A calm, solid workspace keeps app content and floating windows visually dominant.
-        canvas.setBackgroundColor(Ui.color(this, R.color.bg));
+        // Minimal Computer workspace: no brand rail, no sidebar, no watermark and no permanent header.
+        FrameLayout stage = new FrameLayout(this);
+        stage.setBackgroundColor(Ui.color(this, R.color.bg));
 
-        // Always build a landscape desktop workspace, even when the app was launched on a phone.
-        this.canvasView = canvas;
-        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        float density = metrics.density > 0f ? metrics.density : 1f;
-        int canvasW = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
-        int canvasH = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
-        // Phones use an icon-only rail so navigation does not consume half of the workspace.
-        int navWidthDp;
-        if (canvasW < 520) {
-            navWidthDp = 56;
-            this.compactNavigation = true;
-        } else if (canvasW < 800) {
-            navWidthDp = 142;
-            this.compactNavigation = false;
-        } else if (canvasW < 1100) {
-            navWidthDp = 170;
-            this.compactNavigation = false;
-        } else {
-            navWidthDp = 190;
-            this.compactNavigation = false;
-        }
-        this.navWidthPx = Ui.dp(this, navWidthDp);
-        this.navFullWidthPx = this.navWidthPx;
-        this.navSlimWidthPx = Ui.dp(this, 56);
+        this.canvasView = new LinearLayout(this);
+        this.canvasView.setOrientation(LinearLayout.HORIZONTAL);
+        this.canvasView.setBackgroundColor(Ui.color(this, R.color.bg));
 
         this.desk = new FrameLayout(this);
         this.desk.setBackgroundColor(Ui.color(this, R.color.bg));
-        // A quiet app-name watermark gives the empty desktop a finished, branded feel.
-        TextView watermark = Ui.text(this, getString(R.string.app_name), 38.0f, R.color.muted, true);
-        watermark.setGravity(android.view.Gravity.CENTER);
-        watermark.setAlpha(0.08f);
-        watermark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        this.desk.addView(watermark, new FrameLayout.LayoutParams(-1, -1));
+        this.canvasView.addView(this.desk, new LinearLayout.LayoutParams(-1, -1));
 
-        this.navView = buildNavigationRail();
-        canvas.addView(this.navView, new LinearLayout.LayoutParams(this.navWidthPx, -1));
-        View railDivider = new View(this);
-        railDivider.setBackgroundColor(Ui.color(this, R.color.outline));
-        canvas.addView(railDivider, new LinearLayout.LayoutParams(Math.max(1, Ui.dp(this, 1)), -1));
-        canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        // Keep only compact run controls as a floating overlay; the workspace remains full-size.
         this.runBox = buildRunDock();
-        this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 62), Gravity.BOTTOM));
+        FrameLayout.LayoutParams controls = new FrameLayout.LayoutParams(
+                -2, Ui.dp(this, 48), Gravity.BOTTOM | Gravity.END);
+        controls.setMargins(0, 0, Ui.dp(this, 12), Ui.dp(this, 12));
+        stage.addView(this.canvasView, new FrameLayout.LayoutParams(-1, -1));
+        stage.addView(this.runBox, controls);
         this.runBox.setVisibility(View.GONE);
-
-        FrameLayout stage = new FrameLayout(this) {
-            @Override
-            protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-                super.onLayout(changed, left, top, right, bottom);
-                fitCanvas(this, canvas);
-            }
-        };
-        stage.setBackgroundColor(Ui.color(this, R.color.bg));
-        stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasW), Ui.dp(this, canvasH)));
         return stage;
     }
 
@@ -1125,31 +1087,28 @@ public class DesktopActivity extends BaseActivity {
         return background;
     }
 
-    /** Bottom control dock: hidden until Start; it does not reduce the desktop's width. */
+    /** Compact floating run controls. Status counters are kept in the run report, not a permanent dock. */
     private View buildRunDock() {
-        this.navBuiltCollapsed = false;
-        LinearLayout dock = new LinearLayout(this);
-        dock.setOrientation(LinearLayout.HORIZONTAL);
-        dock.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = Ui.dp(this, 8);
-        dock.setPadding(pad, Ui.dp(this, 5), pad, Ui.dp(this, 5));
-        dock.setBackground(panelBackground());
-        LinearLayout stats = new LinearLayout(this);
-        stats.setOrientation(LinearLayout.HORIZONTAL);
-        stats.setGravity(Gravity.CENTER_VERTICAL);
-        this.statRunning = statRow(stats, "Running", Ui.color(this, R.color.success));
-        this.statQueued = statRow(stats, "Queued", Ui.color(this, R.color.warn));
-        this.statFollowing = statRow(stats, "Following", Ui.color(this, R.color.primary));
-        dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
-        View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
-        dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 104), -1));
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        controls.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        controls.setBackground(panelBackground());
+
+        View stop = actionButton(R.drawable.ic_stop, "Stop", v -> stopAll());
+        controls.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 88), -1));
+
         this.restoreButton = actionButton(R.drawable.ic_minimize, "Restore", v -> restoreAll());
-        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 104), -1);
-        restoreLp.leftMargin = Ui.dp(this, 6);
-        dock.addView(this.restoreButton, restoreLp);
+        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 88), -1);
+        restoreLp.leftMargin = Ui.dp(this, 4);
+        controls.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
-        return dock;
+        return controls;
     }
+    private TextView statRunning;
+    private TextView statQueued;
+    private TextView statFollowing;
+
     private TextView statRunning;
     private TextView statQueued;
     private TextView statFollowing;
