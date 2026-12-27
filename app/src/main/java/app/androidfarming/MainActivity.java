@@ -58,6 +58,7 @@ public class MainActivity extends BaseActivity {
     private LinearLayout selectBar;
     private TextView selectCount;
     private boolean selecting;
+    private String tab = "accounts";
     private TextView selectGroup;
     private TextView selectExport;
     /** Whether the "Limited accounts" group at the end of the Accounts list is open. */
