@@ -18,8 +18,7 @@ public abstract class BaseActivity extends Activity {
      * landscape orientation; screens hosted inside its LocalActivityManager inherit the workspace.
      */
     public static void followPhoneRotation(Activity activity) {
-        if (activity.getParent() == null && !(activity instanceof DesktopActivity)
-                && !(activity instanceof TextScanLabActivity)) {
+        if (activity.getParent() == null && !(activity instanceof DesktopActivity)) {
             activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         }
     }
