@@ -1,5 +1,10 @@
 # Android Farming: changelog
 
+## 1.10.410
+
+- Make the Agent label and all four floating-window controls scale together from the card's width and height, so compact windows keep more visible page area and larger cards remain comfortable to use.
+- Redesign the bottom Running / Queued / Done dock as a slimmer, sharper status strip with smaller controls, tighter spacing and screen-width-aware sizing.
+
 ## 1.10.409
 
 - Route logged-out pages and their owning account's entire page family into Repair; prevent queued, delayed, active-sibling and floating run windows from opening those pages again until repaired.

@@ -1023,7 +1023,7 @@ public class DesktopActivity extends BaseActivity {
         // The work area takes the full screen; the compact run dock overlays only its bottom edge.
         canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, -1));
         this.runBox = buildRunDock();
-        this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 50), Gravity.BOTTOM));
+        this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 42), Gravity.BOTTOM));
         this.runBox.setVisibility(View.GONE);
 
         FrameLayout stage = new FrameLayout(this) {
@@ -1217,20 +1217,22 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = Ui.dp(this, 8);
-        dock.setPadding(pad, Ui.dp(this, 4), pad, Ui.dp(this, 4));
-        dock.setMinimumHeight(Ui.dp(this, 46));
-        dock.setBackground(panelBackground());
-        dock.setElevation(Ui.dp(this, 5));
+        int pad = Ui.dp(this, 6);
+        dock.setPadding(pad, Ui.dp(this, 2), pad, Ui.dp(this, 2));
+        dock.setMinimumHeight(Ui.dp(this, 38));
+        GradientDrawable dockBackground = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 10));
+        dockBackground.setStroke(Ui.dp(this, 1), Ui.color(this, R.color.outline));
+        dock.setBackground(dockBackground);
+        dock.setElevation(Ui.dp(this, 3));
 
         LinearLayout live = new LinearLayout(this);
         live.setOrientation(LinearLayout.HORIZONTAL);
         live.setGravity(Gravity.CENTER_VERTICAL);
         View dot = new View(this);
-        dot.setBackground(Ui.shape(Ui.color(this, R.color.success), Ui.dp(this, 5)));
-        live.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 8), Ui.dp(this, 8)));
-        TextView liveText = Ui.text(this, "LIVE", 10.0f, R.color.text, true);
-        liveText.setPadding(Ui.dp(this, 5), 0, Ui.dp(this, 7), 0);
+        dot.setBackground(Ui.shape(Ui.color(this, R.color.success), Ui.dp(this, 4)));
+        live.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 6), Ui.dp(this, 6)));
+        TextView liveText = Ui.text(this, "LIVE", 9.0f, R.color.text, true);
+        liveText.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 5), 0);
         live.addView(liveText, new LinearLayout.LayoutParams(-2, -2));
         dock.addView(live, new LinearLayout.LayoutParams(-2, -1));
 
@@ -1245,23 +1247,110 @@ public class DesktopActivity extends BaseActivity {
         TextView stop = (TextView) dockTextButton("■  Stop", v -> stopAll());
         stop.setTextColor(android.graphics.Color.WHITE);
         stop.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.danger), Ui.dp(this, 10)), 10));
-        dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 70), Ui.dp(this, 40)));
+        dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 30)));
 
         this.restoreButton = dockTextButton("Restore", v -> restoreAll());
-        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 40));
-        restoreLp.leftMargin = Ui.dp(this, 5);
+        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(Ui.dp(this, 66), Ui.dp(this, 30));
+        restoreLp.leftMargin = Ui.dp(this, 4);
         dock.addView(this.restoreButton, restoreLp);
         this.restoreButton.setVisibility(View.GONE);
 
         View admin = dockTextButton("Admin  ↗", v -> startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)));
-        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 78), Ui.dp(this, 40));
-        adminLp.leftMargin = Ui.dp(this, 5);
+        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(Ui.dp(this, 68), Ui.dp(this, 30));
+        adminLp.leftMargin = Ui.dp(this, 4);
         dock.addView(admin, adminLp);
+
+        dock.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                    fitRunDock(dock, right - left, bottom - top);
+                }
+            }
+        });
         return dock;
     }
     private TextView statRunning;
     private TextView statQueued;
     private TextView statFollowing;
+
+    /** Scales the run dock with the real landscape area, keeping it slim on every screen size. */
+    private void fitRunDock(LinearLayout dock, int widthPx, int heightPx) {
+        if (widthPx <= 0 || heightPx <= 0 || dock.getChildCount() < 5) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float widthDp = widthPx / density;
+        float heightDp = heightPx / density;
+        float scale = Math.max(0.82f, Math.min(1.0f, Math.min(widthDp / 760.0f, heightDp / 42.0f)));
+        int horizontal = Ui.dp(this, 6.0f * scale);
+        int vertical = Ui.dp(this, 2.0f * scale);
+        dock.setPadding(horizontal, vertical, horizontal, vertical);
+
+        View live = dock.getChildAt(0);
+        if (live instanceof LinearLayout) {
+            LinearLayout liveRow = (LinearLayout) live;
+            for (int i = 0; i < liveRow.getChildCount(); i++) {
+                View child = liveRow.getChildAt(i);
+                if (child instanceof TextView) {
+                    ((TextView) child).setTextSize(9.0f * scale);
+                } else if (i == 0) {
+                    LinearLayout.LayoutParams dot = (LinearLayout.LayoutParams) child.getLayoutParams();
+                    int size = Ui.dp(this, 6.0f * scale);
+                    dot.width = size;
+                    dot.height = size;
+                    child.setLayoutParams(dot);
+                }
+            }
+        }
+
+        View statsView = dock.getChildAt(1);
+        if (statsView instanceof LinearLayout) {
+            LinearLayout stats = (LinearLayout) statsView;
+            for (int i = 0; i < stats.getChildCount(); i++) {
+                View rowView = stats.getChildAt(i);
+                if (!(rowView instanceof LinearLayout)) {
+                    continue;
+                }
+                LinearLayout row = (LinearLayout) rowView;
+                for (int j = 0; j < row.getChildCount(); j++) {
+                    View child = row.getChildAt(j);
+                    if (child instanceof TextView) {
+                        ((TextView) child).setTextSize((j == 2 ? 11.0f : 9.0f) * scale);
+                    } else if (j == 0) {
+                        LinearLayout.LayoutParams dot = (LinearLayout.LayoutParams) child.getLayoutParams();
+                        int size = Ui.dp(this, 4.0f * scale);
+                        dot.width = size;
+                        dot.height = size;
+                        child.setLayoutParams(dot);
+                    }
+                }
+            }
+        }
+
+        for (int i = 2; i < dock.getChildCount(); i++) {
+            View child = dock.getChildAt(i);
+            if (!(child instanceof TextView)) {
+                continue;
+            }
+            TextView button = (TextView) child;
+            float baseWidth = i == 2 ? 64.0f : (i == 3 ? 66.0f : 68.0f);
+            int width = Ui.dp(this, baseWidth * scale);
+            int height = Ui.dp(this, 30.0f * scale);
+            ViewGroup.LayoutParams old = button.getLayoutParams();
+            if (old instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) old;
+                lp.width = width;
+                lp.height = height;
+                lp.leftMargin = i == 2 ? 0 : Ui.dp(this, 4.0f * scale);
+                button.setLayoutParams(lp);
+            }
+            button.setTextSize(10.0f * scale);
+            int pad = Ui.dp(this, 4.0f * scale);
+            button.setPadding(pad, 0, pad, 0);
+        }
+    }
 
     /** Small text-only control used by the low-profile bottom dock. */
     private View dockTextButton(String label, View.OnClickListener listener) {
@@ -1269,11 +1358,11 @@ public class DesktopActivity extends BaseActivity {
         button.setText(label);
         button.setSingleLine(true);
         button.setGravity(Gravity.CENTER);
-        button.setTextSize(11.5f);
+        button.setTextSize(10.0f);
         button.setTypeface(null, android.graphics.Typeface.BOLD);
         button.setTextColor(Ui.color(this, R.color.text));
-        button.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-        button.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)), 10));
+        button.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+        button.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 8)), 8));
         button.setOnClickListener(v -> {
             Haptics.click(v);
             listener.onClick(v);
@@ -1308,19 +1397,19 @@ public class DesktopActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         View dot = new View(this);
-        dot.setBackground(Ui.shape(color, Ui.dp(this, 5.0f)));
-        row.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 5.0f), Ui.dp(this, 5.0f)));
+        dot.setBackground(Ui.shape(color, Ui.dp(this, 3.0f)));
+        row.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f)));
         TextView name = new TextView(this);
         name.setText(label);
-        name.setTextSize(10.0f);
+        name.setTextSize(9.0f);
         name.setTextColor(Ui.color(this, R.color.text));
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-2, -2);
-        nameLp.leftMargin = Ui.dp(this, 4.0f);
-        nameLp.rightMargin = Ui.dp(this, 3.0f);
+        nameLp.leftMargin = Ui.dp(this, 3.0f);
+        nameLp.rightMargin = Ui.dp(this, 2.0f);
         row.addView(name, nameLp);
         TextView value = new TextView(this);
         value.setText("0");
-        value.setTextSize(12.0f);
+        value.setTextSize(11.0f);
         value.setTypeface(null, android.graphics.Typeface.BOLD);
         value.setTextColor(color);
         row.addView(value, new LinearLayout.LayoutParams(-2, -2));
@@ -1691,53 +1780,27 @@ public class DesktopActivity extends BaseActivity {
             root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
                 @Override
                 public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                    if (r - l != or - ol) {
-                        fitWindowButtons(bar, r - l);
+                    if (r - l != or - ol || b - t != ob - ot) {
+                        fitWindowButtons(bar, r - l, b - t);
                     }
                 }
             });
             strip = new TextView(this);
             strip.setSingleLine(true);
             strip.setEllipsize(TextUtils.TruncateAt.END);
-            strip.setTextSize(10.0f);
+            strip.setTextSize(9.0f);
             strip.setTypeface(null, android.graphics.Typeface.BOLD);
             strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 7.0f)));
-            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 20.0f), Gravity.TOP | Gravity.START);
-            stripParams.setMargins(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), 0, 0);
+            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 6.0f)));
+            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 16.0f), Gravity.TOP | Gravity.START);
+            stripParams.setMargins(Ui.dp(this, 3.0f), Ui.dp(this, 3.0f), 0, 0);
             root.addView(strip, stripParams);
             final TextView label = strip;
             root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
                 @Override
                 public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
                     if (r - l != or - ol || b - t != ob - ot) {
-                        float density = getResources().getDisplayMetrics().density;
-                        float widthDp = Math.max(1.0f, (r - l) / density);
-                        float scale = Math.max(0.55f, Math.min(1.0f, widthDp / 180.0f));
-                        final float size = Math.max(7.0f, Math.min(12.0f, 12.0f * scale));
-                        final int height = Ui.dp(DesktopActivity.this,
-                                Math.max(16.0f, Math.min(24.0f, 16.0f + widthDp / 24.0f)));
-                        final int horizontal = Ui.dp(DesktopActivity.this,
-                                Math.max(2.0f, Math.min(6.0f, widthDp / 32.0f)));
-                        final int inset = Ui.dp(DesktopActivity.this,
-                                Math.max(2.0f, Math.min(5.0f, widthDp / 40.0f)));
-                        final int labelMaxWidth = Math.max(Ui.dp(DesktopActivity.this, 36.0f),
-                                (r - l) - inset * 2);
-                        label.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                label.setTextSize(size);
-                                label.setPadding(horizontal, 0, horizontal, 0);
-                                label.setMaxWidth(labelMaxWidth);
-                                ViewGroup.LayoutParams lp = label.getLayoutParams();
-                                if (lp instanceof FrameLayout.LayoutParams) {
-                                    FrameLayout.LayoutParams fp = (FrameLayout.LayoutParams) lp;
-                                    fp.height = height;
-                                    fp.setMargins(inset, inset, 0, 0);
-                                    label.setLayoutParams(fp);
-                                }
-                            }
-                        });
+                        fitAgentLabel(label, r - l, b - t);
                     }
                 }
             });
@@ -1883,13 +1946,48 @@ public class DesktopActivity extends BaseActivity {
      * Sizes the bottom buttons of an account window to the window: a wider window gets bigger
      * buttons, a narrower one smaller buttons. Each button keeps a small gap from its neighbours.
      */
-    private void fitWindowButtons(LinearLayout bar, int windowWidth) {
+    /** The Agent title and its control pill scale from both dimensions of the window card. */
+    private void fitAgentLabel(TextView label, int windowWidth, int windowHeight) {
+        if (windowWidth <= 0 || windowHeight <= 0) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float widthDp = windowWidth / density;
+        float heightDp = windowHeight / density;
+        float scale = Math.max(0.46f, Math.min(1.0f,
+                Math.min(widthDp / 150.0f, heightDp / 180.0f)));
+        float textSize = Math.max(6.2f, Math.min(10.0f, 10.0f * scale));
+        int height = Ui.dp(this, Math.max(12.0f, Math.min(18.0f, 18.0f * scale)));
+        int horizontal = Ui.dp(this, Math.max(2.0f, 4.0f * scale));
+        int inset = Ui.dp(this, Math.max(2.0f, 4.0f * scale));
+        int maxWidth = Math.max(Ui.dp(this, 32.0f), windowWidth - inset * 2);
+        label.setTextSize(textSize);
+        label.setPadding(horizontal, 0, horizontal, 0);
+        label.setMaxWidth(maxWidth);
+        ViewGroup.LayoutParams current = label.getLayoutParams();
+        if (current instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) current;
+            lp.height = height;
+            lp.setMargins(inset, inset, 0, 0);
+            label.setLayoutParams(lp);
+        }
+    }
+
+    /** Fits the four window controls to the smaller of the card width and its height. */
+    private void fitWindowButtons(LinearLayout bar, int windowWidth, int windowHeight) {
         int slots = Math.max(1, bar.getChildCount());
-        int available = Math.max(Ui.dp(this, 14.0f), windowWidth - Ui.dp(this, 8.0f));
-        int unit = Math.max(Ui.dp(this, 14.0f),
-                Math.min(Ui.dp(this, 40.0f), available / (slots + 1)));
-        int gap = Math.max(Ui.dp(this, 1.0f), Math.min(Ui.dp(this, 3.0f), unit / 10));
+        float density = getResources().getDisplayMetrics().density;
+        float widthDp = windowWidth / density;
+        float heightDp = windowHeight / density;
+        float scale = Math.max(0.42f, Math.min(1.0f,
+                Math.min(widthDp / 155.0f, heightDp / 190.0f)));
+        int available = Math.max(Ui.dp(this, 12.0f), windowWidth - Ui.dp(this, 6.0f));
+        int preferred = Ui.dp(this, 34.0f * scale);
+        int fitWidth = Math.max(Ui.dp(this, 12.0f), available / (slots + 1));
+        int unit = Math.max(Ui.dp(this, 12.0f), Math.min(preferred, fitWidth));
+        int gap = Math.max(Ui.dp(this, 1.0f), Math.min(Ui.dp(this, 2.5f), unit / 12));
         int pad = Math.max(Ui.dp(this, 2.0f), unit / 4);
+        int radius = Math.max(Ui.dp(this, 4.0f), unit / 3);
         for (int i = 0; i < bar.getChildCount(); i++) {
             View slot = bar.getChildAt(i);
             if (!(slot instanceof FrameLayout)) {
@@ -1901,18 +1999,26 @@ public class DesktopActivity extends BaseActivity {
             slot.setLayoutParams(lp);
             slot.setPadding(0, 0, 0, 0);
             View icon = ((FrameLayout) slot).getChildAt(0);
-            if (icon != null) {
-                icon.setLayoutParams(new FrameLayout.LayoutParams(unit, unit));
-                icon.setPadding(pad, pad, pad, pad);
+            if (icon instanceof ImageView) {
+                ImageView button = (ImageView) icon;
+                button.setLayoutParams(new FrameLayout.LayoutParams(unit, unit));
+                button.setPadding(pad, pad, pad, pad);
+                button.setBackground(Ui.shape(
+                        Ui.color(this, button.getImageTintList() != null
+                                && button.getImageTintList().getDefaultColor()
+                                == Ui.color(this, R.color.on_primary)
+                                ? R.color.danger : R.color.chip), radius));
             }
         }
         ViewGroup.LayoutParams current = bar.getLayoutParams();
         if (current instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams pill = (FrameLayout.LayoutParams) current;
-            pill.height = unit + Ui.dp(this, 4.0f);
+            pill.height = unit + Ui.dp(this, 3.0f);
             pill.setMargins(0, 0, gap * 2, gap * 2);
             bar.setLayoutParams(pill);
         }
+        bar.setBackground(Ui.shape(android.graphics.Color.argb(205, 10, 14, 22),
+                Math.max(Ui.dp(this, 5.0f), unit / 2)));
         bar.setPadding(0, 0, 0, 0);
     }
 
