@@ -274,7 +274,7 @@ public final class Prefs {
         sp(context).edit().putBoolean(TOUR_SEEN, z).apply();
     }
 
-    /** Landscape (like a game, the default) or normal (upright) mode. */
+    /** Legacy compatibility only. Ordinary app sections always use normal portrait. */
     public static boolean landscape(Context context) {
         return sp(context).getBoolean(LANDSCAPE, false);
     }
