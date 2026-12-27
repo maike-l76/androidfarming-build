@@ -149,7 +149,7 @@ final class OrderPanelView extends ScrollView {
      * The single centred column that holds the order form and the history.
      * Its side padding is worked out in onMeasure from the exact width it is given, so it is
      * correct on the very first layout and after every resize, and text can never push it wider
-     * than the screen. On the desktop the column is capped at 640dp and centred.
+     * than the screen. On the desktop the full order workspace is capped at 920dp and centred, leaving clear margins on both sides.
      */
     private static final class Column extends LinearLayout {
         private final Activity host;
@@ -167,7 +167,7 @@ final class OrderPanelView extends ScrollView {
             int side = Ui.dp(host, 16.0f);
             int pad = side;
             if (DesktopActivity.isOpen() && full > 0) {
-                int cap = Ui.dp(host, 1600.0f);
+                int cap = Ui.dp(host, 920.0f);
                 int colW = Math.min(cap, Math.max(0, full - 2 * side));
                 pad = Math.max(side, (full - colW) / 2);
             }
