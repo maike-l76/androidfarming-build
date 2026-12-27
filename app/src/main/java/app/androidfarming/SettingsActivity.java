@@ -61,23 +61,9 @@ public class SettingsActivity extends BaseActivity {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setBackgroundColor(Ui.color(this, R.color.bg));
-        LinearLayout linearLayout2 = new LinearLayout(this);
-        linearLayout2.setOrientation(0);
-        linearLayout2.setGravity(16);
-        linearLayout2.setPadding(Ui.contentInset(this), 0, Ui.contentInset(this), 0);
-        ImageButton iconButton = Ui.iconButton(this, R.drawable.ic_back, R.string.back, R.color.text);
-        iconButton.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.SettingsActivity.1
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                SettingsActivity.this.finish();
-            }
-        });
-        linearLayout2.addView(iconButton);
-        TextView text = Ui.screenTitle(this, getString(R.string.settings));
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
-        layoutParams.leftMargin = Ui.dp(this, 8.0f);
-        linearLayout2.addView(text, layoutParams);
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56.0f)));
+        TextView headerTitle = Ui.screenTitle(this, getString(R.string.settings));
+        linearLayout.addView(Ui.screenHeader(this, headerTitle, () -> finish(), null),
+                new LinearLayout.LayoutParams(-1, -2));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setVerticalScrollBarEnabled(false);
         LinearLayout linearLayout3 = new LinearLayout(this);
