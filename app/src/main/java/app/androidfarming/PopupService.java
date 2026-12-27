@@ -130,6 +130,8 @@ public abstract class PopupService extends Service {
     private ImageButton closeButton;
     /** True once the Follow button was pressed and seen as Following in this window. */
     private boolean followDone;
+    /** How many "Following" labels the last finished page showed (0 when none). */
+    private int followSeen;
     /** True for a "Remove followers" window: it presses Unfollow instead of Follow. */
     private boolean unfollowMode;
     /** True when the user closed this window with its X button: the page then stays closed for its link. */
@@ -1443,6 +1445,20 @@ public abstract class PopupService extends Service {
             PopupService.this.handler.post(() -> PopupService.this.pulse());
         }
 
+        /** How many "Following" labels the page shows: traced and shown in the window title. */
+        @JavascriptInterface
+        public void count(final int n) {
+            PopupService.this.handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    PopupService.this.followSeen = n;
+                    CrashLog.trace(PopupService.this.getApplicationContext(),
+                            "following seen: " + n + ", slot " + PopupService.this.slot());
+                    PopupService.this.updateStats();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void field(final boolean editing) {
             PopupService.this.handler.post(new Runnable() {
@@ -1494,40 +1510,37 @@ public abstract class PopupService extends Service {
     /**
      * Follow window: opens the page, presses Follow by itself and checks the result. It reports once:
      * "follow" when the button reads Following, or the reason it could not (wrong page, login, checkpoint,
-     * an error shown by Facebook, no confirmation). It stops itself after 3 minutes.
+     * an error shown by Facebook, no confirmation). It stops itself after 3 minutes (4 in a small window).
+     *
+     * Viewport-aware: a small window gets its own timing, the button is scrolled into view first, up to six
+     * ranked candidates are tried, and the press escalates from a real touch to synthetic events to a DOM
+     * click, re-finding the button after every failure instead of reloading the page.
      */
     private static final String ACTION_SCRIPT = "(function(){\n" +
-            "if(window.__afFollow)return;window.__afFollow=true;\n" +
-            "var done=false,reported=false,covered=0,armedAt=Date.now()+@ARM@,basePath=location.pathname,autoDone=false,timer=null,startedAt=Date.now(),lastNav=Date.now(),loadedAt=0;\n" +
-            "var RELOADS=3,reloads=0;try{reloads=parseInt(sessionStorage.getItem('__afRel')||'0',10)||0;var st=parseInt(sessionStorage.getItem('__afT0')||'0',10);if(st>0&&Date.now()-st<180000)startedAt=st;else sessionStorage.setItem('__afT0',String(startedAt));}catch(e){}\n" +
-            "function reloadPage(){try{sessionStorage.setItem('__afRel',String(reloads+1));}catch(e){}stop();location.reload();}\n" +
-            "var FOLLOW=['follow','follow back','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
-            "function norm(s){return (s||'').replace(/[\\u00a0\\u200b]/g,' ').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
-            "function scan(root,list){var els=root.querySelectorAll('[role=button],button,a');\n" +
-            "for(var i=0;i<els.length&&i<600;i++){var el=els[i];var t=norm(el.textContent)||norm(el.getAttribute('aria-label'));\n" +
-            "if(t.length>0&&t.length<=20&&list.indexOf(t)>=0&&el.getClientRects().length>0"
-            + "&&el.getAttribute('aria-disabled')!=='true'&&!el.disabled)return el;}\n" +
-            "return null;}\n" +
-            "function says(el,list){return list.indexOf(norm(el.textContent))>=0||list.indexOf(norm(el.getAttribute('aria-label')))>=0;}\n" +
-            "function score(el){var r=el.getBoundingClientRect();var s=-r.top/100;\n" +
-            "if(typeof el.closest==='function'&&el.closest('[role=complementary],[role=navigation],[role=dialog],nav,aside,footer'))s-=100;\n" +
-            "if(r.top<0||r.top>innerHeight*0.6)s-=20;return s;}\n" +
-            "function find(list){var main=document.querySelector('[role=main]')||document.body;var best=null,bs=-1e9;\n" +
-            "var sel=list===FOLLOWING?'[role=button],button':'[role=button],button,a';\n" +
-            "var pools=[main,document];for(var p=0;p<pools.length;p++){var els=pools[p].querySelectorAll(sel);\n" +
-            "for(var i=0;i<els.length&&i<600;i++){var el=els[i];\n" +
-            "if(says(el,list)&&el.getClientRects().length>0&&el.getAttribute('aria-disabled')!=='true'&&!el.disabled&&!el.closest('[role=navigation],[role=banner],nav')){var s=score(el);if(s>bs){bs=s;best=el;}}}\n" +
-            "if(best)return best;}\n" +
-            "return null;}\n" +
-            "function onTop(el){var r=el.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2;\n" +
-            "if(cx<0||cy<0||cx>innerWidth||cy>innerHeight)return false;\n" +
-            "var top=document.elementFromPoint(cx,cy);return top===el||(top&&(el.contains(top)||top.contains(el)));}\n" +
-            "function stop(){done=true;if(timer)clearInterval(timer);try{if(window.__afObserver){window.__afObserver.disconnect();window.__afObserver=null;}}catch(e){}}\n" +
+            "if(window.__afFollow2)return;window.__afFollow2=true;\n" +
+            "var FOLLOW=['follow','follow back','follow page','\\u09AB\\u09B2\\u09CB'],FOLLOWING=['following','following page','\\u09AB\\u09B2\\u09CB\\u09AF\\u09BC\\u09BF\\u0982'];\n" +
+            "var done=false,reported=false,busy=false,armedAt=Date.now()+@ARM@,basePath=location.pathname,startedAt=Date.now(),lastNav=Date.now(),loadedAt=0,timer=null,obs=null,lastRun=0,lastClickAt=0,clickTries=0,reportedSeen=-1;\n" +
+            "var RELOADS=2,reloads=0;\n" +
+            "try{reloads=parseInt(sessionStorage.getItem('__afR2')||'0',10)||0;var st=parseInt(sessionStorage.getItem('__afT2')||'0',10);if(st>0&&Date.now()-st<200000)startedAt=st;else sessionStorage.setItem('__afT2',String(startedAt));}catch(e){}\n" +
+            "function small(){return innerHeight<480||innerWidth<380;}\n" +
+            "function lim(){return small()?240000:180000;}\n" +
+            "function reloadPage(){try{sessionStorage.setItem('__afR2',String(reloads+1));}catch(e){}stop();location.reload();}\n" +
+            "function norm(s){return (s||'').replace(/[\\u00a0\\u200b\\u200e\\u200f]/g,' ').split(' ').filter(function(x){return x.length>0;}).join(' ').toLowerCase();}\n" +
+            "function stop(){done=true;if(timer)clearInterval(timer);try{if(obs){obs.disconnect();obs=null;}}catch(e){}}\n" +
             "function sendDone(r){try{if(window.AFField){if(window.__afTok&&AFField.doneSafe)AFField.doneSafe(r,window.__afTok);else AFField.done(r);}}catch(e){}}\n" +
-            "function report(r){if(reported)return;reported=true;stop();sendDone(r);}\n" +
-            "function problem(){var p=location.pathname||'';\n" +
-            "if(/checkpoint/.test(p))return 'checkpoint';\n" +
-            "if(/^\\/(login|recover)/.test(p)||document.querySelector('input[name=pass]'))return 'login';\n" +
+            "function report(r){if(reported)return;reported=true;busy=false;stop();sendDone(r);}\n" +
+            "function visible(el){if(!el.getClientRects().length)return false;var r=el.getBoundingClientRect();return r.width>1&&r.height>1;}\n" +
+            "function centerOk(el){var r=el.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2;return r.width>1&&r.height>1&&cx>1&&cy>1&&cx<innerWidth-1&&cy<innerHeight-1;}\n" +
+            "function hitTest(el){if(!centerOk(el))return false;var r=el.getBoundingClientRect();var t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(t===el||el.contains(t)||t.contains(el));}\n" +
+            "function matches(el,list){if(el.getAttribute('aria-disabled')==='true'||el.disabled)return false;var t=norm(el.textContent);if(t.length>0&&t.length<=24&&list.indexOf(t)>=0)return true;var a=norm(el.getAttribute('aria-label'));if(a.length>0&&a.length<=24&&list.indexOf(a)>=0)return true;var v=norm(el.getAttribute('value'));return v.length>0&&v.length<=24&&list.indexOf(v)>=0;}\n" +
+            "function rank(el){var r=el.getBoundingClientRect(),s=0;s-=Math.max(0,Math.min(r.top,4000))/30;if(centerOk(el))s+=60;if(el.closest('[role=main]'))s+=140;if(el.closest('[role=article]'))s+=25;if(el.closest('[role=navigation],[role=banner],[role=complementary],nav,aside,footer'))s-=220;if(el.closest('[role=dialog]'))s-=70;if((el.getAttribute('role')||'')==='button')s+=15;if(el.tagName==='BUTTON')s+=10;return s;}\n" +
+            "function collect(list){var out=[];var sel='[role=button],button,a,[role=link],[role=menuitem],[aria-label]';var pools=[document.querySelector('[role=main]'),document.querySelector('[role=article]'),document.body];\n" +
+            "for(var p=0;p<pools.length;p++){if(!pools[p])continue;var els=pools[p].querySelectorAll(sel);for(var i=0;i<els.length&&i<900;i++){var el=els[i];if(!visible(el)||!matches(el,list))continue;if(out.indexOf(el)>=0)continue;out.push(el);}}\n" +
+            "var leaves=document.querySelectorAll('span,div');for(var j=0;j<leaves.length&&j<1600&&out.length<12;j++){var d=leaves[j];if(d.childElementCount>0||!visible(d)||!matches(d,list))continue;var box=d.closest('[role=button],button,a,[aria-label],div[tabindex]')||d;if(out.indexOf(box)>=0)continue;out.push(box);}\n" +
+            "out.sort(function(a,b){return rank(b)-rank(a);});return out.slice(0,6);}\n" +
+            "function countFollowing(){var main=document.querySelector('[role=main]')||document.body;var els=main.querySelectorAll('[role=button],button,a,[role=link],[aria-label]');var n=0;\n" +
+            "for(var i=0;i<els.length&&i<1200;i++){var el=els[i];if(!visible(el))continue;if(!matches(el,FOLLOWING))continue;var r=el.getBoundingClientRect();if(r.top>innerHeight*0.95)continue;n++;if(n>=5)break;}return n;}\n" +
+            "function problem(){var p=location.pathname||'';if(/checkpoint/.test(p))return 'checkpoint';if(/^\\/(login|recover)/.test(p)||document.querySelector('input[name=pass]'))return 'login';\n" +
             "var t=((document.body&&document.body.innerText)||'').slice(0,5000).toLowerCase();\n" +
             "if(/your account has been locked|account is locked/.test(t))return 'checkpoint';\n" +
             "if(/temporarily blocked|confirm your identity/.test(t))return 'blocked';\n" +
@@ -1535,56 +1548,44 @@ public abstract class PopupService extends Service {
             + "|\\u0995\\u09BF\\u099B\\u09C1 \\u09AD\\u09C1\\u09B2 \\u09B9\\u09AF\\u09BC\\u09C7\\u099B\\u09C7"
             + "|\\u098F\\u0987 \\u0995\\u09A8\\u09CD\\u099F\\u09C7\\u09A8\\u09CD\\u099F \\u09AC\\u09B0\\u09CD\\u09A4\\u09AE\\u09BE\\u09A8\\u09C7 \\u0989\\u09AA\\u09B2\\u09AC\\u09CD\\u09A7 \\u09A8\\u09C7\\u0987/.test(t))return 'error';\n" +
             "return null;}\n" +
-            "function tapAt(target){\n" +
-            "var r=target.getBoundingClientRect();\n" +
-            "if(r.width<=0||r.height<=0)return false;\n" +
-            "try{if(window.AFField){AFField.tap(r.left+r.width/2,r.top+r.height/2);return true;}}catch(e){}\n" +
-            "return false;}\n" +
-            "function domClick(target){var r=target.getBoundingClientRect();var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
-            "var o={bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:0};\n" +
-            "try{['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){\n" +
-            "var E=(t.indexOf('pointer')===0&&window.PointerEvent)?PointerEvent:MouseEvent;target.dispatchEvent(new E(t,o));});}\n" +
-            "catch(e){try{target.click();}catch(e2){}}}\n" +
-            "function pointTo(target){var r=target.getBoundingClientRect();try{if(window.AFField)AFField.pointer(r.left+r.width/2,r.top+r.height/2);}catch(e){}}\n" +
-            "var confirming=false;\n" +
-            "function retry(){if(done)return;var p=problem();if(p){report(p);return;}\n" +
-            "if(reloads<RELOADS){reloadPage();return;}\n" +
+            "function fire(el){var r=el.getBoundingClientRect();var o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};\n" +
+            "try{['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){var E=(t.indexOf('pointer')===0&&window.PointerEvent)?PointerEvent:MouseEvent;el.dispatchEvent(new E(t,o));});}catch(e){}\n" +
+            "try{el.click();}catch(e){}}\n" +
+            "function pointTo(el){var r=el.getBoundingClientRect();try{if(window.AFField)AFField.pointer(r.left+r.width/2,r.top+r.height/2);}catch(e){}}\n" +
+            "function confirm(){var k=0;(function poll(){if(done)return;if(countFollowing()>0){report('follow');return;}if(++k<6){setTimeout(poll,Math.round(@VERIFY@/2));return;}busy=false;retry();})();}\n" +
+            "function retry(){if(done)return;busy=false;var p=problem();if(p){report(p);return;}\n" +
+            "if(reloads<RELOADS&&clickTries<3){reloadPage();return;}\n" +
             "report('not-confirmed');}\n" +
-            // Following seen: look once more a moment later, and count it only if it is still there.
-            "function confirmFollow(){if(done||confirming)return;confirming=true;\n" +
-            "setTimeout(function(){if(done)return;if(find(FOLLOWING)){report('follow');return;}retry();},700);}\n" +
-            "function attempt(target){\n" +
-            "if(done||confirming)return;\n" +
-            "try{target.scrollIntoView({block:'center',behavior:'instant'});}catch(e){}\n" +
-            "if(!onTop(target)){\n" +
-            "covered++;if(covered>8){report('covered');return;}\n" +
-            "setTimeout(function(){if(done||confirming)return;var again=find(FOLLOW);if(again)attempt(again);else retry();},@VERIFY@);\n" +
-            "return;}\n" +
-            "pointTo(target);\n" +
-            "setTimeout(function(){\n" +
-            "if(done||confirming)return;\n" +
-            // The page may have redrawn its button: press the one that is on screen now.
-            "var live=find(FOLLOW)||target;\n" +
-            "if(reloads%2===1||!tapAt(live)){domClick(live);}\n" +
+            "function press(el){if(done)return;busy=true;var r=el.getBoundingClientRect();\n" +
+            "if(!centerOk(el)){try{el.scrollIntoView({block:'center'});}catch(e){}r=el.getBoundingClientRect();}\n" +
+            "if(!centerOk(el)){try{window.scrollBy(0,Math.round(r.top-innerHeight*0.35));}catch(e){}r=el.getBoundingClientRect();}\n" +
+            "if(!centerOk(el)){clickTries++;if(clickTries>10){report('covered');return;}\n" +
+            "setTimeout(function(){var again=collect(FOLLOW)[0];if(again)press(again);else retry();},@VERIFY@);return;}\n" +
+            "var x=r.left+r.width/2,y=r.top+r.height/2;\n" +
+            "pointTo(el);\n" +
             "try{if(window.AFField)AFField.clickPointer();}catch(e){}\n" +
-            "setTimeout(function(){if(done||confirming)return;if(find(FOLLOWING)){confirmFollow();return;}retry();},@VERIFY@);\n" +
-            "},@CLICK1@);}\n" +
-            "function check(){\n" +
-            "if(done||confirming)return;\n" +
-            "var now=Date.now();\n" +
-            "if(now-startedAt>180000){report('timeout');return;}\n" +
-            "if(location.pathname!==basePath){basePath=location.pathname;autoDone=false;armedAt=now+@NAVARM@;lastNav=now;loadedAt=0;return;}\n" +
+            "var tapped=false;\n" +
+            "if(hitTest(el)){try{if(window.AFField){AFField.tap(x,y);tapped=true;}}catch(e){}}\n" +
+            "if(!tapped||clickTries%2===1)fire(el);\n" +
+            "clickTries++;lastClickAt=Date.now();\n" +
+            "if(clickTries>14){report('not-confirmed');return;}\n" +
+            "setTimeout(function(){if(done)return;if(countFollowing()>0){report('follow');return;}\n" +
+            "var live=collect(FOLLOW)[0];if(live){press(live);return;}confirm();},@VERIFY@);}\n" +
+            "function check(){if(done||busy)return;var now=Date.now();\n" +
+            "if(now-startedAt>lim()){report('timeout');return;}\n" +
+            "if(location.pathname!==basePath){basePath=location.pathname;armedAt=now+@NAVARM@;lastNav=now;loadedAt=0;clickTries=0;return;}\n" +
             "if(now<armedAt)return;\n" +
             "if(window.AFField&&!AFField.gate())return;\n" +
-            "if(find(FOLLOWING)){confirmFollow();return;}\n" +
-            "if(autoDone)return;\n" +
-            "var f=find(FOLLOW);\n" +
-            "if(f){autoDone=true;setTimeout(function(){attempt(f);},@AUTO@);return;}\n" +
+            "var n=countFollowing();\n" +
+            "if(n>0){if(n!==reportedSeen){reportedSeen=n;try{if(window.AFField&&AFField.count)AFField.count(n);}catch(e){}}report('follow');return;}\n" +
+            "if(now-lastClickAt<@CLICKN@)return;\n" +
+            "var cands=collect(FOLLOW);\n" +
+            "if(cands.length){busy=true;setTimeout(function(){if(!done&&busy&&!reported)press(cands[0]);},@AUTO@);return;}\n" +
             "var p=problem();if(p){report(p);return;}\n" +
             "if(document.readyState==='complete'){if(!loadedAt)loadedAt=now;if(now-loadedAt>@NAVARM@*3)report('wrong-page');}\n" +
             "}\n" +
             "timer=setInterval(check,@CHECK@);\n" +
-            "try{window.__afObserver=new MutationObserver(function(){if(!done)check();});window.__afObserver.observe(document,{subtree:true,childList:true,attributes:true});}catch(e){}\n" +
+            "try{obs=new MutationObserver(function(){var now=Date.now();if(now-lastRun<200)return;lastRun=now;check();});obs.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-label','aria-disabled','disabled']});}catch(e){}\n" +
             "})();\n";
 
     /** Unfollow window: presses Following on the page button, picks Unfollow in the settings sheet, presses Update once it is enabled, then reports. */
@@ -2111,6 +2112,7 @@ public abstract class PopupService extends Service {
             return;
         }
         final int num = this.windowNum;
+        final int seen = this.followSeen;
         BgWork.run(() -> {
             String text = null;
             try {
@@ -2126,9 +2128,13 @@ public abstract class PopupService extends Service {
                 }
             } catch (Throwable th) {
             }
+            if (text != null && seen > 0) {
+                // "Following" was seen on the page: show the count next to the window's numbers.
+                text = text + "  ·  " + seen + " following";
+            }
             if (text != null) {
                 final String result = text;
-                handler.post(() -> view.setText((num > 0 ? num + "  \u00b7  " : "") + result));
+                handler.post(() -> view.setText((num > 0 ? num + "  ·  " : "") + result));
             }
         });
     }
