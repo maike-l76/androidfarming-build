@@ -1,5 +1,12 @@
 # Android Farming: changelog
 
+## 1.10.405
+
+- Highlight the unique target control in the isolated local scan fixture and place a mouse-pointer icon at its measured center.
+- Animate the pointer to the highlighted local sample button only after an explicit Test click, then report the local test result.
+- Mark duplicate matches as ambiguous and do not animate or click them; no production Facebook window or account automation is changed.
+
+
 ## 1.10.404
 
 - Add an isolated Local Text Scan Lab with a bundled responsive sample page; no external website or network requests are used.
