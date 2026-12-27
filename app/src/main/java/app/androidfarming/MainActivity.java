@@ -249,8 +249,13 @@ public class MainActivity extends BaseActivity {
         heading.addView(this.subtitleView);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
 
+        // The Computer workspace is intentionally chrome-free: use every vertical pixel for the order workspace.
+        boolean computerMode = DesktopActivity.isOpen();
+        header.setVisibility(computerMode ? View.GONE : View.VISIBLE);
         screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 60)));
-        screen.addView(Ui.divider(this));
+        View headerDivider = Ui.divider(this);
+        headerDivider.setVisibility(computerMode ? View.GONE : View.VISIBLE);
+        screen.addView(headerDivider);
 
         // Keep the existing tab state logic, but remove the visible tab strip.
         buildTabs();
