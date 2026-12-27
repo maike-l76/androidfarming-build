@@ -1139,9 +1139,9 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
         stats.setGravity(Gravity.CENTER_VERTICAL);
-        this.statRunning = statRow(stats, "Running", 0xFF3B82F6);
-        this.statQueued = statRow(stats, "Queued", 0xFFD97706);
-        this.statFollowing = statRow(stats, "Following", 0xFF8B5CF6);
+        this.statRunning = statRow(stats, "Running", Ui.color(this, R.color.success));
+        this.statQueued = statRow(stats, "Queued", Ui.color(this, R.color.warn));
+        this.statFollowing = statRow(stats, "Following", Ui.color(this, R.color.primary));
         dock.addView(stats, new LinearLayout.LayoutParams(0, -1, 1.0f));
         View stop = actionButton(R.drawable.ic_stop, "Stop all", v -> stopAll());
         dock.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 104), -1));
@@ -1464,13 +1464,13 @@ public class DesktopActivity extends BaseActivity {
         final TextView title = new TextView(this);
         title.setText(windowTitle);
         boolean accountWindow = intent.hasExtra("accountId");
-        title.setTextColor(Ui.color(this, accountWindow ? R.color.on_primary : R.color.text));
+        title.setTextColor(Ui.color(this, accountWindow ? R.color.primary_text : R.color.text));
         title.setTextSize(14.0f);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setSingleLine(true);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        // Account windows get the blue Facebook-style header, like the phone cards in the reference design.
-        title.setBackground(Ui.shape(Ui.color(this, accountWindow ? R.color.primary : R.color.chip), 0.0f));
+        // Account windows use the same restrained warm accent as the rest of the workspace.
+        title.setBackground(Ui.shape(Ui.color(this, accountWindow ? R.color.primary_light : R.color.chip), 0.0f));
         title.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 6.0f), 0);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
