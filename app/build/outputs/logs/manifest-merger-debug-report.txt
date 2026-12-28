@@ -15,38 +15,38 @@ ADDED from /workspace/app/app/src/main/AndroidManifest.xml:2:1-334:12
 INJECTED from /workspace/app/app/src/main/AndroidManifest.xml:2:1-334:12
 INJECTED from /workspace/app/app/src/main/AndroidManifest.xml:2:1-334:12
 INJECTED from /workspace/app/app/src/main/AndroidManifest.xml:2:1-334:12
-MERGED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:17:1-40:12
-MERGED from [androidx.webkit:webkit:1.18.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/d495cba65d1d69c0664c7a9ffe065117/transformed/webkit-1.18.0/AndroidManifest.xml:2:1-7:12
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:17:1-145:12
-MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /tmp/kilo-build/gradle-cache/caches/transforms-4/5542a615dcdd587472454a181db63658/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /tmp/kilo-build/gradle-cache/caches/transforms-4/712bde3b2daaf5125158d4aa3c8cf53a/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.android.gms:play-services-fido:20.0.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:2:1-10:12
-MERGED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:16:1-24:12
-MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:2:1-6:12
-MERGED from [com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:16:1-26:12
-MERGED from [androidx.fragment:fragment:1.5.7] /tmp/kilo-build/gradle-cache/caches/transforms-4/1aea59ae53d64603b25e1054d3d66dfa/transformed/fragment-1.5.7/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.loader:loader:1.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ab12ca08b2b41c1c8c38f4b9e1a831a8/transformed/loader-1.1.0/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.activity:activity:1.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/3cbbbe2ae933e14ef87dd64034f37d04/transformed/activity-1.5.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.viewpager:viewpager:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/82b716bb04b409ae7f45c8341828be72/transformed/viewpager-1.0.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/0bd5adad58d79b8cbfcfc3acd9f39848/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/a21c004064b8f48164496add8804ac5e/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.core:core-ktx:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b14a5ac4c688f983aa9ad97be20c908b/transformed/core-ktx-1.9.0/AndroidManifest.xml:2:1-7:12
-MERGED from [androidx.customview:customview:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/1a52f6c07cba32f7511408fc5dfbe681/transformed/customview-1.0.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:17:1-30:12
-MERGED from [androidx.room:room-ktx:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/48465daf991a37f4728c1d40c53b4748/transformed/room-ktx-2.5.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:17:1-31:12
-MERGED from [androidx.sqlite:sqlite-framework:2.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/d8df0f15fcf643977c61de4c6edf21fd/transformed/sqlite-framework-2.3.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.startup:startup-runtime:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:17:1-33:12
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
-MERGED from [androidx.savedstate:savedstate:1.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/3174df0ff980f6e975b51920009d4486/transformed/savedstate-1.2.0/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.lifecycle:lifecycle-livedata:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff4294b5b61595186f9e9c97600e18cc/transformed/lifecycle-livedata-2.5.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/217c83ced2ef8bad151c34f69145de26/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.lifecycle:lifecycle-service:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/1aaf253bfb97107682a7d28ff5ec24e2/transformed/lifecycle-service-2.5.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/58321e516ad34c85f50214bfc37012b0/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.arch.core:core-runtime:2.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ebaa3bb6eb2a505380f2287fc2631e28/transformed/core-runtime-2.1.0/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.sqlite:sqlite:2.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/bcd189de2567aeab335cbcbfe073253b/transformed/sqlite-2.3.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.tracing:tracing:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/cb7b94425f5063943c0a3a51f848638c/transformed/tracing-1.0.0/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.annotation:annotation-experimental:1.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/a546fe95764cac7f3528cb2abf9940ac/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:17:1-22:12
+MERGED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:17:1-40:12
+MERGED from [androidx.webkit:webkit:1.18.0] /home/kilo-workload/.gradle/caches/transforms-4/d495cba65d1d69c0664c7a9ffe065117/transformed/webkit-1.18.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:17:1-145:12
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/kilo-workload/.gradle/caches/transforms-4/5542a615dcdd587472454a181db63658/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /home/kilo-workload/.gradle/caches/transforms-4/712bde3b2daaf5125158d4aa3c8cf53a/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /home/kilo-workload/.gradle/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:2:1-10:12
+MERGED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:16:1-24:12
+MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /home/kilo-workload/.gradle/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:2:1-6:12
+MERGED from [com.google.android.gms:play-services-basement:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:16:1-26:12
+MERGED from [androidx.fragment:fragment:1.5.7] /home/kilo-workload/.gradle/caches/transforms-4/1aea59ae53d64603b25e1054d3d66dfa/transformed/fragment-1.5.7/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.loader:loader:1.1.0] /home/kilo-workload/.gradle/caches/transforms-4/ab12ca08b2b41c1c8c38f4b9e1a831a8/transformed/loader-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.activity:activity:1.5.1] /home/kilo-workload/.gradle/caches/transforms-4/3cbbbe2ae933e14ef87dd64034f37d04/transformed/activity-1.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/82b716bb04b409ae7f45c8341828be72/transformed/viewpager-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/0bd5adad58d79b8cbfcfc3acd9f39848/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/a21c004064b8f48164496add8804ac5e/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.core:core-ktx:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/b14a5ac4c688f983aa9ad97be20c908b/transformed/core-ktx-1.9.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.customview:customview:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/1a52f6c07cba32f7511408fc5dfbe681/transformed/customview-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:17:1-30:12
+MERGED from [androidx.room:room-ktx:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/48465daf991a37f4728c1d40c53b4748/transformed/room-ktx-2.5.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:17:1-31:12
+MERGED from [androidx.sqlite:sqlite-framework:2.3.0] /home/kilo-workload/.gradle/caches/transforms-4/d8df0f15fcf643977c61de4c6edf21fd/transformed/sqlite-framework-2.3.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:17:1-33:12
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
+MERGED from [androidx.savedstate:savedstate:1.2.0] /home/kilo-workload/.gradle/caches/transforms-4/3174df0ff980f6e975b51920009d4486/transformed/savedstate-1.2.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/ff4294b5b61595186f9e9c97600e18cc/transformed/lifecycle-livedata-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/217c83ced2ef8bad151c34f69145de26/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.lifecycle:lifecycle-service:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/1aaf253bfb97107682a7d28ff5ec24e2/transformed/lifecycle-service-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/58321e516ad34c85f50214bfc37012b0/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /home/kilo-workload/.gradle/caches/transforms-4/ebaa3bb6eb2a505380f2287fc2631e28/transformed/core-runtime-2.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.sqlite:sqlite:2.3.0] /home/kilo-workload/.gradle/caches/transforms-4/bcd189de2567aeab335cbcbfe073253b/transformed/sqlite-2.3.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.tracing:tracing:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/cb7b94425f5063943c0a3a51f848638c/transformed/tracing-1.0.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.annotation:annotation-experimental:1.3.0] /home/kilo-workload/.gradle/caches/transforms-4/a546fe95764cac7f3528cb2abf9940ac/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:17:1-22:12
 	package
 		INJECTED from /workspace/app/app/src/main/AndroidManifest.xml
 	android:versionName
@@ -73,8 +73,8 @@ ADDED from /workspace/app/app/src/main/AndroidManifest.xml:6:5-77
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:6:22-75
 uses-permission#android.permission.FOREGROUND_SERVICE
 ADDED from /workspace/app/app/src/main/AndroidManifest.xml:7:5-76
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:26:5-77
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:26:5-77
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:26:5-77
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:26:5-77
 	android:name
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:7:22-74
 uses-permission#android.permission.FOREGROUND_SERVICE_SPECIAL_USE
@@ -91,8 +91,8 @@ ADDED from /workspace/app/app/src/main/AndroidManifest.xml:10:5-76
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:10:22-74
 uses-permission#android.permission.WAKE_LOCK
 ADDED from /workspace/app/app/src/main/AndroidManifest.xml:11:5-67
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:23:5-68
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:23:5-68
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:23:5-68
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:23:5-68
 	android:name
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:11:22-65
 uses-permission#android.permission.VIBRATE
@@ -101,8 +101,8 @@ ADDED from /workspace/app/app/src/main/AndroidManifest.xml:12:5-65
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:12:22-63
 uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
 ADDED from /workspace/app/app/src/main/AndroidManifest.xml:13:5-80
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:25:5-81
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:25:5-81
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:25:5-81
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:25:5-81
 	android:name
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:13:22-78
 uses-permission#android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
@@ -127,8 +127,8 @@ ADDED from /workspace/app/app/src/main/AndroidManifest.xml:18:5-74
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:18:22-72
 uses-permission#android.permission.ACCESS_NETWORK_STATE
 ADDED from /workspace/app/app/src/main/AndroidManifest.xml:19:5-78
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:24:5-79
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:24:5-79
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:24:5-79
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:24:5-79
 	android:name
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:19:22-76
 uses-permission#android.permission.CAMERA
@@ -159,30 +159,30 @@ ADDED from /workspace/app/app/src/main/AndroidManifest.xml:28:5-30:37
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:29:9-65
 application
 ADDED from /workspace/app/app/src/main/AndroidManifest.xml:31:5-333:19
-MERGED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:22:5-38:19
-MERGED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:22:5-38:19
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:28:5-143:19
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:28:5-143:19
-MERGED from [com.google.android.gms:play-services-fido:20.0.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:7:5-8:19
-MERGED from [com.google.android.gms:play-services-fido:20.0.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:7:5-8:19
-MERGED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:19:5-23:19
-MERGED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:19:5-23:19
-MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:5:5-20
-MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:5:5-20
-MERGED from [com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:20:5-24:19
-MERGED from [com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:20:5-24:19
-MERGED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:28:5-89
-MERGED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:28:5-89
-MERGED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:23:5-29:19
-MERGED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:23:5-29:19
-MERGED from [androidx.startup:startup-runtime:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
-MERGED from [androidx.startup:startup-runtime:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:22:5-38:19
+MERGED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:22:5-38:19
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:28:5-143:19
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:28:5-143:19
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /home/kilo-workload/.gradle/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:7:5-8:19
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /home/kilo-workload/.gradle/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:7:5-8:19
+MERGED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:19:5-23:19
+MERGED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:19:5-23:19
+MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /home/kilo-workload/.gradle/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:5:5-20
+MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /home/kilo-workload/.gradle/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:5:5-20
+MERGED from [com.google.android.gms:play-services-basement:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:20:5-24:19
+MERGED from [com.google.android.gms:play-services-basement:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:20:5-24:19
+MERGED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:28:5-89
+MERGED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:28:5-89
+MERGED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:23:5-29:19
+MERGED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:23:5-29:19
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
 	android:extractNativeLibs
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:39:9-42
 	android:appComponentFactory
-		ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:28:18-86
+		ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:28:18-86
 	android:supportsRtl
 		ADDED from /workspace/app/app/src/main/AndroidManifest.xml:38:9-36
 	android:label
@@ -777,351 +777,351 @@ uses-sdk
 INJECTED from /workspace/app/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /workspace/app/app/src/main/AndroidManifest.xml
 INJECTED from /workspace/app/app/src/main/AndroidManifest.xml
-MERGED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:20:5-44
-MERGED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.webkit:webkit:1.18.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/d495cba65d1d69c0664c7a9ffe065117/transformed/webkit-1.18.0/AndroidManifest.xml:5:5-44
-MERGED from [androidx.webkit:webkit:1.18.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/d495cba65d1d69c0664c7a9ffe065117/transformed/webkit-1.18.0/AndroidManifest.xml:5:5-44
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:21:5-44
-MERGED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:21:5-44
-MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /tmp/kilo-build/gradle-cache/caches/transforms-4/5542a615dcdd587472454a181db63658/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /tmp/kilo-build/gradle-cache/caches/transforms-4/5542a615dcdd587472454a181db63658/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /tmp/kilo-build/gradle-cache/caches/transforms-4/712bde3b2daaf5125158d4aa3c8cf53a/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /tmp/kilo-build/gradle-cache/caches/transforms-4/712bde3b2daaf5125158d4aa3c8cf53a/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-fido:20.0.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-fido:20.0.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:18:5-43
-MERGED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:18:5-43
-MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:4:5-43
-MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:4:5-43
-MERGED from [com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:18:5-43
-MERGED from [com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:18:5-43
-MERGED from [androidx.fragment:fragment:1.5.7] /tmp/kilo-build/gradle-cache/caches/transforms-4/1aea59ae53d64603b25e1054d3d66dfa/transformed/fragment-1.5.7/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.fragment:fragment:1.5.7] /tmp/kilo-build/gradle-cache/caches/transforms-4/1aea59ae53d64603b25e1054d3d66dfa/transformed/fragment-1.5.7/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.loader:loader:1.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ab12ca08b2b41c1c8c38f4b9e1a831a8/transformed/loader-1.1.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.loader:loader:1.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ab12ca08b2b41c1c8c38f4b9e1a831a8/transformed/loader-1.1.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.activity:activity:1.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/3cbbbe2ae933e14ef87dd64034f37d04/transformed/activity-1.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.activity:activity:1.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/3cbbbe2ae933e14ef87dd64034f37d04/transformed/activity-1.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.viewpager:viewpager:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/82b716bb04b409ae7f45c8341828be72/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.viewpager:viewpager:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/82b716bb04b409ae7f45c8341828be72/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/0bd5adad58d79b8cbfcfc3acd9f39848/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/0bd5adad58d79b8cbfcfc3acd9f39848/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/a21c004064b8f48164496add8804ac5e/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/a21c004064b8f48164496add8804ac5e/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.core:core-ktx:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b14a5ac4c688f983aa9ad97be20c908b/transformed/core-ktx-1.9.0/AndroidManifest.xml:5:5-44
-MERGED from [androidx.core:core-ktx:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b14a5ac4c688f983aa9ad97be20c908b/transformed/core-ktx-1.9.0/AndroidManifest.xml:5:5-44
-MERGED from [androidx.customview:customview:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/1a52f6c07cba32f7511408fc5dfbe681/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.customview:customview:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/1a52f6c07cba32f7511408fc5dfbe681/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.room:room-ktx:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/48465daf991a37f4728c1d40c53b4748/transformed/room-ktx-2.5.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.room:room-ktx:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/48465daf991a37f4728c1d40c53b4748/transformed/room-ktx-2.5.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:21:5-44
-MERGED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:21:5-44
-MERGED from [androidx.sqlite:sqlite-framework:2.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/d8df0f15fcf643977c61de4c6edf21fd/transformed/sqlite-framework-2.3.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.sqlite:sqlite-framework:2.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/d8df0f15fcf643977c61de4c6edf21fd/transformed/sqlite-framework-2.3.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.startup:startup-runtime:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
-MERGED from [androidx.startup:startup-runtime:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.savedstate:savedstate:1.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/3174df0ff980f6e975b51920009d4486/transformed/savedstate-1.2.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.savedstate:savedstate:1.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/3174df0ff980f6e975b51920009d4486/transformed/savedstate-1.2.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-livedata:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff4294b5b61595186f9e9c97600e18cc/transformed/lifecycle-livedata-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-livedata:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff4294b5b61595186f9e9c97600e18cc/transformed/lifecycle-livedata-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/217c83ced2ef8bad151c34f69145de26/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/217c83ced2ef8bad151c34f69145de26/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-service:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/1aaf253bfb97107682a7d28ff5ec24e2/transformed/lifecycle-service-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-service:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/1aaf253bfb97107682a7d28ff5ec24e2/transformed/lifecycle-service-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/58321e516ad34c85f50214bfc37012b0/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/58321e516ad34c85f50214bfc37012b0/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.arch.core:core-runtime:2.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ebaa3bb6eb2a505380f2287fc2631e28/transformed/core-runtime-2.1.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.arch.core:core-runtime:2.1.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ebaa3bb6eb2a505380f2287fc2631e28/transformed/core-runtime-2.1.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.sqlite:sqlite:2.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/bcd189de2567aeab335cbcbfe073253b/transformed/sqlite-2.3.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.sqlite:sqlite:2.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/bcd189de2567aeab335cbcbfe073253b/transformed/sqlite-2.3.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.tracing:tracing:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/cb7b94425f5063943c0a3a51f848638c/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.tracing:tracing:1.0.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/cb7b94425f5063943c0a3a51f848638c/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.annotation:annotation-experimental:1.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/a546fe95764cac7f3528cb2abf9940ac/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.annotation:annotation-experimental:1.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/a546fe95764cac7f3528cb2abf9940ac/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:20:5-44
+MERGED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:20:5-44
+MERGED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.webkit:webkit:1.18.0] /home/kilo-workload/.gradle/caches/transforms-4/d495cba65d1d69c0664c7a9ffe065117/transformed/webkit-1.18.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.webkit:webkit:1.18.0] /home/kilo-workload/.gradle/caches/transforms-4/d495cba65d1d69c0664c7a9ffe065117/transformed/webkit-1.18.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:21:5-44
+MERGED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:21:5-44
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/kilo-workload/.gradle/caches/transforms-4/5542a615dcdd587472454a181db63658/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/kilo-workload/.gradle/caches/transforms-4/5542a615dcdd587472454a181db63658/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /home/kilo-workload/.gradle/caches/transforms-4/712bde3b2daaf5125158d4aa3c8cf53a/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /home/kilo-workload/.gradle/caches/transforms-4/712bde3b2daaf5125158d4aa3c8cf53a/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /home/kilo-workload/.gradle/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /home/kilo-workload/.gradle/caches/transforms-4/e9b5351548abc42c8c4be26eabd745f7/transformed/play-services-fido-20.0.1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:18:5-43
+MERGED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:18:5-43
+MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /home/kilo-workload/.gradle/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:4:5-43
+MERGED from [com.google.android.gms:play-services-tasks:18.1.0] /home/kilo-workload/.gradle/caches/transforms-4/0de6f8b7c69b7c0cc1797b93e683ab5d/transformed/play-services-tasks-18.1.0/AndroidManifest.xml:4:5-43
+MERGED from [com.google.android.gms:play-services-basement:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:18:5-43
+MERGED from [com.google.android.gms:play-services-basement:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:18:5-43
+MERGED from [androidx.fragment:fragment:1.5.7] /home/kilo-workload/.gradle/caches/transforms-4/1aea59ae53d64603b25e1054d3d66dfa/transformed/fragment-1.5.7/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.fragment:fragment:1.5.7] /home/kilo-workload/.gradle/caches/transforms-4/1aea59ae53d64603b25e1054d3d66dfa/transformed/fragment-1.5.7/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.loader:loader:1.1.0] /home/kilo-workload/.gradle/caches/transforms-4/ab12ca08b2b41c1c8c38f4b9e1a831a8/transformed/loader-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.loader:loader:1.1.0] /home/kilo-workload/.gradle/caches/transforms-4/ab12ca08b2b41c1c8c38f4b9e1a831a8/transformed/loader-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.activity:activity:1.5.1] /home/kilo-workload/.gradle/caches/transforms-4/3cbbbe2ae933e14ef87dd64034f37d04/transformed/activity-1.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.activity:activity:1.5.1] /home/kilo-workload/.gradle/caches/transforms-4/3cbbbe2ae933e14ef87dd64034f37d04/transformed/activity-1.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/82b716bb04b409ae7f45c8341828be72/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/82b716bb04b409ae7f45c8341828be72/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/0bd5adad58d79b8cbfcfc3acd9f39848/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/0bd5adad58d79b8cbfcfc3acd9f39848/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/a21c004064b8f48164496add8804ac5e/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/a21c004064b8f48164496add8804ac5e/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.core:core-ktx:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/b14a5ac4c688f983aa9ad97be20c908b/transformed/core-ktx-1.9.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.core:core-ktx:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/b14a5ac4c688f983aa9ad97be20c908b/transformed/core-ktx-1.9.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.customview:customview:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/1a52f6c07cba32f7511408fc5dfbe681/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.customview:customview:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/1a52f6c07cba32f7511408fc5dfbe681/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.room:room-ktx:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/48465daf991a37f4728c1d40c53b4748/transformed/room-ktx-2.5.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.room:room-ktx:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/48465daf991a37f4728c1d40c53b4748/transformed/room-ktx-2.5.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.sqlite:sqlite-framework:2.3.0] /home/kilo-workload/.gradle/caches/transforms-4/d8df0f15fcf643977c61de4c6edf21fd/transformed/sqlite-framework-2.3.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.sqlite:sqlite-framework:2.3.0] /home/kilo-workload/.gradle/caches/transforms-4/d8df0f15fcf643977c61de4c6edf21fd/transformed/sqlite-framework-2.3.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/8283203b80fa64dcee6eceaa080698e2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.savedstate:savedstate:1.2.0] /home/kilo-workload/.gradle/caches/transforms-4/3174df0ff980f6e975b51920009d4486/transformed/savedstate-1.2.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.savedstate:savedstate:1.2.0] /home/kilo-workload/.gradle/caches/transforms-4/3174df0ff980f6e975b51920009d4486/transformed/savedstate-1.2.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/ff4294b5b61595186f9e9c97600e18cc/transformed/lifecycle-livedata-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/ff4294b5b61595186f9e9c97600e18cc/transformed/lifecycle-livedata-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/217c83ced2ef8bad151c34f69145de26/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/217c83ced2ef8bad151c34f69145de26/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-service:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/1aaf253bfb97107682a7d28ff5ec24e2/transformed/lifecycle-service-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-service:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/1aaf253bfb97107682a7d28ff5ec24e2/transformed/lifecycle-service-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/58321e516ad34c85f50214bfc37012b0/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /home/kilo-workload/.gradle/caches/transforms-4/58321e516ad34c85f50214bfc37012b0/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /home/kilo-workload/.gradle/caches/transforms-4/ebaa3bb6eb2a505380f2287fc2631e28/transformed/core-runtime-2.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /home/kilo-workload/.gradle/caches/transforms-4/ebaa3bb6eb2a505380f2287fc2631e28/transformed/core-runtime-2.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.sqlite:sqlite:2.3.0] /home/kilo-workload/.gradle/caches/transforms-4/bcd189de2567aeab335cbcbfe073253b/transformed/sqlite-2.3.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.sqlite:sqlite:2.3.0] /home/kilo-workload/.gradle/caches/transforms-4/bcd189de2567aeab335cbcbfe073253b/transformed/sqlite-2.3.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.tracing:tracing:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/cb7b94425f5063943c0a3a51f848638c/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.tracing:tracing:1.0.0] /home/kilo-workload/.gradle/caches/transforms-4/cb7b94425f5063943c0a3a51f848638c/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.annotation:annotation-experimental:1.3.0] /home/kilo-workload/.gradle/caches/transforms-4/a546fe95764cac7f3528cb2abf9940ac/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.annotation:annotation-experimental:1.3.0] /home/kilo-workload/.gradle/caches/transforms-4/a546fe95764cac7f3528cb2abf9940ac/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:20:5-44
 	android:targetSdkVersion
 		INJECTED from /workspace/app/app/src/main/AndroidManifest.xml
 	android:minSdkVersion
 		INJECTED from /workspace/app/app/src/main/AndroidManifest.xml
 activity#com.google.android.gms.auth.api.signin.internal.SignInHubActivity
-ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:23:9-27:75
+ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:23:9-27:75
 	android:excludeFromRecents
-		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:25:13-46
+		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:25:13-46
 	android:exported
-		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:26:13-37
+		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:26:13-37
 	android:theme
-		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:27:13-72
+		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:27:13-72
 	android:name
-		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:24:13-93
+		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:24:13-93
 service#com.google.android.gms.auth.api.signin.RevocationBoundService
-ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:33:9-37:51
+ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:33:9-37:51
 	android:exported
-		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:35:13-36
+		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:35:13-36
 	android:visibleToInstantApps
-		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:37:13-48
+		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:37:13-48
 	android:permission
-		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:36:13-107
+		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:36:13-107
 	android:name
-		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:34:13-89
+		ADDED from [com.google.android.gms:play-services-auth:21.2.0] /home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:34:13-89
 provider#androidx.startup.InitializationProvider
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:29:9-37:20
-MERGED from [androidx.startup:startup-runtime:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
-MERGED from [androidx.startup:startup-runtime:1.1.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:29:9-37:20
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/kilo-workload/.gradle/caches/transforms-4/49c1c050b356e29dcf341dbf30a76580/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
 	tools:node
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:33:13-31
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:33:13-31
 	android:authorities
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:31:13-68
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:31:13-68
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:32:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:32:13-37
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:30:13-67
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:30:13-67
 meta-data#androidx.work.WorkManagerInitializer
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:34:13-36:52
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:34:13-36:52
 	android:value
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:36:17-49
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:36:17-49
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:35:17-68
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:35:17-68
 service#androidx.work.impl.background.systemalarm.SystemAlarmService
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:39:9-45:35
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:39:9-45:35
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:42:13-72
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:42:13-72
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:43:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:43:13-37
 	tools:ignore
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:44:13-60
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:44:13-60
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:45:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:45:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:41:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:41:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:40:13-88
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:40:13-88
 service#androidx.work.impl.background.systemjob.SystemJobService
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:46:9-52:35
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:46:9-52:35
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:49:13-70
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:49:13-70
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:50:13-36
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:50:13-36
 	android:permission
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:51:13-69
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:51:13-69
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:52:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:52:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:48:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:48:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:47:13-84
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:47:13-84
 service#androidx.work.impl.foreground.SystemForegroundService
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:53:9-59:35
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:53:9-59:35
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:56:13-77
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:56:13-77
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:57:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:57:13-37
 	tools:ignore
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:58:13-60
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:58:13-60
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:59:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:59:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:55:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:55:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:54:13-81
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:54:13-81
 receiver#androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:61:9-66:35
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:61:9-66:35
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:64:13-35
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:64:13-35
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:65:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:65:13-37
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:66:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:66:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:63:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:63:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:62:13-88
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:62:13-88
 receiver#androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:67:9-77:20
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:67:9-77:20
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:70:13-36
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:70:13-36
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:71:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:71:13-37
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:72:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:72:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:69:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:69:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:68:13-106
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:68:13-106
 intent-filter#action:name:android.intent.action.ACTION_POWER_CONNECTED+action:name:android.intent.action.ACTION_POWER_DISCONNECTED
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:73:13-76:29
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:73:13-76:29
 action#android.intent.action.ACTION_POWER_CONNECTED
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:74:17-87
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:74:17-87
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:74:25-84
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:74:25-84
 action#android.intent.action.ACTION_POWER_DISCONNECTED
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:75:17-90
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:75:17-90
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:75:25-87
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:75:25-87
 receiver#androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:78:9-88:20
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:78:9-88:20
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:81:13-36
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:81:13-36
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:82:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:82:13-37
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:83:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:83:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:80:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:80:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:79:13-104
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:79:13-104
 intent-filter#action:name:android.intent.action.BATTERY_LOW+action:name:android.intent.action.BATTERY_OKAY
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:84:13-87:29
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:84:13-87:29
 action#android.intent.action.BATTERY_OKAY
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:85:17-77
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:85:17-77
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:85:25-74
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:85:25-74
 action#android.intent.action.BATTERY_LOW
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:86:17-76
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:86:17-76
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:86:25-73
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:86:25-73
 receiver#androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:89:9-99:20
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:89:9-99:20
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:92:13-36
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:92:13-36
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:93:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:93:13-37
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:94:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:94:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:91:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:91:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:90:13-104
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:90:13-104
 intent-filter#action:name:android.intent.action.DEVICE_STORAGE_LOW+action:name:android.intent.action.DEVICE_STORAGE_OK
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:95:13-98:29
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:95:13-98:29
 action#android.intent.action.DEVICE_STORAGE_LOW
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:96:17-83
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:96:17-83
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:96:25-80
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:96:25-80
 action#android.intent.action.DEVICE_STORAGE_OK
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:97:17-82
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:97:17-82
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:97:25-79
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:97:25-79
 receiver#androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:100:9-109:20
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:100:9-109:20
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:103:13-36
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:103:13-36
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:104:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:104:13-37
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:105:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:105:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:102:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:102:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:101:13-103
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:101:13-103
 intent-filter#action:name:android.net.conn.CONNECTIVITY_CHANGE
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:106:13-108:29
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:106:13-108:29
 action#android.net.conn.CONNECTIVITY_CHANGE
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:107:17-79
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:107:17-79
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:107:25-76
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:107:25-76
 receiver#androidx.work.impl.background.systemalarm.RescheduleReceiver
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:110:9-121:20
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:110:9-121:20
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:113:13-36
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:113:13-36
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:114:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:114:13-37
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:115:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:115:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:112:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:112:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:111:13-88
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:111:13-88
 intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.TIMEZONE_CHANGED+action:name:android.intent.action.TIME_SET
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:116:13-120:29
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:116:13-120:29
 action#android.intent.action.TIME_SET
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:118:17-73
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:118:17-73
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:118:25-70
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:118:25-70
 action#android.intent.action.TIMEZONE_CHANGED
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:119:17-81
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:119:17-81
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:119:25-78
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:119:25-78
 receiver#androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:122:9-131:20
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:122:9-131:20
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:125:13-72
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:125:13-72
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:126:13-37
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:126:13-37
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:127:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:127:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:124:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:124:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:123:13-99
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:123:13-99
 intent-filter#action:name:androidx.work.impl.background.systemalarm.UpdateProxies
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:128:13-130:29
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:128:13-130:29
 action#androidx.work.impl.background.systemalarm.UpdateProxies
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:129:17-98
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:129:17-98
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:129:25-95
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:129:25-95
 receiver#androidx.work.impl.diagnostics.DiagnosticsReceiver
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:132:9-142:20
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:132:9-142:20
 	android:enabled
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:135:13-35
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:135:13-35
 	android:exported
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:136:13-36
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:136:13-36
 	android:permission
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:137:13-57
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:137:13-57
 	tools:targetApi
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:138:13-32
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:138:13-32
 	android:directBootAware
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:134:13-44
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:134:13-44
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:133:13-78
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:133:13-78
 intent-filter#action:name:androidx.work.diagnostics.REQUEST_DIAGNOSTICS
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:139:13-141:29
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:139:13-141:29
 action#androidx.work.diagnostics.REQUEST_DIAGNOSTICS
-ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:140:17-88
+ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:140:17-88
 	android:name
-		ADDED from [androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:140:25-85
+		ADDED from [androidx.work:work-runtime:2.9.1] /home/kilo-workload/.gradle/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:140:25-85
 activity#com.google.android.gms.common.api.GoogleApiActivity
-ADDED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:20:9-22:45
+ADDED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:20:9-22:45
 	android:exported
-		ADDED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:22:19-43
+		ADDED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:22:19-43
 	android:theme
-		ADDED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:21:19-78
+		ADDED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:21:19-78
 	android:name
-		ADDED from [com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:20:19-85
+		ADDED from [com.google.android.gms:play-services-base:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:20:19-85
 meta-data#com.google.android.gms.version
-ADDED from [com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:21:9-23:69
+ADDED from [com.google.android.gms:play-services-basement:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:21:9-23:69
 	android:value
-		ADDED from [com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:23:13-66
+		ADDED from [com.google.android.gms:play-services-basement:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:23:13-66
 	android:name
-		ADDED from [com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:22:13-58
+		ADDED from [com.google.android.gms:play-services-basement:18.3.0] /home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:22:13-58
 permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:22:5-24:47
+ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:22:5-24:47
 	android:protectionLevel
-		ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:24:9-44
+		ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:24:9-44
 	android:name
-		ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:23:9-81
+		ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:23:9-81
 permission#app.androidfarming.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:22:5-24:47
+ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:22:5-24:47
 	android:protectionLevel
-		ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:24:9-44
+		ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:24:9-44
 	android:name
-		ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:23:9-81
+		ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:23:9-81
 uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:5-97
+ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:5-97
 	android:name
-		ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:22-94
+		ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:22-94
 uses-permission#app.androidfarming.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:5-97
+ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:5-97
 	android:name
-		ADDED from [androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:22-94
+		ADDED from [androidx.core:core:1.9.0] /home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:22-94
 service#androidx.room.MultiInstanceInvalidationService
-ADDED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:24:9-28:63
+ADDED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:24:9-28:63
 	android:exported
-		ADDED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:27:13-37
+		ADDED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:27:13-37
 	tools:ignore
-		ADDED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:28:13-60
+		ADDED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:28:13-60
 	android:directBootAware
-		ADDED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:26:13-43
+		ADDED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:26:13-43
 	android:name
-		ADDED from [androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:25:13-74
+		ADDED from [androidx.room:room-runtime:2.5.0] /home/kilo-workload/.gradle/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:25:13-74
