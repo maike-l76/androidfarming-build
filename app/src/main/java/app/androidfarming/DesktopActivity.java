@@ -37,6 +37,8 @@ public class DesktopActivity extends BaseActivity {
     /** Window buttons: the icon chip and the slot it sits in (dp). Small and even, so they stay tidy on any window size. */
     private static final int WIN_BUTTON_DP = 40;
     private static final int WIN_SLOT_DP = 30;
+    /** Web URL (GitHub Pages orders.json) from which the desktop imports pending orders. Admin sets this. */
+    private static final String WEB_ORDER_URL = "https://example.com/orders.json";
 
     @Override
     protected int readableMaxDp() {
@@ -118,6 +120,7 @@ public class DesktopActivity extends BaseActivity {
 
     private LocalActivityManager manager;
     private FrameLayout desk;
+    private View pendingPanel;
     private View runBox;
     private View restoreButton;
     private final List<DeskWindow> windows = new ArrayList<>();
@@ -1263,10 +1266,13 @@ public class DesktopActivity extends BaseActivity {
         float density = metrics.density > 0f ? metrics.density : 1f;
         int canvasW = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
         int canvasH = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
-this.desk = new FrameLayout(this);
+// Pending orders panel on the left, desktop work area on the right.
+        this.pendingPanel = buildPendingOrdersPanel();
+        canvas.addView(this.pendingPanel, new LinearLayout.LayoutParams(Ui.dp(this, 320), -1));
+        this.desk = new FrameLayout(this);
         this.desk.setBackgroundColor(Ui.color(this, R.color.bg));
-        // Minimal Computer workspace: full-screen work area, compact run dock overlays the bottom edge.
-        canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, -1));
+        // Minimal Computer workspace: work area takes the remaining width, compact run dock overlays the bottom edge.
+        canvas.addView(this.desk, new LinearLayout.LayoutParams(0, -1, 1.0f));
         this.runBox = buildRunDock();
         this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44), Gravity.BOTTOM));
         this.runBox.setVisibility(View.GONE);
@@ -1375,6 +1381,189 @@ this.desk = new FrameLayout(this);
     private TextView statRunning;
     private TextView statQueued;
     private TextView statFollowing;
+    private LinearLayout pendingList;
+
+    /** Left-side panel listing pending orders waiting for an admin to start them. */
+    private View buildPendingOrdersPanel() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 12);
+        panel.setPadding(pad, pad, pad, pad);
+        panel.setBackgroundColor(Ui.color(this, R.color.surface));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView title = CardUi.label(this, "Pending Orders", 18.0f, R.color.text, true);
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView webSync = Ui.tonalButton(this, "Web sync");
+        webSync.setOnClickListener(v -> PendingOrderStore.syncFromUrl(this, WEB_ORDER_URL));
+        head.addView(webSync, new LinearLayout.LayoutParams(-2, -2));
+        panel.addView(head, lp(-1, -2, 0, 0, 0, 10));
+
+        TextView subtitle = CardUi.label(this, "Orders from the web page wait here until you tap Start.", 12.0f, R.color.muted, false);
+        panel.addView(subtitle, lp(-1, -2, 0, 0, 0, 12));
+
+        pendingList = new LinearLayout(this);
+        pendingList.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(pendingList);
+        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+
+        refreshPendingOrders();
+        return panel;
+    }
+
+    /** Refresh the pending order cards from disk. */
+    private void refreshPendingOrders() {
+        if (pendingList == null) {
+            return;
+        }
+        pendingList.removeAllViews();
+        List<PendingOrderStore.PendingOrder> orders = PendingOrderStore.all(this);
+        // Newest first.
+        Collections.reverse(orders);
+        boolean any = false;
+        for (final PendingOrderStore.PendingOrder o : orders) {
+            any = true;
+            pendingList.addView(buildPendingOrderCard(o), lp(-1, -2, 0, 0, 0, 12));
+        }
+        if (!any) {
+            pendingList.addView(CardUi.label(this, "No pending orders.", 13.0f, R.color.muted, false),
+                    lp(-1, -2, 0, 0, 0, 12));
+        }
+    }
+
+    /** One pending order card: service, link, quantity, status and a Start button. */
+    private View buildPendingOrderCard(final PendingOrderStore.PendingOrder o) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)));
+        int p = Ui.dp(this, 12);
+        card.setPadding(p, p, p, p);
+
+        TextView service = CardUi.label(this, o.displayTitle(), 14.0f, R.color.text, true);
+        service.setSingleLine(true);
+        service.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(service, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView link = CardUi.label(this, o.link, 12.0f, R.color.muted, false);
+        link.setSingleLine(true);
+        link.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(link, lp(-1, -2, 0, 0, 0, 12));
+
+        TextView meta = CardUi.label(this,
+                "Qty: " + o.quantity + "  ·  " + statusText(o.status) + "  ·  " + o.createdAtLabel(),
+                11.0f, R.color.muted, false);
+        card.addView(meta, lp(-1, -2, 0, 0, 0, 12));
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(android.view.Gravity.END);
+        if (PendingOrderStore.STATUS_PENDING.equals(o.status)) {
+            TextView start = Ui.tonalButton(this, "Start");
+            start.setOnClickListener(v -> showStartDialog(o));
+            actions.addView(start, lp(-2, -2, 0, 0, 8, 0));
+        } else {
+            TextView chip = CardUi.label(this, statusText(o.status), 11.0f, R.color.primary_text, true);
+            chip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 8)));
+            chip.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
+            actions.addView(chip, lp(-2, -2, 0, 0, 8, 0));
+        }
+        TextView remove = Ui.tonalButton(this, "Remove");
+        remove.setOnClickListener(v -> {
+            PendingOrderStore.remove(this, o.id);
+            refreshPendingOrders();
+        });
+        actions.addView(remove, new LinearLayout.LayoutParams(-2, -2));
+        card.addView(actions, lp(-1, -2, 0, 0, 0, 12));
+        return card;
+    }
+
+    private String statusText(String status) {
+        if (PendingOrderStore.STATUS_PENDING.equals(status)) return "Pending";
+        if (PendingOrderStore.STATUS_STARTED.equals(status)) return "Started";
+        if (PendingOrderStore.STATUS_COMPLETED.equals(status)) return "Completed";
+        if (PendingOrderStore.STATUS_CANCELLED.equals(status)) return "Cancelled";
+        return status;
+    }
+
+    /** Ask how many windows to open at once, then start the run for this pending order. */
+    private void showStartDialog(final PendingOrderStore.PendingOrder o) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 20);
+        box.setPadding(pad, pad, pad, pad);
+        box.setBackground(Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 22)));
+
+        box.addView(CardUi.label(this, "Open how many windows at once?", 18.0f, R.color.text, true),
+                lp(-1, -2, 0, 0, 0, 12));
+        box.addView(CardUi.label(this, o.link, 12.0f, R.color.muted, false),
+                lp(-1, -2, 0, 0, 0, 12));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int[] choices = new int[]{2, 5, 10, 15};
+        final android.app.Dialog modal = Ui.modal(this, box);
+        for (final int c : choices) {
+            TextView pill = Ui.text(this, String.valueOf(c), 15.0f, R.color.text, true);
+            pill.setGravity(android.view.Gravity.CENTER);
+            pill.setMinHeight(Ui.dp(this, 40));
+            pill.setClickable(true);
+            pill.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)));
+            pill.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+            pill.setOnClickListener(v -> {
+                startPendingOrder(o, c);
+                modal.dismiss();
+            });
+            row.addView(pill, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        }
+        box.addView(row, lp(-1, -2, 0, 0, 0, 12));
+
+        TextView cancel = Ui.tonalButton(this, "Cancel");
+        cancel.setOnClickListener(v -> modal.dismiss());
+        box.addView(cancel, lp(-1, -2, 0, 0, 0, 12));
+        modal.show();
+    }
+
+    /** Start the pending order: pick eligible signed-in pages, mark it started, launch the run. */
+    private void startPendingOrder(final PendingOrderStore.PendingOrder o, final int atOnce) {
+        List<Account> pool = new ArrayList<>();
+        for (Account a : OwnPages.list(this)) {
+            if (a.signedIn()) {
+                pool.add(a);
+            }
+        }
+        if (pool.isEmpty()) {
+            Toast.makeText(this, "No signed-in page to run. Check the accounts first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Take up to the requested quantity of eligible pages (0 means all eligible).
+        int want = o.quantity > 0 ? o.quantity : pool.size();
+        List<Account> chosen = new ArrayList<>();
+        for (int i = 0; i < pool.size() && chosen.size() < want; i++) {
+            chosen.add(pool.get(i));
+        }
+        if (chosen.isEmpty()) {
+            Toast.makeText(this, "No eligible pages for this order.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        PendingOrderStore.markStarted(this, o.id, atOnce, idsOf(chosen));
+        // Save the link so RunStore/OrderHistory have a link id; use the pending order id as link id.
+        startRun(o.id, chosen, o.link, atOnce);
+        refreshPendingOrders();
+    }
+
+    private List<String> idsOf(List<Account> accounts) {
+        List<String> ids = new ArrayList<>();
+        for (Account a : accounts) {
+            ids.add(a.id);
+        }
+        return ids;
+    }
+
 
     /** Scales the run dock with the real landscape area, keeping it slim on every screen size. */
     private void fitRunDock(LinearLayout dock, int widthPx, int heightPx) {
@@ -2706,5 +2895,11 @@ this.desk = new FrameLayout(this);
             }
         }
         return null;
+    }
+
+    private LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int b) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        p.setMargins(Ui.dp(this, l), Ui.dp(this, t), Ui.dp(this, r), Ui.dp(this, b));
+        return p;
     }
 }
