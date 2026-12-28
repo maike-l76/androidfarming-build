@@ -1,5 +1,13 @@
 # Android Farming: changelog
 
+## 1.10.427
+
+- Critical fix: attach MainActivity's complete screen (header, Accounts/Pages scroll area and content) to the root FrameLayout. A previous Landscape shell refactor left this view unattached, so only the bottom Add account bar was visible and both Accounts/Pages appeared blank.
+- The same missing root attachment caused the blank Accounts screen to reappear after leaving Settings or another child Activity; returning to MainActivity now restores the attached screen and onResume refreshes its content.
+- Preserve existing account database, saved-page relationships, login cookies and session storage. No data reset or migration is performed.
+- Keep the 1.10.426 fixes for account visibility, disabled-owner page visibility, stale section reset, drawer/profile/history placement and removal of the duplicate update row in Settings.
+
+
 ## 1.10.426
 
 - Fix stale subsection state when switching between Accounts and Pages; Accounts always returns to its Accounts section and Pages to its normal Pages view.
