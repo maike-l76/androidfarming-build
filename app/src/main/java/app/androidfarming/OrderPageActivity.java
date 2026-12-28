@@ -21,7 +21,7 @@ public final class OrderPageActivity extends BaseActivity {
 
     @Override
     protected int readableMaxDp() {
-        return 760;
+        return Prefs.landscape(this) ? 0 : 760;
     }
 
     @Override
@@ -73,11 +73,15 @@ public final class OrderPageActivity extends BaseActivity {
         header.setPadding(Ui.contentInset(this), Ui.dp(this, 4.0f), Ui.contentInset(this), Ui.dp(this, 4.0f));
         header.setBackgroundColor(Ui.color(this, R.color.surface));
 
+        ImageButton menuButton = Navigation.menuButton(this);
+        header.addView(menuButton, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 44.0f)));
+
+        // The brand logo is a fixed header mark; it has no click action.
         ImageView logo = new ImageView(this);
         Ui.setPrimaryLogo(logo, this);
         logo.setContentDescription(getString(R.string.app_name));
-        logo.setOnClickListener(v -> openAccounts());
-        header.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 38.0f), Ui.dp(this, 38.0f)));
+        logo.setClickable(false);
+        header.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), Ui.dp(this, 36.0f)));
 
         LinearLayout titleBox = new LinearLayout(this);
         titleBox.setOrientation(LinearLayout.VERTICAL);
@@ -93,14 +97,13 @@ public final class OrderPageActivity extends BaseActivity {
         versionChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, Ui.RADIUS_PILL)));
         header.addView(versionChip, new LinearLayout.LayoutParams(-2, -2));
 
-        ImageButton accountsButton = Ui.iconButton(this, R.drawable.ic_accounts, R.string.main_accounts, R.color.text);
-        accountsButton.setOnClickListener(v -> openAccounts());
-        header.addView(accountsButton, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 48.0f)));
+        ImageButton profileButton = Ui.iconButton(this, R.drawable.ic_profile, R.string.app_profile, R.color.text);
+        profileButton.setOnClickListener(v -> Navigation.openProfile(this));
+        header.addView(profileButton, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 44.0f)));
 
-        ImageButton historyButton = Ui.iconButton(this, R.drawable.ic_stat_af, R.string.desktop_order, R.color.text);
-        historyButton.setContentDescription("Order history");
+        ImageButton historyButton = Ui.iconButton(this, R.drawable.ic_history, R.string.order_history, R.color.text);
         historyButton.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
-        header.addView(historyButton, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 48.0f)));
+        header.addView(historyButton, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 44.0f)));
 
         root.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 54.0f)));
         root.addView(Ui.divider(this));
@@ -119,12 +122,6 @@ public final class OrderPageActivity extends BaseActivity {
         footer.addView(start, startParams);
         root.addView(footer, new LinearLayout.LayoutParams(-1, -2));
         return root;
-    }
-
-    private void openAccounts() {
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.putExtra("tab", "accounts");
-        startActivity(intent);
     }
 
     @Override
