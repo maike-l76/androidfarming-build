@@ -19,18 +19,13 @@ This is a source-level audit. No real-device tests, instrumentation tests, or en
 
 ## Confirmed findings
 
-### A1 — Accounts and Account Check use different account inclusion rules
+### A1 — Accounts and Account Check used different account inclusion rules — RESOLVED in 1.10.425
 
-AccountCheckActivity builds its account list from every record where `!account.isPage()`.
-MainActivity builds the top-level Accounts list through `AccountStore.isCountedAccount(account)`, which excludes `account.isEmpty()`.
-Therefore the two screens can report different account totals, and a collection consisting of empty/incomplete non-page records can appear in Account Check while the Accounts list has no corresponding rows.
+The original source excluded empty/incomplete non-page records from the Accounts list while Account Check included them, and it had a time-based cleanup path for empty records. PR #82 changed the shared inclusion rule to include all non-page saved account records and removed the unsafe automatic cleanup path. Explicit unsaved draft cleanup remains. No account database reset or migration was performed.
 
-MainActivity.refresh() also schedules removal of records for which `isEmpty()` is true, the record is older than 60 seconds, and it has no child pages. This automatic destructive cleanup needs to be removed or replaced with a non-destructive incomplete/draft state after the account creation lifecycle is fully traced. Do not remove records until the user explicitly deletes them or the record is proven to be an unsaved draft.
+### A2 — Account Check summary omitted valid statuses — RESOLVED in 1.10.425
 
-### A2 — Account Check summary omits valid statuses
-
-AccountCheck defines ACTIVE, CHECKPOINT, SUSPENDED, LOGGED_OUT, ERROR and CHECKING.
-AccountCheckActivity.render() increments only active, problem (checkpoint/suspended/logged_out), and null/unchecked. ERROR and CHECKING are not included in any displayed category. Thus total can exceed the sum of visible categories. The summary must be derived from one status classifier and must account for every account exactly once.
+The original summary omitted ERROR and CHECKING. PR #82 added mutually exclusive Active, Need attention, Checking and Not checked categories. ERROR and unknown/non-active statuses now appear in Need attention; CHECKING and unchecked records each have their own category. The displayed categories therefore cover every non-page account record exactly once.
 
 ### A3 — Queue and run state are distributed across durable stores
 
@@ -102,16 +97,16 @@ The original renderer removed every list child before building the next collecti
 
 ## Follow-up root cause (1.10.427)
 
-### A10 — MainActivity created the Accounts/Pages screen but did not attach it to the root
+### A10 — MainActivity created the Accounts/Pages screen but did not attach it to the root — RESOLVED in 1.10.427
 
 The screenshots show the bottom Add account bar and copyright while the entire header and scrollable area are absent. In `MainActivity.buildUi()`, the header and ScrollView are children of a local `screen` LinearLayout. A prior refactor moved Landscape wrapping into `BaseActivity.setContentView()` and removed MainActivity's local Landscape shell, but left only a comment where `root.addView(screen, ...)` had been. As a result, the FrameLayout root contained the bottom bar, selection bar and drawer overlay, but not the `screen` view. This precisely accounts for the user's screenshot and the same blank screen returning after Settings finishes.
 
 The fix adds the complete `screen` as a full-size child of the root FrameLayout before the bottom bar is layered over it. BaseActivity continues to wrap the whole root for Landscape mode. The Accounts and Pages data stores/renderers are not reset or replaced.
 
 
-## Repair section separation (1.10.428 candidate)
+## Repair section separation (1.10.428 release candidate)
 
-### A12 — The Accounts and Pages Repair views shared a mixed renderer
+### A12 — The Accounts and Pages Repair views shared a mixed renderer — RESOLVED in 1.10.428
 
 The old `buildRepair(all, brokenPages)` rendered locked parent Account cards and then rendered their child Page cards below them. It also rendered stand-alone flagged Page cards in the same method. The Accounts section count combined locked accounts with page count, so it could count a parent and its children as separate Repair items. The Pages section reused that same renderer, so it could also contain Account cards.
 
