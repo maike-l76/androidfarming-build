@@ -1278,26 +1278,49 @@ public class DesktopActivity extends BaseActivity {
         int canvasW = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
         int canvasH = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
 
-        // ---- Top navigation bar ----
+        // ---- Top navigation bar (minimal) ----
         LinearLayout navBar = buildNavBar();
         canvas.addView(navBar, new LinearLayout.LayoutParams(-1, Ui.dp(this, NAV_BAR_DP)));
 
-        // Two scrollable panels side by side: New Order (left) and Order History (right).
-        LinearLayout split = new LinearLayout(this);
-        split.setOrientation(LinearLayout.HORIZONTAL);
-        split.setWeightSum(2f);
-
+        // ---- Main area: New Order (prominent). Pending list scrolls inside, Start pinned at bottom. ----
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.VERTICAL);
         this.orderEntryPanel = buildOrderEntryPanel();
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, -1, 1.0f);
-        leftLp.rightMargin = Ui.dp(this, 6.0f);
-        split.addView(this.orderEntryPanel, leftLp);
+        main.addView(this.orderEntryPanel, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        canvas.addView(main, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
-        this.orderHistoryPanel = buildOrderHistoryPanel();
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, -1, 1.0f);
-        rightLp.leftMargin = Ui.dp(this, 6.0f);
-        split.addView(this.orderHistoryPanel, rightLp);
+        // ---- Bottom action bar: Order History (the "order" option) + Refresh ----
+        LinearLayout bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bottomBar.setBackgroundColor(Ui.color(this, R.color.surface));
+        int bpad = Ui.dp(this, 8);
+        bottomBar.setPadding(bpad, 0, bpad, 0);
+        TextView historyBtn = Ui.primaryButton(this, "Order History", R.color.primary);
+        historyBtn.setTextColor(Ui.color(this, R.color.on_primary));
+        historyBtn.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 12)), 12));
+        historyBtn.setMinHeight(Ui.dp(this, 40));
+        historyBtn.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
+        historyBtn.setOnClickListener(v -> showHistoryDialog());
+        bottomBar.addView(historyBtn, new LinearLayout.LayoutParams(0, -2, 1.0f));
 
-        canvas.addView(split, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        android.widget.ImageButton refreshBtn = new android.widget.ImageButton(this);
+        refreshBtn.setImageResource(R.drawable.ic_refresh);
+        refreshBtn.setContentDescription(getString(R.string.refresh));
+        refreshBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
+        refreshBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        int rdp = Ui.dp(this, 10.0f);
+        refreshBtn.setPadding(rdp, rdp, rdp, rdp);
+        refreshBtn.setBackground(Ui.ripple(this, null, 22.0f));
+        refreshBtn.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        refreshBtn.setOnClickListener(v -> {
+            refreshOrders();
+            refreshHistory();
+        });
+        LinearLayout.LayoutParams refreshLp = new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f));
+        refreshLp.leftMargin = Ui.dp(this, 8);
+        bottomBar.addView(refreshBtn, refreshLp);
+        canvas.addView(bottomBar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 52)));
 
         // Desktop work area where run windows open. Hidden until a run starts.
         this.desk = new FrameLayout(this);
@@ -1666,6 +1689,56 @@ public class DesktopActivity extends BaseActivity {
 
     private TextView emptyHistory;
 
+    /** Shows the full Order History in a scrollable dialog, opened from the bottom "Order History" button. */
+    private void showHistoryDialog() {
+        android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 12);
+        content.setPadding(pad, pad, pad, pad);
+        content.setBackgroundColor(Ui.color(this, R.color.surface));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView title = CardUi.label(this, "Order History", 18.0f, R.color.text, true);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        head.addView(title, titleLp);
+        TextView close = Ui.textButton(this, "Close", R.color.primary);
+        close.setOnClickListener(v -> dialog.dismiss());
+        head.addView(close, new LinearLayout.LayoutParams(-2, -2));
+        content.addView(head, lp(-1, -2, 0, 0, 0, 8));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        List<OrderHistory.Entry> entries = OrderHistory.all(this);
+        if (entries.isEmpty()) {
+            TextView empty = CardUi.label(this, "No order history yet.", 13.0f, R.color.muted, false);
+            empty.setGravity(android.view.Gravity.CENTER);
+            content.addView(empty, lp(-1, -2, 0, 8, 0, 0));
+        } else {
+            for (OrderHistory.Entry e : entries) {
+                try {
+                    list.addView(buildHistoryEntry(e), lp(-1, -2, 0, 0, 0, 8));
+                } catch (RuntimeException ex) {
+                    // One bad entry must not take down the whole history screen.
+                    TextView err = CardUi.label(this, "Could not load an order entry.", 11.0f, R.color.danger, false);
+                    list.addView(err, lp(-1, -2, 0, 0, 0, 8));
+                }
+            }
+            content.addView(list, lp(-1, -2, 0, 0, 0, 0));
+        }
+        content.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        dialog.setContentView(content);
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+        dialog.show();
+    }
+
     /** Refresh pending orders from disk (newest first). */
     private void refreshOrders() {
         if (orderList == null) {
@@ -1681,7 +1754,12 @@ public class DesktopActivity extends BaseActivity {
             if (PendingOrderStore.STATUS_PENDING.equals(o.status) || PendingOrderStore.STATUS_STARTED.equals(o.status)) {
                 pendingCount++;
             }
-            orderList.addView(buildOrderCard(o), lp(-1, -2, 0, 0, 0, 10));
+            try {
+                orderList.addView(buildOrderCard(o), lp(-1, -2, 0, 0, 0, 10));
+            } catch (RuntimeException ex) {
+                TextView bad = CardUi.label(this, "Could not load this order.", 11.0f, R.color.danger, false);
+                orderList.addView(bad, lp(-1, -2, 0, 0, 0, 10));
+            }
         }
         if (pendingCountLabel != null) {
             pendingCountLabel.setText(pendingCount + " pending");
@@ -1701,7 +1779,12 @@ public class DesktopActivity extends BaseActivity {
         boolean any = false;
         for (final OrderHistory.Entry e : entries) {
             any = true;
-            historyList.addView(buildHistoryEntry(e), lp(-1, -2, 0, 0, 0, 10));
+            try {
+                historyList.addView(buildHistoryEntry(e), lp(-1, -2, 0, 0, 0, 10));
+            } catch (RuntimeException ex) {
+                TextView bad = CardUi.label(this, "Could not load this order.", 11.0f, R.color.danger, false);
+                historyList.addView(bad, lp(-1, -2, 0, 0, 0, 10));
+            }
         }
         if (emptyHistory != null) {
             emptyHistory.setVisibility(any ? View.GONE : View.VISIBLE);
