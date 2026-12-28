@@ -250,7 +250,7 @@ public final class Dialogs {
         }
         String idLabel = activity.getString(account.isPage() ? R.string.credentials_page_id : R.string.credentials_user_id);
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, -2);
-        gap.topMargin = Ui.dp(activity, 14.0f);
+        gap.topMargin = Ui.dp(activity, 8.0f);
         box.addView(Ui.text(activity, idLabel + ": " + idValue, 16.0f, R.color.text, false), gap);
 
         LinearLayout.LayoutParams gap2 = new LinearLayout.LayoutParams(-1, -2);
@@ -259,7 +259,7 @@ public final class Dialogs {
 
         final EditText phoneField = plainField(activity, account.phone, R.string.credentials_phone, InputType.TYPE_CLASS_PHONE);
         LinearLayout.LayoutParams phoneParams = new LinearLayout.LayoutParams(-1, -2);
-        phoneParams.topMargin = Ui.dp(activity, 16.0f);
+        phoneParams.topMargin = Ui.dp(activity, 10.0f);
         box.addView(phoneField, phoneParams);
 
         final EditText emailField = plainField(activity, account.email, R.string.credentials_email, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
@@ -275,9 +275,9 @@ public final class Dialogs {
         passwordField.setTextSize(16.0f);
         passwordField.setTextColor(Ui.color(activity, R.color.text));
         passwordField.setHintTextColor(Ui.color(activity, R.color.muted));
-        int pad = Ui.dp(activity, 14.0f);
-        passwordField.setPadding(pad, Ui.dp(activity, 12.0f), pad, Ui.dp(activity, 12.0f));
-        passwordField.setBackground(Ui.card(activity, 14.0f));
+        int pad = Ui.dp(activity, 12.0f);
+        passwordField.setPadding(pad, Ui.dp(activity, 8.0f), pad, Ui.dp(activity, 8.0f));
+        passwordField.setBackground(Ui.card(activity, Ui.RADIUS_M));
         LinearLayout.LayoutParams fieldParams = new LinearLayout.LayoutParams(-1, -2);
         fieldParams.topMargin = Ui.dp(activity, 10.0f);
         box.addView(passwordField, fieldParams);
@@ -444,7 +444,7 @@ public final class Dialogs {
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
         field.setImeOptions(6);
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams2.topMargin = Ui.dp(activity, 14.0f);
+        layoutParams2.topMargin = Ui.dp(activity, 8.0f);
         box.addView(field, layoutParams2);
         LinearLayout buttonRow = buttonRow(activity);
         TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
