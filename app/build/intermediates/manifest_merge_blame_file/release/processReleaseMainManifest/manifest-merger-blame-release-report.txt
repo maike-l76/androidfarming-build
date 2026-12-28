@@ -1,0 +1,964 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="app.androidfarming"
+4    android:versionCode="451"
+5    android:versionName="1.10.413" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="28"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/workspace/app/app/src/main/AndroidManifest.xml:3:5-66
+11-->/workspace/app/app/src/main/AndroidManifest.xml:3:22-64
+12    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+12-->/workspace/app/app/src/main/AndroidManifest.xml:4:5-82
+12-->/workspace/app/app/src/main/AndroidManifest.xml:4:22-80
+13    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+13-->/workspace/app/app/src/main/AndroidManifest.xml:5:5-71
+13-->/workspace/app/app/src/main/AndroidManifest.xml:5:22-69
+14    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+14-->/workspace/app/app/src/main/AndroidManifest.xml:6:5-77
+14-->/workspace/app/app/src/main/AndroidManifest.xml:6:22-75
+15    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+15-->/workspace/app/app/src/main/AndroidManifest.xml:7:5-76
+15-->/workspace/app/app/src/main/AndroidManifest.xml:7:22-74
+16    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+16-->/workspace/app/app/src/main/AndroidManifest.xml:8:5-88
+16-->/workspace/app/app/src/main/AndroidManifest.xml:8:22-86
+17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+17-->/workspace/app/app/src/main/AndroidManifest.xml:9:5-86
+17-->/workspace/app/app/src/main/AndroidManifest.xml:9:22-84
+18    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+18-->/workspace/app/app/src/main/AndroidManifest.xml:10:5-76
+18-->/workspace/app/app/src/main/AndroidManifest.xml:10:22-74
+19    <uses-permission android:name="android.permission.WAKE_LOCK" />
+19-->/workspace/app/app/src/main/AndroidManifest.xml:11:5-67
+19-->/workspace/app/app/src/main/AndroidManifest.xml:11:22-65
+20    <uses-permission android:name="android.permission.VIBRATE" />
+20-->/workspace/app/app/src/main/AndroidManifest.xml:12:5-65
+20-->/workspace/app/app/src/main/AndroidManifest.xml:12:22-63
+21    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+21-->/workspace/app/app/src/main/AndroidManifest.xml:13:5-80
+21-->/workspace/app/app/src/main/AndroidManifest.xml:13:22-78
+22    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+22-->/workspace/app/app/src/main/AndroidManifest.xml:14:5-94
+22-->/workspace/app/app/src/main/AndroidManifest.xml:14:22-92
+23    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+23-->/workspace/app/app/src/main/AndroidManifest.xml:15:5-74
+23-->/workspace/app/app/src/main/AndroidManifest.xml:15:22-72
+24    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+24-->/workspace/app/app/src/main/AndroidManifest.xml:16:5-79
+24-->/workspace/app/app/src/main/AndroidManifest.xml:16:22-77
+25    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+25-->/workspace/app/app/src/main/AndroidManifest.xml:17:5-75
+25-->/workspace/app/app/src/main/AndroidManifest.xml:17:22-73
+26    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+26-->/workspace/app/app/src/main/AndroidManifest.xml:18:5-74
+26-->/workspace/app/app/src/main/AndroidManifest.xml:18:22-72
+27    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+27-->/workspace/app/app/src/main/AndroidManifest.xml:19:5-78
+27-->/workspace/app/app/src/main/AndroidManifest.xml:19:22-76
+28    <uses-permission android:name="android.permission.CAMERA" />
+28-->/workspace/app/app/src/main/AndroidManifest.xml:20:5-64
+28-->/workspace/app/app/src/main/AndroidManifest.xml:20:22-62
+29    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+29-->/workspace/app/app/src/main/AndroidManifest.xml:21:5-70
+29-->/workspace/app/app/src/main/AndroidManifest.xml:21:22-68
+30
+31    <uses-feature
+31-->/workspace/app/app/src/main/AndroidManifest.xml:22:5-24:35
+32        android:name="android.hardware.camera"
+32-->/workspace/app/app/src/main/AndroidManifest.xml:23:9-47
+33        android:required="false" />
+33-->/workspace/app/app/src/main/AndroidManifest.xml:24:9-33
+34    <uses-feature
+34-->/workspace/app/app/src/main/AndroidManifest.xml:25:5-27:35
+35        android:name="android.hardware.microphone"
+35-->/workspace/app/app/src/main/AndroidManifest.xml:26:9-51
+36        android:required="false" />
+36-->/workspace/app/app/src/main/AndroidManifest.xml:27:9-33
+37
+38    <uses-permission
+38-->/workspace/app/app/src/main/AndroidManifest.xml:28:5-30:37
+39        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+39-->/workspace/app/app/src/main/AndroidManifest.xml:29:9-65
+40        android:maxSdkVersion="28" />
+40-->/workspace/app/app/src/main/AndroidManifest.xml:30:9-35
+41
+42    <permission
+42-->[androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:22:5-24:47
+43        android:name="app.androidfarming.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+43-->[androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:23:9-81
+44        android:protectionLevel="signature" />
+44-->[androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:24:9-44
+45
+46    <uses-permission android:name="app.androidfarming.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+46-->[androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:5-97
+46-->[androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:26:22-94
+47
+48    <application
+48-->/workspace/app/app/src/main/AndroidManifest.xml:31:5-333:19
+49        android:name="app.androidfarming.App"
+49-->/workspace/app/app/src/main/AndroidManifest.xml:32:9-46
+50        android:allowBackup="false"
+50-->/workspace/app/app/src/main/AndroidManifest.xml:36:9-36
+51        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+51-->[androidx.core:core:1.9.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/AndroidManifest.xml:28:18-86
+52        android:extractNativeLibs="false"
+52-->/workspace/app/app/src/main/AndroidManifest.xml:39:9-42
+53        android:hardwareAccelerated="true"
+53-->/workspace/app/app/src/main/AndroidManifest.xml:37:9-43
+54        android:icon="@mipmap/ic_launcher"
+54-->/workspace/app/app/src/main/AndroidManifest.xml:35:9-43
+55        android:label="@string/app_name"
+55-->/workspace/app/app/src/main/AndroidManifest.xml:34:9-41
+56        android:networkSecurityConfig="@xml/network_security_config"
+56-->/workspace/app/app/src/main/AndroidManifest.xml:41:9-69
+57        android:supportsRtl="false"
+57-->/workspace/app/app/src/main/AndroidManifest.xml:38:9-36
+58        android:theme="@style/AppTheme"
+58-->/workspace/app/app/src/main/AndroidManifest.xml:33:9-40
+59        android:usesCleartextTraffic="false" >
+59-->/workspace/app/app/src/main/AndroidManifest.xml:40:9-45
+60        <activity
+60-->/workspace/app/app/src/main/AndroidManifest.xml:42:9-52:20
+61            android:name="app.androidfarming.SplashActivity"
+61-->/workspace/app/app/src/main/AndroidManifest.xml:44:13-61
+62            android:exported="true"
+62-->/workspace/app/app/src/main/AndroidManifest.xml:45:13-36
+63            android:noHistory="true"
+63-->/workspace/app/app/src/main/AndroidManifest.xml:46:13-37
+64            android:screenOrientation="unspecified"
+64-->/workspace/app/app/src/main/AndroidManifest.xml:47:13-52
+65            android:theme="@style/SplashTheme" >
+65-->/workspace/app/app/src/main/AndroidManifest.xml:43:13-47
+66            <intent-filter>
+66-->/workspace/app/app/src/main/AndroidManifest.xml:48:13-51:29
+67                <action android:name="android.intent.action.MAIN" />
+67-->/workspace/app/app/src/main/AndroidManifest.xml:49:17-68
+67-->/workspace/app/app/src/main/AndroidManifest.xml:49:25-66
+68
+69                <category android:name="android.intent.category.LAUNCHER" />
+69-->/workspace/app/app/src/main/AndroidManifest.xml:50:17-76
+69-->/workspace/app/app/src/main/AndroidManifest.xml:50:27-74
+70            </intent-filter>
+71        </activity>
+72        <activity
+72-->/workspace/app/app/src/main/AndroidManifest.xml:53:9-56:54
+73            android:name="app.androidfarming.OnboardingActivity"
+73-->/workspace/app/app/src/main/AndroidManifest.xml:54:13-65
+74            android:exported="false"
+74-->/workspace/app/app/src/main/AndroidManifest.xml:55:13-37
+75            android:screenOrientation="unspecified" />
+75-->/workspace/app/app/src/main/AndroidManifest.xml:56:13-52
+76        <activity
+76-->/workspace/app/app/src/main/AndroidManifest.xml:57:9-60:54
+77            android:name="app.androidfarming.AccountCheckActivity"
+77-->/workspace/app/app/src/main/AndroidManifest.xml:58:13-67
+78            android:exported="false"
+78-->/workspace/app/app/src/main/AndroidManifest.xml:59:13-37
+79            android:screenOrientation="unspecified" />
+79-->/workspace/app/app/src/main/AndroidManifest.xml:60:13-52
+80
+81        <receiver
+81-->/workspace/app/app/src/main/AndroidManifest.xml:61:9-67:20
+82            android:name="app.androidfarming.AccountCheckReceiver"
+82-->/workspace/app/app/src/main/AndroidManifest.xml:62:13-67
+83            android:exported="false" >
+83-->/workspace/app/app/src/main/AndroidManifest.xml:63:13-37
+84            <intent-filter>
+84-->/workspace/app/app/src/main/AndroidManifest.xml:64:13-66:29
+85                <action android:name="android.intent.action.BOOT_COMPLETED" />
+85-->/workspace/app/app/src/main/AndroidManifest.xml:65:17-78
+85-->/workspace/app/app/src/main/AndroidManifest.xml:65:25-76
+86            </intent-filter>
+87        </receiver>
+88        <receiver
+88-->/workspace/app/app/src/main/AndroidManifest.xml:68:9-70:39
+89            android:name="app.androidfarming.DriveChangedReceiver"
+89-->/workspace/app/app/src/main/AndroidManifest.xml:69:13-67
+90            android:exported="false" />
+90-->/workspace/app/app/src/main/AndroidManifest.xml:70:13-37
+91
+92        <service
+92-->/workspace/app/app/src/main/AndroidManifest.xml:71:9-73:39
+93            android:name="app.androidfarming.AccountCheckService"
+93-->/workspace/app/app/src/main/AndroidManifest.xml:72:13-66
+94            android:exported="false" />
+94-->/workspace/app/app/src/main/AndroidManifest.xml:73:13-37
+95
+96        <activity
+96-->/workspace/app/app/src/main/AndroidManifest.xml:74:9-79:128
+97            android:name="app.androidfarming.DesktopActivity"
+97-->/workspace/app/app/src/main/AndroidManifest.xml:75:13-62
+98            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+98-->/workspace/app/app/src/main/AndroidManifest.xml:79:13-126
+99            android:exported="false"
+99-->/workspace/app/app/src/main/AndroidManifest.xml:76:13-37
+100            android:launchMode="singleTask"
+100-->/workspace/app/app/src/main/AndroidManifest.xml:77:13-44
+101            android:screenOrientation="sensorLandscape" />
+101-->/workspace/app/app/src/main/AndroidManifest.xml:78:13-56
+102        <activity
+102-->/workspace/app/app/src/main/AndroidManifest.xml:80:9-85:54
+103            android:name="app.androidfarming.MainActivity"
+103-->/workspace/app/app/src/main/AndroidManifest.xml:81:13-59
+104            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+104-->/workspace/app/app/src/main/AndroidManifest.xml:84:13-126
+105            android:exported="false"
+105-->/workspace/app/app/src/main/AndroidManifest.xml:82:13-37
+106            android:launchMode="singleTop"
+106-->/workspace/app/app/src/main/AndroidManifest.xml:83:13-43
+107            android:screenOrientation="unspecified" />
+107-->/workspace/app/app/src/main/AndroidManifest.xml:85:13-52
+108        <activity
+108-->/workspace/app/app/src/main/AndroidManifest.xml:86:9-94:51
+109            android:name="app.androidfarming.BrowserActivity1"
+109-->/workspace/app/app/src/main/AndroidManifest.xml:87:13-63
+110            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+110-->/workspace/app/app/src/main/AndroidManifest.xml:92:13-126
+111            android:exported="false"
+111-->/workspace/app/app/src/main/AndroidManifest.xml:88:13-37
+112            android:launchMode="singleTask"
+112-->/workspace/app/app/src/main/AndroidManifest.xml:91:13-44
+113            android:process=":acc1"
+113-->/workspace/app/app/src/main/AndroidManifest.xml:89:13-36
+114            android:screenOrientation="portrait"
+114-->/workspace/app/app/src/main/AndroidManifest.xml:94:13-49
+115            android:taskAffinity="app.androidfarming.acc1"
+115-->/workspace/app/app/src/main/AndroidManifest.xml:90:13-59
+116            android:windowSoftInputMode="adjustResize" />
+116-->/workspace/app/app/src/main/AndroidManifest.xml:93:13-55
+117        <activity
+117-->/workspace/app/app/src/main/AndroidManifest.xml:95:9-103:51
+118            android:name="app.androidfarming.BrowserActivity2"
+118-->/workspace/app/app/src/main/AndroidManifest.xml:96:13-63
+119            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+119-->/workspace/app/app/src/main/AndroidManifest.xml:101:13-126
+120            android:exported="false"
+120-->/workspace/app/app/src/main/AndroidManifest.xml:97:13-37
+121            android:launchMode="singleTask"
+121-->/workspace/app/app/src/main/AndroidManifest.xml:100:13-44
+122            android:process=":acc2"
+122-->/workspace/app/app/src/main/AndroidManifest.xml:98:13-36
+123            android:screenOrientation="portrait"
+123-->/workspace/app/app/src/main/AndroidManifest.xml:103:13-49
+124            android:taskAffinity="app.androidfarming.acc2"
+124-->/workspace/app/app/src/main/AndroidManifest.xml:99:13-59
+125            android:windowSoftInputMode="adjustResize" />
+125-->/workspace/app/app/src/main/AndroidManifest.xml:102:13-55
+126        <activity
+126-->/workspace/app/app/src/main/AndroidManifest.xml:104:9-112:51
+127            android:name="app.androidfarming.BrowserActivity3"
+127-->/workspace/app/app/src/main/AndroidManifest.xml:105:13-63
+128            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+128-->/workspace/app/app/src/main/AndroidManifest.xml:110:13-126
+129            android:exported="false"
+129-->/workspace/app/app/src/main/AndroidManifest.xml:106:13-37
+130            android:launchMode="singleTask"
+130-->/workspace/app/app/src/main/AndroidManifest.xml:109:13-44
+131            android:process=":acc3"
+131-->/workspace/app/app/src/main/AndroidManifest.xml:107:13-36
+132            android:screenOrientation="portrait"
+132-->/workspace/app/app/src/main/AndroidManifest.xml:112:13-49
+133            android:taskAffinity="app.androidfarming.acc3"
+133-->/workspace/app/app/src/main/AndroidManifest.xml:108:13-59
+134            android:windowSoftInputMode="adjustResize" />
+134-->/workspace/app/app/src/main/AndroidManifest.xml:111:13-55
+135        <activity
+135-->/workspace/app/app/src/main/AndroidManifest.xml:113:9-121:51
+136            android:name="app.androidfarming.BrowserActivity4"
+136-->/workspace/app/app/src/main/AndroidManifest.xml:114:13-63
+137            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+137-->/workspace/app/app/src/main/AndroidManifest.xml:119:13-126
+138            android:exported="false"
+138-->/workspace/app/app/src/main/AndroidManifest.xml:115:13-37
+139            android:launchMode="singleTask"
+139-->/workspace/app/app/src/main/AndroidManifest.xml:118:13-44
+140            android:process=":acc4"
+140-->/workspace/app/app/src/main/AndroidManifest.xml:116:13-36
+141            android:screenOrientation="portrait"
+141-->/workspace/app/app/src/main/AndroidManifest.xml:121:13-49
+142            android:taskAffinity="app.androidfarming.acc4"
+142-->/workspace/app/app/src/main/AndroidManifest.xml:117:13-59
+143            android:windowSoftInputMode="adjustResize" />
+143-->/workspace/app/app/src/main/AndroidManifest.xml:120:13-55
+144        <activity
+144-->/workspace/app/app/src/main/AndroidManifest.xml:122:9-130:51
+145            android:name="app.androidfarming.BrowserActivity5"
+145-->/workspace/app/app/src/main/AndroidManifest.xml:123:13-63
+146            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+146-->/workspace/app/app/src/main/AndroidManifest.xml:128:13-126
+147            android:exported="false"
+147-->/workspace/app/app/src/main/AndroidManifest.xml:124:13-37
+148            android:launchMode="singleTask"
+148-->/workspace/app/app/src/main/AndroidManifest.xml:127:13-44
+149            android:process=":acc5"
+149-->/workspace/app/app/src/main/AndroidManifest.xml:125:13-36
+150            android:screenOrientation="portrait"
+150-->/workspace/app/app/src/main/AndroidManifest.xml:130:13-49
+151            android:taskAffinity="app.androidfarming.acc5"
+151-->/workspace/app/app/src/main/AndroidManifest.xml:126:13-59
+152            android:windowSoftInputMode="adjustResize" />
+152-->/workspace/app/app/src/main/AndroidManifest.xml:129:13-55
+153        <activity
+153-->/workspace/app/app/src/main/AndroidManifest.xml:131:9-139:51
+154            android:name="app.androidfarming.BrowserActivity6"
+154-->/workspace/app/app/src/main/AndroidManifest.xml:132:13-63
+155            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+155-->/workspace/app/app/src/main/AndroidManifest.xml:137:13-126
+156            android:exported="false"
+156-->/workspace/app/app/src/main/AndroidManifest.xml:133:13-37
+157            android:launchMode="singleTask"
+157-->/workspace/app/app/src/main/AndroidManifest.xml:136:13-44
+158            android:process=":acc6"
+158-->/workspace/app/app/src/main/AndroidManifest.xml:134:13-36
+159            android:screenOrientation="portrait"
+159-->/workspace/app/app/src/main/AndroidManifest.xml:139:13-49
+160            android:taskAffinity="app.androidfarming.acc6"
+160-->/workspace/app/app/src/main/AndroidManifest.xml:135:13-59
+161            android:windowSoftInputMode="adjustResize" />
+161-->/workspace/app/app/src/main/AndroidManifest.xml:138:13-55
+162        <activity
+162-->/workspace/app/app/src/main/AndroidManifest.xml:140:9-148:51
+163            android:name="app.androidfarming.BrowserActivity7"
+163-->/workspace/app/app/src/main/AndroidManifest.xml:141:13-63
+164            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+164-->/workspace/app/app/src/main/AndroidManifest.xml:146:13-126
+165            android:exported="false"
+165-->/workspace/app/app/src/main/AndroidManifest.xml:142:13-37
+166            android:launchMode="singleTask"
+166-->/workspace/app/app/src/main/AndroidManifest.xml:145:13-44
+167            android:process=":acc7"
+167-->/workspace/app/app/src/main/AndroidManifest.xml:143:13-36
+168            android:screenOrientation="portrait"
+168-->/workspace/app/app/src/main/AndroidManifest.xml:148:13-49
+169            android:taskAffinity="app.androidfarming.acc7"
+169-->/workspace/app/app/src/main/AndroidManifest.xml:144:13-59
+170            android:windowSoftInputMode="adjustResize" />
+170-->/workspace/app/app/src/main/AndroidManifest.xml:147:13-55
+171        <activity
+171-->/workspace/app/app/src/main/AndroidManifest.xml:149:9-157:51
+172            android:name="app.androidfarming.BrowserActivity8"
+172-->/workspace/app/app/src/main/AndroidManifest.xml:150:13-63
+173            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+173-->/workspace/app/app/src/main/AndroidManifest.xml:155:13-126
+174            android:exported="false"
+174-->/workspace/app/app/src/main/AndroidManifest.xml:151:13-37
+175            android:launchMode="singleTask"
+175-->/workspace/app/app/src/main/AndroidManifest.xml:154:13-44
+176            android:process=":acc8"
+176-->/workspace/app/app/src/main/AndroidManifest.xml:152:13-36
+177            android:screenOrientation="portrait"
+177-->/workspace/app/app/src/main/AndroidManifest.xml:157:13-49
+178            android:taskAffinity="app.androidfarming.acc8"
+178-->/workspace/app/app/src/main/AndroidManifest.xml:153:13-59
+179            android:windowSoftInputMode="adjustResize" />
+179-->/workspace/app/app/src/main/AndroidManifest.xml:156:13-55
+180        <activity
+180-->/workspace/app/app/src/main/AndroidManifest.xml:158:9-161:54
+181            android:name="app.androidfarming.authenticator.AuthenticatorActivity"
+181-->/workspace/app/app/src/main/AndroidManifest.xml:159:13-82
+182            android:exported="false"
+182-->/workspace/app/app/src/main/AndroidManifest.xml:160:13-37
+183            android:screenOrientation="unspecified" />
+183-->/workspace/app/app/src/main/AndroidManifest.xml:161:13-52
+184        <activity
+184-->/workspace/app/app/src/main/AndroidManifest.xml:162:9-166:54
+185            android:name="app.androidfarming.SettingsActivity"
+185-->/workspace/app/app/src/main/AndroidManifest.xml:163:13-63
+186            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+186-->/workspace/app/app/src/main/AndroidManifest.xml:165:13-126
+187            android:exported="false"
+187-->/workspace/app/app/src/main/AndroidManifest.xml:164:13-37
+188            android:screenOrientation="unspecified" />
+188-->/workspace/app/app/src/main/AndroidManifest.xml:166:13-52
+189
+190        <service
+190-->/workspace/app/app/src/main/AndroidManifest.xml:167:9-170:38
+191            android:name="app.androidfarming.PopupService1"
+191-->/workspace/app/app/src/main/AndroidManifest.xml:168:13-60
+192            android:exported="false"
+192-->/workspace/app/app/src/main/AndroidManifest.xml:169:13-37
+193            android:process=":pop1" />
+193-->/workspace/app/app/src/main/AndroidManifest.xml:170:13-36
+194        <service
+194-->/workspace/app/app/src/main/AndroidManifest.xml:171:9-174:38
+195            android:name="app.androidfarming.PopupService2"
+195-->/workspace/app/app/src/main/AndroidManifest.xml:172:13-60
+196            android:exported="false"
+196-->/workspace/app/app/src/main/AndroidManifest.xml:173:13-37
+197            android:process=":pop2" />
+197-->/workspace/app/app/src/main/AndroidManifest.xml:174:13-36
+198        <service
+198-->/workspace/app/app/src/main/AndroidManifest.xml:175:9-178:38
+199            android:name="app.androidfarming.PopupService3"
+199-->/workspace/app/app/src/main/AndroidManifest.xml:176:13-60
+200            android:exported="false"
+200-->/workspace/app/app/src/main/AndroidManifest.xml:177:13-37
+201            android:process=":pop3" />
+201-->/workspace/app/app/src/main/AndroidManifest.xml:178:13-36
+202        <service
+202-->/workspace/app/app/src/main/AndroidManifest.xml:179:9-182:38
+203            android:name="app.androidfarming.PopupService4"
+203-->/workspace/app/app/src/main/AndroidManifest.xml:180:13-60
+204            android:exported="false"
+204-->/workspace/app/app/src/main/AndroidManifest.xml:181:13-37
+205            android:process=":pop4" />
+205-->/workspace/app/app/src/main/AndroidManifest.xml:182:13-36
+206        <service
+206-->/workspace/app/app/src/main/AndroidManifest.xml:183:9-186:38
+207            android:name="app.androidfarming.PopupService5"
+207-->/workspace/app/app/src/main/AndroidManifest.xml:184:13-60
+208            android:exported="false"
+208-->/workspace/app/app/src/main/AndroidManifest.xml:185:13-37
+209            android:process=":pop5" />
+209-->/workspace/app/app/src/main/AndroidManifest.xml:186:13-36
+210        <service
+210-->/workspace/app/app/src/main/AndroidManifest.xml:187:9-190:38
+211            android:name="app.androidfarming.PopupService6"
+211-->/workspace/app/app/src/main/AndroidManifest.xml:188:13-60
+212            android:exported="false"
+212-->/workspace/app/app/src/main/AndroidManifest.xml:189:13-37
+213            android:process=":pop6" />
+213-->/workspace/app/app/src/main/AndroidManifest.xml:190:13-36
+214        <service
+214-->/workspace/app/app/src/main/AndroidManifest.xml:191:9-194:38
+215            android:name="app.androidfarming.PopupService7"
+215-->/workspace/app/app/src/main/AndroidManifest.xml:192:13-60
+216            android:exported="false"
+216-->/workspace/app/app/src/main/AndroidManifest.xml:193:13-37
+217            android:process=":pop7" />
+217-->/workspace/app/app/src/main/AndroidManifest.xml:194:13-36
+218        <service
+218-->/workspace/app/app/src/main/AndroidManifest.xml:195:9-198:38
+219            android:name="app.androidfarming.PopupService8"
+219-->/workspace/app/app/src/main/AndroidManifest.xml:196:13-60
+220            android:exported="false"
+220-->/workspace/app/app/src/main/AndroidManifest.xml:197:13-37
+221            android:process=":pop8" />
+221-->/workspace/app/app/src/main/AndroidManifest.xml:198:13-36
+222        <service
+222-->/workspace/app/app/src/main/AndroidManifest.xml:199:9-202:38
+223            android:name="app.androidfarming.PopupService9"
+223-->/workspace/app/app/src/main/AndroidManifest.xml:200:13-60
+224            android:exported="false"
+224-->/workspace/app/app/src/main/AndroidManifest.xml:201:13-37
+225            android:process=":pop9" />
+225-->/workspace/app/app/src/main/AndroidManifest.xml:202:13-36
+226        <service
+226-->/workspace/app/app/src/main/AndroidManifest.xml:203:9-206:39
+227            android:name="app.androidfarming.PopupService10"
+227-->/workspace/app/app/src/main/AndroidManifest.xml:204:13-61
+228            android:exported="false"
+228-->/workspace/app/app/src/main/AndroidManifest.xml:205:13-37
+229            android:process=":pop10" />
+229-->/workspace/app/app/src/main/AndroidManifest.xml:206:13-37
+230        <service
+230-->/workspace/app/app/src/main/AndroidManifest.xml:207:9-210:39
+231            android:name="app.androidfarming.PopupService11"
+231-->/workspace/app/app/src/main/AndroidManifest.xml:208:13-61
+232            android:exported="false"
+232-->/workspace/app/app/src/main/AndroidManifest.xml:209:13-37
+233            android:process=":pop11" />
+233-->/workspace/app/app/src/main/AndroidManifest.xml:210:13-37
+234        <service
+234-->/workspace/app/app/src/main/AndroidManifest.xml:211:9-214:39
+235            android:name="app.androidfarming.PopupService12"
+235-->/workspace/app/app/src/main/AndroidManifest.xml:212:13-61
+236            android:exported="false"
+236-->/workspace/app/app/src/main/AndroidManifest.xml:213:13-37
+237            android:process=":pop12" />
+237-->/workspace/app/app/src/main/AndroidManifest.xml:214:13-37
+238        <service
+238-->/workspace/app/app/src/main/AndroidManifest.xml:215:9-218:39
+239            android:name="app.androidfarming.PopupService13"
+239-->/workspace/app/app/src/main/AndroidManifest.xml:216:13-61
+240            android:exported="false"
+240-->/workspace/app/app/src/main/AndroidManifest.xml:217:13-37
+241            android:process=":pop13" />
+241-->/workspace/app/app/src/main/AndroidManifest.xml:218:13-37
+242        <service
+242-->/workspace/app/app/src/main/AndroidManifest.xml:219:9-222:39
+243            android:name="app.androidfarming.PopupService14"
+243-->/workspace/app/app/src/main/AndroidManifest.xml:220:13-61
+244            android:exported="false"
+244-->/workspace/app/app/src/main/AndroidManifest.xml:221:13-37
+245            android:process=":pop14" />
+245-->/workspace/app/app/src/main/AndroidManifest.xml:222:13-37
+246        <service
+246-->/workspace/app/app/src/main/AndroidManifest.xml:223:9-226:39
+247            android:name="app.androidfarming.PopupService15"
+247-->/workspace/app/app/src/main/AndroidManifest.xml:224:13-61
+248            android:exported="false"
+248-->/workspace/app/app/src/main/AndroidManifest.xml:225:13-37
+249            android:process=":pop15" />
+249-->/workspace/app/app/src/main/AndroidManifest.xml:226:13-37
+250        <service
+250-->/workspace/app/app/src/main/AndroidManifest.xml:227:9-230:39
+251            android:name="app.androidfarming.PopupService16"
+251-->/workspace/app/app/src/main/AndroidManifest.xml:228:13-61
+252            android:exported="false"
+252-->/workspace/app/app/src/main/AndroidManifest.xml:229:13-37
+253            android:process=":pop16" />
+253-->/workspace/app/app/src/main/AndroidManifest.xml:230:13-37
+254        <service
+254-->/workspace/app/app/src/main/AndroidManifest.xml:231:9-234:39
+255            android:name="app.androidfarming.PopupService17"
+255-->/workspace/app/app/src/main/AndroidManifest.xml:232:13-61
+256            android:exported="false"
+256-->/workspace/app/app/src/main/AndroidManifest.xml:233:13-37
+257            android:process=":pop17" />
+257-->/workspace/app/app/src/main/AndroidManifest.xml:234:13-37
+258        <service
+258-->/workspace/app/app/src/main/AndroidManifest.xml:235:9-238:39
+259            android:name="app.androidfarming.PopupService18"
+259-->/workspace/app/app/src/main/AndroidManifest.xml:236:13-61
+260            android:exported="false"
+260-->/workspace/app/app/src/main/AndroidManifest.xml:237:13-37
+261            android:process=":pop18" />
+261-->/workspace/app/app/src/main/AndroidManifest.xml:238:13-37
+262        <service
+262-->/workspace/app/app/src/main/AndroidManifest.xml:239:9-242:39
+263            android:name="app.androidfarming.PopupService19"
+263-->/workspace/app/app/src/main/AndroidManifest.xml:240:13-61
+264            android:exported="false"
+264-->/workspace/app/app/src/main/AndroidManifest.xml:241:13-37
+265            android:process=":pop19" />
+265-->/workspace/app/app/src/main/AndroidManifest.xml:242:13-37
+266        <service
+266-->/workspace/app/app/src/main/AndroidManifest.xml:243:9-246:39
+267            android:name="app.androidfarming.PopupService20"
+267-->/workspace/app/app/src/main/AndroidManifest.xml:244:13-61
+268            android:exported="false"
+268-->/workspace/app/app/src/main/AndroidManifest.xml:245:13-37
+269            android:process=":pop20" />
+269-->/workspace/app/app/src/main/AndroidManifest.xml:246:13-37
+270
+271        <activity
+271-->/workspace/app/app/src/main/AndroidManifest.xml:247:9-255:51
+272            android:name="app.androidfarming.BrowserActivity9"
+272-->/workspace/app/app/src/main/AndroidManifest.xml:248:13-63
+273            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+273-->/workspace/app/app/src/main/AndroidManifest.xml:253:13-126
+274            android:exported="false"
+274-->/workspace/app/app/src/main/AndroidManifest.xml:249:13-37
+275            android:launchMode="singleTask"
+275-->/workspace/app/app/src/main/AndroidManifest.xml:252:13-44
+276            android:process=":acc9"
+276-->/workspace/app/app/src/main/AndroidManifest.xml:250:13-36
+277            android:screenOrientation="portrait"
+277-->/workspace/app/app/src/main/AndroidManifest.xml:255:13-49
+278            android:taskAffinity="app.androidfarming.acc9"
+278-->/workspace/app/app/src/main/AndroidManifest.xml:251:13-59
+279            android:windowSoftInputMode="adjustResize" />
+279-->/workspace/app/app/src/main/AndroidManifest.xml:254:13-55
+280        <activity
+280-->/workspace/app/app/src/main/AndroidManifest.xml:256:9-264:51
+281            android:name="app.androidfarming.BrowserActivity10"
+281-->/workspace/app/app/src/main/AndroidManifest.xml:257:13-64
+282            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+282-->/workspace/app/app/src/main/AndroidManifest.xml:262:13-126
+283            android:exported="false"
+283-->/workspace/app/app/src/main/AndroidManifest.xml:258:13-37
+284            android:launchMode="singleTask"
+284-->/workspace/app/app/src/main/AndroidManifest.xml:261:13-44
+285            android:process=":acc10"
+285-->/workspace/app/app/src/main/AndroidManifest.xml:259:13-37
+286            android:screenOrientation="portrait"
+286-->/workspace/app/app/src/main/AndroidManifest.xml:264:13-49
+287            android:taskAffinity="app.androidfarming.acc10"
+287-->/workspace/app/app/src/main/AndroidManifest.xml:260:13-60
+288            android:windowSoftInputMode="adjustResize" />
+288-->/workspace/app/app/src/main/AndroidManifest.xml:263:13-55
+289        <activity
+289-->/workspace/app/app/src/main/AndroidManifest.xml:265:9-273:51
+290            android:name="app.androidfarming.BrowserActivity11"
+290-->/workspace/app/app/src/main/AndroidManifest.xml:266:13-64
+291            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+291-->/workspace/app/app/src/main/AndroidManifest.xml:271:13-126
+292            android:exported="false"
+292-->/workspace/app/app/src/main/AndroidManifest.xml:267:13-37
+293            android:launchMode="singleTask"
+293-->/workspace/app/app/src/main/AndroidManifest.xml:270:13-44
+294            android:process=":acc11"
+294-->/workspace/app/app/src/main/AndroidManifest.xml:268:13-37
+295            android:screenOrientation="portrait"
+295-->/workspace/app/app/src/main/AndroidManifest.xml:273:13-49
+296            android:taskAffinity="app.androidfarming.acc11"
+296-->/workspace/app/app/src/main/AndroidManifest.xml:269:13-60
+297            android:windowSoftInputMode="adjustResize" />
+297-->/workspace/app/app/src/main/AndroidManifest.xml:272:13-55
+298        <activity
+298-->/workspace/app/app/src/main/AndroidManifest.xml:274:9-282:51
+299            android:name="app.androidfarming.BrowserActivity12"
+299-->/workspace/app/app/src/main/AndroidManifest.xml:275:13-64
+300            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+300-->/workspace/app/app/src/main/AndroidManifest.xml:280:13-126
+301            android:exported="false"
+301-->/workspace/app/app/src/main/AndroidManifest.xml:276:13-37
+302            android:launchMode="singleTask"
+302-->/workspace/app/app/src/main/AndroidManifest.xml:279:13-44
+303            android:process=":acc12"
+303-->/workspace/app/app/src/main/AndroidManifest.xml:277:13-37
+304            android:screenOrientation="portrait"
+304-->/workspace/app/app/src/main/AndroidManifest.xml:282:13-49
+305            android:taskAffinity="app.androidfarming.acc12"
+305-->/workspace/app/app/src/main/AndroidManifest.xml:278:13-60
+306            android:windowSoftInputMode="adjustResize" />
+306-->/workspace/app/app/src/main/AndroidManifest.xml:281:13-55
+307        <activity
+307-->/workspace/app/app/src/main/AndroidManifest.xml:283:9-291:51
+308            android:name="app.androidfarming.BrowserActivity13"
+308-->/workspace/app/app/src/main/AndroidManifest.xml:284:13-64
+309            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+309-->/workspace/app/app/src/main/AndroidManifest.xml:289:13-126
+310            android:exported="false"
+310-->/workspace/app/app/src/main/AndroidManifest.xml:285:13-37
+311            android:launchMode="singleTask"
+311-->/workspace/app/app/src/main/AndroidManifest.xml:288:13-44
+312            android:process=":acc13"
+312-->/workspace/app/app/src/main/AndroidManifest.xml:286:13-37
+313            android:screenOrientation="portrait"
+313-->/workspace/app/app/src/main/AndroidManifest.xml:291:13-49
+314            android:taskAffinity="app.androidfarming.acc13"
+314-->/workspace/app/app/src/main/AndroidManifest.xml:287:13-60
+315            android:windowSoftInputMode="adjustResize" />
+315-->/workspace/app/app/src/main/AndroidManifest.xml:290:13-55
+316        <activity
+316-->/workspace/app/app/src/main/AndroidManifest.xml:292:9-300:51
+317            android:name="app.androidfarming.BrowserActivity14"
+317-->/workspace/app/app/src/main/AndroidManifest.xml:293:13-64
+318            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+318-->/workspace/app/app/src/main/AndroidManifest.xml:298:13-126
+319            android:exported="false"
+319-->/workspace/app/app/src/main/AndroidManifest.xml:294:13-37
+320            android:launchMode="singleTask"
+320-->/workspace/app/app/src/main/AndroidManifest.xml:297:13-44
+321            android:process=":acc14"
+321-->/workspace/app/app/src/main/AndroidManifest.xml:295:13-37
+322            android:screenOrientation="portrait"
+322-->/workspace/app/app/src/main/AndroidManifest.xml:300:13-49
+323            android:taskAffinity="app.androidfarming.acc14"
+323-->/workspace/app/app/src/main/AndroidManifest.xml:296:13-60
+324            android:windowSoftInputMode="adjustResize" />
+324-->/workspace/app/app/src/main/AndroidManifest.xml:299:13-55
+325        <activity
+325-->/workspace/app/app/src/main/AndroidManifest.xml:301:9-309:51
+326            android:name="app.androidfarming.BrowserActivity15"
+326-->/workspace/app/app/src/main/AndroidManifest.xml:302:13-64
+327            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+327-->/workspace/app/app/src/main/AndroidManifest.xml:307:13-126
+328            android:exported="false"
+328-->/workspace/app/app/src/main/AndroidManifest.xml:303:13-37
+329            android:launchMode="singleTask"
+329-->/workspace/app/app/src/main/AndroidManifest.xml:306:13-44
+330            android:process=":acc15"
+330-->/workspace/app/app/src/main/AndroidManifest.xml:304:13-37
+331            android:screenOrientation="portrait"
+331-->/workspace/app/app/src/main/AndroidManifest.xml:309:13-49
+332            android:taskAffinity="app.androidfarming.acc15"
+332-->/workspace/app/app/src/main/AndroidManifest.xml:305:13-60
+333            android:windowSoftInputMode="adjustResize" />
+333-->/workspace/app/app/src/main/AndroidManifest.xml:308:13-55
+334        <activity
+334-->/workspace/app/app/src/main/AndroidManifest.xml:310:9-318:51
+335            android:name="app.androidfarming.BrowserActivity16"
+335-->/workspace/app/app/src/main/AndroidManifest.xml:311:13-64
+336            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+336-->/workspace/app/app/src/main/AndroidManifest.xml:316:13-126
+337            android:exported="false"
+337-->/workspace/app/app/src/main/AndroidManifest.xml:312:13-37
+338            android:launchMode="singleTask"
+338-->/workspace/app/app/src/main/AndroidManifest.xml:315:13-44
+339            android:process=":acc16"
+339-->/workspace/app/app/src/main/AndroidManifest.xml:313:13-37
+340            android:screenOrientation="portrait"
+340-->/workspace/app/app/src/main/AndroidManifest.xml:318:13-49
+341            android:taskAffinity="app.androidfarming.acc16"
+341-->/workspace/app/app/src/main/AndroidManifest.xml:314:13-60
+342            android:windowSoftInputMode="adjustResize" />
+342-->/workspace/app/app/src/main/AndroidManifest.xml:317:13-55
+343
+344        <service
+344-->/workspace/app/app/src/main/AndroidManifest.xml:319:9-96
+345            android:name="app.androidfarming.FloatPanelService"
+345-->/workspace/app/app/src/main/AndroidManifest.xml:319:18-69
+346            android:exported="false" />
+346-->/workspace/app/app/src/main/AndroidManifest.xml:319:70-94
+347
+348        <activity
+348-->/workspace/app/app/src/main/AndroidManifest.xml:320:13-323:55
+349            android:name="app.androidfarming.AccountWebActivity"
+349-->/workspace/app/app/src/main/AndroidManifest.xml:321:13-65
+350            android:exported="false"
+350-->/workspace/app/app/src/main/AndroidManifest.xml:322:13-37
+351            android:screenOrientation="unspecified" />
+351-->/workspace/app/app/src/main/AndroidManifest.xml:323:13-52
+352
+353        <provider
+354            android:name="androidx.core.content.FileProvider"
+354-->/workspace/app/app/src/main/AndroidManifest.xml:325:13-62
+355            android:authorities="app.androidfarming.reports"
+355-->/workspace/app/app/src/main/AndroidManifest.xml:326:13-59
+356            android:exported="false"
+356-->/workspace/app/app/src/main/AndroidManifest.xml:327:13-37
+357            android:grantUriPermissions="true" >
+357-->/workspace/app/app/src/main/AndroidManifest.xml:328:13-47
+358            <meta-data
+358-->/workspace/app/app/src/main/AndroidManifest.xml:329:13-331:54
+359                android:name="android.support.FILE_PROVIDER_PATHS"
+359-->/workspace/app/app/src/main/AndroidManifest.xml:330:17-67
+360                android:resource="@xml/file_paths" />
+360-->/workspace/app/app/src/main/AndroidManifest.xml:331:17-51
+361        </provider>
+362
+363        <activity
+363-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:23:9-27:75
+364            android:name="com.google.android.gms.auth.api.signin.internal.SignInHubActivity"
+364-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:24:13-93
+365            android:excludeFromRecents="true"
+365-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:25:13-46
+366            android:exported="false"
+366-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:26:13-37
+367            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+367-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:27:13-72
+368        <!--
+369            Service handling Google Sign-In user revocation. For apps that do not integrate with
+370            Google Sign-In, this service will never be started.
+371        -->
+372        <service
+372-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:33:9-37:51
+373            android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"
+373-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:34:13-89
+374            android:exported="true"
+374-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:35:13-36
+375            android:permission="com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION"
+375-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:36:13-107
+376            android:visibleToInstantApps="true" />
+376-->[com.google.android.gms:play-services-auth:21.2.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/AndroidManifest.xml:37:13-48
+377
+378        <provider
+378-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:29:9-37:20
+379            android:name="androidx.startup.InitializationProvider"
+379-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:30:13-67
+380            android:authorities="app.androidfarming.androidx-startup"
+380-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:31:13-68
+381            android:exported="false" >
+381-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:32:13-37
+382            <meta-data
+382-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:34:13-36:52
+383                android:name="androidx.work.WorkManagerInitializer"
+383-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:35:17-68
+384                android:value="androidx.startup" />
+384-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:36:17-49
+385        </provider>
+386
+387        <service
+387-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:39:9-45:35
+388            android:name="androidx.work.impl.background.systemalarm.SystemAlarmService"
+388-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:40:13-88
+389            android:directBootAware="false"
+389-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:41:13-44
+390            android:enabled="@bool/enable_system_alarm_service_default"
+390-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:42:13-72
+391            android:exported="false" />
+391-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:43:13-37
+392        <service
+392-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:46:9-52:35
+393            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+393-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:47:13-84
+394            android:directBootAware="false"
+394-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:48:13-44
+395            android:enabled="@bool/enable_system_job_service_default"
+395-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:49:13-70
+396            android:exported="true"
+396-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:50:13-36
+397            android:permission="android.permission.BIND_JOB_SERVICE" />
+397-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:51:13-69
+398        <service
+398-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:53:9-59:35
+399            android:name="androidx.work.impl.foreground.SystemForegroundService"
+399-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:54:13-81
+400            android:directBootAware="false"
+400-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:55:13-44
+401            android:enabled="@bool/enable_system_foreground_service_default"
+401-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:56:13-77
+402            android:exported="false" />
+402-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:57:13-37
+403
+404        <receiver
+404-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:61:9-66:35
+405            android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"
+405-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:62:13-88
+406            android:directBootAware="false"
+406-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:63:13-44
+407            android:enabled="true"
+407-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:64:13-35
+408            android:exported="false" />
+408-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:65:13-37
+409        <receiver
+409-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:67:9-77:20
+410            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy"
+410-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:68:13-106
+411            android:directBootAware="false"
+411-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:69:13-44
+412            android:enabled="false"
+412-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:70:13-36
+413            android:exported="false" >
+413-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:71:13-37
+414            <intent-filter>
+414-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:73:13-76:29
+415                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+415-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:74:17-87
+415-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:74:25-84
+416                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+416-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:75:17-90
+416-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:75:25-87
+417            </intent-filter>
+418        </receiver>
+419        <receiver
+419-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:78:9-88:20
+420            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy"
+420-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:79:13-104
+421            android:directBootAware="false"
+421-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:80:13-44
+422            android:enabled="false"
+422-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:81:13-36
+423            android:exported="false" >
+423-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:82:13-37
+424            <intent-filter>
+424-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:84:13-87:29
+425                <action android:name="android.intent.action.BATTERY_OKAY" />
+425-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:85:17-77
+425-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:85:25-74
+426                <action android:name="android.intent.action.BATTERY_LOW" />
+426-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:86:17-76
+426-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:86:25-73
+427            </intent-filter>
+428        </receiver>
+429        <receiver
+429-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:89:9-99:20
+430            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy"
+430-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:90:13-104
+431            android:directBootAware="false"
+431-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:91:13-44
+432            android:enabled="false"
+432-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:92:13-36
+433            android:exported="false" >
+433-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:93:13-37
+434            <intent-filter>
+434-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:95:13-98:29
+435                <action android:name="android.intent.action.DEVICE_STORAGE_LOW" />
+435-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:96:17-83
+435-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:96:25-80
+436                <action android:name="android.intent.action.DEVICE_STORAGE_OK" />
+436-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:97:17-82
+436-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:97:25-79
+437            </intent-filter>
+438        </receiver>
+439        <receiver
+439-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:100:9-109:20
+440            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy"
+440-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:101:13-103
+441            android:directBootAware="false"
+441-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:102:13-44
+442            android:enabled="false"
+442-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:103:13-36
+443            android:exported="false" >
+443-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:104:13-37
+444            <intent-filter>
+444-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:106:13-108:29
+445                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
+445-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:107:17-79
+445-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:107:25-76
+446            </intent-filter>
+447        </receiver>
+448        <receiver
+448-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:110:9-121:20
+449            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+449-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:111:13-88
+450            android:directBootAware="false"
+450-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:112:13-44
+451            android:enabled="false"
+451-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:113:13-36
+452            android:exported="false" >
+452-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:114:13-37
+453            <intent-filter>
+453-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:116:13-120:29
+454                <action android:name="android.intent.action.BOOT_COMPLETED" />
+454-->/workspace/app/app/src/main/AndroidManifest.xml:65:17-78
+454-->/workspace/app/app/src/main/AndroidManifest.xml:65:25-76
+455                <action android:name="android.intent.action.TIME_SET" />
+455-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:118:17-73
+455-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:118:25-70
+456                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+456-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:119:17-81
+456-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:119:25-78
+457            </intent-filter>
+458        </receiver>
+459        <receiver
+459-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:122:9-131:20
+460            android:name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver"
+460-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:123:13-99
+461            android:directBootAware="false"
+461-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:124:13-44
+462            android:enabled="@bool/enable_system_alarm_service_default"
+462-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:125:13-72
+463            android:exported="false" >
+463-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:126:13-37
+464            <intent-filter>
+464-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:128:13-130:29
+465                <action android:name="androidx.work.impl.background.systemalarm.UpdateProxies" />
+465-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:129:17-98
+465-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:129:25-95
+466            </intent-filter>
+467        </receiver>
+468        <receiver
+468-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:132:9-142:20
+469            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+469-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:133:13-78
+470            android:directBootAware="false"
+470-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:134:13-44
+471            android:enabled="true"
+471-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:135:13-35
+472            android:exported="true"
+472-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:136:13-36
+473            android:permission="android.permission.DUMP" >
+473-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:137:13-57
+474            <intent-filter>
+474-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:139:13-141:29
+475                <action android:name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS" />
+475-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:140:17-88
+475-->[androidx.work:work-runtime:2.9.1] /tmp/kilo-build/gradle-cache/caches/transforms-4/147917ffaf42e1be2bd91ba145a99cc9/transformed/work-runtime-2.9.1/AndroidManifest.xml:140:25-85
+476            </intent-filter>
+477        </receiver>
+478
+479        <activity
+479-->[com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:20:9-22:45
+480            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+480-->[com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:20:19-85
+481            android:exported="false"
+481-->[com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:22:19-43
+482            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+482-->[com.google.android.gms:play-services-base:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/AndroidManifest.xml:21:19-78
+483
+484        <meta-data
+484-->[com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:21:9-23:69
+485            android:name="com.google.android.gms.version"
+485-->[com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:22:13-58
+486            android:value="@integer/google_play_services_version" />
+486-->[com.google.android.gms:play-services-basement:18.3.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/AndroidManifest.xml:23:13-66
+487
+488        <service
+488-->[androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:24:9-28:63
+489            android:name="androidx.room.MultiInstanceInvalidationService"
+489-->[androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:25:13-74
+490            android:directBootAware="true"
+490-->[androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:26:13-43
+491            android:exported="false" />
+491-->[androidx.room:room-runtime:2.5.0] /tmp/kilo-build/gradle-cache/caches/transforms-4/9f0d095e662da748661f8b8d289d7da5/transformed/room-runtime-2.5.0/AndroidManifest.xml:27:13-37
+492    </application>
+493
+494</manifest>

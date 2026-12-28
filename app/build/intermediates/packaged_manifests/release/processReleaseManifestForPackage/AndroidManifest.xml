@@ -1,0 +1,494 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.androidfarming"
+    android:versionCode="451"
+    android:versionName="1.10.413" >
+
+    <uses-sdk
+        android:minSdkVersion="28"
+        android:targetSdkVersion="34" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <permission
+        android:name="app.androidfarming.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="app.androidfarming.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+
+    <application
+        android:name="app.androidfarming.App"
+        android:allowBackup="false"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:extractNativeLibs="false"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="false"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false" >
+        <activity
+            android:name="app.androidfarming.SplashActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:screenOrientation="unspecified"
+            android:theme="@style/SplashTheme" >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="app.androidfarming.OnboardingActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
+        <activity
+            android:name="app.androidfarming.AccountCheckActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
+
+        <receiver
+            android:name="app.androidfarming.AccountCheckReceiver"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="app.androidfarming.DriveChangedReceiver"
+            android:exported="false" />
+
+        <service
+            android:name="app.androidfarming.AccountCheckService"
+            android:exported="false" />
+
+        <activity
+            android:name="app.androidfarming.DesktopActivity"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape" />
+        <activity
+            android:name="app.androidfarming.MainActivity"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="unspecified" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity1"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc1"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc1"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity2"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc2"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc2"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity3"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc3"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc3"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity4"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc4"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc4"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity5"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc5"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc5"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity6"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc6"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc6"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity7"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc7"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc7"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity8"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc8"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc8"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.authenticator.AuthenticatorActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
+        <activity
+            android:name="app.androidfarming.SettingsActivity"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
+
+        <service
+            android:name="app.androidfarming.PopupService1"
+            android:exported="false"
+            android:process=":pop1" />
+        <service
+            android:name="app.androidfarming.PopupService2"
+            android:exported="false"
+            android:process=":pop2" />
+        <service
+            android:name="app.androidfarming.PopupService3"
+            android:exported="false"
+            android:process=":pop3" />
+        <service
+            android:name="app.androidfarming.PopupService4"
+            android:exported="false"
+            android:process=":pop4" />
+        <service
+            android:name="app.androidfarming.PopupService5"
+            android:exported="false"
+            android:process=":pop5" />
+        <service
+            android:name="app.androidfarming.PopupService6"
+            android:exported="false"
+            android:process=":pop6" />
+        <service
+            android:name="app.androidfarming.PopupService7"
+            android:exported="false"
+            android:process=":pop7" />
+        <service
+            android:name="app.androidfarming.PopupService8"
+            android:exported="false"
+            android:process=":pop8" />
+        <service
+            android:name="app.androidfarming.PopupService9"
+            android:exported="false"
+            android:process=":pop9" />
+        <service
+            android:name="app.androidfarming.PopupService10"
+            android:exported="false"
+            android:process=":pop10" />
+        <service
+            android:name="app.androidfarming.PopupService11"
+            android:exported="false"
+            android:process=":pop11" />
+        <service
+            android:name="app.androidfarming.PopupService12"
+            android:exported="false"
+            android:process=":pop12" />
+        <service
+            android:name="app.androidfarming.PopupService13"
+            android:exported="false"
+            android:process=":pop13" />
+        <service
+            android:name="app.androidfarming.PopupService14"
+            android:exported="false"
+            android:process=":pop14" />
+        <service
+            android:name="app.androidfarming.PopupService15"
+            android:exported="false"
+            android:process=":pop15" />
+        <service
+            android:name="app.androidfarming.PopupService16"
+            android:exported="false"
+            android:process=":pop16" />
+        <service
+            android:name="app.androidfarming.PopupService17"
+            android:exported="false"
+            android:process=":pop17" />
+        <service
+            android:name="app.androidfarming.PopupService18"
+            android:exported="false"
+            android:process=":pop18" />
+        <service
+            android:name="app.androidfarming.PopupService19"
+            android:exported="false"
+            android:process=":pop19" />
+        <service
+            android:name="app.androidfarming.PopupService20"
+            android:exported="false"
+            android:process=":pop20" />
+
+        <activity
+            android:name="app.androidfarming.BrowserActivity9"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc9"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc9"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity10"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc10"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc10"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity11"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc11"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc11"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity12"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc12"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc12"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity13"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc13"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc13"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity14"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc14"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc14"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity15"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc15"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc15"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.androidfarming.BrowserActivity16"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":acc16"
+            android:screenOrientation="portrait"
+            android:taskAffinity="app.androidfarming.acc16"
+            android:windowSoftInputMode="adjustResize" />
+
+        <service
+            android:name="app.androidfarming.FloatPanelService"
+            android:exported="false" />
+
+        <activity
+            android:name="app.androidfarming.AccountWebActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="app.androidfarming.reports"
+            android:exported="false"
+            android:grantUriPermissions="true" >
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <activity
+            android:name="com.google.android.gms.auth.api.signin.internal.SignInHubActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!--
+            Service handling Google Sign-In user revocation. For apps that do not integrate with
+            Google Sign-In, this service will never be started.
+        -->
+        <service
+            android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"
+            android:exported="true"
+            android:permission="com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION"
+            android:visibleToInstantApps="true" />
+
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="app.androidfarming.androidx-startup"
+            android:exported="false" >
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup" />
+        </provider>
+
+        <service
+            android:name="androidx.work.impl.background.systemalarm.SystemAlarmService"
+            android:directBootAware="false"
+            android:enabled="@bool/enable_system_alarm_service_default"
+            android:exported="false" />
+        <service
+            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+            android:directBootAware="false"
+            android:enabled="@bool/enable_system_job_service_default"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:directBootAware="false"
+            android:enabled="@bool/enable_system_foreground_service_default"
+            android:exported="false" />
+
+        <receiver
+            android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"
+            android:directBootAware="false"
+            android:enabled="true"
+            android:exported="false" />
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy"
+            android:directBootAware="false"
+            android:enabled="false"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy"
+            android:directBootAware="false"
+            android:enabled="false"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.intent.action.BATTERY_OKAY" />
+                <action android:name="android.intent.action.BATTERY_LOW" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy"
+            android:directBootAware="false"
+            android:enabled="false"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.intent.action.DEVICE_STORAGE_LOW" />
+                <action android:name="android.intent.action.DEVICE_STORAGE_OK" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy"
+            android:directBootAware="false"
+            android:enabled="false"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+            android:directBootAware="false"
+            android:enabled="false"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver"
+            android:directBootAware="false"
+            android:enabled="@bool/enable_system_alarm_service_default"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="androidx.work.impl.background.systemalarm.UpdateProxies" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            android:directBootAware="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.DUMP" >
+            <intent-filter>
+                <action android:name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <meta-data
+            android:name="com.google.android.gms.version"
+            android:value="@integer/google_play_services_version" />
+
+        <service
+            android:name="androidx.room.MultiInstanceInvalidationService"
+            android:directBootAware="true"
+            android:exported="false" />
+    </application>
+
+</manifest>

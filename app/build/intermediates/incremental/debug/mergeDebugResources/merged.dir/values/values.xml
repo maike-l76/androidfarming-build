@@ -1,0 +1,767 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:ns1="urn:oasis:names:tc:xliff:document:1.2">
+    <attr format="reference" name="nestedScrollViewStyle"/>
+    <bool name="enable_system_alarm_service_default">true</bool>
+    <bool name="enable_system_foreground_service_default">true</bool>
+    <bool name="enable_system_job_service_default">false</bool>
+    <bool name="workmanager_test_configuration">false</bool>
+    <color name="androidx_core_ripple_material_light">#1f000000</color>
+    <color name="androidx_core_secondary_text_default_material_light">#8a000000</color>
+    <color name="bg">#FFF6F7F5</color>
+    <color name="chip">#FFFFF8E8</color>
+    <color name="common_google_signin_btn_text_dark_default">@android:color/white</color>
+    <color name="common_google_signin_btn_text_dark_disabled">#1F000000</color>
+    <color name="common_google_signin_btn_text_dark_focused">@android:color/black</color>
+    <color name="common_google_signin_btn_text_dark_pressed">@android:color/white</color>
+    <color name="common_google_signin_btn_text_light_default">#90000000</color>
+    <color name="common_google_signin_btn_text_light_disabled">#1F000000</color>
+    <color name="common_google_signin_btn_text_light_focused">#90000000</color>
+    <color name="common_google_signin_btn_text_light_pressed">#DE000000</color>
+    <color name="danger">#FF9B2929</color>
+    <color name="danger_soft">#FFF8E8E6</color>
+    <color name="login_hint">#FF624500</color>
+    <color name="muted">#FF657168</color>
+    <color name="notification_action_color_filter">#ffffffff</color>
+    <color name="notification_icon_bg_color">#ff9e9e9e</color>
+    <color name="on_primary">#FFFFFFFF</color>
+    <color name="outline">#FFE4E8E3</color>
+    <color name="outline_strong">#FFD2D9D1</color>
+    <color name="primary">#FF927016</color>
+    <color name="primary_light">#FFFFF2D3</color>
+    <color name="primary_soft">#FFFFF8E9</color>
+    <color name="primary_text">#FF4C3B0C</color>
+    <color name="ripple">#22927016</color>
+    <color name="scrim">#66000000</color>
+    <color name="success">#FF28643A</color>
+    <color name="success_soft">#FFE6F1E8</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="text">#FF202923</color>
+    <color name="warn">#FF805000</color>
+    <color name="warn_soft">#FFFFF1D8</color>
+    <dimen name="compat_button_inset_horizontal_material">4dp</dimen>
+    <dimen name="compat_button_inset_vertical_material">6dp</dimen>
+    <dimen name="compat_button_padding_horizontal_material">8dp</dimen>
+    <dimen name="compat_button_padding_vertical_material">4dp</dimen>
+    <dimen name="compat_control_corner_material">2dp</dimen>
+    <dimen name="compat_notification_large_icon_max_height">320dp</dimen>
+    <dimen name="compat_notification_large_icon_max_width">320dp</dimen>
+    <dimen name="notification_action_icon_size">32dp</dimen>
+    <dimen name="notification_action_text_size">13sp</dimen>
+    <dimen name="notification_big_circle_margin">12dp</dimen>
+    <dimen name="notification_content_margin_start">8dp</dimen>
+    <dimen name="notification_large_icon_height">64dp</dimen>
+    <dimen name="notification_large_icon_width">64dp</dimen>
+    <dimen name="notification_main_column_padding_top">10dp</dimen>
+    <dimen name="notification_media_narrow_margin">@dimen/notification_content_margin_start</dimen>
+    <dimen name="notification_right_icon_size">16dp</dimen>
+    <dimen name="notification_right_side_padding_top">2dp</dimen>
+    <dimen name="notification_small_icon_background_padding">3dp</dimen>
+    <dimen name="notification_small_icon_size_as_large">24dp</dimen>
+    <dimen name="notification_subtext_size">13sp</dimen>
+    <dimen name="notification_top_pad">10dp</dimen>
+    <dimen name="notification_top_pad_large_text">5dp</dimen>
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_l">20dp</dimen>
+    <dimen name="radius_m">12dp</dimen>
+    <dimen name="radius_s">10dp</dimen>
+    <dimen name="space_2xl">24dp</dimen>
+    <dimen name="space_l">16dp</dimen>
+    <dimen name="space_m">12dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_xl">20dp</dimen>
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_caption">11sp</dimen>
+    <dimen name="text_display">30sp</dimen>
+    <dimen name="text_headline">21sp</dimen>
+    <dimen name="text_large">16sp</dimen>
+    <dimen name="text_screen">24sp</dimen>
+    <dimen name="text_small">12sp</dimen>
+    <dimen name="text_title">17sp</dimen>
+    <dimen name="touch_min">48dp</dimen>
+    <drawable name="notification_template_icon_bg">#3333B5E5</drawable>
+    <drawable name="notification_template_icon_low_bg">#0cffffff</drawable>
+    <item name="accessibility_action_clickable_span" type="id"/>
+    <item name="accessibility_custom_action_0" type="id"/>
+    <item name="accessibility_custom_action_1" type="id"/>
+    <item name="accessibility_custom_action_10" type="id"/>
+    <item name="accessibility_custom_action_11" type="id"/>
+    <item name="accessibility_custom_action_12" type="id"/>
+    <item name="accessibility_custom_action_13" type="id"/>
+    <item name="accessibility_custom_action_14" type="id"/>
+    <item name="accessibility_custom_action_15" type="id"/>
+    <item name="accessibility_custom_action_16" type="id"/>
+    <item name="accessibility_custom_action_17" type="id"/>
+    <item name="accessibility_custom_action_18" type="id"/>
+    <item name="accessibility_custom_action_19" type="id"/>
+    <item name="accessibility_custom_action_2" type="id"/>
+    <item name="accessibility_custom_action_20" type="id"/>
+    <item name="accessibility_custom_action_21" type="id"/>
+    <item name="accessibility_custom_action_22" type="id"/>
+    <item name="accessibility_custom_action_23" type="id"/>
+    <item name="accessibility_custom_action_24" type="id"/>
+    <item name="accessibility_custom_action_25" type="id"/>
+    <item name="accessibility_custom_action_26" type="id"/>
+    <item name="accessibility_custom_action_27" type="id"/>
+    <item name="accessibility_custom_action_28" type="id"/>
+    <item name="accessibility_custom_action_29" type="id"/>
+    <item name="accessibility_custom_action_3" type="id"/>
+    <item name="accessibility_custom_action_30" type="id"/>
+    <item name="accessibility_custom_action_31" type="id"/>
+    <item name="accessibility_custom_action_4" type="id"/>
+    <item name="accessibility_custom_action_5" type="id"/>
+    <item name="accessibility_custom_action_6" type="id"/>
+    <item name="accessibility_custom_action_7" type="id"/>
+    <item name="accessibility_custom_action_8" type="id"/>
+    <item name="accessibility_custom_action_9" type="id"/>
+    <item name="fragment_container_view_tag" type="id"/>
+    <item name="line1" type="id"/>
+    <item name="line3" type="id"/>
+    <item name="special_effects_controller_view_tag" type="id"/>
+    <item name="tag_accessibility_actions" type="id"/>
+    <item name="tag_accessibility_clickable_spans" type="id"/>
+    <item name="tag_accessibility_heading" type="id"/>
+    <item name="tag_accessibility_pane_title" type="id"/>
+    <item name="tag_on_apply_window_listener" type="id"/>
+    <item name="tag_on_receive_content_listener" type="id"/>
+    <item name="tag_on_receive_content_mime_types" type="id"/>
+    <item name="tag_screen_reader_focusable" type="id"/>
+    <item name="tag_state_description" type="id"/>
+    <item name="tag_transition_group" type="id"/>
+    <item name="tag_unhandled_key_event_manager" type="id"/>
+    <item name="tag_unhandled_key_listeners" type="id"/>
+    <item name="tag_window_insets_animation_callback" type="id"/>
+    <item name="text" type="id"/>
+    <item name="text2" type="id"/>
+    <item name="title" type="id"/>
+    <id name="view_tree_lifecycle_owner"/>
+    <id name="view_tree_on_back_pressed_dispatcher_owner"/>
+    <id name="view_tree_saved_state_registry_owner"/>
+    <id name="view_tree_view_model_store_owner"/>
+    <item name="visible_removing_fragment_view_tag" type="id"/>
+    <integer name="google_play_services_version">12451000</integer>
+    <integer name="status_bar_notification_info_maxnum">999</integer>
+    <string name="acc_status_active">Active</string>
+    <string name="acc_status_checking">Checking...</string>
+    <string name="acc_status_checkpoint">Needs verification</string>
+    <string name="acc_status_error">Could not check</string>
+    <string name="acc_status_logged_out">Signed out</string>
+    <string name="acc_status_none">Not checked yet</string>
+    <string name="acc_status_suspended">Suspended / disabled</string>
+    <string name="account_check">Account check</string>
+    <string name="account_check_all_good">All accounts are active</string>
+    <string name="account_check_all_title">All accounts (%1$d)</string>
+    <string name="account_check_counts">Active: %1$d · Problems: %2$d</string>
+    <string name="account_check_desc">Find suspended, disabled or signed-out accounts</string>
+    <string name="account_check_hint">Each saved login is opened in the background and its status is recorded. You get a notification when it finishes.</string>
+    <string name="account_check_none">No accounts to check.</string>
+    <string name="account_check_problem_list">Accounts with problems (%1$d)</string>
+    <string name="account_check_problems">Some accounts need attention</string>
+    <string name="account_check_progress">Checking %1$d of %2$d…</string>
+    <string name="account_check_repair">Repair</string>
+    <string name="account_check_running">Checking accounts in the background…</string>
+    <string name="account_check_start">Check all accounts</string>
+    <string name="account_check_summary">Accounts: %1$d · Active: %2$d · Need attention: %3$d · Not checked: %4$d</string>
+    <string name="account_check_unnamed">Unnamed account</string>
+    <string name="account_limit">Could not add the account. Please try again.</string>
+    <string name="action_auto_closed">Completed successfully</string>
+    <string name="add_account">Add account</string>
+    <string name="ago_day_one">1 day ago</string>
+    <string name="ago_days">%d days ago</string>
+    <string name="ago_hr">%d hr ago</string>
+    <string name="ago_min">%d min ago</string>
+    <string name="ago_now">just now</string>
+    <string name="androidx_startup" translatable="false">androidx.startup</string>
+    <string name="app_name">Android Farming</string>
+    <string name="auth_add">Add code</string>
+    <string name="auth_add_title">Add a code</string>
+    <string name="auth_copied">Code copied</string>
+    <string name="auth_delete">Delete</string>
+    <string name="auth_delete_body">“%s” is removed from this phone and from the next backup.</string>
+    <string name="auth_delete_title">Delete this code?</string>
+    <string name="auth_empty">Add the setup key of an account to see its 6-digit login codes here.</string>
+    <string name="auth_empty_title">No codes yet</string>
+    <string name="auth_group_empty">No code for this account yet. Tap + to add one.</string>
+    <string name="auth_group_unlinked">Not linked to an account</string>
+    <string name="auth_invalid">This is not a valid setup key</string>
+    <string name="auth_label_hint">Name, for example Facebook</string>
+    <string name="auth_needs_sign_in">%d account needs sign-in</string>
+    <string name="auth_no_account">No account</string>
+    <string name="auth_no_name">No name</string>
+    <string name="auth_refresh">Refreshes in %d s</string>
+    <string name="auth_save_failed">Could not save the code</string>
+    <string name="auth_secret_hint">Setup key</string>
+    <string name="auth_signin_needed">Sign in needed</string>
+    <string name="auth_subtitle">Login codes for your accounts</string>
+    <string name="auth_summary">%1$d codes · %2$d accounts</string>
+    <string name="auth_tip">Tap a code to copy it · Hold a code to delete it</string>
+    <string name="auth_title">Authenticator</string>
+    <string name="back">Back</string>
+    <string name="backup_failed_banner">Google Drive backup did not finish. Tap to check Settings.</string>
+    <string name="browser_save_failed">Could not save this page. Try again.</string>
+    <string name="browser_save_msg">Page ID: %1$s\n\nSave this page?</string>
+    <string name="browser_save_title">Save this page</string>
+    <string name="cache_cleared">Cache cleared</string>
+    <string name="cancel">Cancel</string>
+    <string name="card_checked_ago">Checked %1$s</string>
+    <string name="card_flagged">Flagged for fixing. Open ⋮ and choose Unflag page after you fix it.</string>
+    <string name="card_limited">Emergency safe for %s</string>
+    <string name="card_page_added">Last page added %s</string>
+    <string name="card_page_last_used">Last used %s</string>
+    <string name="card_under_owner">Under: %1$s  ·  ID %2$s</string>
+    <string name="card_under_removed">Under: account removed from the list</string>
+    <string name="clear_cache">Clear cache</string>
+    <string name="clear_cache_desc">Frees up space. You stay signed in.</string>
+    <string name="close">Close</string>
+    <string msgid="2523291102206661146" name="common_google_play_services_enable_button">Enable</string>
+    <string msgid="227660514972886228" name="common_google_play_services_enable_text"><ns1:g id="app_name">%1$s</ns1:g> won\'t work unless you enable Google Play services.</string>
+    <string msgid="5122002158466380389" name="common_google_play_services_enable_title">Enable Google Play services</string>
+    <string msgid="7153882981874058840" name="common_google_play_services_install_button">Install</string>
+    <string name="common_google_play_services_install_text"><ns1:g id="app_name">%1$s</ns1:g> won\'t run without Google Play services, which are missing from your device.</string>
+    <string msgid="7215213145546190223" name="common_google_play_services_install_title">Get Google Play services</string>
+    <string name="common_google_play_services_notification_channel_name">Google Play services availability</string>
+    <string name="common_google_play_services_notification_ticker">Google Play services error</string>
+    <string name="common_google_play_services_unknown_issue"><ns1:g id="app_name">%1$s</ns1:g> is having trouble with Google Play services. Please try again.</string>
+    <string name="common_google_play_services_unsupported_text"><ns1:g id="app_name">%1$s</ns1:g> won\'t run without Google Play services, which are not supported by your device.</string>
+    <string msgid="6556509956452265614" name="common_google_play_services_update_button">Update</string>
+    <string msgid="9053896323427875356" name="common_google_play_services_update_text"><ns1:g id="app_name">%1$s</ns1:g> won\'t run unless you update Google Play services.</string>
+    <string msgid="6006316683626838685" name="common_google_play_services_update_title">Update Google Play services</string>
+    <string name="common_google_play_services_updating_text"><ns1:g id="app_name">%1$s</ns1:g> won\'t run without Google Play services, which are currently updating.</string>
+    <string name="common_google_play_services_wear_update_text">New version of Google Play services needed. It will update itself shortly.</string>
+    <string name="common_open_on_phone">Open on phone</string>
+    <string name="common_signin_button_text">Sign in</string>
+    <string name="common_signin_button_text_long">Sign in with Google</string>
+    <string name="credentials_auth_desc">Use your fingerprint or screen lock to see the ID and password</string>
+    <string name="credentials_auth_title">Unlock account details</string>
+    <string name="credentials_email">Email</string>
+    <string name="credentials_hide">Hide</string>
+    <string name="credentials_last_used">Last login</string>
+    <string name="credentials_need_lock">Set a screen lock (fingerprint, PIN or pattern) in phone settings first</string>
+    <string name="credentials_never">Never</string>
+    <string name="credentials_no_id">Not signed in yet</string>
+    <string name="credentials_page_id">Page ID</string>
+    <string name="credentials_password">Password</string>
+    <string name="credentials_phone">Phone number</string>
+    <string name="credentials_show">Show</string>
+    <string name="credentials_title">Account details</string>
+    <string name="credentials_user_id">ID number</string>
+    <string name="data_saver">Data saver</string>
+    <string name="data_saver_desc">Do not load images to use less data</string>
+    <string name="desk_new_order">Android Farming</string>
+    <string name="desk_settings">Settings</string>
+    <string name="desktop_badge">Desktop</string>
+    <string name="desktop_badge_hint">Desktop site. Tap to switch to mobile.</string>
+    <string name="desktop_mode_desc">Computer opens in Landscape mode. All other sections stay in normal mode.</string>
+    <string name="desktop_mode_title">Computer section</string>
+    <string name="desktop_order">New Order</string>
+    <string name="dialog_float_hint">Type how many float at the same time (1 or more). Closing one opens the next.</string>
+    <string name="dialog_float_title">Floating pages</string>
+    <string name="dialog_never">Never</string>
+    <string name="dialog_range_err">Enter a number of 1 or more</string>
+    <string name="dialog_start">Start</string>
+    <string name="download_permission">Allow storage access to download files</string>
+    <string name="download_saved">Saved to Downloads</string>
+    <string name="download_started">Download started</string>
+    <string name="download_unsupported">This file cannot be downloaded</string>
+    <string name="downloads_none">No downloads app found</string>
+    <string name="drv_auth_failed">Authenticator entries could not be saved</string>
+    <string name="drv_checking">Checking the passphrase...</string>
+    <string name="drv_connecting">Connecting to Google Drive...</string>
+    <string name="drv_created">Backup created on Google Drive</string>
+    <string name="drv_creating">Creating the backup...</string>
+    <string name="drv_damaged">The backup file is damaged or incomplete: </string>
+    <string name="drv_download">Download backup...</string>
+    <string name="drv_health_fail">Failed %1$s · %2$s. Tap to retry</string>
+    <string name="drv_health_ok">Last saved %1$s</string>
+    <string name="drv_mismatch">Drive copy does not match the backup. It will be retried.</string>
+    <string name="drv_not_setup">Drive is not set up</string>
+    <string name="drv_not_signed_in">Not signed in</string>
+    <string name="drv_pass_short">Passphrase must be at least 12 characters to create a new backup</string>
+    <string name="drv_restoring">Restoring %1$d accounts...</string>
+    <string name="drv_safety_copy">Saving a safety copy of this device...</string>
+    <string name="dup_open_warning">This account is already open in window %1$d. Using it in two windows can end its session.</string>
+    <string name="emergency_no_pages">This account is Emergency safe: no new pages can be added under it</string>
+    <string name="empty_body">Add your first account and sign in.</string>
+    <string name="empty_title">No accounts yet</string>
+    <string name="error_body">Check your internet connection and try again.</string>
+    <string name="error_title">Could not load the page</string>
+    <string name="expand">Enlarge</string>
+    <string name="export_failed">Could not export the history.</string>
+    <string name="export_no_viewer">No app on this phone can open this file. It is saved in Downloads.</string>
+    <string name="export_working">Preparing the file…</string>
+    <string name="flag_need_saved">Save this page first, then flag it</string>
+    <string name="flag_page">Flag this page: copy its ID and mark it for fixing</string>
+    <string name="float_stop">Stop floating windows</string>
+    <string name="last_error_copied">Copied to clipboard</string>
+    <string name="last_error_desc">The most recent crash or background error, to send to support</string>
+    <string name="last_error_none">No error has been recorded.</string>
+    <string name="last_error_ok">No problem found. Copied to clipboard.</string>
+    <string name="last_error_problem">A problem was found. Copied to clipboard, send it to support.</string>
+    <string name="last_error_title">Last error</string>
+    <string name="limited_hint">No new pages can be added; existing pages keep working</string>
+    <string name="limited_moved">Moved to Emergency safe</string>
+    <string name="limited_restored">Back in your accounts</string>
+    <string name="limited_section">Emergency safe accounts</string>
+    <string name="link_cant_save">This page cannot be saved as a link</string>
+    <string name="link_copied">Link copied</string>
+    <string name="link_delete_title">Delete this link?</string>
+    <string name="link_exists">This link is already saved</string>
+    <string name="link_full">You can save up to 100 links</string>
+    <string name="link_held_toast">Link held. Its waiting pages will not open.</string>
+    <string name="link_hold">Hold this link</string>
+    <string name="link_invalid">This is not a Facebook link</string>
+    <string name="link_restart_short">Restart</string>
+    <string name="link_resume">Resume this link</string>
+    <string name="link_resumed_toast">Link resumed.</string>
+    <string name="link_save_failed">Could not save this link. Try again.</string>
+    <string name="link_saved">Target link added</string>
+    <string name="link_stop_short">Stop</string>
+    <string name="link_unsafe">This link does an action (like log out), so it cannot be saved or opened</string>
+    <string name="links_add">Add target link</string>
+    <string name="links_edit_title">Edit target link</string>
+    <string name="links_empty_body">Add a link to open it in your accounts.</string>
+    <string name="links_empty_title">No target links yet</string>
+    <string name="links_manage">Manage target links</string>
+    <string name="links_name_hint">Name (optional)</string>
+    <string name="links_new_title">Add target link</string>
+    <string name="links_run_all">Run in all accounts</string>
+    <string name="links_url_hint">Paste a link</string>
+    <string name="main_accounts">Accounts</string>
+    <string name="main_float_started">Floating %1$d pages, %2$d at a time. Closing one opens the next.</string>
+    <string name="main_id">ID: </string>
+    <string name="main_last_added">Last page added</string>
+    <string name="main_new_page">New page</string>
+    <string name="main_no_accounts">No accounts yet</string>
+    <string name="main_no_pages">No pages yet</string>
+    <string name="main_page_id">Page ID: </string>
+    <string name="main_pages">Pages</string>
+    <string name="main_pages_hint">Pages you add inside an account appear here, grouped by account.</string>
+    <string name="main_selected">Selected pages</string>
+    <string name="main_setup_float">Set up floating windows</string>
+    <string name="main_setup_float_desc">Tap to allow the permissions they need</string>
+    <string name="main_stat_accounts">Accounts</string>
+    <string name="main_stat_attention">Need attention</string>
+    <string name="main_stat_pages">Pages</string>
+    <string name="menu_authenticator">Authenticator</string>
+    <string name="menu_clear_limit">Clear Emergency safe</string>
+    <string name="menu_copy_link">Copy link</string>
+    <string name="menu_credentials">ID &amp; password</string>
+    <string name="menu_edit">Edit</string>
+    <string name="menu_flag_page">Flag page (copy ID)</string>
+    <string name="menu_group">Group</string>
+    <string name="menu_mark_limited">Emergency safe</string>
+    <string name="menu_page_session">Open this page in a new session</string>
+    <string name="menu_remove">Remove account</string>
+    <string name="menu_remove_link">Delete link</string>
+    <string name="menu_rename">Rename</string>
+    <string name="menu_restore_session">Restore last good session</string>
+    <string name="menu_save_page">Save this page</string>
+    <string name="menu_saved_links">Work Place links</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_share_link">Share link</string>
+    <string name="menu_unflag_page">Unflag page</string>
+    <string name="minimize">Minimize</string>
+    <string name="mobile_badge">Mobile</string>
+    <string name="mobile_badge_hint">Mobile site. Tap to switch to desktop.</string>
+    <string name="more">More</string>
+    <string name="n_links">%d saved</string>
+    <string name="name_hint">e.g. Personal, Business</string>
+    <string name="name_new_title">Name this account</string>
+    <string name="new_page_name_title">Name the new page</string>
+    <string name="no_browser">Could not open the link</string>
+    <string name="notif_account_check">Account check</string>
+    <string name="notif_backup_done">Backup complete</string>
+    <string name="notif_backup_failed">Backup failed</string>
+    <string name="notif_backups">Backups</string>
+    <string name="notif_drive_backup_failed">Drive backup failed</string>
+    <string name="notif_drive_backup_saved">Drive backup saved</string>
+    <string name="notif_problems">Problems</string>
+    <string name="notif_restore_done">Restore complete</string>
+    <string name="notif_restore_failed">Restore failed</string>
+    <string name="notif_run_done">Run complete</string>
+    <string name="ok">OK</string>
+    <string name="open_account">Open</string>
+    <string name="open_existing_page">Open</string>
+    <string name="own_service_add">Add service</string>
+    <string name="own_service_cancel">Cancel</string>
+    <string name="own_service_category">Category</string>
+    <string name="own_service_category_required">Choose a category first.</string>
+    <string name="own_service_delete">Delete</string>
+    <string name="own_service_delete_body">The service is removed from New Order. Past runs stay in History.</string>
+    <string name="own_service_delete_title">Delete “%s”?</string>
+    <string name="own_service_edit">Edit</string>
+    <string name="own_service_name">Service name</string>
+    <string name="own_service_name_required">Enter a service name</string>
+    <string name="own_service_pick_category">Choose category</string>
+    <string name="own_service_save">Save</string>
+    <string name="own_service_saved">Service saved</string>
+    <string name="own_services_desc">Services you sell, with your price per 1000</string>
+    <string name="own_services_none">No own services yet. Add one with its name, quantity range and price.</string>
+    <string name="own_services_title">Own services</string>
+    <string name="page_already_added">This page is already added. Open its saved session?</string>
+    <string name="page_confirm">Open “%1$s” (ID %2$s) as a separate session tab? It stays signed in on its own, next to your other tabs.</string>
+    <string name="page_id_copied">Page ID %s copied and flagged</string>
+    <string name="page_not_found">Could not detect the page. Open the page\'s own profile screen and try again.</string>
+    <string name="perm_allow">Allow</string>
+    <string name="perm_battery_desc">Allow Android Farming to run without battery restrictions so floating windows are not closed by the system.</string>
+    <string name="perm_keep_running">Keep floating windows running</string>
+    <string name="perm_not_now">Not now</string>
+    <string name="popup_need_permission">Allow “Display over other apps” for Android Farming, then try again</string>
+    <string name="popup_old_android">Pop-up mode needs Android 9 or newer</string>
+    <string name="popup_open_n">Open %d in pop-up</string>
+    <string name="popup_signin_first">Sign in to the account first (open it normally)</string>
+    <string name="popup_use_full">Not available in pop-up. Open the account normally.</string>
+    <string name="refresh">Refresh</string>
+    <string name="remove">Remove</string>
+    <string name="remove_body">“%s” will be signed out and removed from this device. If you have set an app PIN, you will be asked for it.</string>
+    <string name="remove_title">Remove account?</string>
+    <string name="rename_title">Rename account</string>
+    <string name="restart_only_stopped">Open only the windows that were stopped</string>
+    <string name="restart_title">Restart this link</string>
+    <string name="restart_with_server">Open the stopped windows and the remaining pages on the server</string>
+    <string name="save">Save</string>
+    <string name="save_image">Save image</string>
+    <string name="save_page_done">This page was saved in our server. It stays in its own new session.</string>
+    <string name="save_page_exists">This page is already saved</string>
+    <string name="search_pages_hint">Search by page ID or name</string>
+    <string name="section_about">About</string>
+    <string name="section_general">General</string>
+    <string name="session_lost">Session ended. Please sign in again.</string>
+    <string name="session_no_good">No saved good session to restore</string>
+    <string name="session_restored">Session restored</string>
+    <string name="settings">Settings</string>
+    <string name="sign_in_needed">Sign-in needed</string>
+    <string name="st_allow">Allow</string>
+    <string name="st_allowed">Allowed</string>
+    <string name="st_already_connected">Already connected. Backups run automatically.</string>
+    <string name="st_auto_backup">Automatic backup</string>
+    <string name="st_auto_backup_desc">Backs up after changes. Only the encrypted file goes to Drive</string>
+    <string name="st_backing_up">Backing up...</string>
+    <string name="st_backup_failed">Backup failed: </string>
+    <string name="st_backup_now">Back up now</string>
+    <string name="st_backup_now_desc">Save the current accounts and pages to Drive</string>
+    <string name="st_backup_saved">Backup saved to Google Drive</string>
+    <string name="st_battery">Unrestricted battery</string>
+    <string name="st_battery_desc">Stops the system from closing floating windows</string>
+    <string name="st_connect_google">Connect Google</string>
+    <string name="st_connected_as">Connected as </string>
+    <string name="st_connected_backup">Google Drive connected. Backup created from this device.</string>
+    <string name="st_connected_prefix">Google Drive connected. </string>
+    <string name="st_connecting">Connecting...</string>
+    <string name="st_could_not_connect">Could not connect: </string>
+    <string name="st_drive_connected">Google Drive connected</string>
+    <string name="st_drive_lock">Lock Drive on this device</string>
+    <string name="st_drive_lock_desc">Asks for the passphrase again before the next backup or restore</string>
+    <string name="st_drive_locked">Drive locked on this device</string>
+    <string name="st_drive_section">Google Drive</string>
+    <string name="st_drive_signin_desc">Sign in with the team Gmail to load and back up all data</string>
+    <string name="st_enter_pass">Enter the passphrase</string>
+    <string name="st_landscape">Landscape mode</string>
+    <string name="st_landscape_desc">On: the app stays sideways, like a game. Off: normal upright mode. Applies at once.</string>
+    <string name="st_notifications">Notifications</string>
+    <string name="st_notifications_desc">Keeps floating windows alive in the background</string>
+    <string name="st_restore">Restore from Drive</string>
+    <string name="st_restore_desc">Load accounts and pages from the Drive backup</string>
+    <string name="st_save">Save</string>
+    <string name="st_saved_to_drive">Accounts and pages saved to Google Drive</string>
+    <string name="st_signin_failed">Google sign-in failed: </string>
+    <string name="st_signin_failed_paren">Google sign-in failed (</string>
+    <string name="st_team_backup_pass">Team backup passphrase</string>
+    <string name="st_team_pass">Team passphrase</string>
+    <string name="st_unknown_error">Unknown error</string>
+    <string name="st_wrong_pass">Wrong passphrase. Please try again.</string>
+    <string name="status_bar_notification_info_overflow">999+</string>
+    <string name="status_counts">Opened %1$d of %2$d · %3$d waiting · %4$d floating</string>
+    <string name="status_reason_full">The floating limit is full. The next page opens when a window closes.</string>
+    <string name="status_reason_held">Paused. Press Restart to continue.</string>
+    <string name="status_signed_in">Signed in</string>
+    <string name="status_skipped">%d not signed in</string>
+    <string name="suspended_hint">Kept apart here. Open to see the account, or Repair after you fix it.</string>
+    <string name="suspended_section">Suspended / needs verification (%1$d)</string>
+    <string name="switch_account">Switch account</string>
+    <string name="tag_page">Page</string>
+    <string name="tagline">Multiple accounts, one place</string>
+    <string name="tour1_body">Tap “Add account” and sign in. Every account keeps its own separate session. Add as many accounts as you like: up to 8 stay loaded in the background, the others load when you open them.</string>
+    <string name="tour1_title">Many accounts, one app</string>
+    <string name="tour2_body">Open any Facebook Page you manage, tap ⋮ and choose “Open this page in a new session”. It opens as its own tab with its own login, so many pages can run at the same time.</string>
+    <string name="tour2_title">Pages in separate tabs</string>
+    <string name="tour3_body">Tap ⋮ on an account and choose “Pop-up mode” to open it in a small floating window. Choose “Select multiple” to open several together.</string>
+    <string name="tour3_title">Pop-up windows</string>
+    <string name="tour4_body">Turn on “Desktop site” from the ⋮ menu inside an account, for example to post photos and videos. It is remembered for that account.</string>
+    <string name="tour4_title">Desktop site</string>
+    <string name="tour5_body">In Settings, download a backup file locked with your PIN if you set one. Restoring it brings back every account and page, still signed in. If a PIN is set, removing an account or page asks for it.</string>
+    <string name="tour5_title">Backup and security</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_skip">Skip</string>
+    <string name="tour_start">Get started</string>
+    <string name="transfer_done">%d accounts added from the file</string>
+    <string name="transfer_failed">That did not work. The reason is saved in Settings, About, Last error.</string>
+    <string name="transfer_nothing">Choose at least one account first.</string>
+    <string name="transfer_unreadable">This file could not be read.</string>
+    <string name="transfer_working">Please wait…</string>
+    <string name="transfer_wrong_password">Wrong password, or this is not an Android Farming accounts file.</string>
+    <string name="try_again">Try again</string>
+    <string name="ui_all_used">All %1$d pages already opened this link. Reset in Details to open again.</string>
+    <string name="ui_at_a_time">At a time</string>
+    <string name="ui_at_a_time_range">At a time: enter 1 or more</string>
+    <string name="ui_close">Close</string>
+    <string name="ui_complete">Complete</string>
+    <string name="ui_details">Details</string>
+    <string name="ui_floating">Floating</string>
+    <string name="ui_floating_progress">Floating progress</string>
+    <string name="ui_history_reset">History reset. All pages can open this link again.</string>
+    <string name="ui_link_details">Link details</string>
+    <string name="ui_max_floating">Max %d floating at a time</string>
+    <string name="ui_no_match">No links match your search</string>
+    <string name="ui_no_pages_found">No pages found. Add a page to an account first.</string>
+    <string name="ui_none">none</string>
+    <string name="ui_not_opened_yet">Not opened by any page yet.</string>
+    <string name="ui_open">Open</string>
+    <string name="ui_open_count">Open %d</string>
+    <string name="ui_open_target">Open target</string>
+    <string name="ui_opened">Opened</string>
+    <string name="ui_pages_to_open">Pages to open</string>
+    <string name="ui_processing">Processing</string>
+    <string name="ui_remaining_used">Remaining pages: %1$d (%2$d already used)</string>
+    <string name="ui_removed_page">(removed page)</string>
+    <string name="ui_reset">Reset</string>
+    <string name="ui_run_started">%1$d pages: %2$d open now, the rest one by one as windows close.</string>
+    <string name="ui_search_links">Search target links</string>
+    <string name="ui_signed_in_count">Signed in: %d</string>
+    <string name="ui_start_from">Start from</string>
+    <string name="ui_stop_waiting">Stop waiting</string>
+    <string name="ui_tap_reset_again">Tap again to reset</string>
+    <string name="ui_target_link">Target Link</string>
+    <string name="ui_total_pages">Total pages: %d</string>
+    <string name="ui_used_summary">Used pages: %1$d of %2$d  ·  Remaining: %3$d
+Total opens: %4$d</string>
+    <string name="ui_waiting">Waiting</string>
+    <string name="ui_will_open">Will open %1$d of %2$d (%3$s), one by one</string>
+    <string name="upload_unavailable">No file picker is available on this phone</string>
+    <string name="version">Version %s</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_desc">Short vibration on taps and important actions</string>
+    <string name="webview_missing">WebView is not available on this device</string>
+    <string name="window_open_failed">Could not open this window. The reason is saved in Settings, About, Last error.</string>
+    <style name="AppDialogButton" parent="@android:style/Widget.Material.Light.Button.Borderless">
+        <item name="android:textColor">@color/primary</item>
+    </style>
+    <style name="AppDialogTheme" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/AppDialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/AppDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/AppDialogButton</item>
+    </style>
+    <style name="AppDropDownList" parent="@android:style/Widget.Material.Light.ListView.DropDown">
+        <item name="android:divider">@color/outline</item>
+    </style>
+    <style name="AppPopupMenu" parent="@android:style/Widget.Material.Light.PopupMenu">
+        <item name="android:popupBackground">@color/surface</item>
+        <item name="android:popupElevation">0dp</item>
+    </style>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:textColorHint">@color/muted</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorPrimary">@color/primary</item>
+        <item name="android:colorPrimaryDark">@color/primary</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:colorControlActivated">@color/primary</item>
+        <item name="android:colorControlNormal">@color/muted</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
+        <item name="android:popupMenuStyle">@style/AppPopupMenu</item>
+        <item name="android:listPopupWindowStyle">@style/AppPopupMenu</item>
+        <item name="android:dropDownListViewStyle">@style/AppDropDownList</item>
+    </style>
+    <style name="BottomSheetDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:colorAccent">@color/primary</item>
+    </style>
+    <style name="CenterDialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:colorAccent">@color/primary</item>
+    </style>
+    <style name="ScreenAnimation" parent="">
+        <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:activityOpenExitAnimation">@android:anim/fade_out</item>
+        <item name="android:activityCloseEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:activityCloseExitAnimation">@android:anim/fade_out</item>
+    </style>
+    <style name="SplashTheme" parent="@style/AppTheme">
+        <item name="android:windowBackground">@drawable/ic_launcher_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="TextAppearance.Compat.Notification" parent="@android:style/TextAppearance.StatusBar.EventContent"/>
+    <style name="TextAppearance.Compat.Notification.Info">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+    <style name="TextAppearance.Compat.Notification.Line2" parent="TextAppearance.Compat.Notification.Info"/>
+    <style name="TextAppearance.Compat.Notification.Time">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+    <style name="TextAppearance.Compat.Notification.Title" parent="@android:style/TextAppearance.StatusBar.EventContent.Title"/>
+    <style name="Widget.Compat.NotificationActionContainer" parent=""/>
+    <style name="Widget.Compat.NotificationActionText" parent=""/>
+    <declare-styleable name="Capability">
+        
+        <attr format="reference" name="queryPatterns"/>
+        
+        <attr format="boolean" name="shortcutMatchRequired"/>
+    </declare-styleable>
+    <declare-styleable name="ColorStateListItem">
+        
+        <attr name="android:color"/>
+        
+        <attr format="float" name="alpha"/>
+        <attr name="android:alpha"/>
+        
+        <attr format="float" name="lStar"/>
+        <attr name="android:lStar"/>
+    </declare-styleable>
+    <declare-styleable name="FontFamily">
+        
+        <attr format="string" name="fontProviderAuthority"/>
+        
+        <attr format="string" name="fontProviderPackage"/>
+        
+        <attr format="string" name="fontProviderQuery"/>
+        
+        <attr format="reference" name="fontProviderCerts"/>
+        
+        <attr name="fontProviderFetchStrategy">
+            <!-- The blocking font fetch works as follows.
+              First, check the local cache, then if the requested font is not cached, request the
+              font from the provider and wait until it is finished.  You can change the length of
+              the timeout by modifying fontProviderFetchTimeout.  If the timeout happens, the
+              default typeface will be used instead. -->
+            <enum name="blocking" value="0"/>
+            <!-- The async font fetch works as follows.
+              First, check the local cache, then if the requeted font is not cached, trigger a
+              request the font and continue with layout inflation. Once the font fetch succeeds, the
+              target text view will be refreshed with the downloaded font data. The
+              fontProviderFetchTimeout will be ignored if async loading is specified. -->
+            <enum name="async" value="1"/>
+        </attr>
+        
+        <attr format="integer" name="fontProviderFetchTimeout">
+            <!-- A special value for the timeout. In this case, the blocking font fetching will not
+              timeout and wait until a reply is received from the font provider. -->
+            <enum name="forever" value="-1"/>
+        </attr>
+        
+        <attr format="string" name="fontProviderSystemFontFamily"/>
+    </declare-styleable>
+    <declare-styleable name="FontFamilyFont">
+        
+        <attr name="fontStyle">
+            <enum name="normal" value="0"/>
+            <enum name="italic" value="1"/>
+        </attr>
+        
+        <attr format="reference" name="font"/>
+        
+        <attr format="integer" name="fontWeight"/>
+        
+        <attr format="string" name="fontVariationSettings"/>
+        
+        <attr format="integer" name="ttcIndex"/>
+        
+        <attr name="android:fontStyle"/>
+        <attr name="android:font"/>
+        <attr name="android:fontWeight"/>
+        <attr name="android:fontVariationSettings"/>
+        <attr name="android:ttcIndex"/>
+    </declare-styleable>
+    <declare-styleable name="Fragment">
+        <attr name="android:name"/>
+        <attr name="android:id"/>
+        <attr name="android:tag"/>
+    </declare-styleable>
+    <declare-styleable name="FragmentContainerView">
+        <attr name="android:name"/>
+        <attr name="android:tag"/>
+    </declare-styleable>
+    <declare-styleable name="GradientColor">
+        
+        <attr name="android:startColor"/>
+        
+        <attr name="android:centerColor"/>
+        
+        <attr name="android:endColor"/>
+        
+        <attr name="android:type"/>
+
+        
+        
+        <attr name="android:gradientRadius"/>
+
+        
+        
+        <attr name="android:centerX"/>
+        
+        <attr name="android:centerY"/>
+
+        
+        
+        <attr name="android:startX"/>
+        
+        <attr name="android:startY"/>
+        
+        <attr name="android:endX"/>
+        
+        <attr name="android:endY"/>
+
+        
+        <attr name="android:tileMode"/>
+    </declare-styleable>
+    <declare-styleable name="GradientColorItem">
+        
+        <attr name="android:offset"/>
+        
+        <attr name="android:color"/>
+    </declare-styleable>
+    <declare-styleable name="LoadingImageView"><attr name="imageAspectRatioAdjust">
+<enum name="none" value="0"/>
+
+<enum name="adjust_width" value="1"/>
+
+<enum name="adjust_height" value="2"/>
+
+</attr>
+
+<attr format="float" name="imageAspectRatio"/>
+
+<attr format="boolean" name="circleCrop"/>
+</declare-styleable>
+    <declare-styleable name="SignInButton"><attr format="reference" name="buttonSize">
+<enum name="standard" value="0"/>
+
+<enum name="wide" value="1"/>
+
+<enum name="icon_only" value="2"/>
+
+</attr>
+<attr format="reference" name="colorScheme">
+<enum name="dark" value="0"/>
+
+<enum name="light" value="1"/>
+
+<enum name="auto" value="2"/>
+
+</attr>
+
+<attr format="reference|string" name="scopeUris"/>
+</declare-styleable>
+</resources>
