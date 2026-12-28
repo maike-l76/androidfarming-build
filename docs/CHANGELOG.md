@@ -1,5 +1,11 @@
 # Android Farming: changelog
 
+## 1.10.421
+
+- Apply a compact, consistent layout across the home dashboard, account and page cards, Safe Area / Servers / Disabled sections, Settings, Account Check, Computer New Order and Order History, and Authenticator.
+- Reduce unnecessary card padding, list gaps, oversized headers and empty bottom spacing while keeping the existing actions, readable text and touch targets.
+- Keep the change presentation-only: account data, saved sessions, Auto Clicker behavior, order processing and floating-window lifecycle are not modified.
+
 ## 1.10.420
 
 - Replace the New Order plus/minus window stepper with direct numeric inputs for source-page count and simultaneous floating-window count; validate both ranges and never silently exceed the selected counts.
