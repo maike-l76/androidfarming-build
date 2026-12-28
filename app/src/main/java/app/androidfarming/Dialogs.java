@@ -35,8 +35,8 @@ public final class Dialogs {
     private static LinearLayout box(Activity activity) {
         LinearLayout linearLayout = new LinearLayout(activity);
         linearLayout.setOrientation(1);
-        int dp = Ui.dp(activity, 24.0f);
-        linearLayout.setPadding(dp, dp, dp, Ui.dp(activity, 12.0f));
+        int dp = Ui.dp(activity, 16.0f);
+        linearLayout.setPadding(dp, dp, dp, Ui.dp(activity, 8.0f));
         return linearLayout;
     }
 
@@ -45,7 +45,7 @@ public final class Dialogs {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(8388629);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(activity, 16.0f);
+        layoutParams.topMargin = Ui.dp(activity, 10.0f);
         linearLayout.setLayoutParams(layoutParams);
         return linearLayout;
     }
@@ -70,10 +70,10 @@ public final class Dialogs {
         editText.setTextColor(Ui.color(activity, R.color.text));
         editText.setHintTextColor(Ui.color(activity, R.color.muted));
         int dp = Ui.dp(activity, 14.0f);
-        editText.setPadding(dp, Ui.dp(activity, 12.0f), dp, Ui.dp(activity, 12.0f));
-        editText.setBackground(Ui.card(activity, 14.0f));
+        editText.setPadding(dp, Ui.dp(activity, 8.0f), dp, Ui.dp(activity, 8.0f));
+        editText.setBackground(Ui.card(activity, Ui.RADIUS_M));
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(activity, 16.0f);
+        layoutParams.topMargin = Ui.dp(activity, 10.0f);
         box.addView(editText, layoutParams);
         LinearLayout buttonRow = buttonRow(activity);
         TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
@@ -114,10 +114,10 @@ public final class Dialogs {
         editText.setTextColor(Ui.color(activity, R.color.text));
         editText.setHintTextColor(Ui.color(activity, R.color.muted));
         int dp = Ui.dp(activity, 14.0f);
-        editText.setPadding(dp, Ui.dp(activity, 12.0f), dp, Ui.dp(activity, 12.0f));
-        editText.setBackground(Ui.card(activity, 14.0f));
+        editText.setPadding(dp, Ui.dp(activity, 8.0f), dp, Ui.dp(activity, 8.0f));
+        editText.setBackground(Ui.card(activity, Ui.RADIUS_M));
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(activity, 16.0f);
+        layoutParams.topMargin = Ui.dp(activity, 10.0f);
         box.addView(editText, layoutParams);
         LinearLayout buttonRow = buttonRow(activity);
         TextView textButton = Ui.textButton(activity, activity.getString(R.string.cancel), R.color.muted);
@@ -217,8 +217,8 @@ public final class Dialogs {
         field.setTextColor(Ui.color(activity, R.color.text));
         field.setHintTextColor(Ui.color(activity, R.color.muted));
         int pad = Ui.dp(activity, 14.0f);
-        field.setPadding(pad, Ui.dp(activity, 12.0f), pad, Ui.dp(activity, 12.0f));
-        field.setBackground(Ui.card(activity, 14.0f));
+        field.setPadding(pad, Ui.dp(activity, 8.0f), pad, Ui.dp(activity, 8.0f));
+        field.setBackground(Ui.card(activity, Ui.RADIUS_M));
         return field;
     }
 
