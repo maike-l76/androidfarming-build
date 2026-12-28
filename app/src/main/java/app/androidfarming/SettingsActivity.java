@@ -472,8 +472,8 @@ public class SettingsActivity extends BaseActivity {
         logo.setPadding(pad, pad, pad, pad);
         android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
         circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        circle.setColor(0xFFFFFFFF);
-        circle.setStroke(Ui.dp(this, 1), 0xFFDADCE0);
+        circle.setColor(Ui.color(this, R.color.surface));
+        circle.setStroke(Ui.dp(this, 1), Ui.color(this, R.color.outline));
         logo.setBackground(circle);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
         lp.gravity = android.view.Gravity.CENTER_VERTICAL;
