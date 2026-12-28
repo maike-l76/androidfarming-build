@@ -54,7 +54,7 @@ public class OnboardingActivity extends BaseActivity {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setBackgroundColor(Ui.color(this, R.color.bg));
-        linearLayout.setPadding(Ui.dp(this, 28.0f), Ui.dp(this, 12.0f), Ui.dp(this, 28.0f), Ui.dp(this, 28.0f));
+        linearLayout.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 8.0f), Ui.dp(this, 16.0f), Ui.dp(this, 16.0f));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setGravity(8388613);
         this.skip = Ui.textButton(this, getString(R.string.tour_skip), R.color.muted);
@@ -70,17 +70,17 @@ public class OnboardingActivity extends BaseActivity {
         linearLayout3.setOrientation(1);
         linearLayout3.setGravity(17);
         this.badge = new FrameLayout(this);
-        linearLayout3.addView(this.badge, new LinearLayout.LayoutParams(Ui.dp(this, 104.0f), Ui.dp(this, 104.0f)));
-        this.title = Ui.text(this, "", 24.0f, R.color.text, true);
+        linearLayout3.addView(this.badge, new LinearLayout.LayoutParams(Ui.dp(this, 72.0f), Ui.dp(this, 72.0f)));
+        this.title = Ui.text(this, "", Ui.TEXT_SCREEN, R.color.text, true);
         this.title.setGravity(17);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(this, 36.0f);
+        layoutParams.topMargin = Ui.dp(this, 18.0f);
         linearLayout3.addView(this.title, layoutParams);
-        this.body = Ui.text(this, "", 16.0f, R.color.muted, false);
+        this.body = Ui.text(this, "", Ui.TEXT_BODY, R.color.muted, false);
         this.body.setGravity(17);
         this.body.setLineSpacing(0.0f, 1.3f);
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams2.topMargin = Ui.dp(this, 14.0f);
+        layoutParams2.topMargin = Ui.dp(this, 8.0f);
         linearLayout3.addView(this.body, layoutParams2);
         linearLayout.addView(linearLayout3, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         this.dots = new LinearLayout(this);
@@ -97,8 +97,8 @@ public class OnboardingActivity extends BaseActivity {
                 }
             }
         });
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 54.0f));
-        layoutParams3.topMargin = Ui.dp(this, 22.0f);
+        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, Ui.dp(this, Ui.TOUCH_MIN));
+        layoutParams3.topMargin = Ui.dp(this, 12.0f);
         linearLayout.addView(this.next, layoutParams3);
         return linearLayout;
     }
@@ -106,8 +106,8 @@ public class OnboardingActivity extends BaseActivity {
     public void show(int i) {
         this.page = i;
         this.badge.removeAllViews();
-        this.badge.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 52.0f)));
-        this.badge.addView(Ui.icon(this, PAGES[i][0], 48, R.color.primary_text), new FrameLayout.LayoutParams(Ui.dp(this, 48.0f), Ui.dp(this, 48.0f), 17));
+        this.badge.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 36.0f)));
+        this.badge.addView(Ui.icon(this, PAGES[i][0], 34, R.color.primary_text), new FrameLayout.LayoutParams(Ui.dp(this, 34.0f), Ui.dp(this, 34.0f), 17));
         this.title.setText(PAGES[i][1]);
         this.body.setText(PAGES[i][2]);
         View[] viewArr = {this.badge, this.title, this.body};
