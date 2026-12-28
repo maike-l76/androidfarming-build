@@ -98,3 +98,12 @@ The original renderer removed every list child before building the next collecti
 - Profile removed from drawer and Landscape rail.
 - History removed from Landscape rail but retained in the drawer.
 - Settings no longer contains a separate update-check row.
+
+
+## Follow-up root cause (1.10.427)
+
+### A10 — MainActivity created the Accounts/Pages screen but did not attach it to the root
+
+The screenshots show the bottom Add account bar and copyright while the entire header and scrollable area are absent. In `MainActivity.buildUi()`, the header and ScrollView are children of a local `screen` LinearLayout. A prior refactor moved Landscape wrapping into `BaseActivity.setContentView()` and removed MainActivity's local Landscape shell, but left only a comment where `root.addView(screen, ...)` had been. As a result, the FrameLayout root contained the bottom bar, selection bar and drawer overlay, but not the `screen` view. This precisely accounts for the user's screenshot and the same blank screen returning after Settings finishes.
+
+The fix adds the complete `screen` as a full-size child of the root FrameLayout before the bottom bar is layered over it. BaseActivity continues to wrap the whole root for Landscape mode. The Accounts and Pages data stores/renderers are not reset or replaced.
