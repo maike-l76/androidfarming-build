@@ -2,6 +2,7 @@ package app.androidfarming.authenticator;
 
 import app.androidfarming.Account;
 import app.androidfarming.AccountStore;
+import app.androidfarming.Navigation;
 import app.androidfarming.BaseActivity;
 import app.androidfarming.R;
 import app.androidfarming.Ui;
