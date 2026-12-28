@@ -50,11 +50,11 @@ public final class Ui {
     public static final float TEXT_CAPTION = 11f;
     public static final float TEXT_SMALL = 12f;
     public static final float TEXT_BODY = 14f;
-    public static final float TEXT_LARGE = 16f;
+    public static final float TEXT_LARGE = 15f;
     public static final float TEXT_TITLE = 17f;
-    public static final float TEXT_HEADLINE = 21f;
-    public static final float TEXT_SCREEN = 24f;
-    public static final float TEXT_DISPLAY = 30f;
+    public static final float TEXT_HEADLINE = 20f;
+    public static final float TEXT_SCREEN = 22f;
+    public static final float TEXT_DISPLAY = 28f;
 
     private Ui() {
     }
