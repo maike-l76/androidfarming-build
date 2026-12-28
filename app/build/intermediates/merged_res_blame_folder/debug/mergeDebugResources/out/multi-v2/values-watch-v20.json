@@ -4,7 +4,7 @@
             "outputFile": "app.androidfarming.app-mergeDebugResources-24:/values-watch-v20/values-watch-v20.xml",
             "map": [
                 {
-                    "source": "/tmp/kilo-build/gradle-cache/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/res/values-watch-v20/values.xml",
+                    "source": "/home/kilo-workload/.gradle/caches/transforms-4/93a4aa7d318d68901b61dc10621a0657/transformed/play-services-auth-21.2.0/res/values-watch-v20/values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11",
                         "startColumns": "0,0,0,0,0,0,0,0",

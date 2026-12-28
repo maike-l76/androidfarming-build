@@ -4,7 +4,7 @@
             "outputFile": "app.androidfarming.app-mergeDebugResources-24:/values-uk/values-uk.xml",
             "map": [
                 {
-                    "source": "/tmp/kilo-build/gradle-cache/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/res/values-uk/values.xml",
+                    "source": "/home/kilo-workload/.gradle/caches/transforms-4/ff99864f1e2bbca3a230673e907dfd2b/transformed/play-services-base-18.3.0/res/values-uk/values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
                         "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
@@ -21,24 +21,7 @@
                     }
                 },
                 {
-                    "source": "/tmp/kilo-build/gradle-cache/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/res/values-uk/values.xml",
-                    "from": {
-                        "startLines": "4",
-                        "startColumns": "0",
-                        "startOffsets": "195",
-                        "endColumns": "141",
-                        "endOffsets": "336"
-                    },
-                    "to": {
-                        "startLines": "10",
-                        "startColumns": "4",
-                        "startOffsets": "1066",
-                        "endColumns": "145",
-                        "endOffsets": "1207"
-                    }
-                },
-                {
-                    "source": "/tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/res/values-uk/values-uk.xml",
+                    "source": "/home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/res/values-uk/values-uk.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
@@ -52,6 +35,23 @@
                         "startOffsets": "2281",
                         "endColumns": "100",
                         "endOffsets": "2377"
+                    }
+                },
+                {
+                    "source": "/home/kilo-workload/.gradle/caches/transforms-4/b8e1c31491d20eaa0108a6b49b3d6b3e/transformed/play-services-basement-18.3.0/res/values-uk/values.xml",
+                    "from": {
+                        "startLines": "4",
+                        "startColumns": "0",
+                        "startOffsets": "195",
+                        "endColumns": "141",
+                        "endOffsets": "336"
+                    },
+                    "to": {
+                        "startLines": "10",
+                        "startColumns": "4",
+                        "startOffsets": "1066",
+                        "endColumns": "145",
+                        "endOffsets": "1207"
                     }
                 }
             ]

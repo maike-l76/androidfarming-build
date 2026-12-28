@@ -4,7 +4,7 @@
             "outputFile": "app.androidfarming.app-mergeDebugResources-24:/values-en-rCA/values-en-rCA.xml",
             "map": [
                 {
-                    "source": "/tmp/kilo-build/gradle-cache/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/res/values-en-rCA/values-en-rCA.xml",
+                    "source": "/home/kilo-workload/.gradle/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/res/values-en-rCA/values-en-rCA.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
