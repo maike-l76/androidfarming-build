@@ -98,3 +98,10 @@ The original renderer removed every list child before building the next collecti
 - Profile removed from drawer and Landscape rail.
 - History removed from Landscape rail but retained in the drawer.
 - Settings no longer contains a separate update-check row.
+
+
+## Confirmed MainActivity root-view attachment regression (1.10.427)
+
+The screenshot symptom was traced to `MainActivity.buildUi()`: it constructed the complete `screen` LinearLayout containing the header, scroll view, search field, account/page list and empty state, and added the bottom action bar, selection bar and drawer to `root`; however, it never added `screen` itself to `root`. As a result, only the bottom Add account action and overlays were in the Activity's view hierarchy. This exactly matches the supplied screenshots (blank body with the bottom Add account control). It also explains why returning from Settings showed the same blank Accounts screen: MainActivity resumed with a view hierarchy that never contained its primary screen.
+
+Version 1.10.427 adds `root.addView(screen, new FrameLayout.LayoutParams(-1, -1))` after screen assembly and before adding bottom/drawer overlays. No account data, session, database or queue formats are changed. CI build/lint and the published APK workflow are required before delivery; device regression still needs Pixel 8a verification.
