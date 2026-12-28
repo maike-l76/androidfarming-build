@@ -2474,6 +2474,8 @@ public class MainActivity extends BaseActivity {
             exitSelection();
         } else if (this.parentId != null) {
             exitAccount();
+        } else if (!isTaskRoot()) {
+            finish();
         } else {
             moveTaskToBack(true);
         }
