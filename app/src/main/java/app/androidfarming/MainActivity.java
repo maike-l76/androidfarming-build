@@ -141,16 +141,30 @@ public class MainActivity extends BaseActivity {
         // Ask for notification permission once, on the first start (Android 13+).
         Perms.autoAskNotifications(this);
         if (bundle != null) {
-            // The process was killed while a credentials screen was open: find the account it was acting on again
+            // Restore the same section when a Normal / Landscape mode switch recreates this host.
             this.pendingCredentials = findSaved(bundle.getString(STATE_PENDING_CREDENTIALS));
+            String restoredTab = bundle.getString("nav_tab");
+            if ("accounts".equals(restoredTab) || "pages".equals(restoredTab)) this.tab = restoredTab;
+            this.parentId = bundle.getString("nav_parent");
+            String restoredSection = bundle.getString("nav_section");
+            if (restoredSection != null) this.activeSection = restoredSection;
+            this.repairMode = bundle.getBoolean("nav_repair", false);
+            this.limitedOpen = bundle.getBoolean("nav_limited", false);
+            this.pageQuery = bundle.getString("nav_query", "");
         }
         DriveSync.startPeriodic(this);
-        this.tab = "accounts";
+        if (this.tab == null) this.tab = "accounts";
         String startTab = getIntent() == null ? null : getIntent().getStringExtra("tab");
         if ("accounts".equals(startTab) || "pages".equals(startTab)) {
             this.tab = startTab;
+            this.parentId = null;
         }
+        boolean openDrawer = getIntent() != null && getIntent().getBooleanExtra("show_drawer", false);
+        if (openDrawer && getIntent() != null) getIntent().removeExtra("show_drawer");
         setContentView(buildUi());
+        if (openDrawer) {
+            getWindow().getDecorView().post(() -> showNavigationMenu());
+        }
         if (bundle == null) {
             getWindow().getDecorView().postDelayed(new Runnable() { // from class: app.androidfarming.MainActivity.1
                 @Override // java.lang.Runnable
@@ -181,6 +195,12 @@ public class MainActivity extends BaseActivity {
         if (this.pendingCredentials != null) {
             outState.putString(STATE_PENDING_CREDENTIALS, this.pendingCredentials.id);
         }
+        outState.putString("nav_tab", this.tab);
+        outState.putString("nav_parent", this.parentId);
+        outState.putString("nav_section", this.activeSection);
+        outState.putBoolean("nav_repair", this.repairMode);
+        outState.putBoolean("nav_limited", this.limitedOpen);
+        outState.putString("nav_query", this.pageQuery);
     }
 
     /** The saved account with this id, or null when there is no id or the account was removed. */
@@ -356,6 +376,7 @@ public class MainActivity extends BaseActivity {
     @Override // android.app.Activity
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        setIntent(intent);
         String requested = intent == null ? null : intent.getStringExtra("tab");
         if ("accounts".equals(requested) || "pages".equals(requested)) {
             this.tab = requested;
@@ -363,6 +384,10 @@ public class MainActivity extends BaseActivity {
             this.animateTiles = true;
             Prefs.setTab(this, requested);
             refresh();
+        }
+        if (intent != null && intent.getBooleanExtra("show_drawer", false)) {
+            intent.removeExtra("show_drawer");
+            getWindow().getDecorView().post(() -> showNavigationMenu());
         }
     }
 
@@ -2382,7 +2407,9 @@ public class MainActivity extends BaseActivity {
 
     @Override // android.app.Activity
     public void onBackPressed() {
-        if (this.selecting) {
+        if (this.drawerOverlay != null && this.drawerOverlay.getVisibility() == View.VISIBLE) {
+            closeDrawer();
+        } else if (this.selecting) {
             exitSelection();
         } else if (this.parentId != null) {
             exitAccount();
