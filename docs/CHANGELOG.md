@@ -1,5 +1,16 @@
 # Android Farming: changelog
 
+## 1.10.423
+
+- Replace the app's first screen with **Order Page** in normal portrait mode; the order link, source-page count, windows-at-once count and Start action are immediately available.
+- Use the existing order validation and run launcher. Pressing Start opens the existing Landscape run workspace for floating windows; the rest of the app stays in portrait mode.
+- Remove the separate Computer section from normal navigation and rename its visible destination to Order Page.
+- Rebuild account cards to match the compact saved-page row: one aligned profile row with avatar, status, page count, last-added text and Open / Details actions; details stay collapsed until requested.
+- Apply compact row dimensions to Safe Area, Servers and limited-account cards as well.
+- Tint the AF logo mark black in Light Mode and white in Dark Mode, including splash, header, drawer, loading and floating logo surfaces.
+- Preserve account/session data, Auto Clicker, order queue, retry/resume progress, floating-window lifecycle and WebView ownership.
+
+
 ## 1.10.422
 
 - Apply a single white / gray / black design system across the app: home and navigation, account and page cards, grouped lists, Settings, Backup / Restore, Account Check, Authenticator, dialogs, onboarding, Computer New Order, Order History, floating controls and the landscape phone frame.

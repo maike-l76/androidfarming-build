@@ -81,6 +81,11 @@
             android:name="app.androidfarming.HistoryActivity"
             android:exported="false"/>
         <activity
+            android:name="app.androidfarming.OrderPageActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"/>
+        <activity
             android:name="app.androidfarming.MainActivity"
             android:exported="false"
             android:launchMode="singleTop"

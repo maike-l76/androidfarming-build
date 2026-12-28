@@ -194,9 +194,9 @@
     <string name="account_check_repair">Repair</string>
     <string name="open_account">Open</string>
     <string name="desk_new_order">Android Farming</string>
-    <string name="desktop_order">New Order</string>
-    <string name="desktop_mode_title">Computer section</string>
-    <string name="desktop_mode_desc">Computer opens in Landscape mode. All other sections stay in normal mode.</string>
+    <string name="desktop_order">Order Page</string>
+    <string name="desktop_mode_title">Order Page</string>
+    <string name="desktop_mode_desc">Order Page opens in normal portrait mode. Press Start to switch to Landscape for running windows.</string>
     <string name="desk_settings">Settings</string>
     <string name="suspended_section">Suspended / needs verification (%1$d)</string>
     <string name="suspended_hint">Kept apart here. Open to see the account, or Repair after you fix it.</string>

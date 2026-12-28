@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The Computer section of the app. It runs only in landscape; normal accounts, pages and settings
+ * The Landscape run workspace for Order Page. Normal accounts, pages and settings
  * remain in the regular app. This workspace hosts New Order and its account/page run windows.
  */
 public class DesktopActivity extends BaseActivity {
@@ -1154,7 +1154,7 @@ public class DesktopActivity extends BaseActivity {
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         current = this;
-        // Only Computer is landscape; do not change the orientation preference of normal screens.
+        // Only the live run workspace is landscape; do not change the normal Order Page orientation.
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         this.manager = new LocalActivityManager(this, false);
         this.manager.dispatchCreate(null);
@@ -1251,7 +1251,7 @@ public class DesktopActivity extends BaseActivity {
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(Ui.screenHeader(this, Ui.screenTitle(this, "New order"), this::onBackPressed, null), new LinearLayout.LayoutParams(-1, -2));
+        page.addView(Ui.screenHeader(this, Ui.screenTitle(this, "Order Page"), this::onBackPressed, null), new LinearLayout.LayoutParams(-1, -2));
         this.orderForm = new OrderPanelView(this, false);
         page.addView(this.orderForm, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(-1, -2);

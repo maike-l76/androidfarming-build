@@ -35,7 +35,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * New order (Computer section) and Order history (logo menu). Paste one Facebook page link, choose how
+ * Order Page form and Order History (logo menu). Paste one Facebook page link, choose how
  * many windows to open and press Start. The service is the fixed Bangladeshi Followers service.
  */
 final class OrderPanelView extends ScrollView {
@@ -76,7 +76,7 @@ final class OrderPanelView extends ScrollView {
     private EditText historySearch;
 
     /**
-     * history = false: the Computer section's New order form (link, windows, Start).
+     * history = false: the responsive Order Page form (link, windows, Start).
      * history = true: the order history opened from the logo menu.
      */
     OrderPanelView(Activity host, boolean history) {
@@ -114,7 +114,9 @@ final class OrderPanelView extends ScrollView {
 
     private LinearLayout buildOrderPane() {
         LinearLayout pane = new LinearLayout(host);
-        pane.setOrientation(LinearLayout.HORIZONTAL);
+        // Portrait uses stacked cards. The same form remains side-by-side inside the landscape run workspace.
+        boolean landscape = Ui.isLandscape(host);
+        pane.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         pane.setBaselineAligned(false);
 
         // 1. The link.
@@ -136,8 +138,14 @@ final class OrderPanelView extends ScrollView {
         linkCard.addView(paste, lp(-1, -2, 0, 0, 0, 8));
         linkNote = Ui.text(host, "", 12.0f, R.color.muted, false);
         linkCard.addView(linkNote, lp(-1, -2, 0, 0, 0, 0));
-        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -1, 1.0f);
-        left.rightMargin = Ui.dp(host, 10.0f);
+        LinearLayout.LayoutParams left = landscape
+                ? new LinearLayout.LayoutParams(0, -1, 1.0f)
+                : new LinearLayout.LayoutParams(-1, -2);
+        if (landscape) {
+            left.rightMargin = Ui.dp(host, 10.0f);
+        } else {
+            left.bottomMargin = Ui.dp(host, 8.0f);
+        }
         pane.addView(linkCard, left);
 
         // 2. The windows: how many pages can work, then how many windows to open.
@@ -169,7 +177,10 @@ final class OrderPanelView extends ScrollView {
 
         windowNote = Ui.text(host, "", 12.0f, R.color.muted, false);
         windowCard.addView(windowNote, lp(-1, -2, 0, 0, 0, 0));
-        pane.addView(windowCard, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        LinearLayout.LayoutParams windowParams = landscape
+                ? new LinearLayout.LayoutParams(0, -1, 1.0f)
+                : new LinearLayout.LayoutParams(-1, -2);
+        pane.addView(windowCard, windowParams);
 
         // Start sits under the form, outside the scroll, so it is on screen on every phone.
         placeBtn = Ui.primaryButton(host, "Start", R.color.primary);

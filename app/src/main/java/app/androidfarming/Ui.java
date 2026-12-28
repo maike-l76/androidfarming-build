@@ -339,7 +339,9 @@ public final class Ui {
     public static void setPrimaryLogo(android.widget.ImageView view, Context context) {
         view.setImageResource(R.drawable.logo_primary);
         view.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        GradientDrawable logoSurface = shape(color(context, R.color.surface), dp(context, 999.0f));
+        // The transparent AF mark follows the active theme: black in light mode, white in dark mode.
+        view.setImageTintList(ColorStateList.valueOf(color(context, R.color.primary_text)));
+        GradientDrawable logoSurface = shape(color(context, R.color.surface), dp(context, RADIUS_PILL));
         logoSurface.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         view.setBackground(logoSurface);
         int pad = dp(context, 5.0f);

@@ -9,7 +9,7 @@ import android.widget.TextView;
 /* loaded from: classes.dex */
 public class OnboardingActivity extends BaseActivity {
     static final String EXTRA_FIRST_RUN = "first_run";
-    private static final int[][] PAGES = {new int[]{R.drawable.ic_users, R.string.tour1_title, R.string.tour1_body}, new int[]{R.drawable.ic_globe, R.string.tour2_title, R.string.tour2_body}, new int[]{R.drawable.ic_popup, R.string.tour3_title, R.string.tour3_body}, new int[]{R.drawable.ic_desktop, R.string.tour4_title, R.string.tour4_body}, new int[]{R.drawable.ic_shield, R.string.tour5_title, R.string.tour5_body}};
+    private static final int[][] PAGES = {new int[]{R.drawable.ic_users, R.string.tour1_title, R.string.tour1_body}, new int[]{R.drawable.ic_globe, R.string.tour2_title, R.string.tour2_body}, new int[]{R.drawable.ic_popup, R.string.tour3_title, R.string.tour3_body}, new int[]{R.drawable.ic_globe, R.string.tour4_title, R.string.tour4_body}, new int[]{R.drawable.ic_shield, R.string.tour5_title, R.string.tour5_body}};
     private FrameLayout badge;
     private TextView body;
     private LinearLayout dots;
@@ -136,7 +136,7 @@ public class OnboardingActivity extends BaseActivity {
     public void finishTour() {
         Prefs.setTourSeen(this, true);
         if (getIntent().getBooleanExtra(EXTRA_FIRST_RUN, false)) {
-            startActivity(new android.content.Intent(this, MainActivity.class));
+            startActivity(new android.content.Intent(this, OrderPageActivity.class));
         }
         finish();
     }

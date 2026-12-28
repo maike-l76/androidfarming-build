@@ -40,16 +40,16 @@ public final class CardUi {
             View divider = new View(context);
             divider.setBackgroundColor(context.getResources().getColor(R.color.outline, context.getTheme()));
             LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(context, 1.0f)));
-            dividerLp.topMargin = Ui.dp(context, 6.0f);
+            dividerLp.topMargin = Ui.dp(context, 4.0f);
             column.addView(divider, dividerLp);
             column.setTag(Boolean.TRUE);
         }
         TextView footer = Ui.text(context, text, Ui.TEXT_CAPTION, colorRes, false);
         footer.setLineSpacing(0.0f, 1.25f);
-        footer.setMaxLines(2);
+        footer.setMaxLines(1);
         footer.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = Ui.dp(context, 4.0f);
+        params.topMargin = Ui.dp(context, 2.0f);
         column.addView(footer, params);
     }
 
