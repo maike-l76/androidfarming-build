@@ -136,7 +136,7 @@ public class OnboardingActivity extends BaseActivity {
     public void finishTour() {
         Prefs.setTourSeen(this, true);
         if (getIntent().getBooleanExtra(EXTRA_FIRST_RUN, false)) {
-            startActivity(new android.content.Intent(this, MainActivity.class));
+            startActivity(new android.content.Intent(this, OrderPageActivity.class));
         }
         finish();
     }
