@@ -53,7 +53,7 @@ final class OrderPanelView extends ScrollView {
 
     private final Activity host;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final Column content;
+    private final LinearLayout content;
 
 
     private String section = SEC_NEW;
@@ -81,7 +81,7 @@ final class OrderPanelView extends ScrollView {
         setVerticalScrollBarEnabled(false);
         setFillViewport(true);
 
-        content = new Column(host);
+        content = new LinearLayout(host);
         addView(content, new ScrollView.LayoutParams(-1, -2));
 
         LinearLayout segments = buildSegments();
@@ -669,8 +669,8 @@ final class OrderPanelView extends ScrollView {
             rowViews.get(i).setOnClickListener(v -> {
                 boolean on = !checked.get(idx);
                 checked.set(idx, on);
-                marks.get(i).setText(on ? "\u2713" : "");
-                marks.get(i).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
+                marks.get(idx).setText(on ? "\u2713" : "");
+                marks.get(idx).setBackground(Ui.shape(Ui.color(host, on ? R.color.primary : R.color.chip), Ui.dp(host, 12.0f)));
                 repaintSelection.run();
             });
         }
