@@ -162,8 +162,8 @@ public class AuthenticatorActivity extends BaseActivity {
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         this.body = new LinearLayout(this);
         this.body.setOrientation(LinearLayout.VERTICAL);
-        int side = Ui.sidePad(this, 16.0f);
-        this.body.setPadding(side, Ui.dp(this, 6.0f), side, Ui.dp(this, 20.0f));
+        int side = Ui.sidePad(this, 12.0f);
+        this.body.setPadding(side, Ui.dp(this, 6.0f), side, Ui.dp(this, 14.0f));
         scroll.addView(this.body, new FrameLayout.LayoutParams(-1, -2));
         column.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
@@ -200,7 +200,7 @@ public class AuthenticatorActivity extends BaseActivity {
                 needSignIn++;
             }
         }
-        this.body.addView(summaryCard(entries.size(), byAccount.size() + (loose.isEmpty() ? 0 : 1), needSignIn), spaced(14.0f));
+        this.body.addView(summaryCard(entries.size(), byAccount.size() + (loose.isEmpty() ? 0 : 1), needSignIn), spaced(8.0f));
 
         if (entries.isEmpty()) {
             this.body.addView(emptyCard(), spaced(12.0f));
@@ -227,7 +227,7 @@ public class AuthenticatorActivity extends BaseActivity {
     }
 
     private View summaryCard(int codes, int accountCount, int needSignIn) {
-        LinearLayout card = cardLayout(16.0f);
+        LinearLayout card = cardLayout(12.0f);
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -284,14 +284,14 @@ public class AuthenticatorActivity extends BaseActivity {
                 accountEmail.isEmpty() ? R.color.muted : R.color.primary_text, false);
         email.setSingleLine(true);
         email.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        section.addView(email, spaced(8.0f));
+        section.addView(email, spaced(5.0f));
 
         if (entries == null || entries.isEmpty()) {
-            section.addView(hintCard(getString(R.string.auth_group_empty)), spaced(10.0f));
+            section.addView(hintCard(getString(R.string.auth_group_empty)), spaced(6.0f));
             return section;
         }
         for (AuthStore.Entry entry : entries) {
-            section.addView(entryCard(entry), spaced(10.0f));
+            section.addView(entryCard(entry), spaced(6.0f));
         }
         return section;
     }
@@ -302,13 +302,13 @@ public class AuthenticatorActivity extends BaseActivity {
         TextView head = Ui.text(this, getString(R.string.auth_group_unlinked), 14.0f, R.color.muted, true);
         section.addView(head, spaced(8.0f, 2.0f));
         for (AuthStore.Entry entry : entries) {
-            section.addView(entryCard(entry), spaced(10.0f));
+            section.addView(entryCard(entry), spaced(6.0f));
         }
         return section;
     }
 
     private View entryCard(AuthStore.Entry entry) {
-        LinearLayout card = cardLayout(14.0f);
+        LinearLayout card = cardLayout(10.0f);
         card.setOrientation(LinearLayout.VERTICAL);
         TextView label = Ui.text(this, entry.label == null || entry.label.isEmpty() ? getString(R.string.auth_no_name) : entry.label, 13.0f, R.color.muted, true);
         label.setSingleLine(true);
@@ -352,7 +352,7 @@ public class AuthenticatorActivity extends BaseActivity {
     }
 
     private View hintCard(String text) {
-        LinearLayout card = cardLayout(14.0f);
+        LinearLayout card = cardLayout(10.0f);
         card.addView(Ui.text(this, text, 13.0f, R.color.muted, false));
         return card;
     }
