@@ -1329,65 +1329,18 @@ public class DesktopActivity extends BaseActivity {
         int pad = Ui.dp(this, 12.0f);
         bar.setPadding(pad, 0, pad, 0);
 
-        // Hamburger menu.
-        android.widget.ImageButton menu = new android.widget.ImageButton(this);
-        menu.setImageResource(R.drawable.ic_more);
-        menu.setContentDescription(getString(R.string.back));
-        int tint = Ui.color(this, R.color.text);
-        menu.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
-        menu.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-        int dp = Ui.dp(this, 10.0f);
-        menu.setPadding(dp, dp, dp, dp);
-        menu.setBackground(Ui.ripple(this, null, 22.0f));
-        menu.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        bar.addView(menu);
-
-        // Computer section icon.
+        // Minimal header: just a computer icon and a short title. The hamburger, app
+        // name, section chip and settings were removed so the bar does not eat screen space.
         ImageView compIcon = Ui.icon(this, R.drawable.ic_desktop, 28, R.color.primary_text);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
         iconLp.leftMargin = Ui.dp(this, 8.0f);
         bar.addView(compIcon, iconLp);
 
-        // Title.
-        TextView title = Ui.text(this, "Android Farming", Ui.TEXT_LARGE, R.color.text, true);
+        // Short title.
+        TextView title = Ui.text(this, "Computer", Ui.TEXT_TITLE, R.color.text, true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         titleLp.leftMargin = Ui.dp(this, 8.0f);
         bar.addView(title, titleLp);
-
-        // Section indicator chip.
-        TextView sectionChip = Ui.pill(this, "Computer", R.color.primary, R.color.primary_text);
-        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
-        chipLp.leftMargin = Ui.dp(this, 8.0f);
-        bar.addView(sectionChip, chipLp);
-
-        // Refresh button.
-        android.widget.ImageButton refreshBtn = new android.widget.ImageButton(this);
-        refreshBtn.setImageResource(R.drawable.ic_refresh);
-        refreshBtn.setContentDescription(getString(R.string.refresh));
-        refreshBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
-        refreshBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-        int rdp = Ui.dp(this, 10.0f);
-        refreshBtn.setPadding(rdp, rdp, rdp, rdp);
-        refreshBtn.setBackground(Ui.ripple(this, null, 22.0f));
-        refreshBtn.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        refreshBtn.setOnClickListener(v -> {
-            refreshOrders();
-            refreshHistory();
-        });
-        bar.addView(refreshBtn);
-
-        // Settings button.
-        android.widget.ImageButton settingsBtn = new android.widget.ImageButton(this);
-        settingsBtn.setImageResource(R.drawable.ic_settings);
-        settingsBtn.setContentDescription(getString(R.string.settings));
-        settingsBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
-        settingsBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-        int sdp = Ui.dp(this, 10.0f);
-        settingsBtn.setPadding(sdp, sdp, sdp, sdp);
-        settingsBtn.setBackground(Ui.ripple(this, null, 22.0f));
-        settingsBtn.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        settingsBtn.setOnClickListener(v -> ModeSwitch.to(this, true));
-        bar.addView(settingsBtn);
 
         return bar;
     }
@@ -1487,11 +1440,17 @@ public class DesktopActivity extends BaseActivity {
 
     /** Left-side order entry panel: compact sections, link + Paste on same line, Start button always visible. */
     private View buildOrderEntryPanel() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
+        // The whole panel is one scroll view, so on a short landscape screen every field and the
+        // Start Order button stay reachable (nothing is permanently cut off below the fold).
+        ScrollView panel = new ScrollView(this);
+        panel.setVerticalScrollBarEnabled(false);
+        panel.setFillViewport(true);
+        panel.setBackgroundColor(Ui.color(this, R.color.surface));
         int pad = Ui.dp(this, 12);
         panel.setPadding(pad, pad, pad, pad);
-        panel.setBackgroundColor(Ui.color(this, R.color.surface));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
 
         // Header: plus icon + title.
         LinearLayout head = new LinearLayout(this);
@@ -1504,17 +1463,17 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         titleLp.leftMargin = Ui.dp(this, 8.0f);
         head.addView(title, titleLp);
-        panel.addView(head, lp(-1, -2, 0, 0, 0, 10));
+        content.addView(head, lp(-1, -2, 0, 0, 0, 10));
 
         // Service section.
-        panel.addView(CardUi.label(this, "Service", 12.0f, R.color.muted, true),
+        content.addView(CardUi.label(this, "Service", 12.0f, R.color.muted, true),
                 lp(-1, -2, 0, 8, 0, 6));
         TextView serviceChip = Ui.pill(this, "Bangladeshi Followers", R.color.primary, R.color.primary_text);
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
-        panel.addView(serviceChip, chipLp);
+        content.addView(serviceChip, chipLp);
 
         // Facebook page link + Paste on same line.
-        panel.addView(CardUi.label(this, "Facebook Page Link", 12.0f, R.color.muted, true),
+        content.addView(CardUi.label(this, "Facebook Page Link", 12.0f, R.color.muted, true),
                 lp(-1, -2, 0, 8, 0, 8));
         LinearLayout linkRow = new LinearLayout(this);
         linkRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1536,15 +1495,15 @@ public class DesktopActivity extends BaseActivity {
         pasteBtn.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
         pasteBtn.setOnClickListener(v -> pasteFromClipboard());
         linkRow.addView(pasteBtn, new LinearLayout.LayoutParams(-2, -2));
-        panel.addView(linkRow, lp(-1, -2, 0, 0, 0, 8));
+        content.addView(linkRow, lp(-1, -2, 0, 0, 0, 8));
 
         // Link validation hint (shown when invalid).
         linkHint = CardUi.label(this, "", 11.0f, R.color.danger, false);
         linkHint.setVisibility(View.GONE);
-        panel.addView(linkHint, lp(-1, -2, 0, 0, 0, 4));
+        content.addView(linkHint, lp(-1, -2, 0, 0, 0, 4));
 
         // Quantity section.
-        panel.addView(CardUi.label(this, "Quantity (Windows to Open)", 12.0f, R.color.muted, true),
+        content.addView(CardUi.label(this, "Quantity (Windows to Open)", 12.0f, R.color.muted, true),
                 lp(-1, -2, 0, 8, 0, 8));
         qtyField = new EditText(this);
         qtyField.setHint("All eligible pages");
@@ -1554,32 +1513,28 @@ public class DesktopActivity extends BaseActivity {
         qtyField.setHintTextColor(Ui.color(this, R.color.muted));
         qtyField.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
         qtyField.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        panel.addView(qtyField, lp(-1, -2, 0, 0, 0, 8));
+        content.addView(qtyField, lp(-1, -2, 0, 0, 0, 8));
 
         // Eligible pages count hint.
         eligibleHint = CardUi.label(this, "", 11.0f, R.color.muted, false);
-        panel.addView(eligibleHint, lp(-1, -2, 0, 0, 0, 10));
+        content.addView(eligibleHint, lp(-1, -2, 0, 0, 0, 10));
 
-        // ---- Scrollable content area: Pending Orders ----
-        panel.addView(CardUi.label(this, "Pending Orders", 12.0f, R.color.muted, true),
+        // ---- Pending Orders list ----
+        content.addView(CardUi.label(this, "Pending Orders", 12.0f, R.color.muted, true),
                 lp(-1, -2, 0, 8, 0, 10));
 
         pendingCountLabel = CardUi.label(this, "0 pending", 12.0f, R.color.text, true);
-        panel.addView(pendingCountLabel, lp(-1, -2, 0, 0, 0, 6));
+        content.addView(pendingCountLabel, lp(-1, -2, 0, 0, 0, 6));
 
         orderList = new LinearLayout(this);
         orderList.setOrientation(LinearLayout.VERTICAL);
-        ScrollView orderScroll = new ScrollView(this);
-        orderScroll.setVerticalScrollBarEnabled(false);
-        orderScroll.setFillViewport(true);
-        orderScroll.addView(orderList);
-        panel.addView(orderScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        content.addView(orderList, lp(-1, -2, 0, 0, 0, 8));
 
         emptyPending = CardUi.label(this, "No pending orders.", 13.0f, R.color.muted, false);
         emptyPending.setGravity(android.view.Gravity.CENTER);
-        panel.addView(emptyPending, lp(-1, -2, 0, 8, 0, 0));
+        content.addView(emptyPending, lp(-1, -2, 0, 8, 0, 0));
 
-        // ---- Start Order button: always visible, golden background, at panel bottom ----
+        // ---- Start Order button: golden background, at the bottom of the scroll ----
         LinearLayout startWrap = new LinearLayout(this);
         startWrap.setOrientation(LinearLayout.HORIZONTAL);
         startWrap.setGravity(android.view.Gravity.END);
@@ -1591,7 +1546,10 @@ public class DesktopActivity extends BaseActivity {
         this.startBtn.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
         this.startBtn.setOnClickListener(v -> startCurrentOrder());
         startWrap.addView(this.startBtn, new LinearLayout.LayoutParams(-2, -2));
-        panel.addView(startWrap, lp(-1, -2, 0, 8, 0, 0));
+        content.addView(startWrap, lp(-1, -2, 0, 8, 0, 0));
+
+        panel.addView(content);
+        panel.requestLayout();
 
         // Link validation as user types.
         linkField.addTextChangedListener(new android.text.TextWatcher() {
@@ -1662,11 +1620,15 @@ public class DesktopActivity extends BaseActivity {
 
     /** Right-side order history panel: compact header, scrollable order cards. */
     private View buildOrderHistoryPanel() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
+        ScrollView panel = new ScrollView(this);
+        panel.setVerticalScrollBarEnabled(false);
+        panel.setFillViewport(true);
+        panel.setBackgroundColor(Ui.color(this, R.color.surface));
         int pad = Ui.dp(this, 12);
         panel.setPadding(pad, pad, pad, pad);
-        panel.setBackgroundColor(Ui.color(this, R.color.surface));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
 
         // Header: history icon, title, View All.
         LinearLayout head = new LinearLayout(this);
@@ -1686,19 +1648,18 @@ public class DesktopActivity extends BaseActivity {
         });
         LinearLayout.LayoutParams viewAllLp = new LinearLayout.LayoutParams(-2, -2);
         head.addView(viewAll, viewAllLp);
-        panel.addView(head, lp(-1, -2, 0, 0, 0, 10));
+        content.addView(head, lp(-1, -2, 0, 0, 0, 10));
 
         historyList = new LinearLayout(this);
         historyList.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setFillViewport(true);
-        scroll.addView(historyList);
-        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        content.addView(historyList, lp(-1, -2, 0, 0, 0, 8));
 
         emptyHistory = CardUi.label(this, "No order history yet.", 13.0f, R.color.muted, false);
         emptyHistory.setGravity(android.view.Gravity.CENTER);
-        panel.addView(emptyHistory, lp(-1, -2, 0, 10, 0, 0));
+        content.addView(emptyHistory, lp(-1, -2, 0, 10, 0, 0));
+
+        panel.addView(content);
+        panel.requestLayout();
 
         refreshHistory();
         return panel;
