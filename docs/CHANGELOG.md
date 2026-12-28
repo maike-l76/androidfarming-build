@@ -1,5 +1,17 @@
 # Android Farming: changelog
 
+## 1.10.428
+
+- Separate the Accounts and Pages Repair lists at both the data-selection and rendering layers.
+- Accounts > Repair now lists each affected parent account only: accounts with a locked/suspended/checkpoint/logged-out/error health state, flagged account state, or at least one linked page requiring repair. One account is counted once regardless of how many child pages are affected.
+- Accounts > Repair shows the account card and a count/reason for affected child pages; it never renders individual Page cards.
+- Pages > Repair now lists saved Page cards only, including flagged pages, pages under a locked owner, and pages with a recorded non-healthy status. It never renders parent Account cards.
+- Correct the Pages Repair counter so it counts only affected pages; the Accounts Repair counter counts only affected accounts.
+- Avoid repeated account/page scans when calculating Repair owners and affected-page counts.
+- Add CI regression checks for the previously fixed blank MainActivity root and for strict account-only/page-only Repair rendering.
+- Preserve account records, account-page associations, encrypted database format, sessions/cookies, Order History, Auto Clicker, floating-window queue and existing window services.
+
+
 ## 1.10.427
 
 - Critical fix: attach MainActivity's complete screen (header, Accounts/Pages scroll area and content) to the root FrameLayout. A previous Landscape shell refactor left this view unattached, so only the bottom Add account bar was visible and both Accounts/Pages appeared blank.

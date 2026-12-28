@@ -1025,16 +1025,12 @@ public class MainActivity extends BaseActivity {
             List<Account> healthy = new ArrayList<>();
             List<Account> broken = new ArrayList<>();
             for (Account a : visible) {
-                boolean bad = a.isPage() && (a.flagged || AccountStore.lockedOut(all, a));
+                boolean bad = a.isPage() && (a.flagged || AccountStore.lockedOut(all, a)
+                        || hasRepairStatus(AccountCheck.status(this, a.id)));
                 (bad ? broken : healthy).add(a);
             }
-            int lockedCount = 0;
-            for (Account a : all) {
-                if (!a.isPage() && a.locked) {
-                    lockedCount++;
-                }
-            }
-            arrayList2.add(repairBar(broken.size(), lockedCount));
+            // Page Repair counts only page records; parent accounts are shown in Accounts > Repair.
+            arrayList2.add(repairBar(broken.size()));
             if (disabledOwnerPages > 0) {
                 TextView disabledPagesHint = Ui.text(this,
                         disabledOwnerPages + " saved pages belong to disabled accounts. Enable the account before opening those pages.",
@@ -1044,8 +1040,8 @@ public class MainActivity extends BaseActivity {
                 arrayList2.add(disabledPagesHint);
             }
             if (this.repairMode) {
-                arrayList2.addAll(buildRepair(all, broken));
-                this.subtitleView.setText(broken.size() + " to repair");
+                arrayList2.addAll(buildPageRepair(all, broken));
+                this.subtitleView.setText(broken.size() + " pages to repair");
             } else {
                 // Locked profiles and their pages live under Repair only.
                 List<Account> normalPages = new ArrayList<>();
@@ -1063,19 +1059,8 @@ public class MainActivity extends BaseActivity {
             List<Account> safe = new ArrayList<>();
             List<Account> servers = new ArrayList<>();
             List<Account> disabled = new ArrayList<>();
-            List<Account> repairPages = new ArrayList<>();
-            for (Account candidate : all) {
-                if (candidate.isPage()
-                        && (candidate.flagged || AccountStore.lockedOut(all, candidate))) {
-                    repairPages.add(candidate);
-                }
-            }
-            int repairProfiles = 0;
-            for (Account candidate : all) {
-                if (!candidate.isPage() && candidate.locked) {
-                    repairProfiles++;
-                }
-            }
+            // Repair counts unique affected accounts, not the number of pages under those accounts.
+            List<Account> repairAccounts = accountsNeedingRepair(all);
             for (Object item : arrayList) {
                 Account a = (Account) item;
                 if (Servers.isDisabled(a)) {
@@ -1097,12 +1082,9 @@ public class MainActivity extends BaseActivity {
             Servers.serverSession = null;
             // One section at a time, chosen with the three-part bar at the top of the list.
             arrayList2.add(segmentBar(normal.size(), safe.size(), disabled.size(), servers.size(),
-                    repairProfiles + repairPages.size()));
+                    repairAccounts.size()));
             if ("repair".equals(this.activeSection)) {
-                arrayList2.addAll(buildRepair(all, repairPages));
-                if (repairPages.isEmpty() && repairProfiles == 0) {
-                    arrayList2.add(emptyNote("Nothing to repair."));
-                }
+                arrayList2.addAll(buildAccountRepair(all, repairAccounts));
             } else if ("disabled".equals(this.activeSection)) {
                 // Only disabled accounts. Tapping one enters the account; its pages stay closed until it is enabled.
                 for (final Account a : disabled) {
@@ -1265,8 +1247,7 @@ public class MainActivity extends BaseActivity {
             }
             accounts++;
             String st = AccountCheck.status(this, a.id);
-            if (a.flagged || AccountCheck.CHECKPOINT.equals(st) || AccountCheck.SUSPENDED.equals(st)
-                    || AccountCheck.LOGGED_OUT.equals(st)) {
+            if (a.flagged || hasRepairStatus(st)) {
                 attention++;
             }
         }
@@ -2227,10 +2208,118 @@ public class MainActivity extends BaseActivity {
 
     /** The three-part bar: Accounts, Safe area and Servers, each with its count, and the ⋮ controls. */
     /** The two modes of the Pages section: the working pages, and the ones that need the admin. */
-    private View repairBar(int brokenPages, int lockedAccounts) {
+    /**
+     * A repair status means an explicit account/page health failure, not a user-selected disabled state.
+     * Keep this classifier aligned with AccountCheckActivity so ERROR and future non-active states are not lost.
+     */
+    private boolean hasRepairStatus(String status) {
+        return status != null
+                && !AccountCheck.ACTIVE.equals(status)
+                && !AccountCheck.CHECKING.equals(status);
+    }
+
+    /**
+     * Build a unique account-only Repair list in linear time. A parent is added when its own
+     * login is unhealthy or when one or more saved pages beneath it need attention.
+     */
+    private List<Account> accountsNeedingRepair(List<Account> all) {
+        java.util.Set<String> repairIds = new java.util.HashSet<>();
+        for (Account account : all) {
+            if (!account.isPage()
+                    && (account.locked || account.flagged
+                        || hasRepairStatus(AccountCheck.status(this, account.id)))) {
+                repairIds.add(account.id);
+            }
+        }
+        for (Account page : all) {
+            if (page.isPage()
+                    && (page.flagged || AccountStore.lockedOut(all, page)
+                        || hasRepairStatus(AccountCheck.status(this, page.id)))
+                    && page.parentId != null) {
+                repairIds.add(page.parentId);
+            }
+        }
+        List<Account> result = new ArrayList<>();
+        for (Account account : all) {
+            if (!account.isPage() && repairIds.contains(account.id)) {
+                result.add(account);
+            }
+        }
+        return result;
+    }
+
+    /** Accounts Repair contains account cards only; linked page records are never rendered here. */
+    /** Accounts Repair contains account cards only; linked page records are never rendered here. */
+    private List<View> buildAccountRepair(List<Account> all, List<Account> repairAccounts) {
+        List<View> views = new ArrayList<>();
+        java.util.Map<String, Integer> affectedPageCounts = new HashMap<>();
+        for (Account page : all) {
+            if (page.isPage() && page.parentId != null
+                    && (page.flagged || AccountStore.lockedOut(all, page)
+                        || hasRepairStatus(AccountCheck.status(this, page.id)))) {
+                Integer old = affectedPageCounts.get(page.parentId);
+                affectedPageCounts.put(page.parentId, old == null ? 1 : old + 1);
+            }
+        }
+        for (final Account account : repairAccounts) {
+            String status = AccountCheck.status(this, account.id);
+            int affectedPages = affectedPageCounts.containsKey(account.id)
+                    ? affectedPageCounts.get(account.id) : 0;
+            String reason;
+            if (account.locked) {
+                reason = "Locked account";
+            } else if (hasRepairStatus(status)) {
+                reason = AccountCheck.label(this, status);
+            } else if (account.flagged) {
+                reason = "Account flagged for review";
+            } else {
+                reason = "Pages under this account need attention";
+            }
+            if (affectedPages > 0) {
+                reason += " · " + affectedPages + (affectedPages == 1 ? " page needs repair" : " pages need repair");
+            }
+            views.add(Ui.sectionTitle(this, displayName(account, all) + " · " + reason));
+            views.add(buildCard(account, all));
+
+            // Only a locally locked login can be unlocked here. A suspended/checkpoint login
+            // must be reviewed in its browser and must not be marked healthy by a button tap.
+            if (account.locked) {
+                TextView repaired = Ui.primaryButton(this, "Repaired: allow its pages again", R.color.primary);
+                repaired.setOnClickListener(view -> {
+                    MainActivity.this.store.setLocked(account.id, false);
+                    AccountCheck.clear(MainActivity.this, account.id);
+                    MainActivity.this.refresh();
+                });
+                views.add(repaired);
+            }
+        }
+        if (views.isEmpty()) {
+            views.add(emptyNote("No accounts need repair."));
+        }
+        return views;
+    }
+
+    /** Pages Repair contains saved Page cards only, including pages blocked by a locked owner account. */
+    private List<View> buildPageRepair(List<Account> all, List<Account> brokenPages) {
+        List<View> views = new ArrayList<>();
+        if (!brokenPages.isEmpty()) {
+            views.add(Ui.sectionTitle(this, "Pages needing attention · " + brokenPages.size()));
+            for (Account page : brokenPages) {
+                if (page.isPage()) {
+                    views.add(buildCard(page, all));
+                }
+            }
+        }
+        if (views.isEmpty()) {
+            views.add(emptyNote("No pages need repair."));
+        }
+        return views;
+    }
+
+    private View repairBar(int brokenPages) {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        String repair = "Repair  " + (brokenPages + lockedAccounts);
+        String repair = "Repair  " + brokenPages;
         for (final boolean mode : new boolean[]{false, true}) {
             TextView tab = Ui.textButton(this, mode ? repair : "Pages",
                     this.repairMode == mode ? R.color.on_primary : R.color.text);
@@ -2247,45 +2336,6 @@ public class MainActivity extends BaseActivity {
         }
         this.wideViews.add(bar);
         return bar;
-    }
-
-    /** Locked accounts with their pages (fix, then press Repaired), followed by single flagged pages. */
-    private List<View> buildRepair(List<Account> all, List<Account> broken) {
-        List<View> views = new ArrayList<>();
-        for (final Account account : all) {
-            if (account.isPage() || !account.locked) {
-                continue;
-            }
-            views.add(Ui.sectionTitle(this, "Locked  \u00b7  " + displayName(account, all)));
-            views.add(buildCard(account, all));
-            TextView repaired = Ui.primaryButton(this, "Repaired: open its pages again", R.color.primary);
-            repaired.setOnClickListener(view -> {
-                MainActivity.this.store.setLocked(account.id, false);
-                AccountCheck.clear(MainActivity.this, account.id);
-                MainActivity.this.refresh();
-            });
-            views.add(repaired);
-            for (Account page : broken) {
-                if (account.id.equals(page.parentId)) {
-                    views.add(buildCard(page, all));
-                }
-            }
-        }
-        boolean titled = false;
-        for (Account page : broken) {
-            if (AccountStore.lockedOut(all, page)) {
-                continue;
-            }
-            if (!titled) {
-                views.add(Ui.sectionTitle(this, "Flagged pages"));
-                titled = true;
-            }
-            views.add(buildCard(page, all));
-        }
-        if (views.isEmpty()) {
-            views.add(emptyNote("Nothing to repair."));
-        }
-        return views;
     }
 
     private View segmentBar(int accounts, int safe, int disabled, int servers, int repair) {
