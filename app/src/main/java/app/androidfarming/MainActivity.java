@@ -421,6 +421,7 @@ public class MainActivity extends BaseActivity {
         drawerHeader.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
         ImageView mark = new ImageView(this);
         Ui.setPrimaryLogo(mark, this);
+        mark.setClickable(false);
         drawerHeader.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
@@ -436,26 +437,27 @@ public class MainActivity extends BaseActivity {
         menuScroll.setVerticalScrollBarEnabled(false);
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 12));
+        menu.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 12));
         menuScroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
 
         addDrawerSection(menu, "MAIN");
-        addDrawerItem(menu, R.drawable.ic_link, getString(R.string.desktop_mode_title), () -> {
-            closeDrawer();
-            Intent orderPage = new Intent(MainActivity.this, OrderPageActivity.class);
-            orderPage.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(orderPage);
-        });
+        addDrawerItem(menu, R.drawable.ic_link, getString(R.string.desktop_mode_title),
+                () -> Navigation.openOrderPage(MainActivity.this));
         addDrawerItem(menu, R.drawable.ic_accounts, getString(R.string.main_accounts), () -> switchMainTab("accounts"));
         addDrawerItem(menu, R.drawable.ic_pages, getString(R.string.main_pages), () -> switchMainTab("pages"));
 
+        addDrawerSection(menu, getString(R.string.display_mode));
+        addDisplayModePicker(menu);
+
         addDrawerSection(menu, "TOOLS");
-        addDrawerItem(menu, R.drawable.ic_stat_af, "Order history", () ->
+        addDrawerItem(menu, R.drawable.ic_history, getString(R.string.order_history), () ->
                 openDrawerActivity(new Intent(this, HistoryActivity.class)));
         addDrawerItem(menu, R.drawable.ic_account_check, getString(R.string.account_check), () ->
                 openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
 
         addDrawerSection(menu, "APP");
+        addDrawerItem(menu, R.drawable.ic_profile, getString(R.string.app_profile), () ->
+                openDrawerActivity(new Intent(this, AppProfileActivity.class)));
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.desk_settings), () ->
                 openDrawerActivity(new Intent(this, SettingsActivity.class)));
 
@@ -484,7 +486,10 @@ public class MainActivity extends BaseActivity {
         updateChevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         updateRow.addView(updateChevron, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
         updateRow.setOnClickListener(v -> checkUpdateFromDrawer());
-        menu.addView(updateRow, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams updateRowParams = new LinearLayout.LayoutParams(-1, -2);
+        updateRowParams.topMargin = Ui.dp(this, 4);
+        updateRowParams.bottomMargin = Ui.dp(this, 4);
+        menu.addView(updateRow, updateRowParams);
 
         this.drawerPanel.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         TextView footer = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
@@ -497,16 +502,18 @@ public class MainActivity extends BaseActivity {
     private void addDrawerSection(LinearLayout parent, String label) {
         TextView heading = Ui.text(this, label, Ui.TEXT_CAPTION, R.color.muted, true);
         heading.setLetterSpacing(0.08f);
-        heading.setPadding(Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 6));
-        parent.addView(heading);
+        heading.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 5));
+        LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(-1, -2);
+        headingParams.topMargin = Ui.dp(this, 8);
+        parent.addView(heading, headingParams);
     }
 
     private void addDrawerItem(LinearLayout parent, int iconResource, String label, Runnable action) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setMinimumHeight(Ui.dp(this, 50));
-        item.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
+        item.setMinimumHeight(Ui.dp(this, 52));
+        item.setPadding(Ui.dp(this, 10), Ui.dp(this, 5), Ui.dp(this, 10), Ui.dp(this, 5));
         item.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)), 12));
 
         FrameLayout iconTile = new FrameLayout(this);
@@ -529,7 +536,10 @@ public class MainActivity extends BaseActivity {
         chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         item.addView(chevron, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
         item.setOnClickListener(v -> action.run());
-        parent.addView(item, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
+        itemParams.topMargin = Ui.dp(this, 3);
+        itemParams.bottomMargin = Ui.dp(this, 3);
+        parent.addView(item, itemParams);
     }
 
     /** Show the installed version, and flag a newer version if one is available. */
