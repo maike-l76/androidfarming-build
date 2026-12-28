@@ -410,16 +410,16 @@ public class MainActivity extends BaseActivity {
         menuScroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
 
         addDrawerSection(menu, "MAIN");
-        addDrawerItem(menu, R.drawable.ic_accounts, getString(R.string.main_accounts), () -> switchMainTab("accounts"));
-        addDrawerItem(menu, R.drawable.ic_pages, getString(R.string.main_pages), () -> switchMainTab("pages"));
-
-        addDrawerSection(menu, "TOOLS");
         addDrawerItem(menu, R.drawable.ic_desktop, getString(R.string.desktop_mode_title), () -> {
             closeDrawer();
             Intent orderPage = new Intent(MainActivity.this, OrderPageActivity.class);
             orderPage.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(orderPage);
         });
+        addDrawerItem(menu, R.drawable.ic_accounts, getString(R.string.main_accounts), () -> switchMainTab("accounts"));
+        addDrawerItem(menu, R.drawable.ic_pages, getString(R.string.main_pages), () -> switchMainTab("pages"));
+
+        addDrawerSection(menu, "TOOLS");
         addDrawerItem(menu, R.drawable.ic_stat_af, "Order history", () ->
                 openDrawerActivity(new Intent(this, HistoryActivity.class)));
         addDrawerItem(menu, R.drawable.ic_account_check, getString(R.string.account_check), () ->
