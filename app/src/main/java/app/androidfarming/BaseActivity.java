@@ -71,12 +71,17 @@ public abstract class BaseActivity extends Activity {
     public void setContentView(View view) {
         // A screen that is ready at once gets no cover at all: the cover used to swallow the first taps and
         // looked like a black flash. Only screens that wait for a web page keep the loading cover.
+        View appView = view;
+        if (getParent() == null && !(this instanceof DesktopActivity)
+                && !(this instanceof SplashActivity) && Prefs.landscape(this)) {
+            appView = Navigation.wrapLandscape(this, view);
+        }
         if (!useLoader() || !holdLoading()) {
-            super.setContentView(readable(view));
+            super.setContentView(readable(appView));
             return;
         }
         FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.addView(readable(view), new FrameLayout.LayoutParams(-1, -1));
+        frameLayout.addView(readable(appView), new FrameLayout.LayoutParams(-1, -1));
         final LoadingView loadingView = new LoadingView(this).textOnly();
         loadingView.setCaption("Connecting to server");
         this.loading = loadingView;
