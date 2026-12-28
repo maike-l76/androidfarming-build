@@ -669,6 +669,7 @@ public class MainActivity extends BaseActivity {
 
     private void openDrawerActivity(Intent intent) {
         closeDrawer();
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
     }
 
