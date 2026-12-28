@@ -14,12 +14,17 @@ public abstract class BaseActivity extends Activity {
     private NetGuard netGuard;
 
     /**
-     * All ordinary app sections, including Order Page, use portrait orientation. The Landscape run workspace
-     * owns landscape orientation; screens hosted inside its LocalActivityManager inherit that workspace.
+     * Every normal app screen follows the saved application-wide display mode.
+     * The running-window workspace always owns its separate Landscape orientation.
      */
     public static void followPhoneRotation(Activity activity) {
         if (activity.getParent() == null && !(activity instanceof DesktopActivity)) {
-            activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            int orientation = Prefs.landscape(activity)
+                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            if (activity.getRequestedOrientation() != orientation) {
+                activity.setRequestedOrientation(orientation);
+            }
         }
     }
 
@@ -38,13 +43,13 @@ public abstract class BaseActivity extends Activity {
 
     /** The widest a screen's content may be (dp). 0 means no limit: the screen uses the whole window. */
     protected int readableMaxDp() {
-        // A screen hosted inside the Landscape run workspace fills its window.
-        return getParent() != null ? 0 : 760;
+        // Landscape mode is a full-canvas app layout; Normal mode keeps a readable phone column.
+        return getParent() != null || Prefs.landscape(this) ? 0 : 760;
     }
 
-    /** Normal mode on a sideways screen shows a tall, phone-shaped screen. The desktop turns this off. */
+    /** Normal mode keeps a phone frame on wide displays; Landscape mode uses the full canvas. */
     protected boolean phoneFrame() {
-        return true;
+        return !Prefs.landscape(this);
     }
 
     private View readable(View view) {
@@ -128,9 +133,37 @@ public abstract class BaseActivity extends Activity {
     @Override // android.app.Activity
     public void onResume() {
         super.onResume();
+        followPhoneRotation(this);
+        styleSystemBars();
         if (this.localeVersion != LocaleHelper.version) {
             this.localeVersion = LocaleHelper.version;
             refreshScreen();
+        }
+    }
+
+    @Override // android.app.Activity
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            styleSystemBars();
+        }
+    }
+
+    /** Apply the same native transition to every normal screen in the app task. */
+    @Override
+    public void startActivity(Intent intent) {
+        super.startActivity(intent);
+        if (getParent() == null) {
+            overridePendingTransition(R.anim.nav_enter, R.anim.nav_exit);
+        }
+    }
+
+    /** All top-level screens leave with the same reverse transition. */
+    @Override
+    public void finish() {
+        super.finish();
+        if (getParent() == null) {
+            overridePendingTransition(R.anim.nav_pop_enter, R.anim.nav_pop_exit);
         }
     }
 
