@@ -88,7 +88,7 @@ public final class Prompt {
     private static LinearLayout card(Context c) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(c, 22.0f);
+        int pad = Ui.dp(c, 16.0f);
         box.setPadding(pad, pad, pad, pad);
         return box;
     }
