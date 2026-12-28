@@ -219,8 +219,8 @@ final class AccountTransfer {
     private static LinearLayout box(Activity host) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 24.0f);
-        box.setPadding(pad, Ui.dp(host, 14.0f), pad, Ui.dp(host, 20.0f));
+        int pad = Ui.dp(host, 14.0f);
+        box.setPadding(pad, Ui.dp(host, 10.0f), pad, Ui.dp(host, 12.0f));
         return box;
     }
 
@@ -243,7 +243,7 @@ final class AccountTransfer {
         }
         TextView go = Ui.primaryButton(host, action, R.color.primary);
         LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(-1, -2);
-        goLp.topMargin = Ui.dp(host, 14.0f);
+        goLp.topMargin = Ui.dp(host, 8.0f);
         box.addView(go, goLp);
         TextView cancel = Ui.textButton(host, host.getString(R.string.cancel), R.color.muted);
         box.addView(cancel, new LinearLayout.LayoutParams(-1, -2));
@@ -305,7 +305,7 @@ final class AccountTransfer {
         input.setTextColor(Ui.color(host, R.color.text));
         input.setHintTextColor(Ui.color(host, R.color.muted));
         input.setBackground(Ui.card(host, 14.0f));
-        input.setPadding(Ui.dp(host, 16.0f), 0, Ui.dp(host, 16.0f), 0);
+        input.setPadding(Ui.dp(host, 12.0f), 0, Ui.dp(host, 12.0f), 0);
         return input;
     }
 }

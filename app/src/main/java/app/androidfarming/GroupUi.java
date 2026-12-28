@@ -31,14 +31,14 @@ public final class GroupUi {
     public static void choose(final Activity host, final AccountStore store, final Collection<String> ids, final Runnable done) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 24.0f);
-        box.setPadding(pad, Ui.dp(host, 14.0f), pad, Ui.dp(host, 20.0f));
+        int pad = Ui.dp(host, 16.0f);
+        box.setPadding(pad, Ui.dp(host, 10.0f), pad, Ui.dp(host, 12.0f));
         box.addView(Ui.text(host, ids.size() == 1 ? "Group" : "Group for " + ids.size() + " accounts", 19.0f, R.color.text, true));
         TextView note = Ui.text(host, "Groups keep your accounts sorted. You can filter the list by group.", 14.0f, R.color.muted, false);
         note.setLineSpacing(0.0f, 1.2f);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
         noteLp.topMargin = Ui.dp(host, 6.0f);
-        noteLp.bottomMargin = Ui.dp(host, 12.0f);
+        noteLp.bottomMargin = Ui.dp(host, 8.0f);
         box.addView(note, noteLp);
 
         final Dialog sheet = Ui.sheet(host, box);
@@ -53,7 +53,7 @@ public final class GroupUi {
             for (final String name : groups) {
                 TextView item = Ui.tonalButton(host, name);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-                lp.bottomMargin = Ui.dp(host, 8.0f);
+                lp.bottomMargin = Ui.dp(host, 5.0f);
                 existing.addView(item, lp);
                 item.setOnClickListener(v -> {
                     store.setGroup(ids, name);
@@ -74,15 +74,15 @@ public final class GroupUi {
         input.setTextSize(2, 16.0f);
         input.setTextColor(Ui.color(host, R.color.text));
         input.setHintTextColor(Ui.color(host, R.color.muted));
-        input.setBackground(Ui.card(host, 14.0f));
-        input.setPadding(Ui.dp(host, 16.0f), 0, Ui.dp(host, 16.0f), 0);
+        input.setBackground(Ui.card(host, Ui.RADIUS_M));
+        input.setPadding(Ui.dp(host, 12.0f), 0, Ui.dp(host, 12.0f), 0);
         LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(-1, Ui.dp(host, 48.0f));
         inputLp.topMargin = Ui.dp(host, 6.0f);
         box.addView(input, inputLp);
 
         TextView create = Ui.primaryButton(host, "Create and add", R.color.primary);
         LinearLayout.LayoutParams createLp = new LinearLayout.LayoutParams(-1, -2);
-        createLp.topMargin = Ui.dp(host, 10.0f);
+        createLp.topMargin = Ui.dp(host, 8.0f);
         box.addView(create, createLp);
         create.setOnClickListener(v -> {
             String name = input.getText().toString().trim();
@@ -153,7 +153,7 @@ public final class GroupUi {
         chip.setClickable(true);
         chip.setMinHeight(Ui.dp(host, 36.0f));
         chip.setPadding(Ui.dp(host, 14.0f), Ui.dp(host, 6.0f), Ui.dp(host, 14.0f), Ui.dp(host, 6.0f));
-        chip.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, on ? R.color.primary : R.color.primary_soft), Ui.dp(host, 18.0f)), 18.0f));
+        chip.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, on ? R.color.primary : R.color.primary_soft), Ui.dp(host, Ui.RADIUS_PILL)), Ui.RADIUS_PILL));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.rightMargin = Ui.dp(host, 8.0f);
         chip.setLayoutParams(lp);

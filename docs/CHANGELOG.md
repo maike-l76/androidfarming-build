@@ -1,5 +1,15 @@
 # Android Farming: changelog
 
+## 1.10.422
+
+- Apply a single white / gray / black design system across the app: home and navigation, account and page cards, grouped lists, Settings, Backup / Restore, Account Check, Authenticator, dialogs, onboarding, Computer New Order, Order History, floating controls and the landscape phone frame.
+- Replace warm gold / coloured surfaces with monochrome theme tokens; keep readable contrast and explicit text labels for account, repair, warning, error and run states.
+- Standardise headers, cards, borders, corner radii, buttons, chips, inputs and dialog spacing through shared UI helpers.
+- Reduce unused padding and large vertical gaps while retaining accessible touch targets and responsive phone / landscape layouts.
+- Restyle the splash background, floating workspace surfaces and exported order report in grayscale.
+- Presentation only: do not modify account/session storage, Auto Clicker scripts, order queue, retry logic, WebView profiles or floating-window lifecycle.
+
+
 ## 1.10.421
 
 - Apply a compact, consistent layout across the home dashboard, account and page cards, Safe Area / Servers / Disabled sections, Settings, Account Check, Computer New Order and Order History, and Authenticator.

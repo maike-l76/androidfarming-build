@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Warm-white and pale-yellow brand background for the adaptive app icon and splash screen. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FFFFF8E8"/>
+    <solid android:color="#FFF5F5F5"/>
 </shape>

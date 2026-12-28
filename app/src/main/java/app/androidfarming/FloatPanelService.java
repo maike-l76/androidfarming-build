@@ -147,7 +147,7 @@ public class FloatPanelService extends Service {
         int h = Math.max(1, dm.heightPixels - status - nav);
         int w = dm.widthPixels;
         FrameLayout root = new FrameLayout(this.ui);
-        root.setBackgroundColor(0xE60B1220);
+        root.setBackgroundColor(Ui.color(this.ui, R.color.floating_panel));
         LinearLayout card = new LinearLayout(this.ui);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.shape(Ui.color(this.ui, R.color.surface), Ui.dp(this.ui, 18.0f)));
@@ -256,23 +256,23 @@ public class FloatPanelService extends Service {
 
         LinearLayout panel = new LinearLayout(this.ui);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(Ui.shape(Ui.color(this.ui, R.color.surface), Ui.dp(this.ui, 18.0f)));
-        panel.setElevation(Ui.dp(this.ui, 12.0f));
+        panel.setBackground(Ui.shape(Ui.color(this.ui, R.color.surface), Ui.dp(this.ui, Ui.RADIUS_CARD)));
+        panel.setElevation(Ui.dp(this.ui, 4.0f));
 
         // A small grab handle, like a bottom sheet, so the panel reads as one fixed, professional block.
         View handle = new View(this.ui);
         handle.setBackground(Ui.shape(Ui.color(this.ui, R.color.outline), Ui.dp(this.ui, 3.0f)));
         LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(Ui.dp(this.ui, 36.0f), Ui.dp(this.ui, 4.0f));
         handleLp.gravity = Gravity.CENTER_HORIZONTAL;
-        handleLp.topMargin = Ui.dp(this.ui, 10.0f);
-        handleLp.bottomMargin = Ui.dp(this.ui, 8.0f);
+        handleLp.topMargin = Ui.dp(this.ui, 8.0f);
+        handleLp.bottomMargin = Ui.dp(this.ui, 6.0f);
         panel.addView(handle, handleLp);
 
         // Header: what the panel controls and how many windows are open (updated in place).
         this.menuHeader = Ui.text(this.ui, "WINDOWS", 11.0f, R.color.muted, true);
         this.menuHeader.setLetterSpacing(0.08f);
         this.menuHeader.setGravity(Gravity.CENTER_HORIZONTAL);
-        this.menuHeader.setPadding(Ui.dp(this.ui, 16.0f), 0, Ui.dp(this.ui, 16.0f), Ui.dp(this.ui, 10.0f));
+        this.menuHeader.setPadding(Ui.dp(this.ui, 14.0f), 0, Ui.dp(this.ui, 14.0f), Ui.dp(this.ui, 8.0f));
         panel.addView(this.menuHeader, new LinearLayout.LayoutParams(-1, -2));
         panel.addView(Ui.divider(this.ui));
 
@@ -387,12 +387,13 @@ public class FloatPanelService extends Service {
 
     /** One full-width row of the panel: a label in the given colour, with a press highlight. The menu stays open. */
     private View menuItem(String label, int colorRes, final Runnable action) {
-        TextView item = Ui.text(this.ui, label, 15.0f, colorRes, false);
+        TextView item = Ui.text(this.ui, label, 14.0f, colorRes, false);
         item.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         item.setSingleLine(true);
         item.setEllipsize(TextUtils.TruncateAt.END);
         int h = Ui.dp(this.ui, 16.0f);
-        item.setPadding(h, Ui.dp(this.ui, 12.0f), h, Ui.dp(this.ui, 12.0f));
+        item.setPadding(h, Ui.dp(this.ui, 9.0f), h, Ui.dp(this.ui, 9.0f));
+        item.setMinHeight(Ui.dp(this.ui, Ui.TOUCH_MIN));
         item.setBackground(Ui.ripple(this.ui, null, 0.0f));
         item.setOnClickListener(view -> action.run());
         return item;

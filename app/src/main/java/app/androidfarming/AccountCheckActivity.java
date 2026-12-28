@@ -82,8 +82,8 @@ public class AccountCheckActivity extends BaseActivity {
             }
         });
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, -2);
-        buttonParams.topMargin = Ui.dp(this, 8.0f);
-        buttonParams.bottomMargin = Ui.dp(this, 12.0f);
+        buttonParams.topMargin = Ui.dp(this, 6.0f);
+        buttonParams.bottomMargin = Ui.dp(this, 8.0f);
         body.addView(button, buttonParams);
 
         list = new LinearLayout(this);
@@ -195,8 +195,8 @@ public class AccountCheckActivity extends BaseActivity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 16.0f);
-        row.setPadding(pad, Ui.dp(this, 10.0f), pad, Ui.dp(this, 10.0f));
+        int pad = Ui.dp(this, 12.0f);
+        row.setPadding(pad, Ui.dp(this, 8.0f), pad, Ui.dp(this, 8.0f));
         row.setBackground(Ui.card(this, Ui.RADIUS_L));
         Ui.liftCard(this, row);
 
@@ -260,9 +260,9 @@ public class AccountCheckActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         for (int k = 0; k < views.size(); k++) {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, Ui.dp(this, 48.0f), 1.0f);
-            params.topMargin = Ui.dp(this, 8.0f);
+            params.topMargin = Ui.dp(this, 6.0f);
             if (k > 0) {
-                params.leftMargin = Ui.dp(this, 8.0f);
+                params.leftMargin = Ui.dp(this, 6.0f);
             }
             row.addView(views.get(k), params);
         }
@@ -291,8 +291,8 @@ public class AccountCheckActivity extends BaseActivity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 16.0f);
-        row.setPadding(pad, Ui.dp(this, 10.0f), pad, Ui.dp(this, 10.0f));
+        int pad = Ui.dp(this, 12.0f);
+        row.setPadding(pad, Ui.dp(this, 8.0f), pad, Ui.dp(this, 8.0f));
         row.setBackground(Ui.card(this, Ui.RADIUS_L));
         Ui.liftCard(this, row);
 
