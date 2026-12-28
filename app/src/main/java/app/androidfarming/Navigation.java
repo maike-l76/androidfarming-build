@@ -57,7 +57,7 @@ public final class Navigation {
         if (from == null || from.isFinishing()) {
             return;
         }
-        from.startActivity(new Intent(from, AppProfileActivity.class));
+        openSingle(from, AppProfileActivity.class);
     }
 
     /**
@@ -96,13 +96,13 @@ public final class Navigation {
                 host instanceof MainActivity && ((MainActivity) host).isNavigationTab("pages"),
                 () -> openAccounts(host, "pages"));
         addRailItem(host, rail, R.drawable.ic_history, "History", host instanceof HistoryActivity,
-                () -> host.startActivity(new Intent(host, HistoryActivity.class)));
+                () -> openHistory(host));
         addRailItem(host, rail, R.drawable.ic_account_check, "Check", host instanceof AccountCheckActivity,
-                () -> host.startActivity(new Intent(host, AccountCheckActivity.class)));
+                () -> openAccountCheck(host));
         addRailItem(host, rail, R.drawable.ic_profile, "Profile", host instanceof AppProfileActivity,
                 () -> openProfile(host));
         addRailItem(host, rail, R.drawable.ic_settings, "Settings", host instanceof SettingsActivity,
-                () -> host.startActivity(new Intent(host, SettingsActivity.class)));
+                () -> openSettings(host));
 
         View spacer = new View(host);
         rail.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1.0f));
