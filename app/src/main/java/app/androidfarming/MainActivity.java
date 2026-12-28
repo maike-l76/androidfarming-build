@@ -233,24 +233,15 @@ public class MainActivity extends BaseActivity {
         this.backButton.setVisibility(View.GONE);
         header.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
 
-        // A visible menu affordance sits over the brand mark; the entire logo tile opens the drawer.
-        FrameLayout menuButton = new FrameLayout(this);
-        menuButton.setBackground(Ui.ripple(this,
-                Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 14)), 14));
-        menuButton.setClickable(true);
-        menuButton.setFocusable(true);
-        menuButton.setContentDescription("Open navigation menu");
+        // Menu and brand are separate: the hamburger opens navigation, the AF logo is a fixed mark.
+        ImageButton menuButton = plainIcon(R.drawable.ic_menu, R.string.menu_navigation, v -> toggleDrawer());
+        header.addView(menuButton, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 42)));
         ImageView logo = new ImageView(this);
         Ui.setPrimaryLogo(logo, this);
-        FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26), Gravity.CENTER);
-        menuButton.addView(logo, logoInside);
-
-        // Keep the brand mark clean: the logo itself opens the navigation drawer.
-        menuButton.setOnClickListener(v -> toggleDrawer());
-        Ui.pressFeedback(menuButton);
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38));
-        logoLp.rightMargin = Ui.dp(this, 6);
-        header.addView(menuButton, logoLp);
+        logo.setClickable(false);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
+        logoLp.rightMargin = Ui.dp(this, 8);
+        header.addView(logo, logoLp);
 
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
@@ -271,6 +262,10 @@ public class MainActivity extends BaseActivity {
         this.headerUpdateChip.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
         this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
         header.addView(this.headerUpdateChip, new LinearLayout.LayoutParams(-2, -2));
+        ImageButton profileButton = plainIcon(R.drawable.ic_profile, R.string.app_profile, v -> Navigation.openProfile(this));
+        LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 42));
+        profileParams.leftMargin = Ui.dp(this, 4);
+        header.addView(profileButton, profileParams);
 
         screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 52)));
         screen.addView(Ui.divider(this));
@@ -317,7 +312,17 @@ public class MainActivity extends BaseActivity {
         this.listScroll = scroll;
 
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
+        if (Prefs.landscape(this)) {
+            LinearLayout landscapeShell = new LinearLayout(this);
+            landscapeShell.setOrientation(LinearLayout.HORIZONTAL);
+            landscapeShell.setBackgroundColor(Ui.color(this, R.color.bg));
+            landscapeShell.addView(buildLandscapeRail(),
+                    new LinearLayout.LayoutParams(Ui.dp(this, 70), -1));
+            landscapeShell.addView(screen, new LinearLayout.LayoutParams(0, -1, 1));
+            root.addView(landscapeShell, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
+        }
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
