@@ -85,7 +85,7 @@ public final class Navigation {
 
         View spacer = new View(host);
         rail.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1.0f));
-        addRailItem(host, rail, R.drawable.ic_rotate, "Normal", false, () -> {
+        addRailItem(host, rail, R.drawable.ic_refresh, "Normal", false, () -> {
             Prefs.setLandscape(host, false);
             host.recreate();
         });
