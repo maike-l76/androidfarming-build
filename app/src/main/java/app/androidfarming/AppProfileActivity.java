@@ -1,5 +1,6 @@
 package app.androidfarming;
 
+import app.androidfarming.update.AppUpdate;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 import android.os.Bundle;
