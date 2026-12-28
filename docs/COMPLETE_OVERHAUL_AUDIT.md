@@ -98,3 +98,22 @@ The original renderer removed every list child before building the next collecti
 - Profile removed from drawer and Landscape rail.
 - History removed from Landscape rail but retained in the drawer.
 - Settings no longer contains a separate update-check row.
+
+
+## Confirmed critical view-hierarchy defect (1.10.427 candidate)
+
+### A10 — MainActivity built its screen but did not attach it to the root
+
+`MainActivity.buildUi()` created a full-screen `LinearLayout screen` containing the header and scrollable Accounts/Pages content. It then created a sibling bottom bar and attached that bottom bar, selection bar and drawer to the outer `FrameLayout root`, but it omitted `root.addView(screen, ...)`.
+
+The root cause is deterministic and matches the supplied screenshots: the bottom Add account / footer remained visible because those views were attached, while the header and list were invisible because the `screen` view was never part of the Activity's view tree. `BaseActivity` then wrapped this incomplete root in PhoneFrame (Normal mode) or the Landscape rail (Landscape mode), so both display modes inherited the same blank content. Returning from Settings simply resumed the same MainActivity instance and exposed the same missing child.
+
+Fix: attach `screen` to `root` with match-parent FrameLayout parameters before attaching the bottom bar and overlays. Keep the screen, bottom bar, selection bar and drawer as siblings in the root FrameLayout. This preserves the existing PhoneFrame / Landscape shell and does not alter any account/page records.
+
+### A11 — Update availability was not consistently a clickable indicator
+
+The app's launch flow begins at OrderPageActivity. The prior code could show an update dialog automatically, while the version chip itself was not actionable. The Accounts/Pages header had its update chip removed in the previous navigation cleanup. The new version uses a clickable chip in Order Page and Accounts/Pages, and displays a retry state when update metadata cannot be fetched. The verified SHA-256 and signing-lineage checks in AppUpdate remain unchanged.
+
+### Regression guard
+
+A static CI guard now asserts that MainActivity.buildUi() attaches the screen root and that Order Page and Accounts/Pages update indicators remain clickable. This is a source regression guard, not an emulator or physical-device UI test.
