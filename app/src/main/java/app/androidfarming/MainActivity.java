@@ -2218,31 +2218,30 @@ public class MainActivity extends BaseActivity {
                 && !AccountCheck.CHECKING.equals(status);
     }
 
-    /** True when an account itself needs repair or at least one of its saved pages needs attention. */
-    private boolean accountNeedsRepair(List<Account> all, Account account) {
-        if (account == null || account.isPage()) {
-            return false;
-        }
-        if (account.locked || account.flagged || hasRepairStatus(AccountCheck.status(this, account.id))) {
-            return true;
+    /**
+     * Build a unique account-only Repair list in linear time. A parent is added when its own
+     * login is unhealthy or when one or more saved pages beneath it need attention.
+     */
+    private List<Account> accountsNeedingRepair(List<Account> all) {
+        java.util.Set<String> repairIds = new java.util.HashSet<>();
+        for (Account account : all) {
+            if (!account.isPage()
+                    && (account.locked || account.flagged
+                        || hasRepairStatus(AccountCheck.status(this, account.id)))) {
+                repairIds.add(account.id);
+            }
         }
         for (Account page : all) {
-            if (!page.isPage() || !account.id.equals(page.parentId)) {
-                continue;
-            }
-            if (page.flagged || AccountStore.lockedOut(all, page)
-                    || hasRepairStatus(AccountCheck.status(this, page.id))) {
-                return true;
+            if (page.isPage()
+                    && (page.flagged || AccountStore.lockedOut(all, page)
+                        || hasRepairStatus(AccountCheck.status(this, page.id)))
+                    && page.parentId != null) {
+                repairIds.add(page.parentId);
             }
         }
-        return false;
-    }
-
-    /** Unique parent accounts that need attention. No Page record is returned from this method. */
-    private List<Account> accountsNeedingRepair(List<Account> all) {
         List<Account> result = new ArrayList<>();
         for (Account account : all) {
-            if (!account.isPage() && accountNeedsRepair(all, account)) {
+            if (!account.isPage() && repairIds.contains(account.id)) {
                 result.add(account);
             }
         }
@@ -2250,18 +2249,22 @@ public class MainActivity extends BaseActivity {
     }
 
     /** Accounts Repair contains account cards only; linked page records are never rendered here. */
+    /** Accounts Repair contains account cards only; linked page records are never rendered here. */
     private List<View> buildAccountRepair(List<Account> all, List<Account> repairAccounts) {
         List<View> views = new ArrayList<>();
+        java.util.Map<String, Integer> affectedPageCounts = new HashMap<>();
+        for (Account page : all) {
+            if (page.isPage() && page.parentId != null
+                    && (page.flagged || AccountStore.lockedOut(all, page)
+                        || hasRepairStatus(AccountCheck.status(this, page.id)))) {
+                Integer old = affectedPageCounts.get(page.parentId);
+                affectedPageCounts.put(page.parentId, old == null ? 1 : old + 1);
+            }
+        }
         for (final Account account : repairAccounts) {
             String status = AccountCheck.status(this, account.id);
-            int affectedPages = 0;
-            for (Account page : all) {
-                if (page.isPage() && account.id.equals(page.parentId)
-                        && (page.flagged || AccountStore.lockedOut(all, page)
-                            || hasRepairStatus(AccountCheck.status(this, page.id)))) {
-                    affectedPages++;
-                }
-            }
+            int affectedPages = affectedPageCounts.containsKey(account.id)
+                    ? affectedPageCounts.get(account.id) : 0;
             String reason;
             if (account.locked) {
                 reason = "Locked account";
