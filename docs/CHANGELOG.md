@@ -1,5 +1,17 @@
 # Android Farming: changelog
 
+## 1.10.427
+
+- Fix the confirmed Accounts / Pages blank screen: MainActivity's header, scroll list and account/page content are now attached to the Activity root FrameLayout. The previous view tree created the screen but never inserted it, leaving only the bottom Add account bar visible.
+- Restore the complete MainActivity content after returning from Settings or another top-level screen; Back now reveals the actual underlying Accounts / Pages screen instead of the unattached blank canvas.
+- Keep the same root view hierarchy when BaseActivity applies the Portrait PhoneFrame or the global Landscape navigation rail.
+- Make the Order Page version chip a clickable in-app updater. When a newer version is available it reads “Update available”; tapping it opens the verified download/install offer. If checking fails it reads “Retry update”.
+- Add the same clickable update indicator to Accounts / Pages. A new version is shown in the header and tapping it opens the verified updater; network failures offer a retry.
+- Retain update-check results even when the network callback completes before the screen header has finished building.
+- Add a CI source-layout regression guard to ensure MainActivity keeps its content attached and both update indicators remain actionable.
+- Preserve the existing account database, saved page relationships, cookies/sessions, Order History, Auto Clicker and Floating Window scheduler.
+
+
 ## 1.10.426
 
 - Fix stale subsection state when switching between Accounts and Pages; Accounts always returns to its Accounts section and Pages to its normal Pages view.
