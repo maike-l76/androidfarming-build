@@ -893,7 +893,7 @@ public class DesktopActivity extends BaseActivity {
         final FrameLayout root = new FrameLayout(this);
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable border = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 14.0f));
+        GradientDrawable border = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, Ui.RADIUS_CARD));
         border.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline_strong));
         column.setBackground(border);
         column.setClipToOutline(true);
@@ -913,7 +913,7 @@ public class DesktopActivity extends BaseActivity {
         final LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(Ui.shape(android.graphics.Color.argb(200, 10, 14, 22), Ui.dp(this, 14.0f)));
+        bar.setBackground(Ui.shape(Ui.color(this, R.color.floating_panel), Ui.dp(this, Ui.RADIUS_CARD)));
         bar.setPadding(Ui.dp(this, 4.0f), 0, Ui.dp(this, 4.0f), 0);
 
         bar.addView(windowButton(R.drawable.ic_flag, false, new View.OnClickListener() {
