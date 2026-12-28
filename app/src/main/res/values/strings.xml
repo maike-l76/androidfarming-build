@@ -202,7 +202,9 @@
     <string name="display_mode">DISPLAY MODE</string>
     <string name="mode_normal">Normal mode</string>
     <string name="mode_landscape">Landscape mode</string>
-    <string name="desktop_mode_desc">Order Page opens in normal portrait mode. Press Start to switch to Landscape for running windows.</string>
+    <string name="display_mode_title">Display mode</string>
+    <string name="display_mode_desc">Normal mode uses the phone layout. Landscape mode switches the whole app to a wide-screen design.</string>
+    <string name="desktop_mode_desc">Choose Normal or Landscape mode for the whole app. Start still opens the running-window workspace.</string>
     <string name="desk_settings">Settings</string>
     <string name="suspended_section">Suspended / needs verification (%1$d)</string>
     <string name="suspended_hint">Kept apart here. Open to see the account, or Repair after you fix it.</string>
