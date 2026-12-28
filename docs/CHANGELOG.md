@@ -1,5 +1,13 @@
 # Android Farming: changelog
 
+## 1.10.427
+
+- Fix the critical blank Accounts / Pages / Settings-return screen: MainActivity.buildUi() now attaches the completed header and scrolling content container to its root FrameLayout before adding the bottom action bar and drawer overlays.
+- Restore the visible app header and account/page list area on first launch, menu tab switches and return from Settings.
+- Keep the existing account database, saved pages, login sessions and cross-process window state unchanged.
+- Version code 465.
+
+
 ## 1.10.426
 
 - Fix stale subsection state when switching between Accounts and Pages; Accounts always returns to its Accounts section and Pages to its normal Pages view.
