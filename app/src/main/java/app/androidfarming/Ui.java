@@ -43,8 +43,8 @@ public final class Ui {
     public static final float SPACE_2XL = 24f;
     public static final float RADIUS_S = 10f;
     public static final float RADIUS_M = 12f;
-    public static final float RADIUS_CARD = 16f;
-    public static final float RADIUS_L = 20f;
+    public static final float RADIUS_CARD = 14f;
+    public static final float RADIUS_L = 16f;
     public static final float RADIUS_PILL = 999f;
     public static final float TOUCH_MIN = 48f;
     public static final float TEXT_CAPTION = 11f;
@@ -116,7 +116,7 @@ public final class Ui {
 
     /** Standard surface elevation for cards across phone, desktop and floating control panels. */
     public static void liftCard(Context context, View view) {
-        view.setElevation(dp(context, 2.0f));
+        view.setElevation(dp(context, 1.0f));
         view.setClipToOutline(true);
     }
 
@@ -137,7 +137,7 @@ public final class Ui {
 
     /** Consistent screen content inset, with a readable maximum width on large displays. */
     public static int contentInset(Context context) {
-        return sidePad(context, 20.0f);
+        return sidePad(context, 16.0f);
     }
 
     /** Width of the window in dp, without scaling by the screen size. */
@@ -227,7 +227,7 @@ public final class Ui {
             row.addView(trailing, actionParams);
         }
 
-        shell.addView(row, new LinearLayout.LayoutParams(MATCH, dp(context, 56.0f)));
+        shell.addView(row, new LinearLayout.LayoutParams(MATCH, dp(context, 52.0f)));
         shell.addView(divider(context), new LinearLayout.LayoutParams(MATCH, Math.max(1, dp(context, 1.0f))));
         return shell;
     }
@@ -238,8 +238,8 @@ public final class Ui {
         text.setLetterSpacing(0.06f);
         text.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(MATCH, WRAP);
-        params.topMargin = dp(context, 20.0f);
-        params.bottomMargin = dp(context, 8.0f);
+        params.topMargin = dp(context, 14.0f);
+        params.bottomMargin = dp(context, 6.0f);
         text.setLayoutParams(params);
         return text;
     }
