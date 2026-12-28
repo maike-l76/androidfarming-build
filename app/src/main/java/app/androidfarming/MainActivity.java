@@ -1025,16 +1025,12 @@ public class MainActivity extends BaseActivity {
             List<Account> healthy = new ArrayList<>();
             List<Account> broken = new ArrayList<>();
             for (Account a : visible) {
-                boolean bad = a.isPage() && (a.flagged || AccountStore.lockedOut(all, a));
+                boolean bad = a.isPage() && (a.flagged || AccountStore.lockedOut(all, a)
+                        || hasRepairStatus(AccountCheck.status(this, a.id)));
                 (bad ? broken : healthy).add(a);
             }
-            int lockedCount = 0;
-            for (Account a : all) {
-                if (!a.isPage() && a.locked) {
-                    lockedCount++;
-                }
-            }
-            arrayList2.add(repairBar(broken.size(), lockedCount));
+            // Page Repair counts only page records; parent accounts are shown in Accounts > Repair.
+            arrayList2.add(repairBar(broken.size()));
             if (disabledOwnerPages > 0) {
                 TextView disabledPagesHint = Ui.text(this,
                         disabledOwnerPages + " saved pages belong to disabled accounts. Enable the account before opening those pages.",
@@ -1044,8 +1040,8 @@ public class MainActivity extends BaseActivity {
                 arrayList2.add(disabledPagesHint);
             }
             if (this.repairMode) {
-                arrayList2.addAll(buildRepair(all, broken));
-                this.subtitleView.setText(broken.size() + " to repair");
+                arrayList2.addAll(buildPageRepair(all, broken));
+                this.subtitleView.setText(broken.size() + " pages to repair");
             } else {
                 // Locked profiles and their pages live under Repair only.
                 List<Account> normalPages = new ArrayList<>();
@@ -1063,19 +1059,8 @@ public class MainActivity extends BaseActivity {
             List<Account> safe = new ArrayList<>();
             List<Account> servers = new ArrayList<>();
             List<Account> disabled = new ArrayList<>();
-            List<Account> repairPages = new ArrayList<>();
-            for (Account candidate : all) {
-                if (candidate.isPage()
-                        && (candidate.flagged || AccountStore.lockedOut(all, candidate))) {
-                    repairPages.add(candidate);
-                }
-            }
-            int repairProfiles = 0;
-            for (Account candidate : all) {
-                if (!candidate.isPage() && candidate.locked) {
-                    repairProfiles++;
-                }
-            }
+            // Repair counts unique affected accounts, not the number of pages under those accounts.
+            List<Account> repairAccounts = accountsNeedingRepair(all);
             for (Object item : arrayList) {
                 Account a = (Account) item;
                 if (Servers.isDisabled(a)) {
@@ -1097,12 +1082,9 @@ public class MainActivity extends BaseActivity {
             Servers.serverSession = null;
             // One section at a time, chosen with the three-part bar at the top of the list.
             arrayList2.add(segmentBar(normal.size(), safe.size(), disabled.size(), servers.size(),
-                    repairProfiles + repairPages.size()));
+                    repairAccounts.size()));
             if ("repair".equals(this.activeSection)) {
-                arrayList2.addAll(buildRepair(all, repairPages));
-                if (repairPages.isEmpty() && repairProfiles == 0) {
-                    arrayList2.add(emptyNote("Nothing to repair."));
-                }
+                arrayList2.addAll(buildAccountRepair(all, repairAccounts));
             } else if ("disabled".equals(this.activeSection)) {
                 // Only disabled accounts. Tapping one enters the account; its pages stay closed until it is enabled.
                 for (final Account a : disabled) {
@@ -1265,8 +1247,7 @@ public class MainActivity extends BaseActivity {
             }
             accounts++;
             String st = AccountCheck.status(this, a.id);
-            if (a.flagged || AccountCheck.CHECKPOINT.equals(st) || AccountCheck.SUSPENDED.equals(st)
-                    || AccountCheck.LOGGED_OUT.equals(st)) {
+            if (a.flagged || hasRepairStatus(st)) {
                 attention++;
             }
         }
