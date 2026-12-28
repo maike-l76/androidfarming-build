@@ -50,30 +50,10 @@ public class DesktopActivity extends BaseActivity {
         return false;
     }
 
-    /** One screen the desktop can open. */
-    private static final class App {
-        final Class<?> type;
-        final int titleRes;
-        final String tab;
-        final int iconRes;
 
-        App(Class<?> type, int titleRes, String tab, int iconRes) {
-            this.type = type;
-            this.titleRes = titleRes;
-            this.tab = tab;
-            this.iconRes = iconRes;
-        }
-    }
-
-    // Only the Computer / New Order destination belongs in this landscape workspace.
-    // Account management, pages, links, account check and settings stay in normal mode.
-    private static final App[] APPS = {
-        new App(MainActivity.class, R.string.desktop_mode_title, "order", R.drawable.ic_desktop),
-    };
 
     /** One open window. The list is in focus order: the last item is the focused one. */
     private final class DeskWindow {
-        final App app;
         final String id;
         final int slot;
         final FrameLayout root;
@@ -108,8 +88,7 @@ public class DesktopActivity extends BaseActivity {
         android.animation.ValueAnimator boundsAnimator;
         boolean removed;
 
-        DeskWindow(App app, String id, int slot, FrameLayout root, FrameLayout frame, View titleBar) {
-            this.app = app;
+        DeskWindow(String id, int slot, FrameLayout root, FrameLayout frame, View titleBar) {
             this.id = id;
             this.slot = slot;
             this.root = root;
@@ -120,13 +99,7 @@ public class DesktopActivity extends BaseActivity {
 
     private LocalActivityManager manager;
     private FrameLayout desk;
-    private View orderEntryPanel;
-    private View orderHistoryPanel;
-    private EditText linkField;
-    private EditText qtyField;
-    private LinearLayout orderList;
-    private LinearLayout historyList;
-    private TextView startBtn;
+    private OrderPanelView orderForm;
     private View runBox;
     private View restoreButton;
     private final List<DeskWindow> windows = new ArrayList<>();
@@ -157,11 +130,6 @@ public class DesktopActivity extends BaseActivity {
 
     private static PendingRun pending;
     private static long pendingAt;
-    /** The canvas and its panels, so the side panels can be sized to the free width. */
-    private LinearLayout canvasView;
-    private int lastRunCount;
-    /** Scale of the side panels' items: 1 at the normal width, up to 1.8 when the windows leave room. */
-    private float sideScale = 1f;
     /** Accounts waiting for a window in the run that is going now, and how many windows may run at once. */
     private final List<Account> runQueue = new ArrayList<>();
     /** Every account of the current run, so a failed one can be queued again at the end. */
@@ -276,16 +244,16 @@ public class DesktopActivity extends BaseActivity {
     }
 
     private void beginRun(String linkId, List<Account> accounts, String url, int atOnce) {
-        runRows.clear();
-        runStartedAt = System.currentTimeMillis();
-        this.reportPending = false;
-        hideReport();
         if (this.activeLinkId != null) {
             // A run is already going: this one waits its turn instead of cutting the first one off.
             this.linkQueue.add(new PendingRun(linkId, new ArrayList<>(accounts), url, atOnce));
             Toast.makeText(this, "Queued. It will start once the current run finishes.", Toast.LENGTH_SHORT).show();
             return;
         }
+        runRows.clear();
+        runStartedAt = System.currentTimeMillis();
+        this.reportPending = false;
+        hideReport();
         this.runQueue.clear();
         // "Following" counts this link's run only.
         followingCount = 0L;
@@ -299,8 +267,6 @@ public class DesktopActivity extends BaseActivity {
         // A previous report or completed run must not leave old frame slots behind.
         clearRunSlots();
         refreshTaskbar();
-        // A run shows only its frames: the other screens close by themselves.
-        closeNonRunWindows();
         AccountStore accountStore = AccountStore.get(this);
         List<Account> latestAccounts = accountStore.all();
         for (Account selected : accounts) {
@@ -343,19 +309,19 @@ public class DesktopActivity extends BaseActivity {
         }
         // Build every frame before starting a WebView. The frame count and grid stay fixed
         // for the whole run; completed pages are replaced inside their original frame.
+        View focused = getCurrentFocus();
+        if (focused != null) {
+            android.view.inputmethod.InputMethodManager keyboard =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            keyboard.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+        }
         createRunSlots(this.runAtOnce);
+        updateStage();
         tile();
         fillRunWindows();
         completeIfIdle();
     }
 
-    private void closeNonRunWindows() {
-        for (DeskWindow win : new ArrayList<>(this.windows)) {
-            if (!win.run) {
-                removeWindowNow(win);
-            }
-        }
-    }
 
     /** Schedule one queue advance after the previous WebView has been destroyed and memory can settle. */
     private void scheduleRunPump(long delayMs) {
@@ -529,7 +495,8 @@ public class DesktopActivity extends BaseActivity {
         }
         if (runRows.isEmpty()) {
             this.reportPending = false;
-            openApp(APPS[0]);
+            refreshTaskbar();
+            this.orderForm.activate();
             return;
         }
         this.reportPending = true;
@@ -613,7 +580,9 @@ public class DesktopActivity extends BaseActivity {
     private void closeReport() {
         hideReport();
         this.reportPending = false;
-        openApp(APPS[0]);
+        runRows.clear();
+        refreshTaskbar();
+        this.orderForm.activate();
     }
 
     /** The finished run's report, shown on the empty desktop. */
@@ -730,7 +699,7 @@ public class DesktopActivity extends BaseActivity {
         }
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(list);
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 300.0f));
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1.0f);
         scrollLp.topMargin = Ui.dp(this, 14.0f);
         card.addView(scroll, scrollLp);
 
@@ -739,7 +708,7 @@ public class DesktopActivity extends BaseActivity {
         TextView pdf = Ui.tonalButton(this, "Export PDF");
         pdf.setOnClickListener(v -> exportReportPdf());
         actions.addView(pdf, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView close = Ui.primaryButton(this, "Back to Dashboard", R.color.primary);
+        TextView close = Ui.primaryButton(this, "New order", R.color.primary);
         close.setOnClickListener(v -> closeReport());
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         closeLp.leftMargin = Ui.dp(this, 10.0f);
@@ -748,10 +717,13 @@ public class DesktopActivity extends BaseActivity {
         actionsLp.topMargin = Ui.dp(this, 14.0f);
         card.addView(actions, actionsLp);
 
-        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(Ui.dp(this, 400.0f), -2);
+        // Full height with the list taking the rest, so the buttons are always on screen in landscape.
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(Ui.dp(this, 440.0f), -1);
         cardLp.gravity = android.view.Gravity.CENTER;
+        cardLp.setMargins(0, Ui.dp(this, 10.0f), 0, Ui.dp(this, 10.0f));
         this.desk.addView(card, cardLp);
         this.reportView = card;
+        updateStage();
     }
 
     /** Writes the run report as a PDF: the order link, the totals, and one row per window. */
@@ -1015,7 +987,7 @@ public class DesktopActivity extends BaseActivity {
         stripParams.setMargins(Ui.dp(this, 3.0f), Ui.dp(this, 3.0f), 0, 0);
         root.addView(strip, stripParams);
 
-        DeskWindow slot = new DeskWindow(ACCOUNT_APP, id, ++this.slotSeq, root, frame, bar);
+        DeskWindow slot = new DeskWindow(id, ++this.slotSeq, root, frame, bar);
         slot.statusView = strip;
         slot.title = "Agent " + agentNo;
         slot.run = true;
@@ -1184,7 +1156,10 @@ public class DesktopActivity extends BaseActivity {
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         this.manager = new LocalActivityManager(this, false);
         this.manager.dispatchCreate(null);
-        setContentView(buildUi());
+        if (pending == null) {
+            runRows.clear();
+        }
+        setContentView(buildScreen());
         Perms.autoAskNotifications(this);
         this.desk.post(new Runnable() {
             @Override
@@ -1197,8 +1172,6 @@ public class DesktopActivity extends BaseActivity {
                 }
                 if (waiting != null) {
                     beginRun(waiting.linkId, waiting.accounts, waiting.url, waiting.atOnce);
-                } else {
-                    openApp(APPS[0]);
                 }
             }
         });
@@ -1216,8 +1189,12 @@ public class DesktopActivity extends BaseActivity {
     public void onResume() {
         super.onResume();
         this.manager.dispatchResume();
+        this.orderForm.activate();
         // A window whose screen finished itself (for example after a sign-out) closes on the desktop too.
         for (DeskWindow win : new ArrayList<>(this.windows)) {
+            if (win.accountId == null) {
+                continue;
+            }
             Activity activity = this.manager.getActivity(win.id);
             if (activity == null || activity.isFinishing()) {
                 removeWindow(win);
@@ -1246,186 +1223,67 @@ public class DesktopActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        // Back from the Computer home screen returns directly to the normal app.
-        // Live account/run windows keep their existing minimize behaviour.
-        DeskWindow top = topVisible();
-        if (top != null && !top.run && top.accountId == null) {
-            finish();
+        if (this.reportView != null) {
+            closeReport();
             return;
         }
+        // Live windows are minimised first; a run is never thrown away by Back.
+        DeskWindow top = topVisible();
         if (top != null) {
             minimize(top);
             return;
         }
-        super.onBackPressed();
+        if (this.activeLinkId != null) {
+            Toast.makeText(this, "A run is going on. Tap Stop to end it.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        finish();
     }
 
     // ---- Layout -----------------------------------------------------------
 
-    /** Keep the desktop canvas in the device's actual dp size so controls retain normal touch targets. */
-    private static final int NAV_DP = 150;
-    /** Height of the compact top navigation bar. */
-    private static final int NAV_BAR_DP = 56;
+    /** The New order form, with the run windows laid over it while a run is going on. */
+    private View buildScreen() {
+        FrameLayout stage = new FrameLayout(this);
+        stage.setBackgroundColor(Ui.color(this, R.color.bg));
 
-    /** Builds the computer section. Any unexpected failure is caught so the app never force-closes on entry. */
-    private View buildUi() {
-        try {
-            return buildUiContent();
-        } catch (Throwable t) {
-            android.util.Log.e("DesktopActivity", "buildUi failed", t);
-            return buildFallbackUi();
-        }
-    }
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(Ui.screenHeader(this, Ui.screenTitle(this, "New order"), this::onBackPressed, null), new LinearLayout.LayoutParams(-1, -2));
+        this.orderForm = new OrderPanelView(this, false);
+        page.addView(this.orderForm, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        stage.addView(page, new FrameLayout.LayoutParams(-1, -1));
 
-    private View buildFallbackUi() {
-        LinearLayout fallback = new LinearLayout(this);
-        fallback.setOrientation(LinearLayout.VERTICAL);
-        fallback.setBackgroundColor(Ui.color(this, R.color.bg));
-        fallback.setGravity(android.view.Gravity.CENTER);
-        int pad = Ui.dp(this, 24);
-        fallback.setPadding(pad, pad, pad, pad);
-        TextView msg = Ui.text(this,
-                "Computer section could not be loaded.\nPlease reopen the app.", 15.0f, R.color.text, false);
-        msg.setGravity(android.view.Gravity.CENTER);
-        fallback.addView(msg, new LinearLayout.LayoutParams(-1, -2));
-        return fallback;
-    }
-
-    private View buildUiContent() {
-        final LinearLayout canvas = new LinearLayout(this);
-        canvas.setOrientation(LinearLayout.VERTICAL);
-        canvas.setBackgroundColor(Ui.color(this, R.color.bg));
-
-        this.canvasView = canvas;
-        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        float density = metrics.density > 0f ? metrics.density : 1f;
-        int canvasW = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
-        int canvasH = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
-
-        // ---- Top navigation bar (minimal) ----
-        LinearLayout navBar = buildNavBar();
-        canvas.addView(navBar, new LinearLayout.LayoutParams(-1, Ui.dp(this, NAV_BAR_DP)));
-
-        // ---- Main area: New Order (prominent). Pending list scrolls inside, Start pinned at bottom. ----
-        LinearLayout main = new LinearLayout(this);
-        main.setOrientation(LinearLayout.VERTICAL);
-        this.orderEntryPanel = buildOrderEntryPanel();
-        main.addView(this.orderEntryPanel, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        canvas.addView(main, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-
-        // ---- Bottom action bar: Order History (the "order" option) + Refresh ----
-        LinearLayout bottomBar = new LinearLayout(this);
-        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        bottomBar.setBackgroundColor(Ui.color(this, R.color.surface));
-        int bpad = Ui.dp(this, 8);
-        bottomBar.setPadding(bpad, 0, bpad, 0);
-        TextView historyBtn = Ui.primaryButton(this, "Order History", R.color.primary);
-        historyBtn.setTextColor(Ui.color(this, R.color.on_primary));
-        historyBtn.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 12)), 12));
-        historyBtn.setMinHeight(Ui.dp(this, 40));
-        historyBtn.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
-        historyBtn.setOnClickListener(v -> showHistoryDialog());
-        bottomBar.addView(historyBtn, new LinearLayout.LayoutParams(0, -2, 1.0f));
-
-        android.widget.ImageButton refreshBtn = new android.widget.ImageButton(this);
-        refreshBtn.setImageResource(R.drawable.ic_refresh);
-        refreshBtn.setContentDescription(getString(R.string.refresh));
-        refreshBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
-        refreshBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-        int rdp = Ui.dp(this, 10.0f);
-        refreshBtn.setPadding(rdp, rdp, rdp, rdp);
-        refreshBtn.setBackground(Ui.ripple(this, null, 22.0f));
-        refreshBtn.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        refreshBtn.setOnClickListener(v -> {
-            refreshOrders();
-            refreshHistory();
-        });
-        LinearLayout.LayoutParams refreshLp = new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f));
-        refreshLp.leftMargin = Ui.dp(this, 8);
-        bottomBar.addView(refreshBtn, refreshLp);
-        canvas.addView(bottomBar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 52)));
-
-        // Desktop work area where run windows open. Hidden until a run starts.
+        // Invisible, not gone: it keeps its size, so the windows can be placed as soon as a run starts.
         this.desk = new FrameLayout(this);
         this.desk.setBackgroundColor(Ui.color(this, R.color.bg));
-        this.desk.setVisibility(View.GONE);
-        canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, Ui.dp(this, 200)));
+        this.desk.setClickable(true);
+        this.desk.setVisibility(View.INVISIBLE);
         this.runBox = buildRunDock();
         this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44), Gravity.BOTTOM));
         this.runBox.setVisibility(View.GONE);
-
-        FrameLayout stage = new FrameLayout(this) {
-            @Override
-            protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-                super.onLayout(changed, left, top, right, bottom);
-                fitCanvas(this, canvas);
-            }
-        };
-        stage.setBackgroundColor(Ui.color(this, R.color.bg));
-        stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasW), Ui.dp(this, canvasH)));
+        stage.addView(this.desk, new FrameLayout.LayoutParams(-1, -1));
         return stage;
     }
 
-    /** Compact top navigation bar: hamburger, computer icon, title, section indicator, refresh, settings. */
-    private LinearLayout buildNavBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Ui.color(this, R.color.surface));
-        int pad = Ui.dp(this, 12.0f);
-        bar.setPadding(pad, 0, pad, 0);
-
-        // Minimal header: just a computer icon and a short title. The hamburger, app
-        // name, section chip and settings were removed so the bar does not eat screen space.
-        ImageView compIcon = Ui.icon(this, R.drawable.ic_desktop, 28, R.color.primary_text);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
-        iconLp.leftMargin = Ui.dp(this, 8.0f);
-        bar.addView(compIcon, iconLp);
-
-        // Short title.
-        TextView title = Ui.text(this, "Computer", Ui.TEXT_TITLE, R.color.text, true);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        titleLp.leftMargin = Ui.dp(this, 8.0f);
-        bar.addView(title, titleLp);
-
-        return bar;
+    /** The work area covers the form only while there is a run or a report to show. */
+    private void updateStage() {
+        boolean busy = this.activeLinkId != null || !this.windows.isEmpty() || this.reportView != null;
+        this.desk.setVisibility(busy ? View.VISIBLE : View.INVISIBLE);
     }
 
 
+    // ---- Layout -----------------------------------------------------------
 
 
-    /**
-     * Keep the desktop canvas at the stage's real size. Scaling the complete canvas to fit
-     * shrinks every label, button and touch target on phones with system-bar insets or a
-     * slightly different aspect ratio. Let the existing weighted layouts use the real
-     * available width and height instead.
-     */
-    private static void fitCanvas(FrameLayout stage, View canvas) {
-        int width = stage.getWidth();
-        int height = stage.getHeight();
-        if (width <= 0 || height <= 0) {
-            return;
-        }
-        ViewGroup.LayoutParams params = canvas.getLayoutParams();
-        if (params != null && (params.width != width || params.height != height)) {
-            params.width = width;
-            params.height = height;
-            canvas.setLayoutParams(params);
-        }
-        canvas.setPivotX(0f);
-        canvas.setPivotY(0f);
-        canvas.setScaleX(1.0f);
-        canvas.setScaleY(1.0f);
-        canvas.setTranslationX(0.0f);
-        canvas.setTranslationY(0.0f);
-    }
 
-    private GradientDrawable panelBackground() {
-        GradientDrawable background = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f));
-        background.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
-        return background;
-    }
+
+
+
+
+
+
+
 
     /** Bottom run dock: a clear live status bar with consistent touch targets and a quiet, rounded surface. */
     private View buildRunDock() {
@@ -1485,713 +1343,25 @@ public class DesktopActivity extends BaseActivity {
     private TextView statQueued;
     private TextView statFollowing;
 
-    /** Left-side order entry panel: compact sections, link + Paste on same line, Start button always visible. */
-    private View buildOrderEntryPanel() {
-        // Panel: fixed form on top, a scroll area for the pending-orders list in the middle,
-        // and the golden Start Order button pinned to the bottom so it is always visible and
-        // always clickable (nothing is pushed below the fold).
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 12);
-        panel.setPadding(pad, pad, pad, pad);
-        panel.setBackgroundColor(Ui.color(this, R.color.surface));
 
-        // Header: plus icon + title.
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        ImageView plusIcon = Ui.icon(this, R.drawable.ic_plus, 24, R.color.primary);
-        LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
-        head.addView(plusIcon, plusLp);
-        TextView title = CardUi.label(this, "New Order", 18.0f, R.color.text, true);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        titleLp.leftMargin = Ui.dp(this, 8.0f);
-        head.addView(title, titleLp);
-        panel.addView(head, lp(-1, -2, 0, 0, 0, 10));
 
-        // Service section.
-        panel.addView(CardUi.label(this, "Service", 12.0f, R.color.muted, true),
-                lp(-1, -2, 0, 8, 0, 6));
-        TextView serviceChip = Ui.pill(this, "Bangladeshi Followers", R.color.primary, R.color.primary_text);
-        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
-        panel.addView(serviceChip, chipLp);
 
-        // Facebook page link + Paste on same line.
-        panel.addView(CardUi.label(this, "Facebook Page Link", 12.0f, R.color.muted, true),
-                lp(-1, -2, 0, 8, 0, 8));
-        LinearLayout linkRow = new LinearLayout(this);
-        linkRow.setOrientation(LinearLayout.HORIZONTAL);
-        linkRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        linkField = new EditText(this);
-        linkField.setHint("https://www.facebook.com/yourpage");
-        linkField.setSingleLine(true);
-        linkField.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        linkField.setTextColor(Ui.color(this, R.color.text));
-        linkField.setHintTextColor(Ui.color(this, R.color.muted));
-        linkField.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
-        linkField.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        linkLp.rightMargin = Ui.dp(this, 8);
-        linkRow.addView(linkField, linkLp);
-        TextView pasteBtn = Ui.tonalButton(this, "Paste");
-        pasteBtn.setMinHeight(Ui.dp(this, 36));
-        pasteBtn.setMinWidth(Ui.dp(this, 64));
-        pasteBtn.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-        pasteBtn.setOnClickListener(v -> pasteFromClipboard());
-        linkRow.addView(pasteBtn, new LinearLayout.LayoutParams(-2, -2));
-        panel.addView(linkRow, lp(-1, -2, 0, 0, 0, 8));
 
-        // Link validation hint (shown when invalid).
-        linkHint = CardUi.label(this, "", 11.0f, R.color.danger, false);
-        linkHint.setVisibility(View.GONE);
-        panel.addView(linkHint, lp(-1, -2, 0, 0, 0, 4));
 
-        // Quantity section.
-        panel.addView(CardUi.label(this, "Quantity (Windows to Open)", 12.0f, R.color.muted, true),
-                lp(-1, -2, 0, 8, 0, 8));
-        qtyField = new EditText(this);
-        qtyField.setHint("All eligible pages");
-        qtyField.setSingleLine(true);
-        qtyField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        qtyField.setTextColor(Ui.color(this, R.color.text));
-        qtyField.setHintTextColor(Ui.color(this, R.color.muted));
-        qtyField.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
-        qtyField.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        panel.addView(qtyField, lp(-1, -2, 0, 0, 0, 8));
 
-        // Eligible pages count hint.
-        eligibleHint = CardUi.label(this, "", 11.0f, R.color.muted, false);
-        panel.addView(eligibleHint, lp(-1, -2, 0, 0, 0, 10));
 
-        // ---- Scrollable middle: Pending Orders ----
-        panel.addView(CardUi.label(this, "Pending Orders", 12.0f, R.color.muted, true),
-                lp(-1, -2, 0, 8, 0, 8));
 
-        pendingCountLabel = CardUi.label(this, "0 pending", 12.0f, R.color.text, true);
-        panel.addView(pendingCountLabel, lp(-1, -2, 0, 0, 0, 6));
 
-        orderList = new LinearLayout(this);
-        orderList.setOrientation(LinearLayout.VERTICAL);
 
-        emptyPending = CardUi.label(this, "No pending orders.", 13.0f, R.color.muted, false);
-        emptyPending.setGravity(android.view.Gravity.CENTER);
 
-        ScrollView orderScroll = new ScrollView(this);
-        orderScroll.setVerticalScrollBarEnabled(false);
-        orderScroll.setFillViewport(true);
-        orderScroll.addView(orderList);
-        orderScroll.addView(emptyPending);
-        panel.addView(orderScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
-        // ---- Start Order button: pinned to the bottom, always visible & clickable ----
-        LinearLayout startWrap = new LinearLayout(this);
-        startWrap.setOrientation(LinearLayout.HORIZONTAL);
-        startWrap.setGravity(android.view.Gravity.END);
-        this.startBtn = Ui.primaryButton(this, "\u25B6  Start Order", R.color.primary);
-        this.startBtn.setTextColor(Ui.color(this, R.color.on_primary));
-        this.startBtn.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 12)), 12));
-        this.startBtn.setMinWidth(Ui.dp(this, 150));
-        this.startBtn.setMinHeight(Ui.dp(this, 44));
-        this.startBtn.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
-        this.startBtn.setOnClickListener(v -> startCurrentOrder());
-        startWrap.addView(this.startBtn, new LinearLayout.LayoutParams(-2, -2));
-        panel.addView(startWrap, lp(-1, -2, 0, 8, 0, 0));
 
-        // Link validation as user types.
-        linkField.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                String t = s == null ? "" : s.toString().trim();
-                if (t.isEmpty()) {
-                    hideLinkHint();
-                } else if (!t.startsWith("http://") && !t.startsWith("https://")) {
-                    showLinkHint("Link must start with http:// or https://");
-                } else {
-                    hideLinkHint();
-                }
-            }
-            @Override public void afterTextChanged(android.text.Editable s) {}
-        });
 
-        // Eligible pages count hint as quantity changes.
-        qtyField.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                updateEligibleHint();
-            }
-            @Override public void afterTextChanged(android.text.Editable s) {}
-        });
 
-        refreshOrders();
-        updateEligibleHint();
-        return panel;
-    }
 
-    private void updateEligibleHint() {
-        if (eligibleHint == null) return;
-        int signed = 0;
-        for (Account a : OwnPages.list(this)) {
-            if (a.signedIn()) signed++;
-        }
-        eligibleHint.setText(signed + " signed-in page" + (signed != 1 ? "s" : "") + " available");
-    }
 
-    private TextView linkHint;
-    private TextView eligibleHint;
-    private TextView pendingCountLabel;
-    private TextView emptyPending;
 
-    private void pasteFromClipboard() {
-        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (cm == null || cm.getPrimaryClip() == null || cm.getPrimaryClip().getItemCount() == 0) {
-            Toast.makeText(this, "Clipboard is empty.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        CharSequence text = cm.getPrimaryClip().getItemAt(0).getText();
-        if (text == null) {
-            Toast.makeText(this, "Nothing to paste.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String s = text.toString().trim();
-        if (s.isEmpty()) {
-            Toast.makeText(this, "Clipboard is empty.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!s.startsWith("http://") && !s.startsWith("https://")) {
-            Toast.makeText(this, "Paste a valid http/https link.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        linkField.setText(s);
-    }
 
-    /** Right-side order history panel: compact header, scrollable order cards. */
-    private View buildOrderHistoryPanel() {
-        ScrollView panel = new ScrollView(this);
-        panel.setVerticalScrollBarEnabled(false);
-        panel.setFillViewport(true);
-        panel.setBackgroundColor(Ui.color(this, R.color.surface));
-        int pad = Ui.dp(this, 12);
-        panel.setPadding(pad, pad, pad, pad);
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-
-        // Header: history icon, title, View All.
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        ImageView histIcon = Ui.icon(this, R.drawable.ic_stat_af, 24, R.color.primary);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
-        head.addView(histIcon, iconLp);
-        TextView title = CardUi.label(this, "Order History", 18.0f, R.color.text, true);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        titleLp.leftMargin = Ui.dp(this, 8.0f);
-        head.addView(title, titleLp);
-        TextView viewAll = Ui.textButton(this, "View All", R.color.primary);
-        viewAll.setOnClickListener(v -> {
-            // View all opens the same history in focus; kept as a no-op refresh here.
-            refreshHistory();
-        });
-        LinearLayout.LayoutParams viewAllLp = new LinearLayout.LayoutParams(-2, -2);
-        head.addView(viewAll, viewAllLp);
-        content.addView(head, lp(-1, -2, 0, 0, 0, 10));
-
-        historyList = new LinearLayout(this);
-        historyList.setOrientation(LinearLayout.VERTICAL);
-        content.addView(historyList, lp(-1, -2, 0, 0, 0, 8));
-
-        emptyHistory = CardUi.label(this, "No order history yet.", 13.0f, R.color.muted, false);
-        emptyHistory.setGravity(android.view.Gravity.CENTER);
-        content.addView(emptyHistory, lp(-1, -2, 0, 10, 0, 0));
-
-        panel.addView(content);
-        panel.requestLayout();
-
-        refreshHistory();
-        return panel;
-    }
-
-    private TextView emptyHistory;
-
-    /** Shows the full Order History in a scrollable dialog, opened from the bottom "Order History" button. */
-    private void showHistoryDialog() {
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 12);
-        content.setPadding(pad, pad, pad, pad);
-        content.setBackgroundColor(Ui.color(this, R.color.surface));
-
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title = CardUi.label(this, "Order History", 18.0f, R.color.text, true);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        head.addView(title, titleLp);
-        TextView close = Ui.textButton(this, "Close", R.color.primary);
-        close.setOnClickListener(v -> dialog.dismiss());
-        head.addView(close, new LinearLayout.LayoutParams(-2, -2));
-        content.addView(head, lp(-1, -2, 0, 0, 0, 8));
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(true);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        List<OrderHistory.Entry> entries;
-        try {
-            entries = OrderHistory.all(this);
-        } catch (RuntimeException ex) {
-            entries = new ArrayList<>();
-        }
-        if (entries.isEmpty()) {
-            TextView empty = CardUi.label(this, "No order history yet.", 13.0f, R.color.muted, false);
-            empty.setGravity(android.view.Gravity.CENTER);
-            content.addView(empty, lp(-1, -2, 0, 8, 0, 0));
-        } else {
-            for (OrderHistory.Entry e : entries) {
-                try {
-                    list.addView(buildHistoryEntry(e), lp(-1, -2, 0, 0, 0, 8));
-                } catch (RuntimeException ex) {
-                    // One bad entry must not take down the whole history screen.
-                    TextView err = CardUi.label(this, "Could not load an order entry.", 11.0f, R.color.danger, false);
-                    list.addView(err, lp(-1, -2, 0, 0, 0, 8));
-                }
-            }
-            content.addView(list, lp(-1, -2, 0, 0, 0, 0));
-        }
-        content.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        dialog.setContentView(content);
-        android.view.Window window = dialog.getWindow();
-        if (window != null) {
-            window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT);
-        }
-        dialog.show();
-    }
-
-    /** Refresh pending orders from disk (newest first). */
-    private void refreshOrders() {
-        if (orderList == null) {
-            return;
-        }
-        orderList.removeAllViews();
-        List<PendingOrderStore.PendingOrder> orders;
-        try {
-            orders = PendingOrderStore.all(this);
-        } catch (RuntimeException ex) {
-            orders = new ArrayList<>();
-        }
-        Collections.reverse(orders);
-        int pendingCount = 0;
-        boolean any = false;
-        for (final PendingOrderStore.PendingOrder o : orders) {
-            any = true;
-            if (PendingOrderStore.STATUS_PENDING.equals(o.status) || PendingOrderStore.STATUS_STARTED.equals(o.status)) {
-                pendingCount++;
-            }
-            try {
-                orderList.addView(buildOrderCard(o), lp(-1, -2, 0, 0, 0, 10));
-            } catch (RuntimeException ex) {
-                TextView bad = CardUi.label(this, "Could not load this order.", 11.0f, R.color.danger, false);
-                orderList.addView(bad, lp(-1, -2, 0, 0, 0, 10));
-            }
-        }
-        if (pendingCountLabel != null) {
-            pendingCountLabel.setText(pendingCount + " pending");
-        }
-        if (emptyPending != null) {
-            emptyPending.setVisibility(any ? View.GONE : View.VISIBLE);
-        }
-    }
-
-    /** Refresh order history from disk (newest first). */
-    private void refreshHistory() {
-        if (historyList == null) {
-            return;
-        }
-        historyList.removeAllViews();
-        List<OrderHistory.Entry> entries;
-        try {
-            entries = OrderHistory.all(this);
-        } catch (RuntimeException ex) {
-            entries = new ArrayList<>();
-        }
-        boolean any = false;
-        for (final OrderHistory.Entry e : entries) {
-            any = true;
-            try {
-                historyList.addView(buildHistoryEntry(e), lp(-1, -2, 0, 0, 0, 10));
-            } catch (RuntimeException ex) {
-                TextView bad = CardUi.label(this, "Could not load this order.", 11.0f, R.color.danger, false);
-                historyList.addView(bad, lp(-1, -2, 0, 0, 0, 10));
-            }
-        }
-        if (emptyHistory != null) {
-            emptyHistory.setVisibility(any ? View.GONE : View.VISIBLE);
-        }
-    }
-
-    /** Compact pending order card: service, link, quantity, status, Start/Remove. */
-    private View buildOrderCard(final PendingOrderStore.PendingOrder o) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)));
-        int p = Ui.dp(this, 10);
-        card.setPadding(p, p, p, p);
-
-        // Top row: service title (left) + status chip (right).
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView service = CardUi.label(this, o.displayTitle(), 13.0f, R.color.text, true);
-        service.setSingleLine(true);
-        service.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        topRow.addView(service, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView statusChip = CardUi.label(this, statusText(o.status), 10.0f,
-                PendingOrderStore.STATUS_PENDING.equals(o.status) ? R.color.warn : R.color.primary, true);
-        statusChip.setBackground(Ui.shape(
-                PendingOrderStore.STATUS_PENDING.equals(o.status) ? R.color.warn_soft : R.color.primary_soft,
-                Ui.dp(this, 8)));
-        statusChip.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
-        topRow.addView(statusChip, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(topRow, new LinearLayout.LayoutParams(-1, -2));
-
-        // Link.
-        TextView link = CardUi.label(this, o.link, 11.0f, R.color.muted, false);
-        link.setSingleLine(true);
-        link.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        card.addView(link, lp(-1, -2, 0, 4, 0, 6));
-
-        // Meta line: quantity + created.
-        TextView meta = CardUi.label(this,
-                "Qty: " + o.quantity + "  ·  " + o.createdAtLabel(),
-                10.0f, R.color.muted, false);
-        card.addView(meta, lp(-1, -2, 0, 0, 0, 8));
-
-        // Actions: Start (if pending) + Remove.
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(android.view.Gravity.END);
-        if (PendingOrderStore.STATUS_PENDING.equals(o.status)) {
-            TextView start = Ui.tonalButton(this, "Start");
-            start.setMinHeight(Ui.dp(this, 32));
-            start.setMinWidth(Ui.dp(this, 64));
-            start.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-            start.setOnClickListener(v -> startPendingOrder(o));
-            actions.addView(start, new LinearLayout.LayoutParams(-2, -2));
-        } else {
-            TextView chip = CardUi.label(this, statusText(o.status), 10.0f, R.color.primary_text, true);
-            chip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 8)));
-            chip.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
-            actions.addView(chip, new LinearLayout.LayoutParams(-2, -2));
-        }
-        TextView remove = Ui.tonalButton(this, "Remove");
-        remove.setMinHeight(Ui.dp(this, 32));
-        remove.setMinWidth(Ui.dp(this, 64));
-        remove.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-        remove.setOnClickListener(v -> {
-            PendingOrderStore.remove(this, o.id);
-            refreshOrders();
-        });
-        actions.addView(remove, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(actions, lp(-1, -2, 0, 0, 0, 0));
-        return card;
-    }
-
-    /** Compact history order card: order number, ID, time, counts, progress bar, status, stop button. */
-    private View buildHistoryEntry(final OrderHistory.Entry e) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)));
-        int p = Ui.dp(this, 10);
-        card.setPadding(p, p, p, p);
-
-        // Top row: order number (left) + status chip (right).
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        String orderNum = e.orderId != null ? e.orderId.replace("AF-", "#") : "#—";
-        TextView orderNumView = CardUi.label(this, orderNum, 13.0f, R.color.text, true);
-        topRow.addView(orderNumView, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        boolean finished = e.finished();
-        boolean running = !finished && e.startedAt > 0;
-        int statusColor = finished ? R.color.success : running ? R.color.primary : R.color.muted;
-        int statusSoft = finished ? R.color.success_soft : running ? R.color.primary_soft : R.color.chip;
-        String statusText = finished ? "Completed" : running ? "Running" : "Stopped";
-        TextView statusChip = CardUi.label(this, statusText, 10.0f, statusColor, true);
-        statusChip.setBackground(Ui.shape(statusSoft, Ui.dp(this, 8)));
-        statusChip.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
-        topRow.addView(statusChip, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(topRow, new LinearLayout.LayoutParams(-1, -2));
-
-        // Order ID + time.
-        LinearLayout metaRow = new LinearLayout(this);
-        metaRow.setOrientation(LinearLayout.HORIZONTAL);
-        metaRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView orderIdView = CardUi.label(this, e.orderId == null ? "—" : e.orderId, 10.0f, R.color.muted, false);
-        orderIdView.setSingleLine(true);
-        metaRow.addView(orderIdView, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        java.text.SimpleDateFormat timeFmt = new java.text.SimpleDateFormat("dd MMM, HH:mm", java.util.Locale.US);
-        String timeStr = e.startedAt > 0 ? timeFmt.format(new java.util.Date(e.startedAt)) : "—";
-        TextView timeView = CardUi.label(this, timeStr, 10.0f, R.color.muted, false);
-        LinearLayout.LayoutParams timeLp = new LinearLayout.LayoutParams(-2, -2);
-        timeLp.leftMargin = Ui.dp(this, 8);
-        metaRow.addView(timeView, timeLp);
-        card.addView(metaRow, lp(-1, -2, 0, 6, 0, 6));
-
-        // Counts row: Total / Opened / Failed / Remaining.
-        int total = e.total;
-        int opened = e.opened;
-        int failed = e.failed;
-        int remaining = Math.max(0, total - opened - failed);
-        LinearLayout countsRow = new LinearLayout(this);
-        countsRow.setOrientation(LinearLayout.HORIZONTAL);
-        countsRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        countsRow.addView(countPill("Total", String.valueOf(total), R.color.text), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        countsRow.addView(countPill("Opened", String.valueOf(opened), R.color.success), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        countsRow.addView(countPill("Failed", String.valueOf(failed), R.color.danger), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        countsRow.addView(countPill("Remaining", String.valueOf(remaining), R.color.warn), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        card.addView(countsRow, lp(-1, -2, 0, 6, 0, 8));
-
-        // Progress bar.
-        int progress = total <= 0 ? 0 : Math.round(100f * opened / Math.max(1, total));
-        LinearLayout progressRow = new LinearLayout(this);
-        progressRow.setOrientation(LinearLayout.HORIZONTAL);
-        progressRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView progressLabel = CardUi.label(this, "Progress", 10.0f, R.color.muted, false);
-        progressRow.addView(progressLabel, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout progressTrack = new LinearLayout(this);
-        progressTrack.setOrientation(LinearLayout.HORIZONTAL);
-        progressTrack.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 4.0f)));
-        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(0, Ui.dp(this, 6.0f), 1.0f);
-        trackLp.leftMargin = Ui.dp(this, 8);
-        progressRow.addView(progressTrack, trackLp);
-        View progressFill = new View(this);
-        progressFill.setBackground(Ui.shape(Ui.color(this, running ? R.color.success : R.color.primary), Ui.dp(this, 4.0f)));
-        float fraction = total <= 0 ? 0f : Math.min(1f, opened / (float) total);
-        progressTrack.addView(progressFill, new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, fraction)));
-        progressTrack.addView(new View(this), new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, 1f - fraction)));
-        card.addView(progressRow, lp(-1, -2, 0, 0, 0, 8));
-
-        // Bottom actions: Stop button (running only) + details.
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(android.view.Gravity.END);
-        if (running) {
-            TextView stopBtn = Ui.textButton(this, "Stop", R.color.danger);
-            stopBtn.setOnClickListener(v -> stopOrder(e.orderId));
-            actions.addView(stopBtn, new LinearLayout.LayoutParams(-2, -2));
-        }
-        TextView details = Ui.textButton(this, "Details", R.color.primary);
-        details.setOnClickListener(v -> Toast.makeText(this, "Order details: " + e.orderId, Toast.LENGTH_SHORT).show());
-        actions.addView(details, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(actions, lp(-1, -2, 0, 0, 0, 0));
-        return card;
-    }
-
-    /** Compact count pill: label + value in a soft rounded chip. */
-    private LinearLayout countPill(String label, String value, int colorRes) {
-        LinearLayout pill = new LinearLayout(this);
-        pill.setOrientation(LinearLayout.VERTICAL);
-        pill.setGravity(android.view.Gravity.CENTER);
-        TextView valueView = CardUi.label(this, value, 12.0f, colorRes, true);
-        pill.addView(valueView, new LinearLayout.LayoutParams(-2, -2));
-        TextView labelView = CardUi.label(this, label, 9.0f, R.color.muted, true);
-        pill.addView(labelView, new LinearLayout.LayoutParams(-2, -2));
-        return pill;
-    }
-
-    /** Stop a single running order: closes its windows, updates status, does not affect other orders. */
-    private void stopOrder(final String orderId) {
-        if (orderId == null) {
-            return;
-        }
-        // Confirmation dialog.
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.addView(Ui.text(this, "Stop Order?", 16.0f, R.color.text, true));
-        TextView msg = Ui.text(this, "This will stop the windows for order " + orderId + ". Other orders keep running.", 13.0f, R.color.muted, false);
-        msg.setLineSpacing(0.0f, 1.2f);
-        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(-1, -2);
-        msgLp.topMargin = Ui.dp(this, 8.0f);
-        box.addView(msg, msgLp);
-        final android.app.Dialog[] holder = new android.app.Dialog[1];
-        TextView cancel = Ui.textButton(this, "Cancel", R.color.muted);
-        cancel.setOnClickListener(v -> { if (holder[0] != null) holder[0].dismiss(); });
-        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(-1, -2);
-        cancelLp.topMargin = Ui.dp(this, 10.0f);
-        box.addView(cancel, cancelLp);
-        TextView confirm = Ui.textButton(this, "Stop", R.color.danger);
-        confirm.setOnClickListener(v -> {
-            doStopOrder(orderId);
-            if (holder[0] != null) holder[0].dismiss();
-        });
-        LinearLayout.LayoutParams confirmLp = new LinearLayout.LayoutParams(-1, -2);
-        confirmLp.topMargin = Ui.dp(this, 8.0f);
-        box.addView(confirm, confirmLp);
-        holder[0] = Ui.modal(this, box);
-    }
-
-    private void doStopOrder(final String orderId) {
-        // Mark all windows belonging to this order as done/stopped.
-        boolean anyStopped = false;
-        for (DeskWindow win : new ArrayList<>(this.windows)) {
-            if (win.run && win.linkId != null && win.linkId.equals(orderId) && !win.runDone) {
-                win.runDone = true;
-                win.runFailed = "stopped";
-                addRunRow(win, "Stopped", "Manually stopped.");
-                releaseRunSlot(win);
-                anyStopped = true;
-            }
-        }
-        if (anyStopped) {
-            checkBatch();
-            refreshTaskbar();
-        }
-        // Update pending order status.
-        PendingOrderStore.PendingOrder o = PendingOrderStore.find(this, orderId);
-        if (o != null && !PendingOrderStore.STATUS_COMPLETED.equals(o.status)) {
-            PendingOrderStore.markFinished(this, orderId, o.opened, o.failed);
-            refreshOrders();
-        }
-        // Mark matching unfinished history entry as finished.
-        OrderHistory.markFinished(this, orderId, o == null ? 0 : o.opened, o == null ? 0 : o.failed);
-        refreshHistory();
-        Toast.makeText(this, "Order " + orderId + " stopped.", Toast.LENGTH_SHORT).show();
-    }
-
-    private String statusText(String status) {
-        if (PendingOrderStore.STATUS_PENDING.equals(status)) return "Pending";
-        if (PendingOrderStore.STATUS_STARTED.equals(status)) return "Started";
-        if (PendingOrderStore.STATUS_COMPLETED.equals(status)) return "Completed";
-        if (PendingOrderStore.STATUS_CANCELLED.equals(status)) return "Cancelled";
-        return status;
-    }
-
-    /** Start the order from the form: read link + quantity, create pending order, launch the run. */
-    private void startCurrentOrder() {
-        String link = linkField == null ? null : linkField.getText().toString().trim();
-        if (link == null || link.isEmpty()) {
-            showLinkHint("Paste a Facebook page link first.");
-            Toast.makeText(this, "Paste a Facebook page link first.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (!link.startsWith("http://") && !link.startsWith("https://")) {
-            showLinkHint("Link must start with http:// or https://");
-            Toast.makeText(this, "Link must start with http:// or https://", Toast.LENGTH_LONG).show();
-            return;
-        }
-        hideLinkHint();
-        int quantity = 0;
-        if (qtyField != null) {
-            String s = qtyField.getText().toString().trim();
-            if (!s.isEmpty()) {
-                try {
-                    quantity = Integer.parseInt(s);
-                } catch (NumberFormatException ignored) {
-                    quantity = 0;
-                }
-            }
-        }
-        List<Account> pool = new ArrayList<>();
-        for (Account a : OwnPages.list(this)) {
-            if (a.signedIn()) {
-                pool.add(a);
-            }
-        }
-        if (pool.isEmpty()) {
-            Toast.makeText(this, "No signed-in page to run. Check the accounts first.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        int want = quantity > 0 ? quantity : pool.size();
-        List<Account> chosen = new ArrayList<>();
-        for (int i = 0; i < pool.size() && chosen.size() < want; i++) {
-            chosen.add(pool.get(i));
-        }
-        if (chosen.isEmpty()) {
-            Toast.makeText(this, "No eligible pages for this order.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String orderId = PendingOrderStore.add(this, "Bangladeshi Followers", link, quantity);
-        PendingOrderStore.PendingOrder o = PendingOrderStore.find(this, orderId);
-        // Only commit the order as started once the run is actually queued. If startRun returns
-        // false (no desktop, or no eligible accounts), the pending order is removed so it is not
-        // left stuck in "started" state.
-        boolean started = startRun(o.id, chosen, link, quantity);
-        if (!started) {
-            PendingOrderStore.remove(this, orderId);
-            Toast.makeText(this, "Could not start the run. Try again.", Toast.LENGTH_SHORT).show();
-            refreshOrders();
-            return;
-        }
-        PendingOrderStore.markStarted(this, o.id, quantity, idsOf(chosen));
-        OrderHistory.create(this, o.id, o.service, link, "", quantity);
-        linkField.setText("");
-        qtyField.setText("");
-        refreshOrders();
-        refreshHistory();
-        int windows = chosen.size();
-        Toast.makeText(this, "Opening " + windows + " window" + (windows == 1 ? "" : "s") + " for this order...", Toast.LENGTH_LONG).show();
-    }
-
-    private void showLinkHint(String msg) {
-        if (linkHint != null) {
-            linkHint.setText(msg);
-            linkHint.setVisibility(View.VISIBLE);
-        }
-    }
-
-    private void hideLinkHint() {
-        if (linkHint != null) {
-            linkHint.setVisibility(View.GONE);
-        }
-    }
-
-    /** Start a pending order card: pick eligible signed-in pages and launch the run. */
-    private void startPendingOrder(final PendingOrderStore.PendingOrder o) {
-        List<Account> pool = new ArrayList<>();
-        for (Account a : OwnPages.list(this)) {
-            if (a.signedIn()) {
-                pool.add(a);
-            }
-        }
-        if (pool.isEmpty()) {
-            Toast.makeText(this, "No signed-in page to run. Check the accounts first.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        int want = o.quantity > 0 ? o.quantity : pool.size();
-        List<Account> chosen = new ArrayList<>();
-        for (int i = 0; i < pool.size() && chosen.size() < want; i++) {
-            chosen.add(pool.get(i));
-        }
-        if (chosen.isEmpty()) {
-            Toast.makeText(this, "No eligible pages for this order.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // Only commit the order as started once the run is actually queued. If startRun returns
-        // false (no desktop, or no eligible accounts), the pending order is removed so it is not
-        // left stuck in "started" state.
-        boolean started = startRun(o.id, chosen, o.link, o.atOnce);
-        if (!started) {
-            PendingOrderStore.remove(this, o.id);
-            Toast.makeText(this, "Could not start the run. Try again.", Toast.LENGTH_SHORT).show();
-            refreshOrders();
-            return;
-        }
-        PendingOrderStore.markStarted(this, o.id, o.atOnce, idsOf(chosen));
-        OrderHistory.create(this, o.id, o.service, o.link, "", o.quantity);
-        refreshOrders();
-        refreshHistory();
-        int windows = chosen.size();
-        Toast.makeText(this, "Opening " + windows + " window" + (windows == 1 ? "" : "s") + " for this order...", Toast.LENGTH_LONG).show();
-    }
-
-    private List<String> idsOf(List<Account> accounts) {
-        List<String> ids = new ArrayList<>();
-        for (Account a : accounts) {
-            ids.add(a.id);
-        }
-        return ids;
-    }
 
 
     /** Scales the run dock with the real landscape area, keeping it slim on every screen size. */
@@ -2317,40 +1487,8 @@ public class DesktopActivity extends BaseActivity {
         return value;
     }
 
-    private View actionButton(int iconRes, CharSequence text, View.OnClickListener listener) {
-        LinearLayout pill = new LinearLayout(this);
-        pill.setOrientation(LinearLayout.HORIZONTAL);
-        pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 12.0f), 0);
-        pill.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconRes);
-        icon.setImageTintList(ColorStateList.valueOf(Ui.color(this, R.color.text)));
-        pill.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 18.0f), Ui.dp(this, 18.0f)));
-        TextView label = new TextView(this);
-        label.setText(text);
-        label.setTextColor(Ui.color(this, R.color.text));
-        label.setTextSize(13.0f);
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
-        labelParams.leftMargin = Ui.dp(this, 10.0f);
-        pill.addView(label, labelParams);
-        pill.setClickable(true);
-        pill.setOnClickListener(v -> {
-            Haptics.click(v);
-            listener.onClick(v);
-        });
-        return pill;
-    }
 
-    private LinearLayout.LayoutParams pillParams() {
-        return pillParams(this.sideScale);
-    }
 
-    private LinearLayout.LayoutParams pillParams(float scale) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, Ui.dp(this, 42.0f * scale));
-        params.bottomMargin = Ui.dp(this, 6.0f * scale);
-        return params;
-    }
 
     /** Last time the low-memory warning was shown, so it does not repeat every refresh while memory stays low. */
     private long lastMemoryWarningAt;
@@ -2404,7 +1542,7 @@ public class DesktopActivity extends BaseActivity {
             this.restoreButton.setVisibility(anyMinimized ? View.VISIBLE : View.GONE);
         }
         if (this.runBox != null) {
-            boolean show = this.activeLinkId != null || !this.windows.isEmpty() || !runRows.isEmpty();
+            boolean show = this.activeLinkId != null || !this.windows.isEmpty();
             if (show && this.runBox.getVisibility() != View.VISIBLE) {
                 this.runBox.setAlpha(0f);
                 this.runBox.setTranslationY(-Ui.dp(this, 14.0f));
@@ -2418,6 +1556,7 @@ public class DesktopActivity extends BaseActivity {
             }
             if (show) this.runBox.bringToFront();
         }
+        updateStage();
     }
 
     /** Brings every minimised window back. */
@@ -2500,221 +1639,9 @@ public class DesktopActivity extends BaseActivity {
 
     // ---- Windows ----------------------------------------------------------
 
-    private void openApp(App app) {
-        DeskWindow existing = find(app.type);
-        if (existing != null) {
-            if (app.tab != null && !app.tab.equals(existing.app.tab)) {
-                // The Accounts and Pages views share one activity, but remain separate desktop destinations.
-                removeWindow(existing);
-            } else {
-                focus(existing);
-                return;
-            }
-        }
-        openWindow(app);
-    }
 
-    private DeskWindow find(Class<?> type) {
-        for (DeskWindow win : this.windows) {
-            if (win.app.type == type) {
-                return win;
-            }
-        }
-        return null;
-    }
 
-    private void openWindow(App app) {
-        // Only one main screen is open at a time: the previous one is removed when another is opened.
-        for (DeskWindow w : new ArrayList<>(this.windows)) {
-            if (!w.run && w.accountId == null && w.app.type != app.type) {
-                removeWindow(w);
-            }
-        }
-        Intent intent = new Intent(this, app.type);
-        if (app.tab != null) {
-            intent.putExtra("tab", app.tab);
-        }
-        openWindowWith(app, intent, getString(app.titleRes));
-    }
 
-    private DeskWindow openWindowWith(App app, Intent intent, CharSequence windowTitle) {
-        String id = "win" + (++this.sequence);
-        intent.putExtra("winId", id);
-        Window window = this.manager.startActivity(id, intent);
-        if (window == null) {
-            // The window's activity did not start (it may have finished at once): nothing to show, nothing to track.
-            return null;
-        }
-        View content = window.getDecorView();
-        ViewGroup oldParent = (ViewGroup) content.getParent();
-        if (oldParent != null) {
-            oldParent.removeView(content);
-        }
-
-        final FrameLayout root = new FrameLayout(this);
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable border = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 14.0f));
-        border.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline_strong));
-        column.setBackground(border);
-        column.setClipToOutline(true);
-
-        final TextView title = new TextView(this);
-        title.setText(windowTitle);
-        boolean accountWindow = intent.hasExtra("accountId");
-        title.setTextColor(Ui.color(this, accountWindow ? R.color.primary_text : R.color.text));
-        title.setTextSize(14.0f);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        title.setSingleLine(true);
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        // Account windows use the same restrained warm accent as the rest of the workspace.
-        title.setBackground(Ui.shape(Ui.color(this, accountWindow ? R.color.primary_light : R.color.chip), 0.0f));
-        title.setPadding(Ui.dp(this, 10.0f), 0, Ui.dp(this, 6.0f), 0);
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.addView(title, new LinearLayout.LayoutParams(0, -1, 1.0f));
-
-        final FrameLayout frame = new FrameLayout(this) {
-            @Override
-            public boolean onInterceptTouchEvent(MotionEvent ev) {
-                // Any touch on the window brings it to the front, whatever the screen does with it.
-                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                    focusFrom(this);
-                }
-                return false;
-            }
-        };
-        frame.addView(content, new FrameLayout.LayoutParams(-1, -1));
-
-        if (intent.hasExtra("accountId")) {
-            // Account windows get the flag button: marks the page as having a problem.
-            bar.addView(windowButton(R.drawable.ic_flag, false, new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    DeskWindow win = findById(root);
-                    if (win != null && win.accountId != null) {
-                        flagAccount(win.accountId);
-                        if (win.run) {
-                            // A problem page is flagged and closed; the batch goes on without it.
-                            removeWindow(win);
-                        }
-                    }
-                }
-            }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
-        }
-        if (accountWindow) {
-            bar.addView(windowButton(R.drawable.ic_refresh, false, new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    DeskWindow win = findById(root);
-                    if (win != null) {
-                        reloadWindow(win);
-                    }
-                }
-            }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
-        }
-        // Main screens have no minimise or close buttons: opening another screen replaces them.
-        // Account windows keep both.
-        if (accountWindow) {
-            bar.addView(windowButton(R.drawable.ic_minimize, false, new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    DeskWindow win = findById(root);
-                    if (win != null) {
-                        minimize(win);
-                    }
-                }
-            }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
-            bar.addView(windowButton(R.drawable.ic_close, true, new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    DeskWindow win = findById(root);
-                    if (win != null) {
-                        removeWindow(win);
-                    }
-                }
-            }), new LinearLayout.LayoutParams(Ui.dp(this, WIN_SLOT_DP), -1));
-        }
-        bar.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View view) {
-                DeskWindow win = findById(root);
-                if (win != null) {
-                    showWindowMenu(win, view);
-                }
-                return true;
-            }
-        });
-        bar.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f)));
-        if (accountWindow) {
-            // Account windows have no title bar: the page's own header is shown in full. The three
-            // buttons float as a small pill at the bottom-right corner of the card.
-            title.setVisibility(View.GONE);
-            bar.setBackground(Ui.shape(android.graphics.Color.argb(200, 10, 14, 22), Ui.dp(this, 14.0f)));
-            bar.setPadding(Ui.dp(this, 4.0f), 0, Ui.dp(this, 4.0f), 0);
-            FrameLayout.LayoutParams pill = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 32.0f), Gravity.BOTTOM | Gravity.END);
-            pill.setMargins(0, 0, Ui.dp(this, 8.0f), Ui.dp(this, 8.0f));
-            bar.setLayoutParams(pill);
-        }
-
-        if (!accountWindow && !"order".equals(app.tab)) {
-            // The Dashboard has no title bar of its own: its heading is inside the page.
-            column.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 40.0f)));
-        }
-        column.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        root.addView(column, new FrameLayout.LayoutParams(-1, -1));
-        TextView strip = null;
-        if (accountWindow) {
-            root.addView(bar);
-            // The buttons always match the window: they grow with it and shrink with it.
-            root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                @Override
-                public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                    if (r - l != or - ol || b - t != ob - ot) {
-                        fitWindowButtons(bar, r - l, b - t);
-                    }
-                }
-            });
-            strip = new TextView(this);
-            strip.setSingleLine(true);
-            strip.setEllipsize(TextUtils.TruncateAt.END);
-            strip.setTextSize(9.0f);
-            strip.setTypeface(null, android.graphics.Typeface.BOLD);
-            strip.setGravity(Gravity.CENTER_VERTICAL);
-            strip.setBackground(Ui.shape(android.graphics.Color.argb(240, 8, 12, 20), Ui.dp(this, 6.0f)));
-            FrameLayout.LayoutParams stripParams = new FrameLayout.LayoutParams(-2, Ui.dp(this, 16.0f), Gravity.TOP | Gravity.START);
-            stripParams.setMargins(Ui.dp(this, 3.0f), Ui.dp(this, 3.0f), 0, 0);
-            root.addView(strip, stripParams);
-            final TextView label = strip;
-            root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                @Override
-                public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                    if (r - l != or - ol || b - t != ob - ot) {
-                        fitAgentLabel(label, r - l, b - t);
-                    }
-                }
-            });
-        }
-
-        DeskWindow win = new DeskWindow(app, id, ++this.slotSeq, root, frame, bar);
-        win.statusView = strip;
-        win.title = windowTitle;
-        win.intent = intent;
-        // Identify browser windows before the first layout pass, so their WebViews are never
-        // repeatedly resized during an entry animation.
-        win.accountId = accountWindow ? intent.getStringExtra("accountId") : null;
-        this.windows.add(win);
-        this.desk.addView(root, new FrameLayout.LayoutParams(0, 0));
-        // Embedded browser windows appear at their final bounds: scaling them while their
-        // WebView is starting makes first touch coordinates and rendering feel unstable.
-        root.setAlpha(1f);
-        root.setScaleX(1f);
-        root.setScaleY(1f);
-        focus(win);
-        tile();
-        return win;
-    }
 
 
     /** Destroys and relaunches the embedded activity in place: a true reload, not a soft refresh. */
@@ -2945,7 +1872,6 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    private static final App ACCOUNT_APP = new App(AccountWebActivity.class, 0, null, R.drawable.ic_s_user);
 
     /** A run window whose page has no Follow button: the page is flagged and the window closes. */
     static void flagRunWindow(final String winId, final String accountId, final String reason, final int runGeneration) {
@@ -3193,114 +2119,30 @@ public class DesktopActivity extends BaseActivity {
         win.shownH = height;
     }
 
-    /**
-     * Lays the open windows out side by side, in the order they were opened. Each one is a phone-shaped
-     * card. The row is centred; when the cards would not all fit, every card shrinks by the same amount.
-     */
-    /** Landscape proportion of a main screen window (New order, Accounts, Settings, ...). */
-    private static final float BIG_RATIO = 1.6f;
     /** Windows glide between places only when there are this many windows or fewer. */
     private static final int ANIMATE_MAX_WINDOWS = 6;
 
-    /**
-     * Lays the open windows out. Main screens (New order, Accounts, Settings, ...) are large landscape
-     * windows on the left. Account windows are phone-shaped cards in a row on the right, in the order
-     * they were opened. When there are many, the cards shrink so that all of them stay visible.
-     */
+    /** Lays the run windows out as phone-shaped cards above the run bar. */
     private void tile() {
-        boolean sideways = false;
-        int navMin = Ui.dp(this, NAV_DP);
-        int ctlMin = 0;
         int dockH = this.runBox != null && this.runBox.getVisibility() == View.VISIBLE ? this.runBox.getMeasuredHeight() : 0;
         int deskH = Math.max(1, this.desk.getHeight() - dockH);
-        // Sideways, the window area can use everything the side panels do not need at their smallest.
-        int deskW = sideways ? this.canvasView.getWidth() - navMin - ctlMin : this.desk.getWidth();
+        int deskW = this.desk.getWidth();
         if (deskW <= 0 || deskH <= 0) {
             return;
         }
-        int runNow = runWindowCount();
-        if (runNow > 0 && this.lastRunCount == 0) {
-            // Pages started: they take the whole display and the menu closes to its slim rail.
-            for (DeskWindow win : this.windows) {
-                if (!win.run && !win.minimized) {
-                    win.minimized = true;
-                    win.root.setVisibility(View.GONE);
-                }
-            }
-        } else if (runNow == 0 && this.lastRunCount > 0 && this.activeLinkId == null && !this.reportPending) {
-            // The run is over and its report is closed: the Dashboard comes back.
-            boolean back = false;
-            for (DeskWindow win : this.windows) {
-                if (!win.run && win.minimized) {
-                    win.minimized = false;
-                    win.root.setVisibility(View.VISIBLE);
-                    back = true;
-                }
-            }
-            if (!back && find(MainActivity.class) == null) {
-                this.desk.post(() -> openApp(APPS[0]));
-            }
-        }
-        // Between two batches of one run there is no window for a moment: the run is still going.
-        if (runNow > 0 || this.activeLinkId == null) {
-            this.lastRunCount = runNow;
-        }
-        List<DeskWindow> apps = new ArrayList<>();
         List<DeskWindow> runs = new ArrayList<>();
         for (DeskWindow win : this.windows) {
             if (!win.minimized) {
-                (win.run ? runs : apps).add(win);
+                runs.add(win);
             }
         }
-        // Controls are docked below the running windows; they do not occupy a side rail.
-        Collections.sort(apps, (a, b) -> a.slot - b.slot);
         Collections.sort(runs, (a, b) -> a.slot - b.slot);
-
         int margin = Ui.dp(this, 12.0f);
         int gap = Ui.dp(this, 8.0f);
-        int availW = Math.max(1, deskW - 2 * margin);
-        int availH = Math.max(1, deskH - 2 * margin);
-        boolean both = !apps.isEmpty() && !runs.isEmpty();
-        int runsW = runs.isEmpty() ? 0 : (both ? (int) (availW * 0.38f) : availW);
-        int appsW = availW - (both ? runsW + gap : runsW);
-        int runsX = margin + (both ? appsW + gap : 0);
-
-        tileMain(apps, margin, margin, Math.max(1, appsW), availH, gap);
-        tileCards(runs, runsX, margin, Math.max(1, runsW), availH, gap);
-        // No side rail is used in the desktop layout.
+        tileCards(runs, margin, margin, Math.max(1, deskW - 2 * margin), Math.max(1, deskH - 2 * margin), gap);
     }
 
-    /**
-     * Sets the window area to the width it uses. The side panels keep their compact width.
-     */
-    /** Main screens: one fills the area; several share it in a grid, each kept landscape. */
-    private void tileMain(List<DeskWindow> list, int x0, int y0, int w, int h, int gap) {
-        int n = list.size();
-        if (n == 0) {
-            return;
-        }
-        if (n == 1) {
-            place(list.get(0), x0, y0, w, h);
-            return;
-        }
-        int cols = n <= 4 ? 2 : 3;
-        int rows = (n + cols - 1) / cols;
-        int cellW = Math.max(1, (w - (cols - 1) * gap) / cols);
-        int cellH = Math.max(1, (h - (rows - 1) * gap) / rows);
-        for (int i = 0; i < n; i++) {
-            int r = i / cols;
-            int c = i % cols;
-            int fw = cellW;
-            int fh = Math.round(fw / BIG_RATIO);
-            if (fh > cellH) {
-                fh = cellH;
-                fw = Math.round(fh * BIG_RATIO);
-            }
-            int x = x0 + c * (cellW + gap) + (cellW - fw) / 2;
-            int y = y0 + r * (cellH + gap) + (cellH - fh) / 2;
-            place(list.get(i), x, y, fw, fh);
-        }
-    }
+
 
     /**
      * Account windows: phone-shaped cards in a grid that fills the area. The number of columns is chosen
@@ -3549,9 +2391,4 @@ public class DesktopActivity extends BaseActivity {
         return null;
     }
 
-    private LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int b) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
-        p.setMargins(Ui.dp(this, l), Ui.dp(this, t), Ui.dp(this, r), Ui.dp(this, b));
-        return p;
-    }
 }

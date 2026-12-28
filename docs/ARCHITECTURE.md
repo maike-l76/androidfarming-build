@@ -20,7 +20,7 @@ This guide maps the app's code by sector so a new developer can find the right f
 | `SplashActivity.java` | Starts the normal portrait application. |
 | `OnboardingActivity.java` | First-run setup; returns to the normal application. |
 | `MainActivity.java` | Normal-mode home for Accounts and Pages, with navigation to Account Check and Settings. |
-| `DesktopActivity.java` | The separate Landscape-only Computer section: New Order, run dock and account/page windows. |
+| `DesktopActivity.java` | The Landscape-only Computer section: New order form, run dock and run windows. |
 | `ModeSwitch.java` | Opens Computer above the normal activity stack; Back returns to the same normal screen. |
 | `BaseActivity.java` | Parent of most activities: locale refresh, system bars, `NetGuard` attach. |
 | `NetGuard.java` | Full-screen "No internet connection" overlay; blocks taps while offline. |
@@ -56,7 +56,8 @@ This guide maps the app's code by sector so a new developer can find the right f
 
 | File | Role |
 |---|---|
-| `OrderPanelView.java` | The New order page (link, quantity, page checklist/run sheet) and order history (Restart, Remove followers). |
+| `OrderPanelView.java` | The New order form (Computer section) and the order history (Restart, Remove followers). |
+| `HistoryActivity.java` | Order history screen, opened from the logo menu. |
 | `RunStore.java` | Run state: start, finish, `forgetFollow`. |
 | `BatchGate.java` | Limits how many windows run at once. |
 | `FollowSpeed.java` | Timing of follow steps. |

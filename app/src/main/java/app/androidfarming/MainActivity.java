@@ -47,9 +47,7 @@ public class MainActivity extends BaseActivity {
     private View emptyView;
     private ImageButton linkIcon;
     private LinearLayout list;
-    private OrderPanelView orderView;
     private View listScroll;
-    private boolean orderActive;
     private int markedCount;
     private EditText searchBox;
     private String pageQuery = "";
@@ -147,9 +145,9 @@ public class MainActivity extends BaseActivity {
             this.pendingCredentials = findSaved(bundle.getString(STATE_PENDING_CREDENTIALS));
         }
         DriveSync.startPeriodic(this);
-        this.tab = DesktopActivity.isOpen() ? "order" : "accounts";
+        this.tab = "accounts";
         String startTab = getIntent() == null ? null : getIntent().getStringExtra("tab");
-        if ("accounts".equals(startTab) || "pages".equals(startTab) || ("order".equals(startTab) && DesktopActivity.isOpen())) {
+        if ("accounts".equals(startTab) || "pages".equals(startTab)) {
             this.tab = startTab;
         }
         setContentView(buildUi());
@@ -169,7 +167,6 @@ public class MainActivity extends BaseActivity {
     public void onResume() {
         super.onResume();
         this.opening = false;
-        this.orderActive = false;
         try {
             refresh();
         } catch (RuntimeException e) {
@@ -223,7 +220,6 @@ public class MainActivity extends BaseActivity {
         menuButton.setClickable(true);
         menuButton.setFocusable(true);
         menuButton.setContentDescription("Open navigation menu");
-        menuButton.setVisibility(DesktopActivity.isOpen() ? View.GONE : View.VISIBLE);
         ImageView logo = new ImageView(this);
         Ui.setPrimaryLogo(logo, this);
         FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34), Gravity.CENTER);
@@ -239,7 +235,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        this.titleView = Ui.text(this, getString(DesktopActivity.isOpen() ? R.string.desk_new_order : R.string.app_name),
+        this.titleView = Ui.text(this, getString(R.string.app_name),
                 Ui.TEXT_HEADLINE, R.color.text, true);
         this.titleView.setSingleLine(true);
         this.titleView.setEllipsize(TextUtils.TruncateAt.END);
@@ -256,13 +252,8 @@ public class MainActivity extends BaseActivity {
         this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
         header.addView(this.headerUpdateChip, new LinearLayout.LayoutParams(-2, -2));
 
-        // The Computer workspace is intentionally chrome-free: use every vertical pixel for the order workspace.
-        boolean computerMode = DesktopActivity.isOpen();
-        header.setVisibility(computerMode ? View.GONE : View.VISIBLE);
         screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 68)));
-        View headerDivider = Ui.divider(this);
-        headerDivider.setVisibility(computerMode ? View.GONE : View.VISIBLE);
-        screen.addView(headerDivider);
+        screen.addView(Ui.divider(this));
 
         // The existing tab state (accounts/pages) is kept; the old tab strip was never shown.
 
@@ -304,10 +295,6 @@ public class MainActivity extends BaseActivity {
         emptyLp.topMargin = Ui.dp(this, 44);
         content.addView(this.emptyView, emptyLp);
         this.listScroll = scroll;
-
-        this.orderView = new OrderPanelView(this);
-        this.orderView.setVisibility(View.GONE);
-        screen.addView(this.orderView, new LinearLayout.LayoutParams(-1, 0, 1));
 
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
@@ -431,6 +418,8 @@ public class MainActivity extends BaseActivity {
             closeDrawer();
             ModeSwitch.to(MainActivity.this, true);
         });
+        addDrawerItem(menu, R.drawable.ic_stat_af, "Order history", () ->
+                openDrawerActivity(new Intent(this, HistoryActivity.class)));
         addDrawerItem(menu, R.drawable.ic_account_check, getString(R.string.account_check), () ->
                 openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
 
@@ -806,26 +795,9 @@ public class MainActivity extends BaseActivity {
     }
 
     public void refresh() {
-        // Desktop: the text is made larger once the new views are built (posted, so they exist by then).
-        this.listScroll.post(new Runnable() {
-            @Override
-            public void run() {
-                enlargeForDesktop(getWindow().getDecorView());
-            }
-        });
         this.wideViews.clear();
-        boolean smm = "order".equals(this.tab);
-        this.listScroll.setVisibility(smm ? 8 : 0);
-        this.orderView.setVisibility(smm ? 0 : 8);
-        this.bottomBar.setVisibility(smm ? 8 : 0);
-        if (smm) {
-            if (!this.orderActive) {
-                this.orderActive = true;
-                this.orderView.activate();
-            }
-            return;
-        }
-        this.orderActive = false;
+        this.listScroll.setVisibility(View.VISIBLE);
+        this.bottomBar.setVisibility(View.VISIBLE);
         // The numbering check reads the account file, so it runs in the background; the list refreshes only if it changed.
         final AccountStore store = this.store;
         BgWork.run(new Runnable() {
@@ -2494,21 +2466,4 @@ public class MainActivity extends BaseActivity {
         }
     }
 
-    /** Desktop windows are read from further away, so the text is made 20% larger, once per view. */
-    private void enlargeForDesktop(View view) {
-        if (!DesktopActivity.isOpen() || view == null) {
-            return;
-        }
-        if (view instanceof TextView && !"big".equals(view.getTag())) {
-            TextView t = (TextView) view;
-            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.getTextSize());
-            t.setTag("big");
-        }
-        if (view instanceof android.view.ViewGroup) {
-            android.view.ViewGroup group = (android.view.ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                enlargeForDesktop(group.getChildAt(i));
-            }
-        }
-    }
 }

@@ -78,6 +78,9 @@
             android:screenOrientation="sensorLandscape"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"/>
         <activity
+            android:name="app.androidfarming.HistoryActivity"
+            android:exported="false"/>
+        <activity
             android:name="app.androidfarming.MainActivity"
             android:exported="false"
             android:launchMode="singleTop"
