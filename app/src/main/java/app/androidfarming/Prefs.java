@@ -274,7 +274,7 @@ public final class Prefs {
         sp(context).edit().putBoolean(TOUR_SEEN, z).apply();
     }
 
-    /** Legacy compatibility only. Ordinary app sections always use normal portrait. */
+    /** Saved application-wide display mode inherited by every top-level app screen. */
     public static boolean landscape(Context context) {
         return sp(context).getBoolean(LANDSCAPE, false);
     }
