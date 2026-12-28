@@ -2081,14 +2081,14 @@ public class MainActivity extends BaseActivity {
         View divider = new View(this);
         divider.setBackgroundColor(Ui.color(this, R.color.outline));
         LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(this, 1.0f)));
-        dividerParams.topMargin = Ui.dp(this, 7.0f);
+        dividerParams.topMargin = Ui.dp(this, 4.0f);
         card.addView(divider, dividerParams);
         TextView footer = Ui.text(this, text, Ui.TEXT_CAPTION, color, false);
         footer.setLineSpacing(0.0f, 1.25f);
-        footer.setMaxLines(2);
+        footer.setMaxLines(1);
         footer.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
-        footerParams.topMargin = Ui.dp(this, 4.0f);
+        footerParams.topMargin = Ui.dp(this, 2.0f);
         card.addView(footer, footerParams);
     }
 
