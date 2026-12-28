@@ -10,9 +10,9 @@ tap(){ xy=$(dump | tr '>' '\n' | grep -m1 -E "text=\"[^\"]*$1[^\"]*\"" | sed -E 
 adb shell am start -W -n $P/.DesktopActivity; shot computer 6
 tap 'facebook.com'; sleep 1; adb shell input text 'https://www.facebook.com/testpage'; sleep 1; adb shell input keyevent 66; sleep 2
 shot typed 2
-adb shell input keyevent 111; sleep 2
+adb shell input keyevent 4; sleep 2
 shot nokeyboard 1
-tap 'Start '; shot running 4
+tap 'Start '; shot running 6
 shot running2 25
 shot later 90
 adb shell input keyevent BACK; sleep 2
