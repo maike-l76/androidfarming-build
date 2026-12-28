@@ -57,12 +57,12 @@ public class SplashActivity extends BaseActivity {
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         super.onCreate(bundle);
         FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setBackgroundResource(R.drawable.ic_launcher_bg);
+        frameLayout.setBackgroundColor(Ui.color(this, R.color.bg));
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setGravity(1);
         ImageView imageView = new ImageView(this);
-        imageView.setImageResource(R.drawable.ic_launcher_af);
+        Ui.setPrimaryLogo(imageView, this);
         linearLayout.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 104.0f), Ui.dp(this, 104.0f)));
         TextView text = Ui.text(this, getString(R.string.app_name), Ui.TEXT_SCREEN, R.color.text, true);
         text.setLetterSpacing(0.02f);
@@ -105,7 +105,7 @@ public class SplashActivity extends BaseActivity {
 
     public void next() {
         if (!isFinishing()) {
-            startActivity(new Intent(this, MainActivity.class));
+            startActivity(new Intent(this, OrderPageActivity.class));
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             finish();
         }
