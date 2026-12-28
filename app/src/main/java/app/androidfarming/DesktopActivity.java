@@ -110,6 +110,8 @@ public class DesktopActivity extends BaseActivity {
     private int lastTileCardW = 0;
     private int lastTileCardH = 0;
     private int lastTileN = 0;
+    private int lastTileAreaW = 0;
+    private int lastTileAreaH = 0;
     /** The desktop that is open now, so the New order screen can start runs on it. */
     private static DesktopActivity current;
 
@@ -2127,7 +2129,8 @@ public class DesktopActivity extends BaseActivity {
 
     /** Lays the run windows out as phone-shaped cards above the run bar. */
     private void tile() {
-        int dockH = this.runBox != null && this.runBox.getVisibility() == View.VISIBLE ? this.runBox.getMeasuredHeight() : 0;
+        // The bar's fixed height: it may not be measured yet on the first pass.
+        int dockH = this.runBox != null && this.runBox.getVisibility() == View.VISIBLE ? Ui.dp(this, 44) : 0;
         int deskH = Math.max(1, this.desk.getHeight() - dockH);
         int deskW = this.desk.getWidth();
         if (deskW <= 0 || deskH <= 0) {
@@ -2162,7 +2165,10 @@ public class DesktopActivity extends BaseActivity {
         }
         // Recalculate card size only when the count grew (new windows opened). When a window
         // closes, the remaining windows keep their size so nothing suddenly expands.
-        boolean grew = n > lastTileN || lastTileCardW == 0 || lastTileCardH == 0;
+        boolean grew = n > lastTileN || lastTileCardW == 0 || lastTileCardH == 0
+                || w != lastTileAreaW || h != lastTileAreaH;
+        lastTileAreaW = w;
+        lastTileAreaH = h;
         int cols;
         int cardW;
         int cardH;
