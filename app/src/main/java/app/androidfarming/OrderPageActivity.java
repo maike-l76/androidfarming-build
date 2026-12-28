@@ -102,7 +102,7 @@ public final class OrderPageActivity extends BaseActivity {
         header.addView(profileButton, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 44.0f)));
 
         ImageButton historyButton = Ui.iconButton(this, R.drawable.ic_history, R.string.order_history, R.color.text);
-        historyButton.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
+        historyButton.setOnClickListener(v -> Navigation.openHistory(this));
         header.addView(historyButton, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 44.0f)));
 
         root.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 54.0f)));
