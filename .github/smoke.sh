@@ -5,11 +5,13 @@ adb root; sleep 5; adb wait-for-device
 adb logcat -c
 dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
 shot(){ sleep "$2"; adb exec-out screencap -p > smoke/$1.png; dump > smoke/$1.xml; echo "== $1"; grep -o 'text="[^"]\+"' smoke/$1.xml | tr '\n' ' '; echo
-  convert smoke/$1.png -resize 900x900 -quality 55 smoke/$1.jpg; echo "B64 $1 $(base64 -w0 smoke/$1.jpg)" ; }
+  python3 -c "from PIL import Image; i=Image.open('smoke/$1.png').convert('RGB'); i.thumbnail((900,900)); i.save('smoke/$1.jpg', quality=55)"; echo "B64 $1 $(base64 -w0 smoke/$1.jpg)" ; }
 tap(){ xy=$(dump | tr '>' '\n' | grep -m1 -E "text=\"[^\"]*$1[^\"]*\"" | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/'); set -- $xy; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); }
 adb shell am start -W -n $P/.DesktopActivity; shot computer 6
 tap 'facebook.com'; sleep 1; adb shell input text 'https://www.facebook.com/testpage'; sleep 1; adb shell input keyevent 66; sleep 2
 shot typed 2
+adb shell input keyevent 111; sleep 2
+shot nokeyboard 1
 tap 'Start '; shot running 4
 shot running2 25
 shot later 90
