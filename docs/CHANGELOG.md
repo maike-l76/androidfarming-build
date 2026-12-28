@@ -1,5 +1,18 @@
 # Android Farming: changelog
 
+## 1.10.426
+
+- Fix stale subsection state when switching between Accounts and Pages; Accounts always returns to its Accounts section and Pages to its normal Pages view.
+- Keep saved pages visible even when their owning login is disabled, with a clear notice that those pages cannot be opened until the owner is enabled.
+- When every regular page is under Repair, explain how to reach the Repair tab instead of leaving an apparently empty Pages section.
+- Protect Accounts / Pages rendering with a diagnostic fallback: unexpected view-rendering errors are recorded in Settings > Last error and the screen offers a retry instead of remaining blank.
+- Simplify the main header to the app name, navigation menu and header-only profile action; remove the brand mark and version chip from this header.
+- Remove Application Profile from the drawer and Landscape side rail; keep it accessible from the header profile icon.
+- Remove Order History from the Landscape side rail while retaining its entry in the navigation drawer.
+- Remove the separate Check for updates row from Settings; version/update access remains outside Settings.
+- Preserve account/session/database data, Auto Clicker, and the existing cross-process floating-window scheduler.
+
+
 ## 1.10.425
 
 - Keep incomplete saved account records visible in Accounts instead of filtering them out of the account list.
