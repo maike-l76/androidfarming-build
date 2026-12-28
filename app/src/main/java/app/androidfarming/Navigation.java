@@ -32,6 +32,27 @@ public final class Navigation {
         from.startActivity(intent);
     }
 
+    public static void openHistory(Activity from) {
+        openSingle(from, HistoryActivity.class);
+    }
+
+    public static void openAccountCheck(Activity from) {
+        openSingle(from, AccountCheckActivity.class);
+    }
+
+    public static void openSettings(Activity from) {
+        openSingle(from, SettingsActivity.class);
+    }
+
+    private static void openSingle(Activity from, Class<? extends Activity> screen) {
+        if (from == null || from.isFinishing()) {
+            return;
+        }
+        Intent intent = new Intent(from, screen);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        from.startActivity(intent);
+    }
+
     public static void openProfile(Activity from) {
         if (from == null || from.isFinishing()) {
             return;
