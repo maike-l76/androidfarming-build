@@ -76,3 +76,25 @@ PR #81 adds common navigation, Normal/Landscape mode selection and immersive ful
 ## Release gate
 
 A successful compile is not acceptance. Do not claim Android 17 device validation, data preservation on upgrade, Auto Clicker regression success, or zero ANRs until those tests are actually performed on a device or an equivalent verified test environment.
+
+
+## Follow-up finding and fixes (1.10.426 candidate)
+
+### A7 — Pages can be hidden by the disabled-owner filter
+
+In the Pages branch, `MainActivity.refresh()` originally removed every page for which `pageUnderDisabled(all, page)` returned true before building the visible page list. If all saved pages belonged to disabled login records, none of those page cards were rendered. The revised implementation keeps those saved records visible and labels the owner-disabled state; execution remains blocked by the existing run/open guards.
+
+### A8 — Main tab switching retained stale subsection state
+
+The Accounts list is sectioned (Accounts, Safe area, Disabled, Servers, Repair). The previous `switchMainTab()` and `onNewIntent()` retained `activeSection` and `repairMode`, so returning to Accounts or Pages could land in a previously selected empty subview. Both tab entry paths now reset the corresponding filters.
+
+### A9 — Rendering failure could leave a blank list
+
+The original renderer removed every list child before building the next collection. A runtime exception during card/group construction could therefore leave the screen blank. The new wrapper records a redacted diagnostic and displays a retryable error state; the underlying error is available in Settings > Last error.
+
+### Requested navigation cleanup
+
+- Main header contains app name, navigation control and the header-only profile entry; no logo or version chip.
+- Profile removed from drawer and Landscape rail.
+- History removed from Landscape rail but retained in the drawer.
+- Settings no longer contains a separate update-check row.
