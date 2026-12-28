@@ -184,48 +184,6 @@ public final class PendingOrderStore {
         apply(c, edit);
     }
 
-    /** Fetch pending orders JSON from a URL and replace the local list (runs off the UI thread). */
-    public static void syncFromUrl(final Context c, final String url) {
-        BgWork.run(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    java.net.URL u = new java.net.URL(url);
-                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection) u.openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(10000);
-                    conn.setReadTimeout(10000);
-                    conn.connect();
-                    if (conn.getResponseCode() != 200) {
-                        conn.disconnect();
-                        return;
-                    }
-                    java.io.InputStream in = conn.getInputStream();
-                    java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
-                    byte[] tmp = new byte[1024];
-                    int r;
-                    while ((r = in.read(tmp)) > 0) {
-                        buf.write(tmp, 0, r);
-                    }
-                    in.close();
-                    conn.disconnect();
-                    String json = buf.toString(java.nio.charset.StandardCharsets.UTF_8);
-                    org.json.JSONObject root = new org.json.JSONObject(json);
-                    org.json.JSONArray arr = root.optJSONArray("orders");
-                    List<PendingOrder> incoming = new ArrayList<>();
-                    if (arr != null) {
-                        for (int i = 0; i < arr.length(); i++) {
-                            incoming.add(fromJson(arr.getJSONObject(i)));
-                        }
-                    }
-                    replaceAll(c, incoming);
-                } catch (Throwable ignored) {
-                    // Best effort; silent failure keeps existing orders.
-                }
-            }
-        });
-    }
-
     // ---------- persistence ----------
 
     private interface Edit {
