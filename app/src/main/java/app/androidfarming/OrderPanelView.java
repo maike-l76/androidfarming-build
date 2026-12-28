@@ -62,8 +62,10 @@ final class OrderPanelView extends ScrollView {
     private EditText linksField;
     private TextView linkNote;
     private TextView pagesSummary;
-    private TextView windowCount;
+    private EditText windowCount;
+    private EditText sourceCountField;
     private TextView windowNote;
+    private boolean updatingCountFields;
     private TextView placeBtn;
     private int windows;
     private int available = -1;
@@ -87,7 +89,7 @@ final class OrderPanelView extends ScrollView {
 
         content = new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 12.0f);
+        int pad = Ui.dp(host, 8.0f);
         content.setPadding(pad, pad, pad, pad);
         addView(content, new ScrollView.LayoutParams(-1, -2));
 
@@ -145,26 +147,25 @@ final class OrderPanelView extends ScrollView {
         pagesSummary.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 8.0f), Ui.dp(host, 12.0f), Ui.dp(host, 8.0f));
         windowCard.addView(pagesSummary, lp(-1, -2, 0, 0, 0, 8));
 
-        LinearLayout stepper = new LinearLayout(host);
-        stepper.setGravity(Gravity.CENTER_VERTICAL);
-        TextView minus = Ui.tonalButton(host, "\u2212");
-        minus.setContentDescription("One window less");
-        minus.setOnClickListener(v -> setWindows(windows - 1));
-        stepper.addView(minus, new LinearLayout.LayoutParams(Ui.dp(host, 56.0f), -2));
-        windowCount = Ui.text(host, "0", 30.0f, R.color.text, true);
-        windowCount.setGravity(Gravity.CENTER);
-        stepper.addView(windowCount, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        TextView plus = Ui.tonalButton(host, "+");
-        plus.setContentDescription("One window more");
-        plus.setOnClickListener(v -> setWindows(windows + 1));
-        stepper.addView(plus, new LinearLayout.LayoutParams(Ui.dp(host, 56.0f), -2));
-        TextView all = Ui.tonalButton(host, "All");
-        all.setContentDescription("Every ready page");
-        all.setOnClickListener(v -> setWindows(available));
-        LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(-2, -2);
-        allLp.leftMargin = Ui.dp(host, 8.0f);
-        stepper.addView(all, allLp);
-        windowCard.addView(stepper, lp(-1, -2, 0, 0, 0, 6));
+        LinearLayout counts = new LinearLayout(host);
+        counts.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout pageCountBox = new LinearLayout(host);
+        pageCountBox.setOrientation(LinearLayout.VERTICAL);
+        pageCountBox.addView(CardUi.label(host, "Source pages", 12.0f, R.color.muted, true), lp(-1, -2, 0, 0, 0, 4));
+        sourceCountField = numberField("1");
+        sourceCountField.setHint("Pages");
+        pageCountBox.addView(sourceCountField, lp(-1, -2, 0, 0, 8, 0));
+        counts.addView(pageCountBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        LinearLayout windowCountBox = new LinearLayout(host);
+        windowCountBox.setOrientation(LinearLayout.VERTICAL);
+        windowCountBox.addView(CardUi.label(host, "Windows at once", 12.0f, R.color.muted, true), lp(-1, -2, 0, 0, 0, 4));
+        windowCount = numberField("1");
+        windowCount.setHint("Windows");
+        windowCountBox.addView(windowCount, lp(-1, -2, 8, 0, 0, 0));
+        counts.addView(windowCountBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        windowCard.addView(counts, lp(-1, -2, 0, 0, 0, 6));
+        sourceCountField.addTextChangedListener(watcher(this::updateCountUi));
+        windowCount.addTextChangedListener(watcher(this::updateCountUi));
 
         windowNote = Ui.text(host, "", 12.0f, R.color.muted, false);
         windowCard.addView(windowNote, lp(-1, -2, 0, 0, 0, 0));
@@ -193,7 +194,7 @@ final class OrderPanelView extends ScrollView {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(host, 16.0f));
-        int pad = Ui.dp(host, 14.0f);
+        int pad = Ui.dp(host, 10.0f);
         card.setPadding(pad, pad, pad, pad);
         card.addView(fieldLabel(number + ". " + title), lp(-1, -2, 0, 0, 0, 10));
         return card;
@@ -223,7 +224,7 @@ final class OrderPanelView extends ScrollView {
         LinearLayout pane = new LinearLayout(host);
         pane.setOrientation(LinearLayout.VERTICAL);
         pane.setBackground(Ui.card(host, 16.0f));
-        int panelPad = Ui.dp(host, 16.0f);
+        int panelPad = Ui.dp(host, 12.0f);
         pane.setPadding(panelPad, panelPad, panelPad, panelPad);
 
         TextView historyTitle = CardUi.label(host, "Order history", 20.0f, R.color.text, true);
@@ -288,26 +289,46 @@ final class OrderPanelView extends ScrollView {
                 : done > 0 ? done + " page(s) already done for this link. They will not open again."
                 : "Link looks good.");
         linkNote.setTextColor(Ui.color(host, !raw.isEmpty() && !valid ? R.color.danger : R.color.muted));
-        // Until the user picks a number, every ready page is selected.
-        setWindowsShown(chosenByUser ? windows : available);
-    }
-
-    private void setWindows(int value) {
-        chosenByUser = true;
-        setWindowsShown(value);
-    }
-
-    private void setWindowsShown(int value) {
-        windows = available == 0 ? 0 : Math.max(1, Math.min(value, available));
+        if (!chosenByUser) {
+            sourcePages = available;
+            windows = Math.min(6, available);
+        } else {
+            sourcePages = Math.min(sourcePages, available);
+            windows = Math.min(windows, sourcePages);
+        }
+        updatingCountFields = true;
+        sourceCountField.setText(String.valueOf(sourcePages));
         windowCount.setText(String.valueOf(windows));
-        int limit = simultaneousLimit();
-        windowNote.setText(windows > limit
-                ? "This phone opens " + limit + " at a time; the rest open one by one automatically."
-                : windows > 0 ? "All " + windows + " open together." : "Sign in to an account first.");
-        boolean ready = windows > 0 && singleLink(linksField.getText().toString());
+        updatingCountFields = false;
+        updateCountUi();
+    }
+
+    private int sourcePages;
+
+    /** Validates both numeric limits without silently increasing either user-selected value. */
+    private void updateCountUi() {
+        if (updatingCountFields || sourceCountField == null || windowCount == null || placeBtn == null) {
+            return;
+        }
+        int pageValue = intOf(sourceCountField, -1);
+        int windowValue = intOf(windowCount, -1);
+        boolean pageValid = pageValue >= 1 && pageValue <= available;
+        boolean windowValid = windowValue >= 1 && windowValue <= pageValue;
+        boolean validLink = singleLink(linksField.getText().toString());
+        boolean ready = validLink && pageValid && windowValid;
+        if (pageValid) sourcePages = pageValue;
+        if (windowValid) windows = windowValue;
+        windowNote.setText(!pageValid
+                ? "Enter 1 to " + available + " source pages."
+                : !windowValid
+                ? "Enter 1 to " + pageValue + " windows."
+                : windowValue > simultaneousLimit()
+                ? "Your selected " + windowValue + " windows will open together; high counts may use more memory."
+                : windowValue + (windowValue == 1 ? " window will open at once." : " windows will open at once."));
         placeBtn.setEnabled(ready);
         placeBtn.setAlpha(ready ? 1.0f : 0.5f);
-        placeBtn.setText(windows > 0 ? "\u25B6  Start " + windows + (windows == 1 ? " window" : " windows") : "Start");
+        placeBtn.setText(ready ? "\u25B6  Start " + pageValue + " pages / " + windowValue + " windows" : "Start");
+        if (ready) chosenByUser = true;
     }
 
     /** How many windows may be live at once without running the phone out of memory. */
@@ -393,8 +414,18 @@ final class OrderPanelView extends ScrollView {
                     : "Every page is already opened for this link.", Toast.LENGTH_SHORT).show();
             return;
         }
-        int count = Math.max(1, Math.min(windows, pool.size()));
-        runOwn(url, safe, new ArrayList<>(pool.subList(0, count)), Math.min(count, simultaneousLimit()),
+        int pageCount = intOf(sourceCountField, -1);
+        int windowCountValue = intOf(windowCount, -1);
+        if (pageCount < 1 || pageCount > pool.size() || windowCountValue < 1 || windowCountValue > pageCount) {
+            Toast.makeText(host, "Check the source-page and window counts.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Keep the exact user-selected concurrency. Show a warning rather than silently reducing it.
+        if (windowCountValue > simultaneousLimit()) {
+            Toast.makeText(host, "Opening " + windowCountValue + " windows as selected. Heavy pages may slow the device.",
+                    Toast.LENGTH_LONG).show();
+        }
+        runOwn(url, safe, new ArrayList<>(pool.subList(0, pageCount)), windowCountValue,
                 SERVICE_NAME, null, null);
     }
 
@@ -423,11 +454,11 @@ final class OrderPanelView extends ScrollView {
         }
         linksField.setText("");
         chosenByUser = false;
-        startLinkRun(link.id, title != null ? title : link.display(), safe, chosen, atOnce, batch, whatsapp);
+        startLinkRun(link.id, title != null ? title : link.display(), safe, chosen, atOnce, batch, whatsapp, false);
     }
 
     /** Starts a run of the chosen pages for a link. Used by Start and by Restart. */
-    private void startLinkRun(String linkId, String title, String url, List<Account> chosen, int atOnce, String batch, String whatsapp) {
+    private void startLinkRun(String linkId, String title, String url, List<Account> chosen, int atOnce, String batch, String whatsapp, boolean resume) {
         Prefs.setLinkHeld(host, linkId, false);
         Prefs.setStoppedIds(host, linkId, new java.util.HashSet<String>());
         // A batch carries its own window count in the run (atOnce); the saved float setting is left as it is.
@@ -463,7 +494,10 @@ final class OrderPanelView extends ScrollView {
         String wa = whatsapp == null || whatsapp.length() == 0 ? null : whatsapp;
         // No message is sent here: the WhatsApp button in History lets the user send it themselves,
         // whenever they choose to, with the order id already filled in.
-        OrderHistory.Entry order = OrderHistory.create(host, linkId, finalTitle, url, wa, run[0]);
+        OrderHistory.Entry order = resume ? OrderHistory.resume(host, linkId) : null;
+        if (order == null) {
+            order = OrderHistory.create(host, linkId, finalTitle, url, wa, run[0]);
+        }
         DesktopActivity.launchRun(host, linkId, chosen, url, atOnce);
         String orderTag = order == null ? "" : " (" + order.orderId + ")";
         Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(atOnce, run[0])) + orderTag, Toast.LENGTH_SHORT).show();
@@ -817,6 +851,7 @@ final class OrderPanelView extends ScrollView {
         int target = opened + left;
         // Pages of the list that this link has not opened yet: the ones "Open more" can take.
         int available = OpenedStore.pending(r.linkId, openedIds, pages).size();
+        if (order != null) available = Math.min(available, Math.max(0, order.total - opened));
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(r.started));
 
         LinearLayout actions = new LinearLayout(host);
@@ -824,7 +859,7 @@ final class OrderPanelView extends ScrollView {
         if (order != null && WhatsAppNotify.has(order.whatsapp)) {
             actions.addView(whatsappButton(order, r.title, done, opened), lp(-2, -2, 0, 0, 16, 0));
         }
-        if (available > 0 && !held) {
+        if (available > 0 && !held && r.notified) {
             // Restart takes every page this link has not followed yet, the skipped ones included.
             TextView more = Ui.textButton(host, "Restart (" + available + ")", R.color.primary);
             more.setOnClickListener(v -> showRestartDialog(r));
@@ -1362,20 +1397,21 @@ final class OrderPanelView extends ScrollView {
     /** Restart: only the pages this link has not opened yet. */
     private void showRestartDialog(final RunStore.Run r) {
         List<Account> pool = runPool(r.linkId);
-        if (pool.isEmpty()) {
-            Toast.makeText(host, "Every page is already opened for this link. Use Reset to open them again.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String lastWhatsapp = null;
-        for (OrderHistory.Entry e : OrderHistory.all(host)) {
-            if (r.linkId.equals(e.linkId) && WhatsAppNotify.has(e.whatsapp)) {
-                lastWhatsapp = e.whatsapp;
-                break;
+        OrderHistory.Entry prior = orderFor(r);
+        if (prior != null) {
+            int remaining = Math.max(0, prior.total - OpenedStore.opened(host, r.linkId).size());
+            if (remaining < pool.size()) {
+                pool = new ArrayList<>(pool.subList(0, remaining));
             }
         }
-        final String carryWhatsapp = lastWhatsapp;
-        showRunSheet("Restart run", r.url, pool, pool.size(), pageStats(r.linkId), (chosen, atOnce) ->
-                startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, chosen, atOnce, null, carryWhatsapp));
+        if (pool.isEmpty()) {
+            Toast.makeText(host, "Every selected source page is already complete.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String lastWhatsapp = prior == null ? null : prior.whatsapp;
+        int atOnce = Math.max(1, Math.min(r.atOnce, pool.size()));
+        // Restart is a one-tap resume: retain the same order record and launch only unfinished pages.
+        startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, pool, atOnce, null, lastWhatsapp, true);
     }
 
     private static String pageLabel(Account a) {
@@ -1437,7 +1473,7 @@ final class OrderPanelView extends ScrollView {
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
         e.setTextColor(Ui.color(host, R.color.text));
         e.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
-        int p = Ui.dp(host, 14.0f);
+        int p = Ui.dp(host, 9.0f);
         e.setPadding(p, p, p, p);
         return e;
     }

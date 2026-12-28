@@ -255,6 +255,32 @@ final class OrderHistory {
     }
 
     /**
+     * Reopens the latest order record for a stopped run without allocating a second order id.
+     * The original progress and total are retained; only the run timestamp/status is refreshed.
+     */
+    static Entry resume(Context context, final String linkId) {
+        final Entry[] found = new Entry[1];
+        edit(context.getApplicationContext(), new Edit() {
+            @Override
+            public boolean apply(Loaded loaded) {
+                Entry best = null;
+                for (Entry e : loaded.list) {
+                    if (linkId.equals(e.linkId) && (best == null || e.startedAt > best.startedAt)) {
+                        best = e;
+                    }
+                }
+                if (best == null) return false;
+                best.startedAt = System.currentTimeMillis();
+                best.finishedAt = 0L;
+                best.failed = 0;
+                found[0] = best;
+                return true;
+            }
+        });
+        return found[0];
+    }
+
+    /**
      * Marks the most recent unfinished order of this link as finished, with its final counts.
      * Returns the updated entry (so the caller can read its order id and WhatsApp number), or
      * null when there was no matching unfinished order (an order started before this history
@@ -276,7 +302,8 @@ final class OrderHistory {
                 if (best == null) {
                     return false;
                 }
-                best.opened = opened;
+                // OpenedStore is the durable cross-run record; keep completed pages from earlier resumes.
+                best.opened = Math.max(opened, OpenedStore.saved(context, linkId).size());
                 best.failed = failed;
                 best.finishedAt = System.currentTimeMillis();
                 found[0] = best;

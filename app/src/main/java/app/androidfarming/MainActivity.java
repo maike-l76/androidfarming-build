@@ -207,7 +207,7 @@ public class MainActivity extends BaseActivity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
         header.setBackgroundColor(Ui.color(this, R.color.surface));
-        header.setPadding(Ui.contentInset(this), Ui.dp(this, 6), Ui.contentInset(this), Ui.dp(this, 6));
+        header.setPadding(Ui.contentInset(this), Ui.dp(this, 4), Ui.contentInset(this), Ui.dp(this, 4));
 
         this.backButton = plainIcon(R.drawable.ic_back, R.string.back, v -> exitAccount());
         this.backButton.setVisibility(View.GONE);
@@ -222,13 +222,13 @@ public class MainActivity extends BaseActivity {
         menuButton.setContentDescription("Open navigation menu");
         ImageView logo = new ImageView(this);
         Ui.setPrimaryLogo(logo, this);
-        FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34), Gravity.CENTER);
+        FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30), Gravity.CENTER);
         menuButton.addView(logo, logoInside);
 
         // Keep the brand mark clean: the logo itself opens the navigation drawer.
         menuButton.setOnClickListener(v -> toggleDrawer());
         Ui.pressFeedback(menuButton);
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 50), Ui.dp(this, 50));
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42));
         logoLp.rightMargin = Ui.dp(this, 6);
         header.addView(menuButton, logoLp);
 
@@ -248,11 +248,11 @@ public class MainActivity extends BaseActivity {
         // Version + update status shown inside the app header, visible as soon as the app opens.
         this.headerUpdateChip = Ui.text(this, "Version " + AppUpdate.installed(this), Ui.TEXT_CAPTION, R.color.muted, false);
         this.headerUpdateChip.setSingleLine(true);
-        this.headerUpdateChip.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
+        this.headerUpdateChip.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
         this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
         header.addView(this.headerUpdateChip, new LinearLayout.LayoutParams(-2, -2));
 
-        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 68)));
+        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 58)));
         screen.addView(Ui.divider(this));
 
         // The existing tab state (accounts/pages) is kept; the old tab strip was never shown.
@@ -274,7 +274,7 @@ public class MainActivity extends BaseActivity {
         this.searchBox.setTextColor(Ui.color(this, R.color.text));
         this.searchBox.setHintTextColor(Ui.color(this, R.color.muted));
         this.searchBox.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_M), Ui.RADIUS_M));
-        this.searchBox.setPadding(Ui.dp(this, 16.0f), 0, Ui.dp(this, 16.0f), 0);
+        this.searchBox.setPadding(Ui.dp(this, 12.0f), 0, Ui.dp(this, 12.0f), 0);
         this.searchBox.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int st, int before, int count) {}
@@ -283,7 +283,7 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.refresh();
             }
         });
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44));
         searchLp.bottomMargin = Ui.dp(this, 12);
         content.addView(this.searchBox, searchLp);
 
@@ -303,21 +303,21 @@ public class MainActivity extends BaseActivity {
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setGravity(Gravity.CENTER_HORIZONTAL);
         bottom.setBackgroundColor(Ui.color(this, R.color.surface));
-        bottom.setPadding(Ui.contentInset(this), Ui.dp(this, 8), Ui.contentInset(this), Ui.dp(this, 8));
+        bottom.setPadding(Ui.contentInset(this), Ui.dp(this, 6), Ui.contentInset(this), Ui.dp(this, 6));
         View topDivider = Ui.divider(this);
         bottom.addView(topDivider, new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(this, 1.0f))));
         this.addButton = Ui.primaryButton(this, "", R.color.primary);
         this.addButton.setTextSize(Ui.TEXT_BODY);
-        this.addButton.setMinHeight(Ui.dp(this, 52.0f));
+        this.addButton.setMinHeight(Ui.dp(this, 46.0f));
         this.addButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         this.addButton.setElevation(Ui.dp(this, 2.0f));
         this.addButton.setClipToOutline(true);
         Ui.roundOutline(this.addButton, 16.0f);
         this.addButton.setOnClickListener(v -> onAdd());
-        bottom.addView(this.addButton, new LinearLayout.LayoutParams(-1, Ui.dp(this, 52)));
+        bottom.addView(this.addButton, new LinearLayout.LayoutParams(-1, Ui.dp(this, 46)));
         TextView copyright = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
         copyright.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams copyrightLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 22));
+        LinearLayout.LayoutParams copyrightLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 18));
         copyrightLp.topMargin = Ui.dp(this, 4);
         bottom.addView(copyright, copyrightLp);
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));

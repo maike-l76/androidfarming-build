@@ -1,5 +1,14 @@
 # Android Farming: changelog
 
+## 1.10.420
+
+- Replace the New Order plus/minus window stepper with direct numeric inputs for source-page count and simultaneous floating-window count; validate both ranges and never silently exceed the selected counts.
+- Keep the requested simultaneous window count instead of silently reducing it to a device estimate; show a memory caution for unusually high counts.
+- Make Order History Restart a one-tap resume into the Computer section, reuse the existing order id, retain its original total and cumulative completed-page progress, and reopen only pages not recorded as completed.
+- Preserve the run's previous window concurrency on Restart and prevent Restart from being offered while that run is still active.
+- Compact the Computer order form, history panel, main header, account cards and Settings rows while keeping existing account/session and Auto Clicker behavior unchanged.
+
+
 ## 1.10.413
 
 - Simplify the app around the main job: removed the Work Place links and Own services screens and their menu entries.

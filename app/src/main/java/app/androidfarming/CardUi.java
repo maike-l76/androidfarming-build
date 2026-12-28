@@ -87,8 +87,8 @@ public final class CardUi {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setMinimumHeight(Ui.dp(context, 88.0f));
-        linearLayout.setPadding(Ui.dp(context, 16.0f), Ui.dp(context, 14.0f), Ui.dp(context, 14.0f), Ui.dp(context, 14.0f));
+        linearLayout.setMinimumHeight(Ui.dp(context, 72.0f));
+        linearLayout.setPadding(Ui.dp(context, 12.0f), Ui.dp(context, 10.0f), Ui.dp(context, 12.0f), Ui.dp(context, 10.0f));
         if (z2) {
             GradientDrawable shape = Ui.shape(Ui.color(context, R.color.primary_soft), Ui.dp(context, Ui.RADIUS_CARD));
             shape.setStroke(Ui.dp(context, 2.0f), Ui.color(context, R.color.primary));
