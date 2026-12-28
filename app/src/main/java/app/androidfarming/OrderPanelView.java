@@ -18,6 +18,7 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -63,7 +64,6 @@ final class OrderPanelView extends ScrollView {
     private TextView pagesSummary;
     private TextView windowCount;
     private TextView windowNote;
-    private LinearLayout quickRow;
     private TextView placeBtn;
     private int windows;
     private int available = -1;
@@ -121,9 +121,16 @@ final class OrderPanelView extends ScrollView {
         linksField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         linksField.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         linksField.addTextChangedListener(watcher(this::refresh));
+        linksField.setOnEditorActionListener((v, action, event) -> {
+            hideKeyboard();
+            return true;
+        });
         linkCard.addView(linksField, lp(-1, -2, 0, 0, 0, 8));
         TextView paste = Ui.tonalButton(host, "Paste link");
-        paste.setOnClickListener(v -> pasteFromClipboard());
+        paste.setOnClickListener(v -> {
+            pasteFromClipboard();
+            hideKeyboard();
+        });
         linkCard.addView(paste, lp(-1, -2, 0, 0, 0, 8));
         linkNote = Ui.text(host, "", 12.0f, R.color.muted, false);
         linkCard.addView(linkNote, lp(-1, -2, 0, 0, 0, 0));
@@ -151,19 +158,35 @@ final class OrderPanelView extends ScrollView {
         plus.setContentDescription("One window more");
         plus.setOnClickListener(v -> setWindows(windows + 1));
         stepper.addView(plus, new LinearLayout.LayoutParams(Ui.dp(host, 56.0f), -2));
-        windowCard.addView(stepper, lp(-1, -2, 0, 0, 0, 8));
+        TextView all = Ui.tonalButton(host, "All");
+        all.setContentDescription("Every ready page");
+        all.setOnClickListener(v -> setWindows(available));
+        LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(-2, -2);
+        allLp.leftMargin = Ui.dp(host, 8.0f);
+        stepper.addView(all, allLp);
+        windowCard.addView(stepper, lp(-1, -2, 0, 0, 0, 6));
 
-        quickRow = new LinearLayout(host);
-        windowCard.addView(quickRow, lp(-1, -2, 0, 0, 0, 8));
         windowNote = Ui.text(host, "", 12.0f, R.color.muted, false);
-        windowCard.addView(windowNote, lp(-1, -2, 0, 0, 0, 10));
+        windowCard.addView(windowNote, lp(-1, -2, 0, 0, 0, 0));
+        pane.addView(windowCard, new LinearLayout.LayoutParams(0, -1, 1.0f));
 
+        // Start sits under the form, outside the scroll, so it is on screen on every phone.
         placeBtn = Ui.primaryButton(host, "Start", R.color.primary);
         placeBtn.setMinHeight(Ui.dp(host, 48.0f));
         placeBtn.setOnClickListener(v -> startOwnWork());
-        windowCard.addView(placeBtn, lp(-1, -2, 0, 0, 0, 0));
-        pane.addView(windowCard, new LinearLayout.LayoutParams(0, -2, 1.0f));
         return pane;
+    }
+
+    /** The New order screen places this under the form. */
+    View startButton() {
+        return placeBtn;
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager keyboard = (InputMethodManager) host.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (keyboard != null) {
+            keyboard.hideSoftInputFromWindow(linksField.getWindowToken(), 0);
+        }
     }
 
     private LinearLayout stepCard(String number, String title) {
@@ -255,7 +278,6 @@ final class OrderPanelView extends ScrollView {
         boolean valid = singleLink(raw);
         String url = valid ? parseLinks(raw).get(0) : null;
         String existing = url == null ? null : existingLinkId(url);
-        int before = available;
         available = runPool(existing).size();
         int done = existing == null ? 0 : OpenedStore.opened(host, existing).size();
         pagesSummary.setText(available == 0
@@ -266,9 +288,6 @@ final class OrderPanelView extends ScrollView {
                 : done > 0 ? done + " page(s) already done for this link. They will not open again."
                 : "Link looks good.");
         linkNote.setTextColor(Ui.color(host, !raw.isEmpty() && !valid ? R.color.danger : R.color.muted));
-        if (available != before) {
-            buildQuickChoices();
-        }
         // Until the user picks a number, every ready page is selected.
         setWindowsShown(chosenByUser ? windows : available);
     }
@@ -289,24 +308,6 @@ final class OrderPanelView extends ScrollView {
         placeBtn.setEnabled(ready);
         placeBtn.setAlpha(ready ? 1.0f : 0.5f);
         placeBtn.setText(windows > 0 ? "\u25B6  Start " + windows + (windows == 1 ? " window" : " windows") : "Start");
-    }
-
-    private void buildQuickChoices() {
-        quickRow.removeAllViews();
-        for (int n : new int[] {1, 5, 10, available}) {
-            if (n < 1 || n > available) {
-                continue;
-            }
-            boolean all = n == available;
-            TextView chip = Ui.tonalButton(host, all ? "All " + n : String.valueOf(n));
-            chip.setOnClickListener(v -> setWindows(n));
-            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-            chipLp.rightMargin = Ui.dp(host, 6.0f);
-            quickRow.addView(chip, chipLp);
-            if (all) {
-                break;
-            }
-        }
     }
 
     /** How many windows may be live at once without running the phone out of memory. */

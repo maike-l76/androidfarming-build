@@ -1252,6 +1252,9 @@ public class DesktopActivity extends BaseActivity {
         page.addView(Ui.screenHeader(this, Ui.screenTitle(this, "New order"), this::onBackPressed, null), new LinearLayout.LayoutParams(-1, -2));
         this.orderForm = new OrderPanelView(this, false);
         page.addView(this.orderForm, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(-1, -2);
+        startLp.setMargins(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 8));
+        page.addView(this.orderForm.startButton(), startLp);
         stage.addView(page, new FrameLayout.LayoutParams(-1, -1));
 
         // Invisible, not gone: it keeps its size, so the windows can be placed as soon as a run starts.
