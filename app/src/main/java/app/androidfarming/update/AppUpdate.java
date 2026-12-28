@@ -14,6 +14,8 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.Gravity;
+import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -223,9 +225,30 @@ public final class AppUpdate {
     }
 
     /** Downloads the APK into the app's cache, then hands it to the system installer. */
+    /** Downloads the APK into the app's cache with a "ডাউনলোড হচ্ছে..." progress dialog, then hands it to the system installer. */
     static void download(final Activity a, final Found f) {
-        Toast.makeText(a, "Downloading " + f.version + "...", Toast.LENGTH_LONG).show();
         final Context app = a.getApplicationContext();
+        final Dialog progress = new Dialog(a, R.style.CenterDialog);
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(a, 24.0f);
+        box.setPadding(pad, pad, pad, pad);
+        box.setBackground(Ui.shape(Ui.color(a, R.color.surface), Ui.dp(a, 16.0f)));
+        TextView title = Ui.text(a, "ডাউনলোড হচ্ছে...", 18.0f, R.color.text, true);
+        box.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        TextView detail = Ui.text(a, "নতুন ভার্সন " + f.version + " ডাউনলোড করছে।", 13.0f, R.color.muted, false);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1, -2);
+        dp.topMargin = Ui.dp(a, 8.0f);
+        box.addView(detail, dp);
+        progress.setContentView(box);
+        progress.setCancelable(false);
+        Window window = progress.getWindow();
+        if (window != null) {
+            window.setLayout(Math.min(a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 32.0f), Ui.dp(a, 560.0f)), -2);
+            window.setGravity(Gravity.CENTER);
+        }
+        progress.show();
+
         BgWork.run(() -> {
             try {
                 File dir = new File(app.getCacheDir(), "updates");
@@ -239,6 +262,7 @@ public final class AppUpdate {
                         || con.getResponseCode() != 200) {
                     throw new SecurityException("Update download host or response was not trusted");
                 }
+                long contentLength = con.getContentLengthLong();
                 try (InputStream in = con.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
                     byte[] buf = new byte[65536];
                     int n;
@@ -249,6 +273,9 @@ public final class AppUpdate {
                             throw new SecurityException("Update package is too large");
                         }
                         out.write(buf, 0, n);
+                        final long done = total;
+                        final long len = contentLength;
+                        UI.post(() -> detail.setText("ডাউনলোড হচ্ছে... " + (len > 0 ? (done * 100 / len) + "%" : done / 1024 + " KB")));
                     }
                     out.getFD().sync();
                 }
@@ -256,13 +283,19 @@ public final class AppUpdate {
                     apk.delete();
                     throw new SecurityException("Downloaded update failed integrity or signing checks");
                 }
-                UI.post(() -> install(a, apk, f));
+                UI.post(() -> {
+                    progress.dismiss();
+                    install(a, apk, f);
+                });
             } catch (Throwable th) {
-                UI.post(() -> Toast.makeText(a,
-                        th instanceof SecurityException
-                                ? "Update verification failed. The APK was not installed."
-                                : "Download failed. Check the internet and try again.",
-                        Toast.LENGTH_LONG).show());
+                UI.post(() -> {
+                    progress.dismiss();
+                    Toast.makeText(a,
+                            th instanceof SecurityException
+                                    ? "আপডেট যাচাই ব্যর্থ হয়েছে। APK ইন্সটল করা যায়নি।"
+                                    : "ডাউনলোড ব্যর্থ হয়েছে। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।",
+                            Toast.LENGTH_LONG).show();
+                });
             }
         });
     }
@@ -327,7 +360,7 @@ public final class AppUpdate {
 
     static void install(Activity a, File apk, Found expected) {
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(a, "Allow installs from this app, then tap Update again.", Toast.LENGTH_LONG).show();
+            Toast.makeText(a, "অন্যান্য উৎস থেকে ইন্সটলের অনুমতি দিন, তারপর আপডেট করুন।", Toast.LENGTH_LONG).show();
             a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
             return;
         }
