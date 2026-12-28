@@ -60,7 +60,7 @@ public class AccountCheckActivity extends BaseActivity {
         root.setBackgroundColor(Ui.color(this, R.color.bg));
 
         TextView headerTitle = Ui.screenTitle(this, getString(R.string.account_check));
-        root.addView(Ui.screenHeader(this, headerTitle, () -> finish(), null),
+        root.addView(Ui.screenHeader(this, headerTitle, () -> finish(), Navigation.menuButton(this)),
                 new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
