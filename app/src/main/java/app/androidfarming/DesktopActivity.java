@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -131,6 +132,11 @@ public class DesktopActivity extends BaseActivity {
     private final List<DeskWindow> windows = new ArrayList<>();
     private int sequence;
     private int slotSeq;
+    /** Last card size used for tiling run windows: kept so a closing window does not resize its peers. */
+    private int lastTileCols = 1;
+    private int lastTileCardW = 0;
+    private int lastTileCardH = 0;
+    private int lastTileN = 0;
     /** The desktop that is open now, so the New order screen can start runs on it. */
     private static DesktopActivity current;
 
@@ -1258,6 +1264,8 @@ public class DesktopActivity extends BaseActivity {
 
     /** Keep the desktop canvas in the device's actual dp size so controls retain normal touch targets. */
     private static final int NAV_DP = 150;
+    /** Height of the compact top navigation bar. */
+    private static final int NAV_BAR_DP = 56;
 
     private View buildUi() {
         final LinearLayout canvas = new LinearLayout(this);
@@ -1270,20 +1278,32 @@ public class DesktopActivity extends BaseActivity {
         int canvasW = Math.round(Math.max(metrics.widthPixels, metrics.heightPixels) / density);
         int canvasH = Math.round(Math.min(metrics.widthPixels, metrics.heightPixels) / density);
 
-        // Top section: order entry (left) and order history (right), side by side.
+        // ---- Top navigation bar ----
+        LinearLayout navBar = buildNavBar();
+        canvas.addView(navBar, new LinearLayout.LayoutParams(-1, Ui.dp(this, NAV_BAR_DP)));
+
+        // Two scrollable panels side by side: New Order (left) and Order History (right).
         LinearLayout split = new LinearLayout(this);
         split.setOrientation(LinearLayout.HORIZONTAL);
+        split.setWeightSum(2f);
+
         this.orderEntryPanel = buildOrderEntryPanel();
-        split.addView(this.orderEntryPanel, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, -1, 1.0f);
+        leftLp.rightMargin = Ui.dp(this, 6.0f);
+        split.addView(this.orderEntryPanel, leftLp);
+
         this.orderHistoryPanel = buildOrderHistoryPanel();
-        split.addView(this.orderHistoryPanel, new LinearLayout.LayoutParams(0, -1, 1.0f));
+        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, -1, 1.0f);
+        rightLp.leftMargin = Ui.dp(this, 6.0f);
+        split.addView(this.orderHistoryPanel, rightLp);
+
         canvas.addView(split, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
         // Desktop work area where run windows open. Hidden until a run starts.
         this.desk = new FrameLayout(this);
         this.desk.setBackgroundColor(Ui.color(this, R.color.bg));
         this.desk.setVisibility(View.GONE);
-        canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, Ui.dp(this, 220)));
+        canvas.addView(this.desk, new LinearLayout.LayoutParams(-1, Ui.dp(this, 200)));
         this.runBox = buildRunDock();
         this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44), Gravity.BOTTOM));
         this.runBox.setVisibility(View.GONE);
@@ -1298,6 +1318,78 @@ public class DesktopActivity extends BaseActivity {
         stage.setBackgroundColor(Ui.color(this, R.color.bg));
         stage.addView(canvas, new FrameLayout.LayoutParams(Ui.dp(this, canvasW), Ui.dp(this, canvasH)));
         return stage;
+    }
+
+    /** Compact top navigation bar: hamburger, computer icon, title, section indicator, refresh, settings. */
+    private LinearLayout buildNavBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(Ui.color(this, R.color.surface));
+        int pad = Ui.dp(this, 12.0f);
+        bar.setPadding(pad, 0, pad, 0);
+
+        // Hamburger menu.
+        android.widget.ImageButton menu = new android.widget.ImageButton(this);
+        menu.setImageResource(R.drawable.ic_more);
+        menu.setContentDescription(getString(R.string.back));
+        int tint = Ui.color(this, R.color.text);
+        menu.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
+        menu.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        int dp = Ui.dp(this, 10.0f);
+        menu.setPadding(dp, dp, dp, dp);
+        menu.setBackground(Ui.ripple(this, null, 22.0f));
+        menu.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        bar.addView(menu);
+
+        // Computer section icon.
+        ImageView compIcon = Ui.icon(this, R.drawable.ic_desktop, 28, R.color.primary_text);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
+        iconLp.leftMargin = Ui.dp(this, 8.0f);
+        bar.addView(compIcon, iconLp);
+
+        // Title.
+        TextView title = Ui.text(this, "Android Farming", Ui.TEXT_LARGE, R.color.text, true);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        titleLp.leftMargin = Ui.dp(this, 8.0f);
+        bar.addView(title, titleLp);
+
+        // Section indicator chip.
+        TextView sectionChip = Ui.pill(this, "Computer", R.color.primary, R.color.primary_text);
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
+        chipLp.leftMargin = Ui.dp(this, 8.0f);
+        bar.addView(sectionChip, chipLp);
+
+        // Refresh button.
+        android.widget.ImageButton refreshBtn = new android.widget.ImageButton(this);
+        refreshBtn.setImageResource(R.drawable.ic_refresh);
+        refreshBtn.setContentDescription(getString(R.string.refresh));
+        refreshBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
+        refreshBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        int rdp = Ui.dp(this, 10.0f);
+        refreshBtn.setPadding(rdp, rdp, rdp, rdp);
+        refreshBtn.setBackground(Ui.ripple(this, null, 22.0f));
+        refreshBtn.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        refreshBtn.setOnClickListener(v -> {
+            refreshOrders();
+            refreshHistory();
+        });
+        bar.addView(refreshBtn);
+
+        // Settings button.
+        android.widget.ImageButton settingsBtn = new android.widget.ImageButton(this);
+        settingsBtn.setImageResource(R.drawable.ic_settings);
+        settingsBtn.setContentDescription(getString(R.string.settings));
+        settingsBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.primary)));
+        settingsBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        int sdp = Ui.dp(this, 10.0f);
+        settingsBtn.setPadding(sdp, sdp, sdp, sdp);
+        settingsBtn.setBackground(Ui.ripple(this, null, 22.0f));
+        settingsBtn.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        settingsBtn.setOnClickListener(v -> ModeSwitch.to(this, true));
+        bar.addView(settingsBtn);
+
+        return bar;
     }
 
 
@@ -1393,36 +1485,37 @@ public class DesktopActivity extends BaseActivity {
     private TextView statQueued;
     private TextView statFollowing;
 
-    /** Left-side order entry panel: service, link + Paste, quantity, pending orders, Start. */
+    /** Left-side order entry panel: compact sections, link + Paste on same line, Start button always visible. */
     private View buildOrderEntryPanel() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 14);
+        int pad = Ui.dp(this, 12);
         panel.setPadding(pad, pad, pad, pad);
-        panel.setBackground(Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f)));
-        GradientDrawable stroke = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f));
-        stroke.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
-        panel.setBackground(stroke);
+        panel.setBackgroundColor(Ui.color(this, R.color.surface));
 
+        // Header: plus icon + title.
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        ImageView plusIcon = Ui.icon(this, R.drawable.ic_plus, 24, R.color.primary);
+        LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
+        head.addView(plusIcon, plusLp);
         TextView title = CardUi.label(this, "New Order", 18.0f, R.color.text, true);
-        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        panel.addView(head, lp(-1, -2, 0, 0, 0, 12));
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        titleLp.leftMargin = Ui.dp(this, 8.0f);
+        head.addView(title, titleLp);
+        panel.addView(head, lp(-1, -2, 0, 0, 0, 10));
 
-        // Service selector (fixed: Bangladeshi Followers).
-        panel.addView(CardUi.label(this, "Service", 13.0f, R.color.muted, false),
-                lp(-1, -2, 0, 0, 0, 6));
-        TextView serviceChip = Ui.text(this, "Bangladeshi Followers", 14.0f, R.color.primary_text, true);
-        serviceChip.setGravity(android.view.Gravity.CENTER);
-        serviceChip.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
-        serviceChip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 10)));
-        panel.addView(serviceChip, lp(-1, -2, 0, 0, 0, 12));
+        // Service section.
+        panel.addView(CardUi.label(this, "Service", 12.0f, R.color.muted, true),
+                lp(-1, -2, 0, 8, 0, 6));
+        TextView serviceChip = Ui.pill(this, "Bangladeshi Followers", R.color.primary, R.color.primary_text);
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
+        panel.addView(serviceChip, chipLp);
 
-        // Link field with Paste button.
-        panel.addView(CardUi.label(this, "Facebook page link", 13.0f, R.color.muted, false),
-                lp(-1, -2, 0, 0, 0, 6));
+        // Facebook page link + Paste on same line.
+        panel.addView(CardUi.label(this, "Facebook Page Link", 12.0f, R.color.muted, true),
+                lp(-1, -2, 0, 8, 0, 8));
         LinearLayout linkRow = new LinearLayout(this);
         linkRow.setOrientation(LinearLayout.HORIZONTAL);
         linkRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -1432,60 +1525,117 @@ public class DesktopActivity extends BaseActivity {
         linkField.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         linkField.setTextColor(Ui.color(this, R.color.text));
         linkField.setHintTextColor(Ui.color(this, R.color.muted));
-        int p = Ui.dp(this, 12);
-        linkField.setPadding(p, p, p, p);
+        linkField.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
         linkField.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
         LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         linkLp.rightMargin = Ui.dp(this, 8);
         linkRow.addView(linkField, linkLp);
         TextView pasteBtn = Ui.tonalButton(this, "Paste");
-        pasteBtn.setMinHeight(Ui.dp(this, 40));
-        pasteBtn.setMinWidth(Ui.dp(this, 70));
+        pasteBtn.setMinHeight(Ui.dp(this, 36));
+        pasteBtn.setMinWidth(Ui.dp(this, 64));
         pasteBtn.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
         pasteBtn.setOnClickListener(v -> pasteFromClipboard());
         linkRow.addView(pasteBtn, new LinearLayout.LayoutParams(-2, -2));
-        panel.addView(linkRow, lp(-1, -2, 0, 0, 0, 12));
+        panel.addView(linkRow, lp(-1, -2, 0, 0, 0, 8));
 
-        // Quantity field.
-        panel.addView(CardUi.label(this, "Quantity (windows to open)", 13.0f, R.color.muted, false),
-                lp(-1, -2, 0, 0, 0, 6));
+        // Link validation hint (shown when invalid).
+        linkHint = CardUi.label(this, "", 11.0f, R.color.danger, false);
+        linkHint.setVisibility(View.GONE);
+        panel.addView(linkHint, lp(-1, -2, 0, 0, 0, 4));
+
+        // Quantity section.
+        panel.addView(CardUi.label(this, "Quantity (Windows to Open)", 12.0f, R.color.muted, true),
+                lp(-1, -2, 0, 8, 0, 8));
         qtyField = new EditText(this);
         qtyField.setHint("All eligible pages");
         qtyField.setSingleLine(true);
         qtyField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         qtyField.setTextColor(Ui.color(this, R.color.text));
         qtyField.setHintTextColor(Ui.color(this, R.color.muted));
-        qtyField.setPadding(p, p, p, p);
+        qtyField.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
         qtyField.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        panel.addView(qtyField, lp(-1, -2, 0, 0, 0, 12));
+        panel.addView(qtyField, lp(-1, -2, 0, 0, 0, 8));
 
-        // Pending orders section.
-        panel.addView(CardUi.label(this, "Pending Orders", 13.0f, R.color.muted, false),
-                lp(-1, -2, 0, 0, 0, 14));
+        // Eligible pages count hint.
+        eligibleHint = CardUi.label(this, "", 11.0f, R.color.muted, false);
+        panel.addView(eligibleHint, lp(-1, -2, 0, 0, 0, 10));
+
+        // ---- Scrollable content area: Pending Orders ----
+        panel.addView(CardUi.label(this, "Pending Orders", 12.0f, R.color.muted, true),
+                lp(-1, -2, 0, 8, 0, 10));
+
+        pendingCountLabel = CardUi.label(this, "0 pending", 12.0f, R.color.text, true);
+        panel.addView(pendingCountLabel, lp(-1, -2, 0, 0, 0, 6));
+
         orderList = new LinearLayout(this);
         orderList.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(orderList);
-        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+        ScrollView orderScroll = new ScrollView(this);
+        orderScroll.setVerticalScrollBarEnabled(false);
+        orderScroll.setFillViewport(true);
+        orderScroll.addView(orderList);
+        panel.addView(orderScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
-        // Start button: professional size, right-aligned.
-        LinearLayout startRow = new LinearLayout(this);
-        startRow.setOrientation(LinearLayout.HORIZONTAL);
-        startRow.setGravity(android.view.Gravity.END);
-        this.startBtn = Ui.primaryButton(this, "Start", R.color.primary);
+        emptyPending = CardUi.label(this, "No pending orders.", 13.0f, R.color.muted, false);
+        emptyPending.setGravity(android.view.Gravity.CENTER);
+        panel.addView(emptyPending, lp(-1, -2, 0, 8, 0, 0));
+
+        // ---- Start Order button: always visible, golden background, at panel bottom ----
+        LinearLayout startWrap = new LinearLayout(this);
+        startWrap.setOrientation(LinearLayout.HORIZONTAL);
+        startWrap.setGravity(android.view.Gravity.END);
+        this.startBtn = Ui.primaryButton(this, "\u25B6  Start Order", R.color.primary);
         this.startBtn.setTextColor(Ui.color(this, R.color.on_primary));
         this.startBtn.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 12)), 12));
-        this.startBtn.setMinWidth(Ui.dp(this, 130));
-        this.startBtn.setMinHeight(Ui.dp(this, 40));
-        this.startBtn.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
+        this.startBtn.setMinWidth(Ui.dp(this, 150));
+        this.startBtn.setMinHeight(Ui.dp(this, 44));
+        this.startBtn.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
         this.startBtn.setOnClickListener(v -> startCurrentOrder());
-        startRow.addView(this.startBtn, new LinearLayout.LayoutParams(-2, -2));
-        panel.addView(startRow, lp(-1, -2, 0, 10, 0, 0));
+        startWrap.addView(this.startBtn, new LinearLayout.LayoutParams(-2, -2));
+        panel.addView(startWrap, lp(-1, -2, 0, 8, 0, 0));
+
+        // Link validation as user types.
+        linkField.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String t = s == null ? "" : s.toString().trim();
+                if (t.isEmpty()) {
+                    hideLinkHint();
+                } else if (!t.startsWith("http://") && !t.startsWith("https://")) {
+                    showLinkHint("Link must start with http:// or https://");
+                } else {
+                    hideLinkHint();
+                }
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+
+        // Eligible pages count hint as quantity changes.
+        qtyField.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                updateEligibleHint();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
 
         refreshOrders();
+        updateEligibleHint();
         return panel;
     }
+
+    private void updateEligibleHint() {
+        if (eligibleHint == null) return;
+        int signed = 0;
+        for (Account a : OwnPages.list(this)) {
+            if (a.signedIn()) signed++;
+        }
+        eligibleHint.setText(signed + " signed-in page" + (signed != 1 ? "s" : "") + " available");
+    }
+
+    private TextView linkHint;
+    private TextView eligibleHint;
+    private TextView pendingCountLabel;
+    private TextView emptyPending;
 
     private void pasteFromClipboard() {
         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -1510,30 +1660,51 @@ public class DesktopActivity extends BaseActivity {
         linkField.setText(s);
     }
 
-    /** Right-side order history panel. */
+    /** Right-side order history panel: compact header, scrollable order cards. */
     private View buildOrderHistoryPanel() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 14);
+        int pad = Ui.dp(this, 12);
         panel.setPadding(pad, pad, pad, pad);
-        panel.setBackground(Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f)));
-        GradientDrawable stroke = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f));
-        stroke.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
-        panel.setBackground(stroke);
+        panel.setBackgroundColor(Ui.color(this, R.color.surface));
 
+        // Header: history icon, title, View All.
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        ImageView histIcon = Ui.icon(this, R.drawable.ic_stat_af, 24, R.color.primary);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f));
+        head.addView(histIcon, iconLp);
         TextView title = CardUi.label(this, "Order History", 18.0f, R.color.text, true);
-        panel.addView(title, lp(-1, -2, 0, 0, 0, 12));
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        titleLp.leftMargin = Ui.dp(this, 8.0f);
+        head.addView(title, titleLp);
+        TextView viewAll = Ui.textButton(this, "View All", R.color.primary);
+        viewAll.setOnClickListener(v -> {
+            // View all opens the same history in focus; kept as a no-op refresh here.
+            refreshHistory();
+        });
+        LinearLayout.LayoutParams viewAllLp = new LinearLayout.LayoutParams(-2, -2);
+        head.addView(viewAll, viewAllLp);
+        panel.addView(head, lp(-1, -2, 0, 0, 0, 10));
 
         historyList = new LinearLayout(this);
         historyList.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
         scroll.addView(historyList);
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+
+        emptyHistory = CardUi.label(this, "No order history yet.", 13.0f, R.color.muted, false);
+        emptyHistory.setGravity(android.view.Gravity.CENTER);
+        panel.addView(emptyHistory, lp(-1, -2, 0, 10, 0, 0));
 
         refreshHistory();
         return panel;
     }
+
+    private TextView emptyHistory;
 
     /** Refresh pending orders from disk (newest first). */
     private void refreshOrders() {
@@ -1543,14 +1714,20 @@ public class DesktopActivity extends BaseActivity {
         orderList.removeAllViews();
         List<PendingOrderStore.PendingOrder> orders = PendingOrderStore.all(this);
         Collections.reverse(orders);
+        int pendingCount = 0;
         boolean any = false;
         for (final PendingOrderStore.PendingOrder o : orders) {
             any = true;
-            orderList.addView(buildOrderCard(o), lp(-1, -2, 0, 0, 0, 12));
+            if (PendingOrderStore.STATUS_PENDING.equals(o.status) || PendingOrderStore.STATUS_STARTED.equals(o.status)) {
+                pendingCount++;
+            }
+            orderList.addView(buildOrderCard(o), lp(-1, -2, 0, 0, 0, 10));
         }
-        if (!any) {
-            orderList.addView(CardUi.label(this, "No pending orders.", 13.0f, R.color.muted, false),
-                    lp(-1, -2, 0, 0, 0, 12));
+        if (pendingCountLabel != null) {
+            pendingCountLabel.setText(pendingCount + " pending");
+        }
+        if (emptyPending != null) {
+            emptyPending.setVisibility(any ? View.GONE : View.VISIBLE);
         }
     }
 
@@ -1564,57 +1741,71 @@ public class DesktopActivity extends BaseActivity {
         boolean any = false;
         for (final OrderHistory.Entry e : entries) {
             any = true;
-            historyList.addView(buildHistoryEntry(e), lp(-1, -2, 0, 0, 0, 12));
+            historyList.addView(buildHistoryEntry(e), lp(-1, -2, 0, 0, 0, 10));
         }
-        if (!any) {
-            historyList.addView(CardUi.label(this, "No order history yet.", 13.0f, R.color.muted, false),
-                    lp(-1, -2, 0, 0, 0, 12));
+        if (emptyHistory != null) {
+            emptyHistory.setVisibility(any ? View.GONE : View.VISIBLE);
         }
     }
 
-    /** One pending order card: service, link, quantity, status and Start/Remove buttons. */
+    /** Compact pending order card: service, link, quantity, status, Start/Remove. */
     private View buildOrderCard(final PendingOrderStore.PendingOrder o) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)));
-        int p = Ui.dp(this, 12);
+        int p = Ui.dp(this, 10);
         card.setPadding(p, p, p, p);
 
-        TextView service = CardUi.label(this, o.displayTitle(), 14.0f, R.color.text, true);
+        // Top row: service title (left) + status chip (right).
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView service = CardUi.label(this, o.displayTitle(), 13.0f, R.color.text, true);
         service.setSingleLine(true);
         service.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        card.addView(service, new LinearLayout.LayoutParams(-1, -2));
+        topRow.addView(service, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        TextView statusChip = CardUi.label(this, statusText(o.status), 10.0f,
+                PendingOrderStore.STATUS_PENDING.equals(o.status) ? R.color.warn : R.color.primary, true);
+        statusChip.setBackground(Ui.shape(
+                PendingOrderStore.STATUS_PENDING.equals(o.status) ? R.color.warn_soft : R.color.primary_soft,
+                Ui.dp(this, 8)));
+        statusChip.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
+        topRow.addView(statusChip, new LinearLayout.LayoutParams(-2, -2));
+        card.addView(topRow, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView link = CardUi.label(this, o.link, 12.0f, R.color.muted, false);
+        // Link.
+        TextView link = CardUi.label(this, o.link, 11.0f, R.color.muted, false);
         link.setSingleLine(true);
         link.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        card.addView(link, lp(-1, -2, 0, 0, 0, 8));
+        card.addView(link, lp(-1, -2, 0, 4, 0, 6));
 
+        // Meta line: quantity + created.
         TextView meta = CardUi.label(this,
-                "Qty: " + o.quantity + "  ·  " + statusText(o.status) + "  ·  " + o.createdAtLabel(),
-                11.0f, R.color.muted, false);
-        card.addView(meta, lp(-1, -2, 0, 0, 0, 12));
+                "Qty: " + o.quantity + "  ·  " + o.createdAtLabel(),
+                10.0f, R.color.muted, false);
+        card.addView(meta, lp(-1, -2, 0, 0, 0, 8));
 
+        // Actions: Start (if pending) + Remove.
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(android.view.Gravity.END);
         if (PendingOrderStore.STATUS_PENDING.equals(o.status)) {
             TextView start = Ui.tonalButton(this, "Start");
-            start.setMinHeight(Ui.dp(this, 34));
-            start.setMinWidth(Ui.dp(this, 70));
-            start.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
+            start.setMinHeight(Ui.dp(this, 32));
+            start.setMinWidth(Ui.dp(this, 64));
+            start.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
             start.setOnClickListener(v -> startPendingOrder(o));
             actions.addView(start, new LinearLayout.LayoutParams(-2, -2));
         } else {
-            TextView chip = CardUi.label(this, statusText(o.status), 11.0f, R.color.primary_text, true);
+            TextView chip = CardUi.label(this, statusText(o.status), 10.0f, R.color.primary_text, true);
             chip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 8)));
             chip.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
             actions.addView(chip, new LinearLayout.LayoutParams(-2, -2));
         }
         TextView remove = Ui.tonalButton(this, "Remove");
-        remove.setMinHeight(Ui.dp(this, 34));
-        remove.setMinWidth(Ui.dp(this, 70));
-        remove.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
+        remove.setMinHeight(Ui.dp(this, 32));
+        remove.setMinWidth(Ui.dp(this, 64));
+        remove.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
         remove.setOnClickListener(v -> {
             PendingOrderStore.remove(this, o.id);
             refreshOrders();
@@ -1624,35 +1815,166 @@ public class DesktopActivity extends BaseActivity {
         return card;
     }
 
-    /** One history entry card: order id, link, counts, status. */
+    /** Compact history order card: order number, ID, time, counts, progress bar, status, stop button. */
     private View buildHistoryEntry(final OrderHistory.Entry e) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)));
-        int p = Ui.dp(this, 12);
+        int p = Ui.dp(this, 10);
         card.setPadding(p, p, p, p);
 
-        TextView id = CardUi.label(this, e.orderId, 14.0f, R.color.text, true);
-        id.setSingleLine(true);
-        card.addView(id, new LinearLayout.LayoutParams(-1, -2));
+        // Top row: order number (left) + status chip (right).
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        String orderNum = e.orderId != null ? e.orderId.replace("AF-", "#") : "#—";
+        TextView orderNumView = CardUi.label(this, orderNum, 13.0f, R.color.text, true);
+        topRow.addView(orderNumView, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        boolean finished = e.finished();
+        boolean running = !finished && e.startedAt > 0;
+        int statusColor = finished ? R.color.success : running ? R.color.primary : R.color.muted;
+        int statusSoft = finished ? R.color.success_soft : running ? R.color.primary_soft : R.color.chip;
+        String statusText = finished ? "Completed" : running ? "Running" : "Stopped";
+        TextView statusChip = CardUi.label(this, statusText, 10.0f, statusColor, true);
+        statusChip.setBackground(Ui.shape(statusSoft, Ui.dp(this, 8)));
+        statusChip.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
+        topRow.addView(statusChip, new LinearLayout.LayoutParams(-2, -2));
+        card.addView(topRow, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView link = CardUi.label(this, e.linkId, 12.0f, R.color.muted, false);
-        link.setSingleLine(true);
-        link.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        card.addView(link, lp(-1, -2, 0, 0, 0, 8));
+        // Order ID + time.
+        LinearLayout metaRow = new LinearLayout(this);
+        metaRow.setOrientation(LinearLayout.HORIZONTAL);
+        metaRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView orderIdView = CardUi.label(this, e.orderId == null ? "—" : e.orderId, 10.0f, R.color.muted, false);
+        orderIdView.setSingleLine(true);
+        metaRow.addView(orderIdView, new LinearLayout.LayoutParams(0, -2, 1.0f));
+        java.text.SimpleDateFormat timeFmt = new java.text.SimpleDateFormat("dd MMM, HH:mm", java.util.Locale.US);
+        String timeStr = e.startedAt > 0 ? timeFmt.format(new java.util.Date(e.startedAt)) : "—";
+        TextView timeView = CardUi.label(this, timeStr, 10.0f, R.color.muted, false);
+        LinearLayout.LayoutParams timeLp = new LinearLayout.LayoutParams(-2, -2);
+        timeLp.leftMargin = Ui.dp(this, 8);
+        metaRow.addView(timeView, timeLp);
+        card.addView(metaRow, lp(-1, -2, 0, 6, 0, 6));
 
-        String opened = e.finished() ? String.valueOf(e.opened) : "—";
-        String failed = e.finished() ? String.valueOf(e.failed) : "—";
-        TextView meta = CardUi.label(this,
-                "Opened: " + opened + "  ·  Failed: " + failed + "  ·  Total: " + e.total,
-                11.0f, R.color.muted, false);
-        card.addView(meta, lp(-1, -2, 0, 0, 0, 12));
+        // Counts row: Total / Opened / Failed / Remaining.
+        int total = e.total;
+        int opened = e.opened;
+        int failed = e.failed;
+        int remaining = Math.max(0, total - opened - failed);
+        LinearLayout countsRow = new LinearLayout(this);
+        countsRow.setOrientation(LinearLayout.HORIZONTAL);
+        countsRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        countsRow.addView(countPill("Total", String.valueOf(total), R.color.text), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        countsRow.addView(countPill("Opened", String.valueOf(opened), R.color.success), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        countsRow.addView(countPill("Failed", String.valueOf(failed), R.color.danger), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        countsRow.addView(countPill("Remaining", String.valueOf(remaining), R.color.warn), new LinearLayout.LayoutParams(0, -2, 1.0f));
+        card.addView(countsRow, lp(-1, -2, 0, 6, 0, 8));
 
-        TextView status = CardUi.label(this,
-                e.finished() ? "Completed" : "Running",
-                11.0f, e.finished() ? R.color.success : R.color.primary, true);
-        card.addView(status, lp(-1, -2, 0, 0, 0, 0));
+        // Progress bar.
+        int progress = total <= 0 ? 0 : Math.round(100f * opened / Math.max(1, total));
+        LinearLayout progressRow = new LinearLayout(this);
+        progressRow.setOrientation(LinearLayout.HORIZONTAL);
+        progressRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView progressLabel = CardUi.label(this, "Progress", 10.0f, R.color.muted, false);
+        progressRow.addView(progressLabel, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout progressTrack = new LinearLayout(this);
+        progressTrack.setOrientation(LinearLayout.HORIZONTAL);
+        progressTrack.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 4.0f)));
+        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(0, Ui.dp(this, 6.0f), 1.0f);
+        trackLp.leftMargin = Ui.dp(this, 8);
+        progressRow.addView(progressTrack, trackLp);
+        View progressFill = new View(this);
+        progressFill.setBackground(Ui.shape(Ui.color(this, running ? R.color.success : R.color.primary), Ui.dp(this, 4.0f)));
+        float fraction = total <= 0 ? 0f : Math.min(1f, opened / (float) total);
+        progressTrack.addView(progressFill, new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, fraction)));
+        progressTrack.addView(new View(this), new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, 1f - fraction)));
+        card.addView(progressRow, lp(-1, -2, 0, 0, 0, 8));
+
+        // Bottom actions: Stop button (running only) + details.
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(android.view.Gravity.END);
+        if (running) {
+            TextView stopBtn = Ui.textButton(this, "Stop", R.color.danger);
+            stopBtn.setOnClickListener(v -> stopOrder(e.orderId));
+            actions.addView(stopBtn, new LinearLayout.LayoutParams(-2, -2));
+        }
+        TextView details = Ui.textButton(this, "Details", R.color.primary);
+        details.setOnClickListener(v -> Toast.makeText(this, "Order details: " + e.orderId, Toast.LENGTH_SHORT).show());
+        actions.addView(details, new LinearLayout.LayoutParams(-2, -2));
+        card.addView(actions, lp(-1, -2, 0, 0, 0, 0));
         return card;
+    }
+
+    /** Compact count pill: label + value in a soft rounded chip. */
+    private LinearLayout countPill(String label, String value, int colorRes) {
+        LinearLayout pill = new LinearLayout(this);
+        pill.setOrientation(LinearLayout.VERTICAL);
+        pill.setGravity(android.view.Gravity.CENTER);
+        TextView valueView = CardUi.label(this, value, 12.0f, colorRes, true);
+        pill.addView(valueView, new LinearLayout.LayoutParams(-2, -2));
+        TextView labelView = CardUi.label(this, label, 9.0f, R.color.muted, true);
+        pill.addView(labelView, new LinearLayout.LayoutParams(-2, -2));
+        return pill;
+    }
+
+    /** Stop a single running order: closes its windows, updates status, does not affect other orders. */
+    private void stopOrder(final String orderId) {
+        if (orderId == null) {
+            return;
+        }
+        // Confirmation dialog.
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(Ui.text(this, "Stop Order?", 16.0f, R.color.text, true));
+        TextView msg = Ui.text(this, "This will stop the windows for order " + orderId + ". Other orders keep running.", 13.0f, R.color.muted, false);
+        msg.setLineSpacing(0.0f, 1.2f);
+        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(-1, -2);
+        msgLp.topMargin = Ui.dp(this, 8.0f);
+        box.addView(msg, msgLp);
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        TextView cancel = Ui.textButton(this, "Cancel", R.color.muted);
+        cancel.setOnClickListener(v -> { if (holder[0] != null) holder[0].dismiss(); });
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(-1, -2);
+        cancelLp.topMargin = Ui.dp(this, 10.0f);
+        box.addView(cancel, cancelLp);
+        TextView confirm = Ui.textButton(this, "Stop", R.color.danger);
+        confirm.setOnClickListener(v -> {
+            doStopOrder(orderId);
+            if (holder[0] != null) holder[0].dismiss();
+        });
+        LinearLayout.LayoutParams confirmLp = new LinearLayout.LayoutParams(-1, -2);
+        confirmLp.topMargin = Ui.dp(this, 8.0f);
+        box.addView(confirm, confirmLp);
+        holder[0] = Ui.modal(this, box);
+    }
+
+    private void doStopOrder(final String orderId) {
+        // Mark all windows belonging to this order as done/stopped.
+        boolean anyStopped = false;
+        for (DeskWindow win : new ArrayList<>(this.windows)) {
+            if (win.run && win.linkId != null && win.linkId.equals(orderId) && !win.runDone) {
+                win.runDone = true;
+                win.runFailed = "stopped";
+                addRunRow(win, "Stopped", "Manually stopped.");
+                releaseRunSlot(win);
+                anyStopped = true;
+            }
+        }
+        if (anyStopped) {
+            checkBatch();
+            refreshTaskbar();
+        }
+        // Update pending order status.
+        PendingOrderStore.PendingOrder o = PendingOrderStore.find(this, orderId);
+        if (o != null && !PendingOrderStore.STATUS_COMPLETED.equals(o.status)) {
+            PendingOrderStore.markFinished(this, orderId, o.opened, o.failed);
+            refreshOrders();
+        }
+        // Mark matching unfinished history entry as finished.
+        OrderHistory.markFinished(this, orderId, o == null ? 0 : o.opened, o == null ? 0 : o.failed);
+        refreshHistory();
+        Toast.makeText(this, "Order " + orderId + " stopped.", Toast.LENGTH_SHORT).show();
     }
 
     private String statusText(String status) {
@@ -1667,13 +1989,14 @@ public class DesktopActivity extends BaseActivity {
     private void startCurrentOrder() {
         String link = linkField == null ? null : linkField.getText().toString().trim();
         if (link == null || link.isEmpty()) {
-            Toast.makeText(this, "Please paste a Facebook page link first.", Toast.LENGTH_SHORT).show();
+            showLinkHint("Paste a Facebook page link first.");
             return;
         }
         if (!link.startsWith("http://") && !link.startsWith("https://")) {
-            Toast.makeText(this, "Link must start with http:// or https://", Toast.LENGTH_SHORT).show();
+            showLinkHint("Link must start with http:// or https://");
             return;
         }
+        hideLinkHint();
         int quantity = 0;
         if (qtyField != null) {
             String s = qtyField.getText().toString().trim();
@@ -1718,8 +2041,23 @@ public class DesktopActivity extends BaseActivity {
         }
         PendingOrderStore.markStarted(this, o.id, quantity, idsOf(chosen));
         OrderHistory.create(this, o.id, o.service, link, "", quantity);
+        linkField.setText("");
+        qtyField.setText("");
         refreshOrders();
         refreshHistory();
+    }
+
+    private void showLinkHint(String msg) {
+        if (linkHint != null) {
+            linkHint.setText(msg);
+            linkHint.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void hideLinkHint() {
+        if (linkHint != null) {
+            linkHint.setVisibility(View.GONE);
+        }
     }
 
     /** Start a pending order card: pick eligible signed-in pages and launch the run. */
@@ -2883,31 +3221,49 @@ public class DesktopActivity extends BaseActivity {
     private void tileCards(List<DeskWindow> list, int x0, int y0, int w, int h, int gap) {
         int n = list.size();
         if (n == 0) {
+            lastTileN = 0;
+            lastTileCardW = 0;
+            lastTileCardH = 0;
+            lastTileCols = 1;
             return;
         }
-        // The cards cover the whole window area: rows and columns share all the width and height, so no
-        // empty strip is left on either side. The column count is the one whose cards are closest to a phone's shape.
-        double target = CARD_W_RATIO / CARD_H_RATIO;
-        int bestCols = 1;
-        double bestScore = Double.MAX_VALUE;
-        for (int cols = 1; cols <= n; cols++) {
+        // Recalculate card size only when the count grew (new windows opened). When a window
+        // closes, the remaining windows keep their size so nothing suddenly expands.
+        boolean grew = n > lastTileN || lastTileCardW == 0 || lastTileCardH == 0;
+        int cols;
+        int cardW;
+        int cardH;
+        if (grew) {
+            double target = CARD_W_RATIO / CARD_H_RATIO;
+            int bestCols = 1;
+            double bestScore = Double.MAX_VALUE;
+            for (int c = 1; c <= n; c++) {
+                int rows = (n + c - 1) / c;
+                double cellW = (w - (c - 1) * gap) / (double) c;
+                double cellH = (h - (rows - 1) * gap) / (double) rows;
+                if (cellW <= 0 || cellH <= 0) {
+                    continue;
+                }
+                double score = Math.abs(Math.log((cellW / cellH) / target));
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestCols = c;
+                }
+            }
+            cols = bestCols;
             int rows = (n + cols - 1) / cols;
-            double cellW = (w - (cols - 1) * gap) / (double) cols;
-            double cellH = (h - (rows - 1) * gap) / (double) rows;
-            if (cellW <= 0 || cellH <= 0) {
-                continue;
-            }
-            double score = Math.abs(Math.log((cellW / cellH) / target));
-            if (score < bestScore) {
-                bestScore = score;
-                bestCols = cols;
-            }
+            cardW = Math.max(1, (w - (cols - 1) * gap) / cols);
+            cardH = Math.max(1, (h - (rows - 1) * gap) / rows);
+            lastTileCols = cols;
+            lastTileCardW = cardW;
+            lastTileCardH = cardH;
+            lastTileN = n;
+        } else {
+            cols = lastTileCols;
+            cardW = lastTileCardW;
+            cardH = lastTileCardH;
         }
-        int cols = bestCols;
         int rows = (n + cols - 1) / cols;
-        // Every card has the same size. A short last row is centred under the others.
-        int cardW = Math.max(1, (w - (cols - 1) * gap) / cols);
-        int cardH = Math.max(1, (h - (rows - 1) * gap) / rows);
         for (int r = 0; r < rows; r++) {
             int inRow = Math.min(cols, n - r * cols);
             int rowW = inRow * cardW + (inRow - 1) * gap;
@@ -2992,6 +3348,11 @@ public class DesktopActivity extends BaseActivity {
 
     /** Removes the fixed frame grid only after the entire run/report transition is complete. */
     private void clearRunSlots() {
+        // Reset tiling memory so a new run sizes its windows fresh instead of reusing old dimensions.
+        lastTileCols = 1;
+        lastTileCardW = 0;
+        lastTileCardH = 0;
+        lastTileN = 0;
         for (DeskWindow win : new ArrayList<>(this.windows)) {
             if (win.run) {
                 removeWindowNow(win);
