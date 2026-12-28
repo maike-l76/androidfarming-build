@@ -36,15 +36,15 @@ public final class Ui {
 
     // Design tokens (dp / sp). Mirrored in res/values/dimens.xml.
     public static final float SPACE_2X = 4f;
-    public static final float SPACE_S = 8f;
-    public static final float SPACE_M = 12f;
-    public static final float SPACE_L = 16f;
-    public static final float SPACE_XL = 20f;
-    public static final float SPACE_2XL = 24f;
-    public static final float RADIUS_S = 10f;
-    public static final float RADIUS_M = 12f;
-    public static final float RADIUS_CARD = 14f;
-    public static final float RADIUS_L = 16f;
+    public static final float SPACE_S = 6f;
+    public static final float SPACE_M = 10f;
+    public static final float SPACE_L = 14f;
+    public static final float SPACE_XL = 18f;
+    public static final float SPACE_2XL = 22f;
+    public static final float RADIUS_S = 8f;
+    public static final float RADIUS_M = 10f;
+    public static final float RADIUS_CARD = 12f;
+    public static final float RADIUS_L = 14f;
     public static final float RADIUS_PILL = 999f;
     public static final float TOUCH_MIN = 48f;
     public static final float TEXT_CAPTION = 11f;
@@ -109,14 +109,14 @@ public final class Ui {
 
     /** A card surface with a hairline border and a modern corner radius. */
     public static GradientDrawable card(Context context, float f) {
-        GradientDrawable shape = shape(color(context, R.color.surface), Math.max(RADIUS_CARD, f));
+        GradientDrawable shape = shape(color(context, R.color.surface), Math.max(RADIUS_M, Math.min(RADIUS_CARD, f)));
         shape.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         return shape;
     }
 
     /** Standard surface elevation for cards across phone, desktop and floating control panels. */
     public static void liftCard(Context context, View view) {
-        view.setElevation(dp(context, 1.0f));
+        view.setElevation(0.0f);
         view.setClipToOutline(true);
     }
 
@@ -137,7 +137,7 @@ public final class Ui {
 
     /** Consistent screen content inset, with a readable maximum width on large displays. */
     public static int contentInset(Context context) {
-        return sidePad(context, 16.0f);
+        return sidePad(context, 12.0f);
     }
 
     /** Width of the window in dp, without scaling by the screen size. */
@@ -214,7 +214,7 @@ public final class Ui {
         } else {
             back.setOnClickListener(v -> onBack.run());
         }
-        row.addView(back, new LinearLayout.LayoutParams(dp(context, 48.0f), dp(context, 48.0f)));
+        row.addView(back, new LinearLayout.LayoutParams(dp(context, 44.0f), dp(context, 44.0f)));
 
         if (titleContent != null) {
             LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, WRAP, 1.0f);
@@ -227,7 +227,7 @@ public final class Ui {
             row.addView(trailing, actionParams);
         }
 
-        shell.addView(row, new LinearLayout.LayoutParams(MATCH, dp(context, 52.0f)));
+        shell.addView(row, new LinearLayout.LayoutParams(MATCH, dp(context, 48.0f)));
         shell.addView(divider(context), new LinearLayout.LayoutParams(MATCH, Math.max(1, dp(context, 1.0f))));
         return shell;
     }
@@ -238,8 +238,8 @@ public final class Ui {
         text.setLetterSpacing(0.06f);
         text.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(MATCH, WRAP);
-        params.topMargin = dp(context, 14.0f);
-        params.bottomMargin = dp(context, 6.0f);
+        params.topMargin = dp(context, 10.0f);
+        params.bottomMargin = dp(context, 5.0f);
         text.setLayoutParams(params);
         return text;
     }
@@ -261,7 +261,7 @@ public final class Ui {
         int dp = dp(context, 10.0f);
         imageButton.setPadding(dp, dp, dp, dp);
         imageButton.setBackground(ripple(context, null, 22.0f));
-        imageButton.setLayoutParams(new LinearLayout.LayoutParams(dp(context, 48.0f), dp(context, 48.0f)));
+        imageButton.setLayoutParams(new LinearLayout.LayoutParams(dp(context, 44.0f), dp(context, 44.0f)));
         pressFeedback(imageButton);
         return imageButton;
     }
@@ -320,7 +320,7 @@ public final class Ui {
         text.setClickable(true);
         text.setMinHeight(dp(context, TOUCH_MIN));
         text.setLetterSpacing(0.01f);
-        text.setPadding(dp(context, 18.0f), dp(context, 10.0f), dp(context, 18.0f), dp(context, 10.0f));
+        text.setPadding(dp(context, 14.0f), dp(context, 8.0f), dp(context, 14.0f), dp(context, 8.0f));
         GradientDrawable fill = shape(color(context, fillColor), dp(context, RADIUS_M));
         fill.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
         text.setElevation(0.0f);
@@ -339,17 +339,19 @@ public final class Ui {
     public static void setPrimaryLogo(android.widget.ImageView view, Context context) {
         view.setImageResource(R.drawable.logo_primary);
         view.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        view.setBackground(shape(0xFFFFFFFF, dp(context, 999.0f)));
+        GradientDrawable logoSurface = shape(color(context, R.color.surface), dp(context, 999.0f));
+        logoSurface.setStroke(Math.max(1, dp(context, 1.0f)), color(context, R.color.outline));
+        view.setBackground(logoSurface);
         int pad = dp(context, 5.0f);
         view.setPadding(pad, pad, pad, pad);
     }
 
     public static TextView textButton(Context context, CharSequence charSequence, int i) {
-        TextView text = text(context, charSequence, TEXT_BODY + 1f, i, true);
+        TextView text = text(context, charSequence, TEXT_BODY, i, true);
         text.setGravity(17);
         text.setClickable(true);
         text.setMinHeight(dp(context, TOUCH_MIN));
-        text.setPadding(dp(context, 18.0f), dp(context, 12.0f), dp(context, 18.0f), dp(context, 12.0f));
+        text.setPadding(dp(context, 12.0f), dp(context, 8.0f), dp(context, 12.0f), dp(context, 8.0f));
         text.setBackground(ripple(context, null, RADIUS_M));
         pressFeedback(text);
         return text;
@@ -365,7 +367,7 @@ public final class Ui {
     public static TextView pill(Context context, CharSequence charSequence, int i, int i2) {
         TextView text = text(context, charSequence, TEXT_CAPTION, i2, true);
         text.setGravity(17);
-        text.setPadding(dp(context, 12.0f), dp(context, 5.0f), dp(context, 12.0f), dp(context, 5.0f));
+        text.setPadding(dp(context, 9.0f), dp(context, 3.0f), dp(context, 9.0f), dp(context, 3.0f));
         text.setBackground(shape(color(context, i), dp(context, RADIUS_PILL)));
         return text;
     }
@@ -393,20 +395,20 @@ public final class Ui {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(1);
         box.setGravity(17);
-        int pad = dp(context, 28.0f);
+        int pad = dp(context, 18.0f);
         box.setPadding(pad, 0, pad, 0);
         FrameLayout badge = new FrameLayout(context);
         badge.setBackground(shape(color(context, R.color.primary_soft), dp(context, 44.0f)));
-        badge.addView(icon(context, iconRes, 40, R.color.primary_text), new FrameLayout.LayoutParams(dp(context, 40.0f), dp(context, 40.0f), 17));
-        box.addView(badge, new LinearLayout.LayoutParams(dp(context, 88.0f), dp(context, 88.0f)));
+        badge.addView(icon(context, iconRes, 32, R.color.primary_text), new FrameLayout.LayoutParams(dp(context, 32.0f), dp(context, 32.0f), 17));
+        box.addView(badge, new LinearLayout.LayoutParams(dp(context, 64.0f), dp(context, 64.0f)));
         title.setGravity(17);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(WRAP, WRAP);
-        titleParams.topMargin = dp(context, 20.0f);
+        titleParams.topMargin = dp(context, 12.0f);
         box.addView(title, titleParams);
         body.setGravity(17);
         body.setLineSpacing(0.0f, 1.3f);
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(WRAP, WRAP);
-        bodyParams.topMargin = dp(context, 8.0f);
+        bodyParams.topMargin = dp(context, 6.0f);
         box.addView(body, bodyParams);
         return box;
     }
