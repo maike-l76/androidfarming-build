@@ -48,11 +48,11 @@ public final class AppUpdate {
     public static volatile String lastError = null;
 
     public static final class Found {
-        final String version;
-        final String url;
-        final String sha256;
+        public final String version;
+        public final String url;
+        public final String sha256;
 
-        Found(String version, String url, String sha256) {
+        public Found(String version, String url, String sha256) {
             this.version = version;
             this.url = url;
             this.sha256 = sha256;

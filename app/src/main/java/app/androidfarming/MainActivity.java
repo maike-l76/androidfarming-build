@@ -71,6 +71,7 @@ public class MainActivity extends BaseActivity {
     private LinearLayout drawerPanel;
     private View drawerScrim;
     private int drawerWidth;
+    private TextView updateLabel;
     private TextView titleView;
     private ImageButton usersIcon;
     private List<Account> headerAll = new ArrayList();
@@ -428,6 +429,33 @@ public class MainActivity extends BaseActivity {
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.desk_settings), () ->
                 openDrawerActivity(new Intent(this, SettingsActivity.class)));
 
+        // Update entry: shows the newer version when available, otherwise the installed version.
+        LinearLayout updateRow = new LinearLayout(this);
+        updateRow.setOrientation(LinearLayout.HORIZONTAL);
+        updateRow.setGravity(Gravity.CENTER_VERTICAL);
+        updateRow.setMinimumHeight(Ui.dp(this, 56));
+        updateRow.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        updateRow.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)), 12));
+        FrameLayout updateIconTile = new FrameLayout(this);
+        updateIconTile.setBackground(Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 12)));
+        ImageView updateGlyph = new ImageView(this);
+        updateGlyph.setImageResource(R.drawable.ic_refresh);
+        updateGlyph.setColorFilter(Ui.color(this, R.color.primary_text));
+        updateGlyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        updateIconTile.addView(updateGlyph, new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
+        updateRow.addView(updateIconTile, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        this.updateLabel = Ui.text(this, "Checking for updates...", Ui.TEXT_BODY, R.color.text, true);
+        LinearLayout.LayoutParams updateLabelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        updateLabelLp.leftMargin = Ui.dp(this, 14);
+        updateRow.addView(this.updateLabel, updateLabelLp);
+        ImageView updateChevron = new ImageView(this);
+        updateChevron.setImageResource(R.drawable.ic_chevron_right);
+        updateChevron.setColorFilter(Ui.color(this, R.color.muted));
+        updateChevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        updateRow.addView(updateChevron, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
+        updateRow.setOnClickListener(v -> checkUpdateFromDrawer());
+        menu.addView(updateRow, new LinearLayout.LayoutParams(-1, -2));
+
         this.drawerPanel.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         TextView footer = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
         footer.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 18));
@@ -474,10 +502,51 @@ public class MainActivity extends BaseActivity {
         parent.addView(item, new LinearLayout.LayoutParams(-1, -2));
     }
 
+    /** Check for an update and act on it: offer the download, or say which version is installed. */
+    private void checkUpdateFromDrawer() {
+        AppUpdate.check(this, true, new AppUpdate.Callback() {
+            @Override
+            public void done(AppUpdate.Found found) {
+                if (found != null) {
+                    AppUpdate.offer(MainActivity.this, found);
+                } else if (AppUpdate.lastError != null) {
+                    Toast.makeText(MainActivity.this,
+                            "Could not check for updates (" + AppUpdate.lastError + ").", Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(MainActivity.this,
+                            "You have the latest version (" + AppUpdate.installed(MainActivity.this) + ").",
+                            Toast.LENGTH_SHORT).show();
+                }
+                refreshUpdateLabel();
+            }
+        });
+    }
+
+    /** Show the newer version in the drawer, or the installed version when up to date. */
+    private void refreshUpdateLabel() {
+        if (this.updateLabel == null) {
+            return;
+        }
+        AppUpdate.check(this, false, new AppUpdate.Callback() {
+            @Override
+            public void done(AppUpdate.Found found) {
+                if (updateLabel == null) {
+                    return;
+                }
+                if (found != null) {
+                    updateLabel.setText("Update to v" + found.version + " available");
+                } else {
+                    updateLabel.setText("Version " + AppUpdate.installed(MainActivity.this) + " (latest)");
+                }
+            }
+        });
+    }
+
     private void toggleDrawer() {
         if (this.drawerOverlay == null) return;
         if (this.drawerOverlay.getVisibility() == View.VISIBLE) closeDrawer();
         else {
+            refreshUpdateLabel();
             this.drawerOverlay.setVisibility(View.VISIBLE);
             this.drawerPanel.setTranslationX(-this.drawerWidth);
             this.drawerPanel.animate().cancel();

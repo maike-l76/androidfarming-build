@@ -262,6 +262,16 @@ final class OrderPanelView extends ScrollView {
         placeBtn.setOnClickListener(v -> startOwnWork());
         formRest.addView(placeBtn, lp(-1, -2, 0, 0, 0, 0));
 
+        // Admin panel: jump to the desktop workspace where orders are started and managed.
+        if (!DesktopActivity.isOpen()) {
+            TextView adminBtn = Ui.textButton(host, "Admin panel", R.color.primary_text);
+            adminBtn.setGravity(Gravity.CENTER);
+            adminBtn.setSingleLine(true);
+            adminBtn.setMinHeight(Ui.dp(host, 44));
+            adminBtn.setOnClickListener(v -> ModeSwitch.to(host, true));
+            formRest.addView(adminBtn, lp(-1, -2, 0, 8, 0, 0));
+        }
+
         card.addView(formRest);
         pane.addView(card);
         return pane;
