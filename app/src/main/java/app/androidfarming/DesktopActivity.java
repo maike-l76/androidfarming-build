@@ -1267,7 +1267,31 @@ public class DesktopActivity extends BaseActivity {
     /** Height of the compact top navigation bar. */
     private static final int NAV_BAR_DP = 56;
 
+    /** Builds the computer section. Any unexpected failure is caught so the app never force-closes on entry. */
     private View buildUi() {
+        try {
+            return buildUiContent();
+        } catch (Throwable t) {
+            android.util.Log.e("DesktopActivity", "buildUi failed", t);
+            return buildFallbackUi();
+        }
+    }
+
+    private View buildFallbackUi() {
+        LinearLayout fallback = new LinearLayout(this);
+        fallback.setOrientation(LinearLayout.VERTICAL);
+        fallback.setBackgroundColor(Ui.color(this, R.color.bg));
+        fallback.setGravity(android.view.Gravity.CENTER);
+        int pad = Ui.dp(this, 24);
+        fallback.setPadding(pad, pad, pad, pad);
+        TextView msg = Ui.text(this,
+                "Computer section could not be loaded.\nPlease reopen the app.", 15.0f, R.color.text, false);
+        msg.setGravity(android.view.Gravity.CENTER);
+        fallback.addView(msg, new LinearLayout.LayoutParams(-1, -2));
+        return fallback;
+    }
+
+    private View buildUiContent() {
         final LinearLayout canvas = new LinearLayout(this);
         canvas.setOrientation(LinearLayout.VERTICAL);
         canvas.setBackgroundColor(Ui.color(this, R.color.bg));
@@ -1713,7 +1737,12 @@ public class DesktopActivity extends BaseActivity {
         scroll.setVerticalScrollBarEnabled(true);
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        List<OrderHistory.Entry> entries = OrderHistory.all(this);
+        List<OrderHistory.Entry> entries;
+        try {
+            entries = OrderHistory.all(this);
+        } catch (RuntimeException ex) {
+            entries = new ArrayList<>();
+        }
         if (entries.isEmpty()) {
             TextView empty = CardUi.label(this, "No order history yet.", 13.0f, R.color.muted, false);
             empty.setGravity(android.view.Gravity.CENTER);
@@ -1745,7 +1774,12 @@ public class DesktopActivity extends BaseActivity {
             return;
         }
         orderList.removeAllViews();
-        List<PendingOrderStore.PendingOrder> orders = PendingOrderStore.all(this);
+        List<PendingOrderStore.PendingOrder> orders;
+        try {
+            orders = PendingOrderStore.all(this);
+        } catch (RuntimeException ex) {
+            orders = new ArrayList<>();
+        }
         Collections.reverse(orders);
         int pendingCount = 0;
         boolean any = false;
@@ -1775,7 +1809,12 @@ public class DesktopActivity extends BaseActivity {
             return;
         }
         historyList.removeAllViews();
-        List<OrderHistory.Entry> entries = OrderHistory.all(this);
+        List<OrderHistory.Entry> entries;
+        try {
+            entries = OrderHistory.all(this);
+        } catch (RuntimeException ex) {
+            entries = new ArrayList<>();
+        }
         boolean any = false;
         for (final OrderHistory.Entry e : entries) {
             any = true;
