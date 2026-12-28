@@ -59,7 +59,7 @@ if "intent.getComponent() != null" not in start or "getPackageName().equals(inte
 resource_names = ["nav_enter.xml", "nav_exit.xml", "nav_pop_enter.xml", "nav_pop_exit.xml"]
 for folder in ["anim", "anim-land"]:
     for name in resource_names:
-        path = ROOT / folder / name
+        path = ROOT / "res" / folder / name
         if not path.is_file():
             raise SystemExit("FAILED: missing " + folder + "/" + name)
         try:
