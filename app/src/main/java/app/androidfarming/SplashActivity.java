@@ -52,7 +52,7 @@ public class SplashActivity extends BaseActivity {
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
-        // Start in the normal phone interface. Computer has its own landscape activity.
+        // Start in the normal portrait Order Page. The run workspace opens in landscape only after Start.
         Prefs.setLandscape(this, false);
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         super.onCreate(bundle);
