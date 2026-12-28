@@ -499,6 +499,116 @@ public class MainActivity extends BaseActivity {
         root.addView(this.drawerOverlay, new FrameLayout.LayoutParams(-1, -1));
     }
 
+    /** Public entry used by other app screens to return to this shared navigation host. */
+    public void showNavigationMenu() {
+        if (this.drawerOverlay != null && this.drawerOverlay.getVisibility() != View.VISIBLE) {
+            toggleDrawer();
+        }
+    }
+
+    private void addDisplayModePicker(LinearLayout parent) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.HORIZONTAL);
+        panel.setGravity(Gravity.CENTER_VERTICAL);
+        panel.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        panel.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 14)));
+
+        boolean landscape = Prefs.landscape(this);
+        TextView normal = modeOption(getString(R.string.mode_normal), !landscape,
+                () -> chooseDisplayMode(false));
+        TextView wide = modeOption(getString(R.string.mode_landscape), landscape,
+                () -> chooseDisplayMode(true));
+        panel.addView(normal, new LinearLayout.LayoutParams(0, Ui.dp(this, 42), 1));
+        LinearLayout.LayoutParams wideParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 42), 1);
+        wideParams.leftMargin = Ui.dp(this, 4);
+        panel.addView(wide, wideParams);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = Ui.dp(this, 2);
+        params.bottomMargin = Ui.dp(this, 6);
+        parent.addView(panel, params);
+    }
+
+    private TextView modeOption(String label, boolean selected, Runnable action) {
+        TextView option = Ui.textButton(this, label, selected ? R.color.on_primary : R.color.text);
+        option.setTextSize(Ui.TEXT_SMALL);
+        option.setMinHeight(Ui.dp(this, 42));
+        option.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        option.setBackground(Ui.ripple(this,
+                Ui.shape(Ui.color(this, selected ? R.color.primary : R.color.surface), Ui.dp(this, 10)), 10));
+        option.setOnClickListener(v -> action.run());
+        return option;
+    }
+
+    private void chooseDisplayMode(boolean landscape) {
+        closeDrawer();
+        if (Prefs.landscape(this) == landscape) {
+            return;
+        }
+        Prefs.setLandscape(this, landscape);
+        recreate();
+    }
+
+    /** Dedicated rail used only by Landscape mode; the portrait layout keeps its simple header + drawer. */
+    private View buildLandscapeRail() {
+        LinearLayout rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        rail.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8));
+        rail.setBackgroundColor(Ui.color(this, R.color.surface));
+
+        ImageView mark = new ImageView(this);
+        Ui.setPrimaryLogo(mark, this);
+        mark.setClickable(false);
+        rail.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
+        rail.addView(Ui.divider(this), new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(this, 1))));
+
+        addRailItem(rail, R.drawable.ic_link, "Order", false, () -> Navigation.openOrderPage(this));
+        addRailItem(rail, R.drawable.ic_accounts, "Accounts", "accounts".equals(this.tab),
+                () -> switchMainTab("accounts"));
+        addRailItem(rail, R.drawable.ic_pages, "Pages", "pages".equals(this.tab),
+                () -> switchMainTab("pages"));
+        addRailItem(rail, R.drawable.ic_history, "History", false,
+                () -> openDrawerActivity(new Intent(this, HistoryActivity.class)));
+        addRailItem(rail, R.drawable.ic_account_check, "Check", false,
+                () -> openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
+        addRailItem(rail, R.drawable.ic_profile, "Profile", false,
+                () -> Navigation.openProfile(this));
+        addRailItem(rail, R.drawable.ic_settings, "Settings", false,
+                () -> openDrawerActivity(new Intent(this, SettingsActivity.class)));
+        return rail;
+    }
+
+    private void addRailItem(LinearLayout rail, int icon, String label, boolean selected, Runnable action) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setMinimumHeight(Ui.dp(this, 54));
+        item.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4));
+        item.setBackground(Ui.ripple(this,
+                Ui.shape(Ui.color(this, selected ? R.color.primary_soft : R.color.surface), Ui.dp(this, 10)), 10));
+
+        ImageView glyph = new ImageView(this);
+        glyph.setImageResource(icon);
+        glyph.setColorFilter(Ui.color(this, selected ? R.color.primary_text : R.color.muted));
+        glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        item.addView(glyph, new LinearLayout.LayoutParams(Ui.dp(this, 21), Ui.dp(this, 21)));
+
+        TextView caption = Ui.text(this, label, 9.0f,
+                selected ? R.color.primary_text : R.color.muted, selected);
+        caption.setGravity(Gravity.CENTER);
+        caption.setSingleLine(true);
+        caption.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(-1, -2);
+        captionParams.topMargin = Ui.dp(this, 2);
+        item.addView(caption, captionParams);
+        item.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
+        itemParams.topMargin = Ui.dp(this, 3);
+        itemParams.bottomMargin = Ui.dp(this, 3);
+        rail.addView(item, itemParams);
+    }
+
     private void addDrawerSection(LinearLayout parent, String label) {
         TextView heading = Ui.text(this, label, Ui.TEXT_CAPTION, R.color.muted, true);
         heading.setLetterSpacing(0.08f);
