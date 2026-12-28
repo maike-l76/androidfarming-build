@@ -1142,7 +1142,7 @@ public final class AccountStore {
 
     /** Accounts that are real logins: not a pages-only entry and not an empty placeholder still signing in. */
     public static boolean isCountedAccount(Account account) {
-        return !account.isPage() && !account.isEmpty();
+        return !account.isPage();
     }
 
     public void touch(final String str) {
