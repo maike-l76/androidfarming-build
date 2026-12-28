@@ -410,7 +410,7 @@ public class MainActivity extends BaseActivity {
         menuScroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
 
         addDrawerSection(menu, "MAIN");
-        addDrawerItem(menu, R.drawable.ic_desktop, getString(R.string.desktop_mode_title), () -> {
+        addDrawerItem(menu, R.drawable.ic_link, getString(R.string.desktop_mode_title), () -> {
             closeDrawer();
             Intent orderPage = new Intent(MainActivity.this, OrderPageActivity.class);
             orderPage.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -657,15 +657,15 @@ public class MainActivity extends BaseActivity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClickable(true);
         row.setMinimumHeight(Ui.dp(this, 60.0f));
-        row.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f));
+        row.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 6.0f), Ui.dp(this, 10.0f), Ui.dp(this, 6.0f));
         row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
-        row.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(row, 16.0f);
+        row.setElevation(0.0f);
+        Ui.roundOutline(row, Ui.RADIUS_CARD);
         ImageView icon = Ui.icon(this, R.drawable.ic_alert, 22, R.color.danger);
         FrameLayout iconTile = new FrameLayout(this);
         iconTile.setBackground(Ui.shape(Ui.color(this, R.color.danger_soft), Ui.dp(this, 12.0f)));
-        iconTile.addView(icon, new FrameLayout.LayoutParams(Ui.dp(this, 22.0f), Ui.dp(this, 22.0f), Gravity.CENTER));
-        row.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+        iconTile.addView(icon, new FrameLayout.LayoutParams(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Gravity.CENTER));
+        row.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 36.0f), Ui.dp(this, 36.0f)));
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
         text.setPadding(Ui.dp(this, 12.0f), 0, 0, 0);
@@ -1898,12 +1898,12 @@ public class MainActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        int pad = Ui.dp(this, 16.0f);
-        row.setMinimumHeight(Ui.dp(this, 56.0f));
-        row.setPadding(pad, Ui.dp(this, 8.0f), pad, Ui.dp(this, 8.0f));
+        int pad = Ui.dp(this, 10.0f);
+        row.setMinimumHeight(Ui.dp(this, 60.0f));
+        row.setPadding(pad, Ui.dp(this, 6.0f), pad, Ui.dp(this, 6.0f));
         row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
-        row.setElevation(Ui.dp(this, 2.0f));
-        Ui.roundOutline(row, 16.0f);
+        row.setElevation(0.0f);
+        Ui.roundOutline(row, Ui.RADIUS_CARD);
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1913,7 +1913,7 @@ public class MainActivity extends BaseActivity {
         });
         AvatarView avatar = new AvatarView(this);
         avatar.bind(account.id, account.name, null);
-        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
+        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 38.0f), Ui.dp(this, 38.0f)));
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
         TextView titleView = CardUi.label(this, title, 15.0f, R.color.text, true);
