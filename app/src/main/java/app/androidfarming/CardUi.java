@@ -40,7 +40,7 @@ public final class CardUi {
             View divider = new View(context);
             divider.setBackgroundColor(context.getResources().getColor(R.color.outline, context.getTheme()));
             LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(context, 1.0f)));
-            dividerLp.topMargin = Ui.dp(context, 8.0f);
+            dividerLp.topMargin = Ui.dp(context, 6.0f);
             column.addView(divider, dividerLp);
             column.setTag(Boolean.TRUE);
         }
@@ -49,7 +49,7 @@ public final class CardUi {
         footer.setMaxLines(2);
         footer.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = Ui.dp(context, 6.0f);
+        params.topMargin = Ui.dp(context, 4.0f);
         column.addView(footer, params);
     }
 
@@ -87,8 +87,8 @@ public final class CardUi {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setMinimumHeight(Ui.dp(context, 72.0f));
-        linearLayout.setPadding(Ui.dp(context, 12.0f), Ui.dp(context, 10.0f), Ui.dp(context, 12.0f), Ui.dp(context, 10.0f));
+        linearLayout.setMinimumHeight(Ui.dp(context, 64.0f));
+        linearLayout.setPadding(Ui.dp(context, 10.0f), Ui.dp(context, 8.0f), Ui.dp(context, 10.0f), Ui.dp(context, 8.0f));
         if (z2) {
             GradientDrawable shape = Ui.shape(Ui.color(context, R.color.primary_soft), Ui.dp(context, Ui.RADIUS_CARD));
             shape.setStroke(Ui.dp(context, 2.0f), Ui.color(context, R.color.primary));
@@ -96,14 +96,14 @@ public final class CardUi {
         } else {
             linearLayout.setBackground(Ui.ripple(context, Ui.card(context, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         }
-        linearLayout.setElevation(z2 ? 0.0f : Ui.dp(context, 2.0f));
+        linearLayout.setElevation(z2 ? 0.0f : Ui.dp(context, 1.0f));
         AvatarView avatarView = new AvatarView(context);
         avatarView.bind(account.id, account.name, null);
-        linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(context, 48.0f), Ui.dp(context, 52.0f)));
+        linearLayout.addView(avatarView, new LinearLayout.LayoutParams(Ui.dp(context, 42.0f), Ui.dp(context, 44.0f)));
         LinearLayout linearLayout2 = new LinearLayout(context);
         linearLayout2.setOrientation(1);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        layoutParams.leftMargin = Ui.dp(context, 14.0f);
+        layoutParams.leftMargin = Ui.dp(context, 10.0f);
         linearLayout.addView(linearLayout2, layoutParams);
         LinearLayout linearLayout3 = new LinearLayout(context);
         linearLayout3.setOrientation(0);
@@ -127,7 +127,7 @@ public final class CardUi {
         // Status as a small pill: green when signed in, red when the account needs to sign in.
         statusLabel.setTextColor(Ui.color(context, z ? R.color.success : R.color.danger));
         statusLabel.setBackground(Ui.shape(Ui.color(context, z ? R.color.success_soft : R.color.danger_soft), Ui.dp(context, Ui.RADIUS_PILL)));
-        statusLabel.setPadding(Ui.dp(context, 10.0f), Ui.dp(context, 4.0f), Ui.dp(context, 10.0f), Ui.dp(context, 4.0f));
+        statusLabel.setPadding(Ui.dp(context, 8.0f), Ui.dp(context, 3.0f), Ui.dp(context, 8.0f), Ui.dp(context, 3.0f));
         if (z3) {
             linearLayout4.addView(label(context, str2 + str3, Ui.TEXT_SMALL, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
             LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-2, -2);
@@ -139,7 +139,7 @@ public final class CardUi {
             linearLayout4.addView(label(context, "   " + str2 + str3 + (str5 != null ? "  ·  " + str5 : ""), Ui.TEXT_SMALL, R.color.muted, false), new LinearLayout.LayoutParams(0, -2, 1.0f));
         }
         LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams4.topMargin = Ui.dp(context, 4.0f);
+        layoutParams4.topMargin = Ui.dp(context, 3.0f);
         linearLayout2.addView(linearLayout4, layoutParams4);
         if (view != null) {
             if ((view instanceof ImageView) && !(view instanceof ImageButton)) {
