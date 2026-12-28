@@ -19,9 +19,6 @@ final class PhoneFrame extends FrameLayout {
     private static final int BODY_PAD_DP = 10;
     private static final int BODY_RADIUS_DP = 40;
     private static final int SCREEN_RADIUS_DP = 30;
-    private static final int BODY_FILL = 0xFF0F1725;
-    private static final int BODY_EDGE = 0xFF26324A;
-    private static final int SURROUND = 0xFF05080F;
 
     /** The phone body: holds the screen, with its padding as the bezel. */
     private final FrameLayout body;
@@ -98,9 +95,9 @@ final class PhoneFrame extends FrameLayout {
             this.body.setTranslationY(0f);
             this.body.layout((w - bw) / 2, 0, (w - bw) / 2 + bw, bh);
         } else {
-            setBackgroundColor(SURROUND);
-            GradientDrawable shape = Ui.shape(BODY_FILL, Ui.dp(getContext(), BODY_RADIUS_DP));
-            shape.setStroke(Math.max(1, Ui.dp(getContext(), 2.0f)), BODY_EDGE);
+            setBackgroundColor(Ui.color(getContext(), R.color.frame_surround));
+            GradientDrawable shape = Ui.shape(Ui.color(getContext(), R.color.frame_surface), Ui.dp(getContext(), BODY_RADIUS_DP));
+            shape.setStroke(Math.max(1, Ui.dp(getContext(), 1.0f)), Ui.color(getContext(), R.color.frame_edge));
             this.body.setBackground(shape);
             float scale = Math.min(w / (float) bw, h / (float) bh);
             this.body.layout(0, 0, bw, bh);
