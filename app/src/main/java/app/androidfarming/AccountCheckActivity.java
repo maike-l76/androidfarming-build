@@ -130,6 +130,7 @@ public class AccountCheckActivity extends BaseActivity {
         // Broken accounts come first: Repair brings the login back to normal, Remove deletes the account.
         List<Account> problems = new ArrayList<>();
         int active = 0;
+        int checking = 0;
         int unchecked = 0;
         for (Account account : accounts) {
             String status = AccountCheck.status(this, account.id);
@@ -137,11 +138,16 @@ public class AccountCheckActivity extends BaseActivity {
                 problems.add(account);
             } else if (AccountCheck.ACTIVE.equals(status)) {
                 active++;
+            } else if (AccountCheck.CHECKING.equals(status)) {
+                checking++;
             } else if (status == null) {
                 unchecked++;
+            } else {
+                // Unknown future statuses are visible as needing attention, never omitted from totals.
+                problems.add(account);
             }
         }
-        list.addView(Ui.text(this, getString(R.string.account_check_summary, accounts.size(), active, problems.size(), unchecked),
+        list.addView(Ui.text(this, getString(R.string.account_check_summary, accounts.size(), active, problems.size(), checking, unchecked),
                 14.0f, R.color.muted, false), summaryParams());
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.bottomMargin = Ui.dp(this, 8.0f);
@@ -187,7 +193,10 @@ public class AccountCheckActivity extends BaseActivity {
     private static boolean isProblem(String status) {
         return AccountCheck.CHECKPOINT.equals(status)
                 || AccountCheck.SUSPENDED.equals(status)
-                || AccountCheck.LOGGED_OUT.equals(status);
+                || AccountCheck.LOGGED_OUT.equals(status)
+                || AccountCheck.ERROR.equals(status)
+                || (status != null && !AccountCheck.ACTIVE.equals(status)
+                    && !AccountCheck.CHECKING.equals(status));
     }
 
     private View problemCard(final Account account) {
