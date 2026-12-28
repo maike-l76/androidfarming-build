@@ -3,7 +3,7 @@
 ## Application entry
 
 - The launcher opens **Order Page** in normal portrait orientation.
-- Order Page is the first screen. It contains the link field, source-page count, windows-at-once count and Start action.
+- Order Page is the first screen in the saved application-wide Normal or Landscape mode. It contains the link field, source-page count, windows-at-once count and Start action.
 - The same Order Page form stacks vertically in portrait and uses a balanced two-column layout if it is hosted in a Landscape environment.
 - The Order Page header provides direct access to Accounts and Order History.
 - Accounts, Pages, Safe Area, Disabled, Servers, Account Check, Authenticator, Settings and Backup / Restore remain normal administration screens.
