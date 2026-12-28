@@ -12,7 +12,9 @@ tap 'facebook.com'; sleep 1; adb shell input text 'https://www.facebook.com/test
 shot typed 2
 tap 'Start '; shot running 6
 shot running2 25
-shot later 90
+tap 'Stop'; shot stopping 3
+shot report 60
+tap 'New order'; shot after 3
 adb shell input keyevent BACK; sleep 2
 adb shell am start -W -n $P/.HistoryActivity; shot history 5
 adb shell am start -W -n $P/.MainActivity; sleep 4; tap 'Not now'; sleep 1; adb shell input tap 100 200; shot drawer 3
