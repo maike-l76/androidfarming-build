@@ -913,7 +913,6 @@ public class MainActivity extends BaseActivity {
                 }
             }
         });
-        final List<String> emptyIds = new ArrayList<>();
         List<Account> beforeRepair = this.store.all();
         java.util.Set<String> repairOwners = new java.util.HashSet<>();
         for (Account account : beforeRepair) {
@@ -927,22 +926,8 @@ public class MainActivity extends BaseActivity {
                 this.store.markLoginRequired(account.id);
             }
         }
+        // Incomplete saved account records remain visible for recovery; only explicit drafts are discarded.
         final List<Account> all = this.store.all();
-        for (Account account : all) {
-            if (account.isEmpty() && System.currentTimeMillis() - account.created > 60000
-                    && (account.isPage() || pageCountIn(all, account.id) == 0)) {
-                emptyIds.add(account.id);
-            }
-        }
-        if (!emptyIds.isEmpty()) {
-            // Removing writes the account file, so it happens in the background; the list is shown again after.
-            BgWork.run(() -> {
-                for (String id : emptyIds) {
-                    MainActivity.this.store.remove(id);
-                }
-                runOnUiThread(() -> MainActivity.this.refresh());
-            });
-        }
         this.counts.clear();
         for (Account account2 : all) {
             if (account2.isPage() && account2.parentId != null) {
