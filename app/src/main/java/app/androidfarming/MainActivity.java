@@ -66,6 +66,7 @@ public class MainActivity extends BaseActivity {
     private AccountStore store;
     private TextView subtitleView;
     private TextView headerUpdateChip;
+    private AppUpdate.Found pendingHeaderUpdate;
     private FrameLayout drawerOverlay;
     private LinearLayout drawerPanel;
     private View drawerScrim;
@@ -263,6 +264,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 42));
         profileParams.leftMargin = Ui.dp(this, 4);
         header.addView(profileButton, profileParams);
+        refreshHeaderUpdate(this.pendingHeaderUpdate);
 
         screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 52)));
         screen.addView(Ui.divider(this));
@@ -589,6 +591,7 @@ public class MainActivity extends BaseActivity {
 
     /** Show the installed version, and flag a newer version if one is available. */
     private void refreshHeaderUpdate(AppUpdate.Found found) {
+        this.pendingHeaderUpdate = found;
         if (this.headerUpdateChip == null || isFinishing()) {
             return;
         }
