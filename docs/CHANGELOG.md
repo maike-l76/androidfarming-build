@@ -1,5 +1,17 @@
 # Android Farming: changelog
 
+## 1.10.424
+
+- Rebuild the navigation drawer with deliberate vertical separation, consistent row heights, balanced padding and clearer section spacing so menu cards no longer touch.
+- Give the application one shared top-level activity stack and a common enter / exit transition for Order Page, Accounts, Pages, Order History, Account Check, Settings and Application Profile.
+- Separate menu, profile, history and brand actions: hamburger opens navigation, the person icon opens the Application Profile, Order History uses its own clock icon, and the AF brand mark in the header is fixed / non-clickable.
+- Add an Application Profile screen with app name, installed version and code, package identifier, install / update timestamps, device / Android details and update check.
+- Add an application-wide Normal / Landscape mode selector in the navigation drawer and Settings. The choice persists across app launches and is applied to the main screens and account browser activities.
+- Give Landscape mode a full-width canvas and a consistent fixed side navigation rail across all top-level screens; Normal mode keeps the compact phone layout.
+- Hide the Android status and navigation bars while the app is active using immersive fullscreen behavior; a swipe reveals them temporarily.
+- Preserve the existing account/session store, Auto Clicker, WebView profile separation, order queue / restart state, floating-window ownership and run-window engine.
+
+
 ## 1.10.423
 
 - Replace the app's first screen with **Order Page** in normal portrait mode; the order link, source-page count, windows-at-once count and Start action are immediately available.

@@ -535,6 +535,10 @@ public final class Ui {
      * Colours the status and navigation bars for the current theme: dark icons on the light
      * background, light icons on the night one. Every activity that shows the app's surface calls this.
      */
+    /**
+     * Immersive app mode: hide the status bar and navigation bar on every screen.
+     * Users can reveal system UI temporarily with a swipe; Android hides it again automatically.
+     */
     public static void styleBars(Activity activity) {
         Window window = activity.getWindow();
         int bg = color(activity, R.color.bg);
@@ -543,6 +547,9 @@ public final class Ui {
         boolean night = isNight(activity);
         View decor = window.getDecorView();
         int flags = decor.getSystemUiVisibility();
+        flags |= View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
         if (Build.VERSION.SDK_INT >= 23) {
             flags = night ? (flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
@@ -550,5 +557,14 @@ public final class Ui {
             flags = night ? (flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
         decor.setSystemUiVisibility(flags);
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(android.view.WindowInsets.Type.statusBars()
+                        | android.view.WindowInsets.Type.navigationBars());
+            }
+        }
     }
 }

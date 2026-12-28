@@ -57,12 +57,29 @@ public class SettingsActivity extends BaseActivity {
         }
     }
 
+    private void chooseDisplayMode() {
+        String[] modes = new String[]{"Normal mode", "Landscape mode"};
+        int current = Prefs.landscape(this) ? 1 : 0;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.display_mode_title)
+                .setSingleChoiceItems(modes, current, (dialog, which) -> {
+                    dialog.dismiss();
+                    boolean landscape = which == 1;
+                    if (Prefs.landscape(this) != landscape) {
+                        Prefs.setLandscape(this, landscape);
+                        recreate();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
     private View buildUi() {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setBackgroundColor(Ui.color(this, R.color.bg));
         TextView headerTitle = Ui.screenTitle(this, getString(R.string.settings));
-        linearLayout.addView(Ui.screenHeader(this, headerTitle, () -> finish(), null),
+        linearLayout.addView(Ui.screenHeader(this, headerTitle, () -> finish(), Navigation.menuButton(this)),
                 new LinearLayout.LayoutParams(-1, -2));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setVerticalScrollBarEnabled(false);
@@ -108,8 +125,14 @@ public class SettingsActivity extends BaseActivity {
                 }
             }
         });
-        group4.addView(row(getString(R.string.desktop_mode_title), getString(R.string.desktop_mode_desc),
-                Ui.pill(this, "Portrait → Landscape", R.color.primary_light, R.color.primary_text), null));
+        group4.addView(row(getString(R.string.display_mode_title), getString(R.string.display_mode_desc),
+                Ui.pill(this, Prefs.landscape(this) ? "Landscape" : "Normal",
+                        R.color.primary_light, R.color.primary_text), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                chooseDisplayMode();
+            }
+        }));
         group4.addView(row("Export summary", "A file with account and page counts for the overview page. No passwords, numbers or cookies.", Ui.textButton(this, "Export", R.color.primary), new View.OnClickListener() {
             @Override
             public void onClick(View view) {

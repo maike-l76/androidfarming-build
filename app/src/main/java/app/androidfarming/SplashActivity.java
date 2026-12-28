@@ -45,16 +45,12 @@ public class SplashActivity extends BaseActivity {
 
     @Override // app.androidfarming.BaseActivity
     public void styleSystemBars() {
-        getWindow().setStatusBarColor(0);
-        getWindow().setNavigationBarColor(0);
-        getWindow().getDecorView().setSystemUiVisibility(1792);
+        Ui.styleBars(this);
     }
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
-        // Start in the normal portrait Order Page. The run workspace opens in landscape only after Start.
-        Prefs.setLandscape(this, false);
-        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        // Keep the last selected application-wide Normal / Landscape mode across launches.
         super.onCreate(bundle);
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setBackgroundColor(Ui.color(this, R.color.bg));
@@ -106,7 +102,6 @@ public class SplashActivity extends BaseActivity {
     public void next() {
         if (!isFinishing()) {
             startActivity(new Intent(this, OrderPageActivity.class));
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             finish();
         }
     }

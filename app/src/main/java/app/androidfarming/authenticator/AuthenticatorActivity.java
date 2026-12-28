@@ -2,6 +2,7 @@ package app.androidfarming.authenticator;
 
 import app.androidfarming.Account;
 import app.androidfarming.AccountStore;
+import app.androidfarming.Navigation;
 import app.androidfarming.BaseActivity;
 import app.androidfarming.R;
 import app.androidfarming.Ui;
@@ -153,7 +154,12 @@ public class AuthenticatorActivity extends BaseActivity {
         titles.addView(Ui.text(this, getString(R.string.auth_subtitle), Ui.TEXT_SMALL, R.color.muted, false));
         ImageButton add = Ui.iconButton(this, R.drawable.ic_plus, R.string.auth_add, R.color.primary);
         add.setOnClickListener(view -> showEditor());
-        column.addView(Ui.screenHeader(this, titles, () -> finish(), add),
+        LinearLayout headerActions = new LinearLayout(this);
+        headerActions.setOrientation(LinearLayout.HORIZONTAL);
+        headerActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        headerActions.addView(Navigation.menuButton(this));
+        headerActions.addView(add);
+        column.addView(Ui.screenHeader(this, titles, () -> finish(), headerActions),
                 new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
