@@ -158,7 +158,10 @@ public abstract class BaseActivity extends Activity {
     @Override
     public void startActivity(Intent intent) {
         super.startActivity(intent);
-        if (getParent() == null) {
+        // Use the shared transition for app-to-app navigation only. System screens
+        // (installer, chooser, permission settings) keep their native Android animation.
+        if (getParent() == null && intent != null && intent.getComponent() != null
+                && getPackageName().equals(intent.getComponent().getPackageName())) {
             overridePendingTransition(R.anim.nav_enter, R.anim.nav_exit);
         }
     }

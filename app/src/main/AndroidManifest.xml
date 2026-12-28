@@ -53,11 +53,11 @@
         <activity
             android:name="app.androidfarming.OnboardingActivity"
             android:exported="false"
-            android:screenOrientation="unspecified"/>
+            android:screenOrientation="behind"/>
         <activity
             android:name="app.androidfarming.AccountCheckActivity"
             android:exported="false"
-            android:screenOrientation="unspecified"/>
+            android:screenOrientation="behind"/>
         <receiver
             android:name="app.androidfarming.AccountCheckReceiver"
             android:exported="false">
@@ -79,21 +79,21 @@
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"/>
         <activity
             android:name="app.androidfarming.HistoryActivity"
-            android:exported="false"/>
+            android:exported="false" android:screenOrientation="behind"/>
         <activity
             android:name="app.androidfarming.AppProfileActivity"
-            android:exported="false"/>
+            android:exported="false" android:screenOrientation="behind"/>
         <activity
             android:name="app.androidfarming.OrderPageActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:screenOrientation="unspecified"/>
+            android:screenOrientation="behind"/>
         <activity
             android:name="app.androidfarming.MainActivity"
             android:exported="false"
             android:launchMode="singleTop"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:screenOrientation="unspecified"/>
+            android:screenOrientation="behind"/>
         <activity
             android:name="app.androidfarming.BrowserActivity1"
             android:exported="false"
@@ -169,12 +169,12 @@
         <activity
             android:name="app.androidfarming.authenticator.AuthenticatorActivity"
             android:exported="false"
-            android:screenOrientation="unspecified"/>
+            android:screenOrientation="behind"/>
         <activity
             android:name="app.androidfarming.SettingsActivity"
             android:exported="false"
             android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:screenOrientation="unspecified"/>
+            android:screenOrientation="behind"/>
         <service
             android:name="app.androidfarming.PopupService1"
             android:exported="false"

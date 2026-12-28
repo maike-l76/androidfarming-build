@@ -1,5 +1,15 @@
 # Android Farming: changelog
 
+## 1.10.429
+
+- Fix portrait-to-landscape flash during navigation: top-level app screens inherit the current screen orientation using manifest `screenOrientation="behind"` before their first frame.
+- Apply the saved Normal/Landscape mode in the existing early BaseActivity lifecycle path; keep DesktopActivity's dedicated `sensorLandscape` run workspace unchanged.
+- Give Normal portrait and Landscape navigation separate, shorter fade/slide animation resources so switching between pages no longer looks like a full device-orientation change.
+- Apply the shared activity transition only to explicit same-app Activity launches; Android installer, chooser and other system destinations retain their native transitions.
+- Add CI checks for orientation inheritance, desktop orientation, navigation transition routing and all mode-specific animation XML.
+- Preserve account/page database, authentication sessions, order history, Auto Clicker, floating-window services and run queue.
+
+
 ## 1.10.428
 
 - Separate the Accounts and Pages Repair lists at both the data-selection and rendering layers.

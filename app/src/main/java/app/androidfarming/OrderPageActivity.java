@@ -12,7 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The normal portrait landing screen. The order form stays here until Start is pressed;
+ * The application landing screen, following the saved Normal or Landscape display mode. The order form stays here until Start is pressed;
  * OrderPanelView then hands the selected run to DesktopActivity, which owns landscape windows.
  */
 public final class OrderPageActivity extends BaseActivity {

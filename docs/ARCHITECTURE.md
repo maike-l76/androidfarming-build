@@ -17,11 +17,11 @@ This guide maps the app's code by sector so a new developer can find the right f
 | File | Role |
 |---|---|
 | `App.java` | Application class: process-wide setup. |
-| `SplashActivity.java` | Starts the normal portrait Order Page. |
+| `SplashActivity.java` | Applies the saved display mode before the Order Page first frame, then opens the landing screen. |
 | `OnboardingActivity.java` | First-run setup; returns to Order Page. |
-| `OrderPageActivity.java` | First screen: responsive order form; Start hands work to the Landscape run workspace. |
+| `OrderPageActivity.java` | First screen in the saved Normal or Landscape app mode: responsive order form; Start hands work to the dedicated Landscape run workspace. |
 | `MainActivity.java` | Shared navigation host for Accounts and Pages, with the app drawer and Normal / Landscape mode picker. |
-| `Navigation.java` | Shared drawer entry, destination routing, transitions and Landscape side rail. |
+| `Navigation.java` | Shared drawer entry, orientation-inheriting destination routing, mode-specific transitions and Landscape side rail. |
 | `AppProfileActivity.java` | Application version, package, install, device and Android details. |
 | `DesktopActivity.java` | Internal Landscape run workspace: run dock and account/page floating windows. |
 | `ModeSwitch.java` | Legacy orientation helper for the Landscape run workspace. |
