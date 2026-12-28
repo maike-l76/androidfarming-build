@@ -536,8 +536,8 @@ final class OrderPanelView extends ScrollView {
 
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 20.0f);
-        box.setPadding(pad, pad, pad, Ui.dp(host, 16.0f));
+        int pad = Ui.dp(host, 14.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(host, 10.0f));
         box.setBackground(Ui.card(host, 22.0f));
 
         box.addView(CardUi.label(host, heading, 20.0f, R.color.text, true), lp(-1, -2, 0, 0, 0, 4));
@@ -686,7 +686,7 @@ final class OrderPanelView extends ScrollView {
         LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         goLp.leftMargin = Ui.dp(host, 10.0f);
         buttons.addView(go, goLp);
-        buttons.setPadding(Ui.dp(host, 22.0f), Ui.dp(host, 8.0f), Ui.dp(host, 22.0f), Ui.dp(host, 4.0f));
+        buttons.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 6.0f), Ui.dp(host, 12.0f), Ui.dp(host, 2.0f));
         box.addView(buttons, lp(-1, -2, 0, 14, 0, 0));
 
         go.setOnClickListener(v -> {
@@ -928,8 +928,8 @@ final class OrderPanelView extends ScrollView {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(host, 16.0f));
-        int padX = Ui.dp(host, 16.0f);
-        int padY = Ui.dp(host, 14.0f);
+        int padX = Ui.dp(host, 12.0f);
+        int padY = Ui.dp(host, 10.0f);
         card.setPadding(padX, padY, padX, padY);
 
         LinearLayout head = new LinearLayout(host);
@@ -1063,8 +1063,8 @@ final class OrderPanelView extends ScrollView {
                              long finishedAt, String whatsapp, int atOnce, int opened) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 20.0f);
-        box.setPadding(pad, pad, pad, Ui.dp(host, 18.0f));
+        int pad = Ui.dp(host, 14.0f);
+        box.setPadding(pad, pad, pad, Ui.dp(host, 12.0f));
 
         // Header: order id, title, status
         LinearLayout head = new LinearLayout(host);
@@ -1228,9 +1228,9 @@ final class OrderPanelView extends ScrollView {
     private LinearLayout detailCard() {
         LinearLayout c = new LinearLayout(host);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 14.0f)));
-        int p = Ui.dp(host, 14.0f);
-        c.setPadding(p, Ui.dp(host, 12.0f), p, Ui.dp(host, 12.0f));
+        c.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, Ui.RADIUS_M)));
+        int p = Ui.dp(host, 10.0f);
+        c.setPadding(p, Ui.dp(host, 8.0f), p, Ui.dp(host, 8.0f));
         return c;
     }
 
@@ -1283,7 +1283,7 @@ final class OrderPanelView extends ScrollView {
     private void showRunPages(final RunStore.Run r, java.util.Set<String> openedIds) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(host, 22.0f);
+        int pad = Ui.dp(host, 14.0f);
         box.setPadding(pad, pad, pad, pad);
         box.setBackground(Ui.card(host, 22.0f));
         box.addView(CardUi.label(host, "All pages", 19.0f, R.color.text, true));
