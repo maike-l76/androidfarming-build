@@ -107,3 +107,25 @@ The original renderer removed every list child before building the next collecti
 The screenshots show the bottom Add account bar and copyright while the entire header and scrollable area are absent. In `MainActivity.buildUi()`, the header and ScrollView are children of a local `screen` LinearLayout. A prior refactor moved Landscape wrapping into `BaseActivity.setContentView()` and removed MainActivity's local Landscape shell, but left only a comment where `root.addView(screen, ...)` had been. As a result, the FrameLayout root contained the bottom bar, selection bar and drawer overlay, but not the `screen` view. This precisely accounts for the user's screenshot and the same blank screen returning after Settings finishes.
 
 The fix adds the complete `screen` as a full-size child of the root FrameLayout before the bottom bar is layered over it. BaseActivity continues to wrap the whole root for Landscape mode. The Accounts and Pages data stores/renderers are not reset or replaced.
+
+
+## Repair section separation (1.10.428 candidate)
+
+### A12 — The Accounts and Pages Repair views shared a mixed renderer
+
+The old `buildRepair(all, brokenPages)` rendered locked parent Account cards and then rendered their child Page cards below them. It also rendered stand-alone flagged Page cards in the same method. The Accounts section count combined locked accounts with page count, so it could count a parent and its children as separate Repair items. The Pages section reused that same renderer, so it could also contain Account cards.
+
+Fix:
+- `accountsNeedingRepair(all)` returns only unique non-page account records. It adds the owner once if the account itself is locked/flagged/non-healthy, or any linked page is flagged/locked/non-healthy.
+- `buildAccountRepair()` renders Account cards only and optionally reports how many linked pages need attention; it does not render any Page cards.
+- `buildPageRepair()` renders Page cards only; it does not render parent Account cards.
+- Repair counters are independent: Accounts Repair is the unique account count; Pages Repair is the affected page count.
+- The owner and affected-page aggregation uses linear passes rather than scanning every page once per account.
+
+### Static regression gate
+
+`scripts/verify-repair-separation.py` verifies that the MainActivity root contains its screen and that the account/page Repair renderers stay type-separated. It is added to the signed release, Phase 1 and Phase 4 CI workflows. This is a source-level guard, not a UI instrumentation or physical-device test.
+
+### Safe removal review
+
+No BrowserActivity or PopupService shim was deleted. Their separate Android processes are required by the existing per-window architecture and manifest entries. R8 minification and resource shrinking remain enabled in Release. No other source file was deleted because this audit did not establish any additional class/file as definitely unreferenced without risking services, navigation entry points, data migration, or Auto Clicker integration.
