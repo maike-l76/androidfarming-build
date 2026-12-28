@@ -19,6 +19,7 @@ import android.widget.Toast;
 public final class OrderPageActivity extends BaseActivity {
     private OrderPanelView orderForm;
     private TextView versionChip;
+    private AppUpdate.Found pendingUpdate;
 
     @Override
     protected int readableMaxDp() {
@@ -45,19 +46,8 @@ public final class OrderPageActivity extends BaseActivity {
                 if (isFinishing()) {
                     return;
                 }
-                if (versionChip != null) {
-                    if (found != null) {
-                        versionChip.setText("Update available");
-                        versionChip.setContentDescription("Update available. Tap to install version " + found.version);
-                        versionChip.setOnClickListener(v -> AppUpdate.offer(OrderPageActivity.this, found));
-                    } else if (AppUpdate.lastError != null) {
-                        versionChip.setText("Retry update");
-                        versionChip.setOnClickListener(v -> checkForUpdateFromChip());
-                    } else {
-                        versionChip.setText("v" + AppUpdate.installed(OrderPageActivity.this));
-                        versionChip.setOnClickListener(v -> checkForUpdateFromChip());
-                    }
-                }
+                pendingUpdate = found;
+                refreshVersionChip(found);
             }
         });
 
@@ -110,6 +100,7 @@ public final class OrderPageActivity extends BaseActivity {
         versionChip.setContentDescription("Check for app updates");
         versionChip.setOnClickListener(v -> checkForUpdateFromChip());
         header.addView(versionChip, new LinearLayout.LayoutParams(-2, -2));
+        refreshVersionChip(this.pendingUpdate);
 
         ImageButton profileButton = Ui.iconButton(this, R.drawable.ic_profile, R.string.app_profile, R.color.text);
         profileButton.setOnClickListener(v -> Navigation.openProfile(this));
@@ -138,6 +129,23 @@ public final class OrderPageActivity extends BaseActivity {
         return root;
     }
 
+    private void refreshVersionChip(AppUpdate.Found found) {
+        if (versionChip == null) {
+            return;
+        }
+        if (found != null) {
+            versionChip.setText("Update available");
+            versionChip.setContentDescription("Update available. Tap to install version " + found.version);
+            versionChip.setOnClickListener(v -> AppUpdate.offer(OrderPageActivity.this, found));
+        } else if (AppUpdate.lastError != null) {
+            versionChip.setText("Retry update");
+            versionChip.setOnClickListener(v -> checkForUpdateFromChip());
+        } else {
+            versionChip.setText("v" + AppUpdate.installed(this));
+            versionChip.setOnClickListener(v -> checkForUpdateFromChip());
+        }
+    }
+
     private void checkForUpdateFromChip() {
         if (versionChip == null || isFinishing()) {
             return;
@@ -151,19 +159,14 @@ public final class OrderPageActivity extends BaseActivity {
                     return;
                 }
                 versionChip.setEnabled(true);
+                pendingUpdate = found;
+                refreshVersionChip(found);
                 if (found != null) {
-                    versionChip.setText("Update available");
-                    versionChip.setContentDescription("Update available. Tap to install version " + found.version);
-                    versionChip.setOnClickListener(v -> AppUpdate.offer(OrderPageActivity.this, found));
                     AppUpdate.offer(OrderPageActivity.this, found);
                 } else if (AppUpdate.lastError != null) {
-                    versionChip.setText("Retry update");
-                    versionChip.setOnClickListener(v -> checkForUpdateFromChip());
                     Toast.makeText(OrderPageActivity.this, "Could not check for updates. Tap Retry update to try again.",
                             Toast.LENGTH_LONG).show();
                 } else {
-                    versionChip.setText("v" + AppUpdate.installed(OrderPageActivity.this));
-                    versionChip.setOnClickListener(v -> checkForUpdateFromChip());
                     Toast.makeText(OrderPageActivity.this, "You have the latest version.",
                             Toast.LENGTH_SHORT).show();
                 }
