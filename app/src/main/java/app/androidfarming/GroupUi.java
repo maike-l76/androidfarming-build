@@ -153,7 +153,7 @@ public final class GroupUi {
         chip.setClickable(true);
         chip.setMinHeight(Ui.dp(host, 36.0f));
         chip.setPadding(Ui.dp(host, 14.0f), Ui.dp(host, 6.0f), Ui.dp(host, 14.0f), Ui.dp(host, 6.0f));
-        chip.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, on ? R.color.primary : R.color.primary_soft), Ui.dp(host, 18.0f)), 18.0f));
+        chip.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, on ? R.color.primary : R.color.primary_soft), Ui.dp(host, Ui.RADIUS_PILL)), Ui.RADIUS_PILL));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.rightMargin = Ui.dp(host, 8.0f);
         chip.setLayoutParams(lp);
