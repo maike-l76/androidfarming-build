@@ -631,10 +631,10 @@ public class DesktopActivity extends BaseActivity {
         tiles.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams tilesLp = new LinearLayout.LayoutParams(-1, -2);
         tilesLp.topMargin = Ui.dp(this, 8.0f);
-        tiles.addView(statTile(String.valueOf(done), "Done", 0xFF16A34A), tileParams(0));
-        tiles.addView(statTile(String.valueOf(pendingCount), "Pending", 0xFFD97706), tileParams(6));
-        tiles.addView(statTile(String.valueOf(failed), "Failed", 0xFFDC2626), tileParams(6));
-        tiles.addView(statTile(time, "Time", 0xFF4F46E5), tileParams(6));
+        tiles.addView(statTile(String.valueOf(done), "Done", Ui.color(this, R.color.text)), tileParams(0));
+        tiles.addView(statTile(String.valueOf(pendingCount), "Pending", Ui.color(this, R.color.muted)), tileParams(6));
+        tiles.addView(statTile(String.valueOf(failed), "Failed", Ui.color(this, R.color.text)), tileParams(6));
+        tiles.addView(statTile(time, "Time", Ui.color(this, R.color.muted)), tileParams(6));
         card.addView(tiles, tilesLp);
 
         LinearLayout list = new LinearLayout(this);
@@ -653,11 +653,11 @@ public class DesktopActivity extends BaseActivity {
             String detail = r.name + (r.detail.isEmpty() ? "" : "  ·  " + r.detail);
             texts.addView(Ui.text(this, detail, 12.0f, R.color.muted, false), new LinearLayout.LayoutParams(-1, -2));
             row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1.0f));
-            int color = "Done".equals(r.status) ? 0xFF16A34A : "Failed".equals(r.status) ? 0xFFDC2626 : 0xFFD97706;
+            int color = "Pending".equals(r.status) ? Ui.color(this, R.color.muted) : Ui.color(this, R.color.text);
             TextView badge = Ui.text(this, r.status + "  ▾", 12.0f, R.color.text, true);
             badge.setTextColor(color);
             badge.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 7.0f), Ui.dp(this, 8.0f), Ui.dp(this, 7.0f));
-            badge.setBackground(Ui.shape(0x1F000000 | (color & 0x00FFFFFF), Ui.dp(this, 8.0f)));
+            badge.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 8.0f)));
             badge.setOnClickListener(v -> {
                 LinearLayout box = new LinearLayout(this);
                 box.setOrientation(LinearLayout.VERTICAL);
@@ -775,7 +775,7 @@ public class DesktopActivity extends BaseActivity {
         text.setTextAlign(android.graphics.Paint.Align.CENTER);
 
         // Header band with the company name
-        fill.setColor(0xFF2563EB);
+        fill.setColor(0xFF111111);
         canvas.drawRect(0, 0, width, 150, fill);
         text.setColor(0xFFFFFFFF);
         text.setFakeBoldText(true);
@@ -783,15 +783,15 @@ public class DesktopActivity extends BaseActivity {
         canvas.drawText("ANDROID FARMING", width / 2f, 82, text);
         text.setFakeBoldText(false);
         text.setTextSize(12.0f);
-        text.setColor(0xCCFFFFFF);
+        text.setColor(0xFFCCCCCC);
         canvas.drawText("Order report", width / 2f, 108, text);
 
         // Green seal with a check mark
         float cx = width / 2f;
         float cy = 250;
-        fill.setColor(0x1F16A34A);
+        fill.setColor(0xFFEAEAEA);
         canvas.drawCircle(cx, cy, 62, fill);
-        fill.setColor(0xFF16A34A);
+        fill.setColor(0xFF222222);
         canvas.drawCircle(cx, cy, 46, fill);
         android.graphics.Paint tick = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         tick.setColor(0xFFFFFFFF);
@@ -805,26 +805,26 @@ public class DesktopActivity extends BaseActivity {
         path.lineTo(cx + 22, cy - 15);
         canvas.drawPath(path, tick);
 
-        text.setColor(0xFF0F172A);
+        text.setColor(0xFF111111);
         text.setFakeBoldText(true);
         text.setTextSize(24.0f);
         canvas.drawText("Order completed", cx, 370, text);
 
         // Details card
-        fill.setColor(0xFFF1F5F9);
+        fill.setColor(0xFFF2F2F2);
         canvas.drawRoundRect(new android.graphics.RectF(70, 410, width - 70, 600), 16, 16, fill);
         text.setFakeBoldText(false);
         text.setTextSize(11.0f);
-        text.setColor(0xFF64748B);
+        text.setColor(0xFF666666);
         canvas.drawText("ORDER LINK", cx, 442, text);
-        text.setColor(0xFF4F46E5);
+        text.setColor(0xFF111111);
         text.setTextSize(12.0f);
         canvas.drawText(link, cx, 462, text);
-        text.setColor(0xFF64748B);
+        text.setColor(0xFF666666);
         text.setTextSize(11.0f);
         canvas.drawText("DONE / PENDING / FAILED", cx - 110, 508, text);
         canvas.drawText("TIME TAKEN", cx + 110, 508, text);
-        text.setColor(0xFF0F172A);
+        text.setColor(0xFF111111);
         text.setFakeBoldText(true);
         text.setTextSize(20.0f);
         canvas.drawText(done + " / " + pendingCount + " / " + failed, cx - 110, 542, text);
@@ -832,7 +832,7 @@ public class DesktopActivity extends BaseActivity {
         canvas.drawText((took / 60L) + ":" + String.format(java.util.Locale.US, "%02d", took % 60L), cx + 110, 542, text);
         text.setFakeBoldText(false);
         text.setTextSize(11.0f);
-        text.setColor(0xFF64748B);
+        text.setColor(0xFF666666);
         canvas.drawText(clock.format(new java.util.Date()), cx, 580, text);
 
         text.setTextSize(10.0f);
