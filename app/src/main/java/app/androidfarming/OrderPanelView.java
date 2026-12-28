@@ -859,7 +859,7 @@ final class OrderPanelView extends ScrollView {
         if (order != null && WhatsAppNotify.has(order.whatsapp)) {
             actions.addView(whatsappButton(order, r.title, done, opened), lp(-2, -2, 0, 0, 16, 0));
         }
-        if (available > 0 && !held) {
+        if (available > 0 && !held && r.notified) {
             // Restart takes every page this link has not followed yet, the skipped ones included.
             TextView more = Ui.textButton(host, "Restart (" + available + ")", R.color.primary);
             more.setOnClickListener(v -> showRestartDialog(r));
