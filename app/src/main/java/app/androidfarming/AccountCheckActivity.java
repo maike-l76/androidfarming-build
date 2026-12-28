@@ -66,15 +66,15 @@ public class AccountCheckActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 20.0f);
-        body.setPadding(pad, Ui.dp(this, 8.0f), pad, pad);
+        int pad = Ui.contentInset(this);
+        body.setPadding(pad, Ui.dp(this, 6.0f), pad, Ui.dp(this, 16.0f));
 
         hint = Ui.text(this, "", 14.0f, R.color.muted, false);
         hint.setLineSpacing(0.0f, 1.3f);
         body.addView(hint);
 
         button = Ui.primaryButton(this, getString(R.string.account_check_start), R.color.primary);
-        button.setMinHeight(Ui.dp(this, 52.0f));
+        button.setMinHeight(Ui.dp(this, 48.0f));
         button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -82,8 +82,8 @@ public class AccountCheckActivity extends BaseActivity {
             }
         });
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, -2);
-        buttonParams.topMargin = Ui.dp(this, 12.0f);
-        buttonParams.bottomMargin = Ui.dp(this, 16.0f);
+        buttonParams.topMargin = Ui.dp(this, 8.0f);
+        buttonParams.bottomMargin = Ui.dp(this, 12.0f);
         body.addView(button, buttonParams);
 
         list = new LinearLayout(this);
@@ -172,7 +172,7 @@ public class AccountCheckActivity extends BaseActivity {
 
     private LinearLayout.LayoutParams summaryParams() {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = Ui.dp(this, 12.0f);
+        params.bottomMargin = Ui.dp(this, 8.0f);
         return params;
     }
 
@@ -196,7 +196,7 @@ public class AccountCheckActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 16.0f);
-        row.setPadding(pad, Ui.dp(this, 16.0f), pad, Ui.dp(this, 16.0f));
+        row.setPadding(pad, Ui.dp(this, 10.0f), pad, Ui.dp(this, 10.0f));
         row.setBackground(Ui.card(this, Ui.RADIUS_L));
         Ui.liftCard(this, row);
 
@@ -239,7 +239,7 @@ public class AccountCheckActivity extends BaseActivity {
         row.addView(actionRow(buttons));
 
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(-1, -2);
-        outer.bottomMargin = Ui.dp(this, 10.0f);
+        outer.bottomMargin = Ui.dp(this, 8.0f);
         row.setLayoutParams(outer);
         return row;
     }
@@ -260,9 +260,9 @@ public class AccountCheckActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         for (int k = 0; k < views.size(); k++) {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, Ui.dp(this, 48.0f), 1.0f);
-            params.topMargin = Ui.dp(this, 12.0f);
+            params.topMargin = Ui.dp(this, 8.0f);
             if (k > 0) {
-                params.leftMargin = Ui.dp(this, 12.0f);
+                params.leftMargin = Ui.dp(this, 8.0f);
             }
             row.addView(views.get(k), params);
         }
@@ -292,7 +292,7 @@ public class AccountCheckActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 16.0f);
-        row.setPadding(pad, Ui.dp(this, 16.0f), pad, Ui.dp(this, 16.0f));
+        row.setPadding(pad, Ui.dp(this, 10.0f), pad, Ui.dp(this, 10.0f));
         row.setBackground(Ui.card(this, Ui.RADIUS_L));
         Ui.liftCard(this, row);
 
@@ -309,7 +309,7 @@ public class AccountCheckActivity extends BaseActivity {
         row.addView(statusText, params);
 
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(-1, -2);
-        outer.bottomMargin = Ui.dp(this, 10.0f);
+        outer.bottomMargin = Ui.dp(this, 8.0f);
         row.setLayoutParams(outer);
         return row;
     }
