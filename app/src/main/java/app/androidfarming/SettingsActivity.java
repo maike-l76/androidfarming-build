@@ -62,7 +62,7 @@ public class SettingsActivity extends BaseActivity {
         linearLayout.setOrientation(1);
         linearLayout.setBackgroundColor(Ui.color(this, R.color.bg));
         TextView headerTitle = Ui.screenTitle(this, getString(R.string.settings));
-        linearLayout.addView(Ui.screenHeader(this, headerTitle, () -> finish(), null),
+        linearLayout.addView(Ui.screenHeader(this, headerTitle, () -> finish(), Navigation.menuButton(this)),
                 new LinearLayout.LayoutParams(-1, -2));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setVerticalScrollBarEnabled(false);
