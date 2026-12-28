@@ -454,11 +454,11 @@ final class OrderPanelView extends ScrollView {
         }
         linksField.setText("");
         chosenByUser = false;
-        startLinkRun(link.id, title != null ? title : link.display(), safe, chosen, atOnce, batch, whatsapp);
+        startLinkRun(link.id, title != null ? title : link.display(), safe, chosen, atOnce, batch, whatsapp, false);
     }
 
     /** Starts a run of the chosen pages for a link. Used by Start and by Restart. */
-    private void startLinkRun(String linkId, String title, String url, List<Account> chosen, int atOnce, String batch, String whatsapp) {
+    private void startLinkRun(String linkId, String title, String url, List<Account> chosen, int atOnce, String batch, String whatsapp, boolean resume) {
         Prefs.setLinkHeld(host, linkId, false);
         Prefs.setStoppedIds(host, linkId, new java.util.HashSet<String>());
         // A batch carries its own window count in the run (atOnce); the saved float setting is left as it is.
@@ -494,7 +494,10 @@ final class OrderPanelView extends ScrollView {
         String wa = whatsapp == null || whatsapp.length() == 0 ? null : whatsapp;
         // No message is sent here: the WhatsApp button in History lets the user send it themselves,
         // whenever they choose to, with the order id already filled in.
-        OrderHistory.Entry order = OrderHistory.create(host, linkId, finalTitle, url, wa, run[0]);
+        OrderHistory.Entry order = resume ? OrderHistory.resume(host, linkId) : null;
+        if (order == null) {
+            order = OrderHistory.create(host, linkId, finalTitle, url, wa, run[0]);
+        }
         DesktopActivity.launchRun(host, linkId, chosen, url, atOnce);
         String orderTag = order == null ? "" : " (" + order.orderId + ")";
         Toast.makeText(host, host.getString(R.string.ui_run_started, run[0], Math.min(atOnce, run[0])) + orderTag, Toast.LENGTH_SHORT).show();
@@ -848,6 +851,7 @@ final class OrderPanelView extends ScrollView {
         int target = opened + left;
         // Pages of the list that this link has not opened yet: the ones "Open more" can take.
         int available = OpenedStore.pending(r.linkId, openedIds, pages).size();
+        if (order != null) available = Math.min(available, Math.max(0, order.total - opened));
         String when = new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(r.started));
 
         LinearLayout actions = new LinearLayout(host);
@@ -1393,21 +1397,21 @@ final class OrderPanelView extends ScrollView {
     /** Restart: only the pages this link has not opened yet. */
     private void showRestartDialog(final RunStore.Run r) {
         List<Account> pool = runPool(r.linkId);
-        if (pool.isEmpty()) {
-            Toast.makeText(host, "Every page is already opened for this link. Use Reset to open them again.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String lastWhatsapp = null;
-        for (OrderHistory.Entry e : OrderHistory.all(host)) {
-            if (r.linkId.equals(e.linkId) && WhatsAppNotify.has(e.whatsapp)) {
-                lastWhatsapp = e.whatsapp;
-                break;
+        OrderHistory.Entry prior = orderFor(r);
+        if (prior != null) {
+            int remaining = Math.max(0, prior.total - OpenedStore.opened(host, r.linkId).size());
+            if (remaining < pool.size()) {
+                pool = new ArrayList<>(pool.subList(0, remaining));
             }
         }
-        final String carryWhatsapp = lastWhatsapp;
-        ownAtOnce = Math.max(1, r.atOnce);
-        showRunSheet("Restart run", r.url, pool, pool.size(), pageStats(r.linkId), (chosen, atOnce) ->
-                startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, chosen, atOnce, null, carryWhatsapp));
+        if (pool.isEmpty()) {
+            Toast.makeText(host, "Every selected source page is already complete.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String lastWhatsapp = prior == null ? null : prior.whatsapp;
+        int atOnce = Math.max(1, Math.min(r.atOnce, pool.size()));
+        // Restart is a one-tap resume: retain the same order record and launch only unfinished pages.
+        startLinkRun(r.linkId, r.title, r.url == null ? "" : r.url, pool, atOnce, null, lastWhatsapp, true);
     }
 
     private static String pageLabel(Account a) {
