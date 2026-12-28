@@ -211,7 +211,7 @@ public class MainActivity extends BaseActivity {
 
         this.backButton = plainIcon(R.drawable.ic_back, R.string.back, v -> exitAccount());
         this.backButton.setVisibility(View.GONE);
-        header.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
+        header.addView(this.backButton, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
 
         // A visible menu affordance sits over the brand mark; the entire logo tile opens the drawer.
         FrameLayout menuButton = new FrameLayout(this);
@@ -222,13 +222,13 @@ public class MainActivity extends BaseActivity {
         menuButton.setContentDescription("Open navigation menu");
         ImageView logo = new ImageView(this);
         Ui.setPrimaryLogo(logo, this);
-        FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30), Gravity.CENTER);
+        FrameLayout.LayoutParams logoInside = new FrameLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26), Gravity.CENTER);
         menuButton.addView(logo, logoInside);
 
         // Keep the brand mark clean: the logo itself opens the navigation drawer.
         menuButton.setOnClickListener(v -> toggleDrawer());
         Ui.pressFeedback(menuButton);
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42));
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38));
         logoLp.rightMargin = Ui.dp(this, 6);
         header.addView(menuButton, logoLp);
 
@@ -252,7 +252,7 @@ public class MainActivity extends BaseActivity {
         this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
         header.addView(this.headerUpdateChip, new LinearLayout.LayoutParams(-2, -2));
 
-        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
+        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 52)));
         screen.addView(Ui.divider(this));
 
         // The existing tab state (accounts/pages) is kept; the old tab strip was never shown.
@@ -264,7 +264,7 @@ public class MainActivity extends BaseActivity {
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(Ui.contentInset(this), Ui.dp(this, 8), Ui.contentInset(this), Ui.dp(this, 84));
+        content.setPadding(Ui.contentInset(this), Ui.dp(this, 6), Ui.contentInset(this), Ui.dp(this, 76));
         scroll.addView(content, new FrameLayout.LayoutParams(-1, -2));
 
         this.searchBox = new EditText(this);
@@ -292,7 +292,7 @@ public class MainActivity extends BaseActivity {
         content.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
         this.emptyView = buildEmpty();
         LinearLayout.LayoutParams emptyLp = new LinearLayout.LayoutParams(-1, -2);
-        emptyLp.topMargin = Ui.dp(this, 24);
+        emptyLp.topMargin = Ui.dp(this, 18);
         content.addView(this.emptyView, emptyLp);
         this.listScroll = scroll;
 
@@ -310,9 +310,9 @@ public class MainActivity extends BaseActivity {
         this.addButton.setTextSize(Ui.TEXT_BODY);
         this.addButton.setMinHeight(Ui.dp(this, 46.0f));
         this.addButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        this.addButton.setElevation(Ui.dp(this, 2.0f));
+        this.addButton.setElevation(0.0f);
         this.addButton.setClipToOutline(true);
-        Ui.roundOutline(this.addButton, 16.0f);
+        Ui.roundOutline(this.addButton, Ui.RADIUS_M);
         this.addButton.setOnClickListener(v -> onAdd());
         bottom.addView(this.addButton, new LinearLayout.LayoutParams(-1, Ui.dp(this, 46)));
         TextView copyright = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
@@ -388,10 +388,10 @@ public class MainActivity extends BaseActivity {
         LinearLayout drawerHeader = new LinearLayout(this);
         drawerHeader.setOrientation(LinearLayout.HORIZONTAL);
         drawerHeader.setGravity(Gravity.CENTER_VERTICAL);
-        drawerHeader.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 16));
+        drawerHeader.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
         ImageView mark = new ImageView(this);
         Ui.setPrimaryLogo(mark, this);
-        drawerHeader.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
+        drawerHeader.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
         brand.setPadding(Ui.dp(this, 14), 0, 0, 0);
