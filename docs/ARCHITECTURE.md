@@ -19,10 +19,12 @@ This guide maps the app's code by sector so a new developer can find the right f
 | `App.java` | Application class: process-wide setup. |
 | `SplashActivity.java` | Starts the normal portrait Order Page. |
 | `OnboardingActivity.java` | First-run setup; returns to Order Page. |
-| `OrderPageActivity.java` | First screen after launch: portrait order form, with Start handing the selected run to the Landscape workspace. |
-| `MainActivity.java` | Accounts and Pages administration, with navigation to Account Check and Settings. |
-| `DesktopActivity.java` | Internal Landscape run workspace: run dock and account/page floating windows. Opened by Order Page's Start action. |
-| `ModeSwitch.java` | Legacy orientation helper for the Landscape run workspace; Back returns to the same normal screen. |
+| `OrderPageActivity.java` | First screen: responsive order form; Start hands work to the Landscape run workspace. |
+| `MainActivity.java` | Shared navigation host for Accounts and Pages, with the app drawer and Normal / Landscape mode picker. |
+| `Navigation.java` | Shared drawer entry, destination routing, transitions and Landscape side rail. |
+| `AppProfileActivity.java` | Application version, package, install, device and Android details. |
+| `DesktopActivity.java` | Internal Landscape run workspace: run dock and account/page floating windows. |
+| `ModeSwitch.java` | Legacy orientation helper for the Landscape run workspace. |
 | `BaseActivity.java` | Parent of most activities: locale refresh, system bars, `NetGuard` attach. |
 | `NetGuard.java` | Full-screen "No internet connection" overlay; blocks taps while offline. |
 | `LocaleHelper.java` | Language switching. |
