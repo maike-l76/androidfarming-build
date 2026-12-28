@@ -144,7 +144,7 @@ final class OrderPanelView extends ScrollView {
         LinearLayout windowCard = stepCard("2", "How many windows to open?");
         pagesSummary = Ui.text(host, "", 14.0f, R.color.primary_text, true);
         pagesSummary.setBackground(Ui.shape(Ui.color(host, R.color.primary_soft), Ui.dp(host, 10.0f)));
-        pagesSummary.setPadding(Ui.dp(host, 12.0f), Ui.dp(host, 8.0f), Ui.dp(host, 12.0f), Ui.dp(host, 8.0f));
+        pagesSummary.setPadding(Ui.dp(host, 10.0f), Ui.dp(host, 6.0f), Ui.dp(host, 10.0f), Ui.dp(host, 6.0f));
         windowCard.addView(pagesSummary, lp(-1, -2, 0, 0, 0, 8));
 
         LinearLayout counts = new LinearLayout(host);
@@ -194,9 +194,9 @@ final class OrderPanelView extends ScrollView {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(host, 16.0f));
-        int pad = Ui.dp(host, 10.0f);
+        int pad = Ui.dp(host, 8.0f);
         card.setPadding(pad, pad, pad, pad);
-        card.addView(fieldLabel(number + ". " + title), lp(-1, -2, 0, 0, 0, 10));
+        card.addView(fieldLabel(number + ". " + title), lp(-1, -2, 0, 0, 0, 8));
         return card;
     }
 
@@ -1460,7 +1460,7 @@ final class OrderPanelView extends ScrollView {
         e.setSingleLine(true);
         e.setTextColor(Ui.color(host, R.color.text));
         e.setHintTextColor(Ui.color(host, R.color.muted));
-        int p = Ui.dp(host, 12.0f);
+        int p = Ui.dp(host, 10.0f);
         e.setPadding(p, p, p, p);
         e.setBackground(Ui.shape(Ui.color(host, R.color.chip), Ui.dp(host, 12.0f)));
         return e;
