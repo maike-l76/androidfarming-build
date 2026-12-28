@@ -381,7 +381,7 @@ public class MainActivity extends BaseActivity {
         this.drawerPanel = new LinearLayout(this);
         this.drawerPanel.setOrientation(LinearLayout.VERTICAL);
         this.drawerPanel.setBackgroundColor(Ui.color(this, R.color.surface));
-        this.drawerPanel.setElevation(Ui.dp(this, 6));
+        this.drawerPanel.setElevation(Ui.dp(this, 2));
         FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(this.drawerWidth, -1, Gravity.LEFT);
         this.drawerOverlay.addView(this.drawerPanel, panelParams);
 
@@ -394,7 +394,7 @@ public class MainActivity extends BaseActivity {
         drawerHeader.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
-        brand.setPadding(Ui.dp(this, 14), 0, 0, 0);
+        brand.setPadding(Ui.dp(this, 10), 0, 0, 0);
         brand.addView(Ui.text(this, getString(R.string.app_name), Ui.TEXT_HEADLINE, R.color.text, true));
         brand.addView(Ui.text(this, "All tools in one place", Ui.TEXT_SMALL, R.color.muted, false));
         drawerHeader.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
@@ -406,7 +406,7 @@ public class MainActivity extends BaseActivity {
         menuScroll.setVerticalScrollBarEnabled(false);
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 18));
+        menu.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 12));
         menuScroll.addView(menu, new ScrollView.LayoutParams(-1, -2));
 
         addDrawerSection(menu, "MAIN");
@@ -431,8 +431,8 @@ public class MainActivity extends BaseActivity {
         LinearLayout updateRow = new LinearLayout(this);
         updateRow.setOrientation(LinearLayout.HORIZONTAL);
         updateRow.setGravity(Gravity.CENTER_VERTICAL);
-        updateRow.setMinimumHeight(Ui.dp(this, 56));
-        updateRow.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        updateRow.setMinimumHeight(Ui.dp(this, 50));
+        updateRow.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
         updateRow.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)), 12));
         FrameLayout updateIconTile = new FrameLayout(this);
         updateIconTile.setBackground(Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 12)));
@@ -440,11 +440,11 @@ public class MainActivity extends BaseActivity {
         updateGlyph.setImageResource(R.drawable.ic_refresh);
         updateGlyph.setColorFilter(Ui.color(this, R.color.primary_text));
         updateGlyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        updateIconTile.addView(updateGlyph, new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
-        updateRow.addView(updateIconTile, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        updateIconTile.addView(updateGlyph, new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
+        updateRow.addView(updateIconTile, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
         this.updateLabel = Ui.text(this, "Checking for updates...", Ui.TEXT_BODY, R.color.text, true);
         LinearLayout.LayoutParams updateLabelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        updateLabelLp.leftMargin = Ui.dp(this, 14);
+        updateLabelLp.leftMargin = Ui.dp(this, 10);
         updateRow.addView(this.updateLabel, updateLabelLp);
         ImageView updateChevron = new ImageView(this);
         updateChevron.setImageResource(R.drawable.ic_chevron_right);
@@ -465,7 +465,7 @@ public class MainActivity extends BaseActivity {
     private void addDrawerSection(LinearLayout parent, String label) {
         TextView heading = Ui.text(this, label, Ui.TEXT_CAPTION, R.color.muted, true);
         heading.setLetterSpacing(0.08f);
-        heading.setPadding(Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 8));
+        heading.setPadding(Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 6));
         parent.addView(heading);
     }
 
@@ -473,8 +473,8 @@ public class MainActivity extends BaseActivity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setMinimumHeight(Ui.dp(this, 56));
-        item.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        item.setMinimumHeight(Ui.dp(this, 50));
+        item.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
         item.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)), 12));
 
         FrameLayout iconTile = new FrameLayout(this);
@@ -483,12 +483,12 @@ public class MainActivity extends BaseActivity {
         glyph.setImageResource(iconResource);
         glyph.setColorFilter(Ui.color(this, R.color.primary_text));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iconTile.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
-        item.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        iconTile.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
+        item.addView(iconTile, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
 
         TextView title = Ui.text(this, label, Ui.TEXT_BODY, R.color.text, true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        titleLp.leftMargin = Ui.dp(this, 14);
+        titleLp.leftMargin = Ui.dp(this, 10);
         item.addView(title, titleLp);
 
         ImageView chevron = new ImageView(this);
