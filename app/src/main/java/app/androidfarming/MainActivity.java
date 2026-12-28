@@ -236,13 +236,6 @@ public class MainActivity extends BaseActivity {
         // Menu and brand are separate: the hamburger opens navigation, the AF logo is a fixed mark.
         ImageButton menuButton = plainIcon(R.drawable.ic_menu, R.string.menu_navigation, v -> toggleDrawer());
         header.addView(menuButton, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 42)));
-        ImageView logo = new ImageView(this);
-        Ui.setPrimaryLogo(logo, this);
-        logo.setClickable(false);
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
-        logoLp.rightMargin = Ui.dp(this, 8);
-        header.addView(logo, logoLp);
-
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setGravity(Gravity.CENTER_VERTICAL);
@@ -256,12 +249,7 @@ public class MainActivity extends BaseActivity {
         heading.addView(this.subtitleView);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
 
-        // Version + update status shown inside the app header, visible as soon as the app opens.
-        this.headerUpdateChip = Ui.text(this, "Version " + AppUpdate.installed(this), Ui.TEXT_CAPTION, R.color.muted, false);
-        this.headerUpdateChip.setSingleLine(true);
-        this.headerUpdateChip.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
-        this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
-        header.addView(this.headerUpdateChip, new LinearLayout.LayoutParams(-2, -2));
+        // The header stays focused on the app name; profile details are available only from the header action.
         ImageButton profileButton = plainIcon(R.drawable.ic_profile, R.string.app_profile, v -> Navigation.openProfile(this));
         LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 42));
         profileParams.leftMargin = Ui.dp(this, 4);
@@ -376,6 +364,8 @@ public class MainActivity extends BaseActivity {
         if ("accounts".equals(requested) || "pages".equals(requested)) {
             this.tab = requested;
             this.parentId = null;
+            this.activeSection = "accounts";
+            this.repairMode = false;
             this.animateTiles = true;
             Prefs.setTab(this, requested);
             refresh();
@@ -446,8 +436,6 @@ public class MainActivity extends BaseActivity {
                 openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
 
         addDrawerSection(menu, "APP");
-        addDrawerItem(menu, R.drawable.ic_profile, getString(R.string.app_profile), () ->
-                openDrawerActivity(new Intent(this, AppProfileActivity.class)));
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.desk_settings), () ->
                 openDrawerActivity(new Intent(this, SettingsActivity.class)));
 
@@ -678,6 +666,8 @@ public class MainActivity extends BaseActivity {
         if (!this.tab.equals(key) || this.parentId != null) {
             this.tab = key;
             this.parentId = null;
+            this.activeSection = "accounts";
+            this.repairMode = false;
             Prefs.setTab(this, key);
             this.animateTiles = false;
             exitSelectionQuiet();
@@ -895,6 +885,23 @@ public class MainActivity extends BaseActivity {
     }
 
     public void refresh() {
+        try {
+            renderContent();
+        } catch (RuntimeException error) {
+            CrashLog.record("accounts_pages_render", error);
+            if (this.list != null) this.list.removeAllViews();
+            if (this.emptyTitle != null) this.emptyTitle.setText("Could not load this section");
+            if (this.emptyBody != null) this.emptyBody.setText(
+                    "A screen rendering error was recorded in Settings > Last error. Tap here to retry.");
+            if (this.emptyView != null) {
+                this.emptyView.setVisibility(View.VISIBLE);
+                this.emptyView.setOnClickListener(v -> refresh());
+                this.emptyView.setClickable(true);
+            }
+        }
+    }
+
+    private void renderContent() {
         this.wideViews.clear();
         this.listScroll.setVisibility(View.VISIBLE);
         this.bottomBar.setVisibility(View.VISIBLE);
@@ -1004,11 +1011,13 @@ public class MainActivity extends BaseActivity {
                 arrayList2.add(buildCard(hit, ordered));
             }
         } else if (z) {
-            // Pages of a disabled account leave this list and come back when the account is enabled.
-            List<Account> visible = new ArrayList<>();
-            for (Account a : ordered) {
-                if (!pageUnderDisabled(all, a)) {
-                    visible.add(a);
+            // Keep every saved page visible, including pages whose owner is disabled.
+            // Such pages cannot be run until their owner is enabled, but must never disappear from management.
+            List<Account> visible = new ArrayList<>(ordered);
+            int disabledOwnerPages = 0;
+            for (Account a : visible) {
+                if (pageUnderDisabled(all, a)) {
+                    disabledOwnerPages++;
                 }
             }
             List<Account> healthy = new ArrayList<>();
@@ -1024,6 +1033,14 @@ public class MainActivity extends BaseActivity {
                 }
             }
             arrayList2.add(repairBar(broken.size(), lockedCount));
+            if (disabledOwnerPages > 0) {
+                TextView disabledPagesHint = Ui.text(this,
+                        disabledOwnerPages + " saved pages belong to disabled accounts. Enable the account before opening those pages.",
+                        Ui.TEXT_SMALL, R.color.warn, false);
+                disabledPagesHint.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 8));
+                this.wideViews.add(disabledPagesHint);
+                arrayList2.add(disabledPagesHint);
+            }
             if (this.repairMode) {
                 arrayList2.addAll(buildRepair(all, broken));
                 this.subtitleView.setText(broken.size() + " to repair");
@@ -1199,7 +1216,15 @@ public class MainActivity extends BaseActivity {
         }
         if (z) {
             this.emptyTitle.setText(getString(R.string.main_no_pages));
-            this.emptyBody.setText(getString(R.string.main_pages_hint));
+            int repairable = 0;
+            for (Account a : all) {
+                if (a.isPage() && (a.flagged || AccountStore.lockedOut(all, a))) {
+                    repairable++;
+                }
+            }
+            this.emptyBody.setText(repairable > 0
+                    ? repairable + " saved pages need attention. Open the Repair tab above to see them."
+                    : getString(R.string.main_pages_hint));
         } else {
             this.emptyTitle.setText(R.string.empty_title);
             this.emptyBody.setText(R.string.empty_body);
