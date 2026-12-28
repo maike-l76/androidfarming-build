@@ -682,7 +682,19 @@ public class MainActivity extends BaseActivity {
             this.animateTiles = false;
             exitSelectionQuiet();
             refresh();
+            animateSectionTransition();
         }
+    }
+
+    /** Same short slide/fade used by the app's top-level destinations, for the in-place Accounts / Pages tabs. */
+    private void animateSectionTransition() {
+        if (this.list == null) {
+            return;
+        }
+        this.list.animate().cancel();
+        this.list.setAlpha(0.86f);
+        this.list.setTranslationY(Ui.dp(this, 5.0f));
+        this.list.animate().alpha(1.0f).translationY(0.0f).setDuration(180L).start();
     }
 
     /** True when the last account check found this account suspended, disabled or waiting for verification. */
