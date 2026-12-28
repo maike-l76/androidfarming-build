@@ -129,7 +129,6 @@ public class MainActivity extends BaseActivity {
             @Override
             public void done(AppUpdate.Found found) {
                 refreshHeaderUpdate(found);
-                AppUpdate.offerOnce(MainActivity.this, found);
             }
         });
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
@@ -249,6 +248,16 @@ public class MainActivity extends BaseActivity {
         heading.addView(this.subtitleView);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
 
+        // A small, clickable update indicator appears only when a new version is available
+        // (or when the last check failed and the user can retry).
+        this.headerUpdateChip = Ui.text(this, "Checking", Ui.TEXT_CAPTION, R.color.muted, true);
+        this.headerUpdateChip.setSingleLine(true);
+        this.headerUpdateChip.setEllipsize(TextUtils.TruncateAt.END);
+        this.headerUpdateChip.setPadding(Ui.dp(this, 8), Ui.dp(this, 5), Ui.dp(this, 8), Ui.dp(this, 5));
+        this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
+        this.headerUpdateChip.setVisibility(View.GONE);
+        header.addView(this.headerUpdateChip, new LinearLayout.LayoutParams(-2, -2));
+
         // The header stays focused on the app name; profile details are available only from the header action.
         ImageButton profileButton = plainIcon(R.drawable.ic_profile, R.string.app_profile, v -> Navigation.openProfile(this));
         LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 42));
@@ -300,7 +309,10 @@ public class MainActivity extends BaseActivity {
         this.listScroll = scroll;
 
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        // BaseActivity adds the shared Landscape rail around every top-level screen.
+
+        // Critical: attach the complete header + list + scroll content to the Activity root.
+        // BaseActivity wraps this root in PhoneFrame / Landscape rail, so the screen must be a root child.
+        root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
@@ -577,18 +589,57 @@ public class MainActivity extends BaseActivity {
 
     /** Show the installed version, and flag a newer version if one is available. */
     private void refreshHeaderUpdate(AppUpdate.Found found) {
-        if (this.headerUpdateChip == null) {
+        if (this.headerUpdateChip == null || isFinishing()) {
             return;
         }
         if (found != null) {
-            this.headerUpdateChip.setText("Update to v" + found.version + " available");
+            this.headerUpdateChip.setText("Update v" + found.version);
             this.headerUpdateChip.setTextColor(Ui.color(this, R.color.primary_text));
             this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 10)));
-        } else {
-            this.headerUpdateChip.setText("Version " + AppUpdate.installed(this));
-            this.headerUpdateChip.setTextColor(Ui.color(this, R.color.muted));
+            this.headerUpdateChip.setContentDescription("Update available. Tap to download version " + found.version);
+            this.headerUpdateChip.setVisibility(View.VISIBLE);
+            this.headerUpdateChip.setOnClickListener(v -> AppUpdate.offer(MainActivity.this, found));
+        } else if (AppUpdate.lastError != null) {
+            this.headerUpdateChip.setText("Retry update");
+            this.headerUpdateChip.setTextColor(Ui.color(this, R.color.text));
             this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
+            this.headerUpdateChip.setContentDescription("Update check failed. Tap to retry.");
+            this.headerUpdateChip.setVisibility(View.VISIBLE);
+            this.headerUpdateChip.setOnClickListener(v -> checkUpdateFromHeader());
+        } else {
+            this.headerUpdateChip.setVisibility(View.GONE);
+            this.headerUpdateChip.setOnClickListener(null);
         }
+    }
+
+    /** Re-checks the published update manifest when the user taps the header indicator. */
+    private void checkUpdateFromHeader() {
+        if (this.headerUpdateChip == null || isFinishing()) {
+            return;
+        }
+        this.headerUpdateChip.setText("Checking...");
+        this.headerUpdateChip.setEnabled(false);
+        AppUpdate.check(this, true, new AppUpdate.Callback() {
+            @Override
+            public void done(AppUpdate.Found found) {
+                if (isFinishing()) {
+                    return;
+                }
+                headerUpdateChip.setEnabled(true);
+                refreshHeaderUpdate(found);
+                if (found != null) {
+                    AppUpdate.offer(MainActivity.this, found);
+                } else if (AppUpdate.lastError != null) {
+                    Toast.makeText(MainActivity.this,
+                            "Could not check for updates. Tap Retry update to try again.",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(MainActivity.this,
+                            "You have the latest version (" + AppUpdate.installed(MainActivity.this) + ").",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     /** Check for an update and act on it: offer the download, or say which version is installed. */
