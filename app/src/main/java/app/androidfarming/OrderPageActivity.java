@@ -1,0 +1,144 @@
+package app.androidfarming;
+
+import app.androidfarming.authenticator.AuthenticatorActivity;
+import app.androidfarming.update.AppUpdate;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * The normal portrait landing screen. The order form stays here until Start is pressed;
+ * OrderPanelView then hands the selected run to DesktopActivity, which owns landscape windows.
+ */
+public final class OrderPageActivity extends BaseActivity {
+    private OrderPanelView orderForm;
+    private TextView versionChip;
+
+    @Override
+    protected int readableMaxDp() {
+        return 760;
+    }
+
+    @Override
+    public void onCreate(Bundle state) {
+        followPhoneRotation(this);
+        super.onCreate(state);
+
+        // Keep the same account/session recovery that previously ran on the first home screen.
+        AuthenticatorActivity.migrateAccountKeys(this);
+        AccountStore accounts = AccountStore.get(this);
+        accounts.discardDrafts();
+        accounts.recoverAll();
+        AccountCheck.schedule(this);
+        DriveSync.startPeriodic(this);
+        Perms.autoAskNotifications(this);
+
+        AppUpdate.check(this, true, new AppUpdate.Callback() {
+            @Override
+            public void done(AppUpdate.Found found) {
+                if (isFinishing()) {
+                    return;
+                }
+                if (versionChip != null && found != null) {
+                    versionChip.setText("Update available");
+                }
+                AppUpdate.offerOnce(OrderPageActivity.this, found);
+            }
+        });
+
+        setContentView(buildUi());
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (state == null) {
+            getWindow().getDecorView().postDelayed(() -> {
+                if (!isFinishing()) {
+                    Perms.promptIfNeeded(OrderPageActivity.this);
+                }
+            }, 600L);
+        }
+    }
+
+    private View buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Ui.color(this, R.color.bg));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(Ui.contentInset(this), Ui.dp(this, 4.0f), Ui.contentInset(this), Ui.dp(this, 4.0f));
+        header.setBackgroundColor(Ui.color(this, R.color.surface));
+
+        ImageView logo = new ImageView(this);
+        Ui.setPrimaryLogo(logo, this);
+        logo.setContentDescription(getString(R.string.app_name));
+        logo.setOnClickListener(v -> openAccounts());
+        header.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 38.0f), Ui.dp(this, 38.0f)));
+
+        LinearLayout titleBox = new LinearLayout(this);
+        titleBox.setOrientation(LinearLayout.VERTICAL);
+        titleBox.setGravity(Gravity.CENTER_VERTICAL);
+        titleBox.setPadding(Ui.dp(this, 8.0f), 0, 0, 0);
+        titleBox.addView(Ui.text(this, "Order Page", Ui.TEXT_HEADLINE, R.color.text, true));
+        titleBox.addView(Ui.text(this, getString(R.string.app_name), Ui.TEXT_CAPTION, R.color.muted, false));
+        header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1.0f));
+
+        versionChip = Ui.text(this, "v" + AppUpdate.installed(this), Ui.TEXT_CAPTION, R.color.muted, false);
+        versionChip.setSingleLine(true);
+        versionChip.setPadding(Ui.dp(this, 7.0f), Ui.dp(this, 3.0f), Ui.dp(this, 7.0f), Ui.dp(this, 3.0f));
+        versionChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, Ui.RADIUS_PILL)));
+        header.addView(versionChip, new LinearLayout.LayoutParams(-2, -2));
+
+        ImageButton accountsButton = Ui.iconButton(this, R.drawable.ic_accounts, R.string.main_accounts, R.color.text);
+        accountsButton.setOnClickListener(v -> openAccounts());
+        header.addView(accountsButton, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 48.0f)));
+
+        ImageButton historyButton = Ui.iconButton(this, R.drawable.ic_stat_af, R.string.desktop_order, R.color.text);
+        historyButton.setContentDescription("Order history");
+        historyButton.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
+        header.addView(historyButton, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 48.0f)));
+
+        root.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 54.0f)));
+        root.addView(Ui.divider(this));
+
+        orderForm = new OrderPanelView(this, false);
+        root.addView(orderForm, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setPadding(Ui.contentInset(this), Ui.dp(this, 5.0f), Ui.contentInset(this), Ui.dp(this, 6.0f));
+        footer.setBackgroundColor(Ui.color(this, R.color.surface));
+        footer.addView(Ui.divider(this));
+        View start = orderForm.startButton();
+        start.setMinHeight(Ui.dp(this, Ui.TOUCH_MIN));
+        LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48.0f));
+        startParams.topMargin = Ui.dp(this, 6.0f);
+        footer.addView(start, startParams);
+        root.addView(footer, new LinearLayout.LayoutParams(-1, -2));
+        return root;
+    }
+
+    private void openAccounts() {
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.putExtra("tab", "accounts");
+        startActivity(intent);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (orderForm != null) {
+            orderForm.activate();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        finish();
+    }
+}
