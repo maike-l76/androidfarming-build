@@ -10,6 +10,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.text.DateFormat;
 import java.util.Date;
 
@@ -95,9 +96,9 @@ public final class AppProfileActivity extends BaseActivity {
             if (found != null) {
                 AppUpdate.offer(this, found);
             } else if (AppUpdate.lastError != null) {
-                Ui.toast(this, "Could not check for updates: " + AppUpdate.lastError);
+                Toast.makeText(this, "Could not check for updates: " + AppUpdate.lastError, Toast.LENGTH_LONG).show();
             } else {
-                Ui.toast(this, "You have the latest version (" + AppUpdate.installed(this) + ").");
+                Toast.makeText(this, "You have the latest version (" + AppUpdate.installed(this) + ").", Toast.LENGTH_SHORT).show();
             }
         }));
         body.addView(update, updateParams);
