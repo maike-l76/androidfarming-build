@@ -100,12 +100,8 @@ public final class Navigation {
         addRailItem(host, rail, R.drawable.ic_pages, "Pages",
                 host instanceof MainActivity && ((MainActivity) host).isNavigationTab("pages"),
                 () -> openAccounts(host, "pages"));
-        addRailItem(host, rail, R.drawable.ic_history, "History", host instanceof HistoryActivity,
-                () -> openHistory(host));
         addRailItem(host, rail, R.drawable.ic_account_check, "Check", host instanceof AccountCheckActivity,
                 () -> openAccountCheck(host));
-        addRailItem(host, rail, R.drawable.ic_profile, "Profile", host instanceof AppProfileActivity,
-                () -> openProfile(host));
         addRailItem(host, rail, R.drawable.ic_settings, "Settings", host instanceof SettingsActivity,
                 () -> openSettings(host));
 
