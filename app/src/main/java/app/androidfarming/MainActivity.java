@@ -300,8 +300,12 @@ public class MainActivity extends BaseActivity {
         this.listScroll = scroll;
 
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        // BaseActivity adds the shared Landscape rail around every top-level screen.
 
+        // Critical: attach the complete header + scrolling Accounts/Pages content to the root.
+        // The bottom action bar and drawer are overlays above this full-screen content.
+        root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
+
+        // BaseActivity adds the shared Landscape rail around every top-level screen.
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setGravity(Gravity.CENTER_HORIZONTAL);
