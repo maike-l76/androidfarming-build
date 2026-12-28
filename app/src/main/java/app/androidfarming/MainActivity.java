@@ -312,17 +312,7 @@ public class MainActivity extends BaseActivity {
         this.listScroll = scroll;
 
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (Prefs.landscape(this)) {
-            LinearLayout landscapeShell = new LinearLayout(this);
-            landscapeShell.setOrientation(LinearLayout.HORIZONTAL);
-            landscapeShell.setBackgroundColor(Ui.color(this, R.color.bg));
-            landscapeShell.addView(buildLandscapeRail(),
-                    new LinearLayout.LayoutParams(Ui.dp(this, 70), -1));
-            landscapeShell.addView(screen, new LinearLayout.LayoutParams(0, -1, 1));
-            root.addView(landscapeShell, new FrameLayout.LayoutParams(-1, -1));
-        } else {
-            root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
-        }
+        // BaseActivity adds the shared Landscape rail around every top-level screen.
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
@@ -549,64 +539,9 @@ public class MainActivity extends BaseActivity {
         recreate();
     }
 
-    /** Dedicated rail used only by Landscape mode; the portrait layout keeps its simple header + drawer. */
-    private View buildLandscapeRail() {
-        LinearLayout rail = new LinearLayout(this);
-        rail.setOrientation(LinearLayout.VERTICAL);
-        rail.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        rail.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8));
-        rail.setBackgroundColor(Ui.color(this, R.color.surface));
-
-        ImageView mark = new ImageView(this);
-        Ui.setPrimaryLogo(mark, this);
-        mark.setClickable(false);
-        rail.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
-        rail.addView(Ui.divider(this), new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(this, 1))));
-
-        addRailItem(rail, R.drawable.ic_link, "Order", false, () -> Navigation.openOrderPage(this));
-        addRailItem(rail, R.drawable.ic_accounts, "Accounts", "accounts".equals(this.tab),
-                () -> switchMainTab("accounts"));
-        addRailItem(rail, R.drawable.ic_pages, "Pages", "pages".equals(this.tab),
-                () -> switchMainTab("pages"));
-        addRailItem(rail, R.drawable.ic_history, "History", false,
-                () -> openDrawerActivity(new Intent(this, HistoryActivity.class)));
-        addRailItem(rail, R.drawable.ic_account_check, "Check", false,
-                () -> openDrawerActivity(new Intent(this, AccountCheckActivity.class)));
-        addRailItem(rail, R.drawable.ic_profile, "Profile", false,
-                () -> Navigation.openProfile(this));
-        addRailItem(rail, R.drawable.ic_settings, "Settings", false,
-                () -> openDrawerActivity(new Intent(this, SettingsActivity.class)));
-        return rail;
-    }
-
-    private void addRailItem(LinearLayout rail, int icon, String label, boolean selected, Runnable action) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
-        item.setMinimumHeight(Ui.dp(this, 54));
-        item.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4));
-        item.setBackground(Ui.ripple(this,
-                Ui.shape(Ui.color(this, selected ? R.color.primary_soft : R.color.surface), Ui.dp(this, 10)), 10));
-
-        ImageView glyph = new ImageView(this);
-        glyph.setImageResource(icon);
-        glyph.setColorFilter(Ui.color(this, selected ? R.color.primary_text : R.color.muted));
-        glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        item.addView(glyph, new LinearLayout.LayoutParams(Ui.dp(this, 21), Ui.dp(this, 21)));
-
-        TextView caption = Ui.text(this, label, 9.0f,
-                selected ? R.color.primary_text : R.color.muted, selected);
-        caption.setGravity(Gravity.CENTER);
-        caption.setSingleLine(true);
-        caption.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(-1, -2);
-        captionParams.topMargin = Ui.dp(this, 2);
-        item.addView(caption, captionParams);
-        item.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
-        itemParams.topMargin = Ui.dp(this, 3);
-        itemParams.bottomMargin = Ui.dp(this, 3);
-        rail.addView(item, itemParams);
+    /** Used by the shared Landscape rail to highlight the current administration tab. */
+    public boolean isNavigationTab(String key) {
+        return key != null && key.equals(this.tab) && this.parentId == null;
     }
 
     private void addDrawerSection(LinearLayout parent, String label) {
