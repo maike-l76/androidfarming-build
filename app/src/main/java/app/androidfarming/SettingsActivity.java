@@ -392,8 +392,8 @@ public class SettingsActivity extends BaseActivity {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setMinimumHeight(Ui.dp(this, 72.0f));
-        linearLayout.setPadding(Ui.dp(this, 18.0f), Ui.dp(this, 16.0f), Ui.dp(this, 18.0f), Ui.dp(this, 16.0f));
+        linearLayout.setMinimumHeight(Ui.dp(this, 64.0f));
+        linearLayout.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 12.0f), Ui.dp(this, 14.0f), Ui.dp(this, 12.0f));
         linearLayout.setBackground(Ui.ripple(this, null, Ui.RADIUS_CARD));
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(1);
