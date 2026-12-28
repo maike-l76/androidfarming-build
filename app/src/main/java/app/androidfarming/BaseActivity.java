@@ -108,6 +108,11 @@ public abstract class BaseActivity extends Activity {
     @Override // android.app.Activity, android.view.ContextThemeWrapper, android.content.ContextWrapper
     protected void attachBaseContext(Context context) {
         super.attachBaseContext(LocaleHelper.wrap(context));
+        // Apply the saved display mode as soon as the Activity has an attached Context.
+        // The manifest uses SCREEN_ORIENTATION_BEHIND for normal screens, so the first
+        // frame is already in the same orientation as the screen below it; this early
+        // request then enforces the app-wide mode before content is created.
+        followPhoneRotation(this);
     }
 
     @Override // android.app.Activity
@@ -158,7 +163,10 @@ public abstract class BaseActivity extends Activity {
     @Override
     public void startActivity(Intent intent) {
         super.startActivity(intent);
-        if (getParent() == null) {
+        // Use the shared transition for app-to-app navigation only. System screens
+        // (installer, chooser, permission settings) keep their native Android animation.
+        if (getParent() == null && intent != null && intent.getComponent() != null
+                && getPackageName().equals(intent.getComponent().getPackageName())) {
             overridePendingTransition(R.anim.nav_enter, R.anim.nav_exit);
         }
     }
