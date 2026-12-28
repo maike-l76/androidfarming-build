@@ -14,8 +14,8 @@ public abstract class BaseActivity extends Activity {
     private NetGuard netGuard;
 
     /**
-     * All ordinary app sections use normal portrait orientation. The Computer activity owns
-     * landscape orientation; screens hosted inside its LocalActivityManager inherit the workspace.
+     * All ordinary app sections, including Order Page, use portrait orientation. The Landscape run workspace
+     * owns landscape orientation; screens hosted inside its LocalActivityManager inherit that workspace.
      */
     public static void followPhoneRotation(Activity activity) {
         if (activity.getParent() == null && !(activity instanceof DesktopActivity)) {
@@ -38,7 +38,7 @@ public abstract class BaseActivity extends Activity {
 
     /** The widest a screen's content may be (dp). 0 means no limit: the screen uses the whole window. */
     protected int readableMaxDp() {
-        // A screen hosted inside Computer fills its desktop window.
+        // A screen hosted inside the Landscape run workspace fills its window.
         return getParent() != null ? 0 : 760;
     }
 
@@ -48,7 +48,7 @@ public abstract class BaseActivity extends Activity {
     }
 
     private View readable(View view) {
-        // Computer-hosted screens fill their landscape window; standalone Activities keep the phone frame.
+        // Run-workspace screens fill their landscape window; standalone Activities keep the phone frame.
         boolean hostedInComputer = getParent() != null;
         if (phoneFrame() && !hostedInComputer) {
             return new PhoneFrame(this, view, readableMaxDp());
