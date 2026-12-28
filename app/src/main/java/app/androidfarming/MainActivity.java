@@ -67,6 +67,7 @@ public class MainActivity extends BaseActivity {
     private final java.util.Set<View> wideViews = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<View, Boolean>());
     private AccountStore store;
     private TextView subtitleView;
+    private TextView headerUpdateChip;
     private FrameLayout drawerOverlay;
     private LinearLayout drawerPanel;
     private View drawerScrim;
@@ -129,6 +130,7 @@ public class MainActivity extends BaseActivity {
         AppUpdate.check(this, true, new AppUpdate.Callback() {
             @Override
             public void done(AppUpdate.Found found) {
+                refreshHeaderUpdate(found);
                 AppUpdate.offerOnce(MainActivity.this, found);
             }
         });
@@ -246,6 +248,13 @@ public class MainActivity extends BaseActivity {
         this.subtitleView.setSingleLine(true);
         heading.addView(this.subtitleView);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
+
+        // Version + update status shown inside the app header, visible as soon as the app opens.
+        this.headerUpdateChip = Ui.text(this, "Version " + AppUpdate.installed(this), Ui.TEXT_CAPTION, R.color.muted, false);
+        this.headerUpdateChip.setSingleLine(true);
+        this.headerUpdateChip.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
+        this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
+        header.addView(this.headerUpdateChip, new LinearLayout.LayoutParams(-2, -2));
 
         // The Computer workspace is intentionally chrome-free: use every vertical pixel for the order workspace.
         boolean computerMode = DesktopActivity.isOpen();
@@ -500,6 +509,22 @@ public class MainActivity extends BaseActivity {
         item.addView(chevron, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
         item.setOnClickListener(v -> action.run());
         parent.addView(item, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Show the installed version, and flag a newer version if one is available. */
+    private void refreshHeaderUpdate(AppUpdate.Found found) {
+        if (this.headerUpdateChip == null) {
+            return;
+        }
+        if (found != null) {
+            this.headerUpdateChip.setText("Update to v" + found.version + " available");
+            this.headerUpdateChip.setTextColor(Ui.color(this, R.color.primary_text));
+            this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 10)));
+        } else {
+            this.headerUpdateChip.setText("Version " + AppUpdate.installed(this));
+            this.headerUpdateChip.setTextColor(Ui.color(this, R.color.muted));
+            this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
+        }
     }
 
     /** Check for an update and act on it: offer the download, or say which version is installed. */
