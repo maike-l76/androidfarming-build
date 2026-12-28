@@ -75,16 +75,21 @@ public final class Navigation {
     }
 
     private static View landscapeRail(Activity host) {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(host);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
         LinearLayout rail = new LinearLayout(host);
         rail.setOrientation(LinearLayout.VERTICAL);
         rail.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        rail.setPadding(Ui.dp(host, 4), Ui.dp(host, 8), Ui.dp(host, 4), Ui.dp(host, 8));
+        rail.setPadding(Ui.dp(host, 4), Ui.dp(host, 6), Ui.dp(host, 4), Ui.dp(host, 8));
         rail.setBackgroundColor(Ui.color(host, R.color.surface));
 
         ImageView mark = new ImageView(host);
         Ui.setPrimaryLogo(mark, host);
         mark.setClickable(false);
-        rail.addView(mark, new LinearLayout.LayoutParams(Ui.dp(host, 38), Ui.dp(host, 38)));
+        rail.addView(mark, new LinearLayout.LayoutParams(Ui.dp(host, 34), Ui.dp(host, 34)));
         rail.addView(Ui.divider(host), new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(host, 1))));
 
         addRailItem(host, rail, R.drawable.ic_link, "Order", host instanceof OrderPageActivity,
@@ -104,13 +109,13 @@ public final class Navigation {
         addRailItem(host, rail, R.drawable.ic_settings, "Settings", host instanceof SettingsActivity,
                 () -> openSettings(host));
 
-        View spacer = new View(host);
-        rail.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1.0f));
+        rail.addView(Ui.divider(host), new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(host, 1))));
         addRailItem(host, rail, R.drawable.ic_refresh, "Normal", false, () -> {
             Prefs.setLandscape(host, false);
             host.recreate();
         });
-        return rail;
+        scroll.addView(rail, new android.widget.ScrollView.LayoutParams(-1, -2));
+        return scroll;
     }
 
     private static void openAccounts(Activity host, String tab) {
@@ -125,8 +130,8 @@ public final class Navigation {
         LinearLayout item = new LinearLayout(host);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
-        item.setMinimumHeight(Ui.dp(host, 54));
-        item.setPadding(Ui.dp(host, 2), Ui.dp(host, 4), Ui.dp(host, 2), Ui.dp(host, 4));
+        item.setMinimumHeight(Ui.dp(host, 46));
+        item.setPadding(Ui.dp(host, 2), Ui.dp(host, 3), Ui.dp(host, 2), Ui.dp(host, 3));
         item.setBackground(Ui.ripple(host,
                 Ui.shape(Ui.color(host, selected ? R.color.primary_soft : R.color.surface), Ui.dp(host, 10)), 10));
 
@@ -134,7 +139,7 @@ public final class Navigation {
         glyph.setImageResource(icon);
         glyph.setColorFilter(Ui.color(host, selected ? R.color.primary_text : R.color.muted));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        item.addView(glyph, new LinearLayout.LayoutParams(Ui.dp(host, 21), Ui.dp(host, 21)));
+        item.addView(glyph, new LinearLayout.LayoutParams(Ui.dp(host, 18), Ui.dp(host, 18)));
 
         TextView caption = Ui.text(host, label, 9.0f,
                 selected ? R.color.primary_text : R.color.muted, selected);
@@ -147,8 +152,8 @@ public final class Navigation {
 
         item.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = Ui.dp(host, 3);
-        params.bottomMargin = Ui.dp(host, 3);
+        params.topMargin = Ui.dp(host, 2);
+        params.bottomMargin = Ui.dp(host, 2);
         rail.addView(item, params);
     }
 
