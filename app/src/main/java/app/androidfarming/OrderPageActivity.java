@@ -114,7 +114,6 @@ public final class OrderPageActivity extends BaseActivity {
         footer.setBackgroundColor(Ui.color(this, R.color.surface));
         footer.addView(Ui.divider(this));
         View start = orderForm.startButton();
-        start.setMinHeight(Ui.dp(this, Ui.TOUCH_MIN));
         LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48.0f));
         startParams.topMargin = Ui.dp(this, 6.0f);
         footer.addView(start, startParams);
