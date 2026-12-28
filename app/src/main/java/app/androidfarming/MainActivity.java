@@ -416,7 +416,9 @@ public class MainActivity extends BaseActivity {
         addDrawerSection(menu, "TOOLS");
         addDrawerItem(menu, R.drawable.ic_desktop, getString(R.string.desktop_mode_title), () -> {
             closeDrawer();
-            ModeSwitch.to(MainActivity.this, true);
+            Intent orderPage = new Intent(MainActivity.this, OrderPageActivity.class);
+            orderPage.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(orderPage);
         });
         addDrawerItem(menu, R.drawable.ic_stat_af, "Order history", () ->
                 openDrawerActivity(new Intent(this, HistoryActivity.class)));
