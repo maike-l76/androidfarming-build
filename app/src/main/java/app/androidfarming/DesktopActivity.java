@@ -1440,17 +1440,14 @@ public class DesktopActivity extends BaseActivity {
 
     /** Left-side order entry panel: compact sections, link + Paste on same line, Start button always visible. */
     private View buildOrderEntryPanel() {
-        // The whole panel is one scroll view, so on a short landscape screen every field and the
-        // Start Order button stay reachable (nothing is permanently cut off below the fold).
-        ScrollView panel = new ScrollView(this);
-        panel.setVerticalScrollBarEnabled(false);
-        panel.setFillViewport(true);
-        panel.setBackgroundColor(Ui.color(this, R.color.surface));
+        // Panel: fixed form on top, a scroll area for the pending-orders list in the middle,
+        // and the golden Start Order button pinned to the bottom so it is always visible and
+        // always clickable (nothing is pushed below the fold).
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 12);
         panel.setPadding(pad, pad, pad, pad);
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(Ui.color(this, R.color.surface));
 
         // Header: plus icon + title.
         LinearLayout head = new LinearLayout(this);
@@ -1463,17 +1460,17 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
         titleLp.leftMargin = Ui.dp(this, 8.0f);
         head.addView(title, titleLp);
-        content.addView(head, lp(-1, -2, 0, 0, 0, 10));
+        panel.addView(head, lp(-1, -2, 0, 0, 0, 10));
 
         // Service section.
-        content.addView(CardUi.label(this, "Service", 12.0f, R.color.muted, true),
+        panel.addView(CardUi.label(this, "Service", 12.0f, R.color.muted, true),
                 lp(-1, -2, 0, 8, 0, 6));
         TextView serviceChip = Ui.pill(this, "Bangladeshi Followers", R.color.primary, R.color.primary_text);
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
-        content.addView(serviceChip, chipLp);
+        panel.addView(serviceChip, chipLp);
 
         // Facebook page link + Paste on same line.
-        content.addView(CardUi.label(this, "Facebook Page Link", 12.0f, R.color.muted, true),
+        panel.addView(CardUi.label(this, "Facebook Page Link", 12.0f, R.color.muted, true),
                 lp(-1, -2, 0, 8, 0, 8));
         LinearLayout linkRow = new LinearLayout(this);
         linkRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1495,15 +1492,15 @@ public class DesktopActivity extends BaseActivity {
         pasteBtn.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
         pasteBtn.setOnClickListener(v -> pasteFromClipboard());
         linkRow.addView(pasteBtn, new LinearLayout.LayoutParams(-2, -2));
-        content.addView(linkRow, lp(-1, -2, 0, 0, 0, 8));
+        panel.addView(linkRow, lp(-1, -2, 0, 0, 0, 8));
 
         // Link validation hint (shown when invalid).
         linkHint = CardUi.label(this, "", 11.0f, R.color.danger, false);
         linkHint.setVisibility(View.GONE);
-        content.addView(linkHint, lp(-1, -2, 0, 0, 0, 4));
+        panel.addView(linkHint, lp(-1, -2, 0, 0, 0, 4));
 
         // Quantity section.
-        content.addView(CardUi.label(this, "Quantity (Windows to Open)", 12.0f, R.color.muted, true),
+        panel.addView(CardUi.label(this, "Quantity (Windows to Open)", 12.0f, R.color.muted, true),
                 lp(-1, -2, 0, 8, 0, 8));
         qtyField = new EditText(this);
         qtyField.setHint("All eligible pages");
@@ -1513,28 +1510,33 @@ public class DesktopActivity extends BaseActivity {
         qtyField.setHintTextColor(Ui.color(this, R.color.muted));
         qtyField.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
         qtyField.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        content.addView(qtyField, lp(-1, -2, 0, 0, 0, 8));
+        panel.addView(qtyField, lp(-1, -2, 0, 0, 0, 8));
 
         // Eligible pages count hint.
         eligibleHint = CardUi.label(this, "", 11.0f, R.color.muted, false);
-        content.addView(eligibleHint, lp(-1, -2, 0, 0, 0, 10));
+        panel.addView(eligibleHint, lp(-1, -2, 0, 0, 0, 10));
 
-        // ---- Pending Orders list ----
-        content.addView(CardUi.label(this, "Pending Orders", 12.0f, R.color.muted, true),
-                lp(-1, -2, 0, 8, 0, 10));
+        // ---- Scrollable middle: Pending Orders ----
+        panel.addView(CardUi.label(this, "Pending Orders", 12.0f, R.color.muted, true),
+                lp(-1, -2, 0, 8, 0, 8));
 
         pendingCountLabel = CardUi.label(this, "0 pending", 12.0f, R.color.text, true);
-        content.addView(pendingCountLabel, lp(-1, -2, 0, 0, 0, 6));
+        panel.addView(pendingCountLabel, lp(-1, -2, 0, 0, 0, 6));
 
         orderList = new LinearLayout(this);
         orderList.setOrientation(LinearLayout.VERTICAL);
-        content.addView(orderList, lp(-1, -2, 0, 0, 0, 8));
 
         emptyPending = CardUi.label(this, "No pending orders.", 13.0f, R.color.muted, false);
         emptyPending.setGravity(android.view.Gravity.CENTER);
-        content.addView(emptyPending, lp(-1, -2, 0, 8, 0, 0));
 
-        // ---- Start Order button: golden background, at the bottom of the scroll ----
+        ScrollView orderScroll = new ScrollView(this);
+        orderScroll.setVerticalScrollBarEnabled(false);
+        orderScroll.setFillViewport(true);
+        orderScroll.addView(orderList);
+        orderScroll.addView(emptyPending);
+        panel.addView(orderScroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
+
+        // ---- Start Order button: pinned to the bottom, always visible & clickable ----
         LinearLayout startWrap = new LinearLayout(this);
         startWrap.setOrientation(LinearLayout.HORIZONTAL);
         startWrap.setGravity(android.view.Gravity.END);
@@ -1546,10 +1548,7 @@ public class DesktopActivity extends BaseActivity {
         this.startBtn.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
         this.startBtn.setOnClickListener(v -> startCurrentOrder());
         startWrap.addView(this.startBtn, new LinearLayout.LayoutParams(-2, -2));
-        content.addView(startWrap, lp(-1, -2, 0, 8, 0, 0));
-
-        panel.addView(content);
-        panel.requestLayout();
+        panel.addView(startWrap, lp(-1, -2, 0, 8, 0, 0));
 
         // Link validation as user types.
         linkField.addTextChangedListener(new android.text.TextWatcher() {
@@ -1951,10 +1950,12 @@ public class DesktopActivity extends BaseActivity {
         String link = linkField == null ? null : linkField.getText().toString().trim();
         if (link == null || link.isEmpty()) {
             showLinkHint("Paste a Facebook page link first.");
+            Toast.makeText(this, "Paste a Facebook page link first.", Toast.LENGTH_LONG).show();
             return;
         }
         if (!link.startsWith("http://") && !link.startsWith("https://")) {
             showLinkHint("Link must start with http:// or https://");
+            Toast.makeText(this, "Link must start with http:// or https://", Toast.LENGTH_LONG).show();
             return;
         }
         hideLinkHint();
@@ -2006,6 +2007,8 @@ public class DesktopActivity extends BaseActivity {
         qtyField.setText("");
         refreshOrders();
         refreshHistory();
+        int windows = chosen.size();
+        Toast.makeText(this, "Opening " + windows + " window" + (windows == 1 ? "" : "s") + " for this order...", Toast.LENGTH_LONG).show();
     }
 
     private void showLinkHint(String msg) {
@@ -2056,6 +2059,8 @@ public class DesktopActivity extends BaseActivity {
         OrderHistory.create(this, o.id, o.service, o.link, "", o.quantity);
         refreshOrders();
         refreshHistory();
+        int windows = chosen.size();
+        Toast.makeText(this, "Opening " + windows + " window" + (windows == 1 ? "" : "s") + " for this order...", Toast.LENGTH_LONG).show();
     }
 
     private List<String> idsOf(List<Account> accounts) {
