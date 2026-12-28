@@ -224,8 +224,7 @@ public final class AppUpdate {
         d.show();
     }
 
-    /** Downloads the APK into the app's cache, then hands it to the system installer. */
-    /** Downloads the APK into the app's cache with a "ডাউনলোড হচ্ছে..." progress dialog, then hands it to the system installer. */
+    /** Downloads the APK into the app's cache with a progress dialog, then hands it to the system installer. */
     static void download(final Activity a, final Found f) {
         final Context app = a.getApplicationContext();
         final Dialog progress = new Dialog(a, R.style.CenterDialog);
@@ -234,9 +233,9 @@ public final class AppUpdate {
         int pad = Ui.dp(a, 24.0f);
         box.setPadding(pad, pad, pad, pad);
         box.setBackground(Ui.shape(Ui.color(a, R.color.surface), Ui.dp(a, 16.0f)));
-        TextView title = Ui.text(a, "ডাউনলোড হচ্ছে...", 18.0f, R.color.text, true);
+        TextView title = Ui.text(a, "Downloading...", 18.0f, R.color.text, true);
         box.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        TextView detail = Ui.text(a, "নতুন ভার্সন " + f.version + " ডাউনলোড করছে।", 13.0f, R.color.muted, false);
+        TextView detail = Ui.text(a, "Downloading new version " + f.version + "...", 13.0f, R.color.muted, false);
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1, -2);
         dp.topMargin = Ui.dp(a, 8.0f);
         box.addView(detail, dp);
@@ -275,7 +274,7 @@ public final class AppUpdate {
                         out.write(buf, 0, n);
                         final long done = total;
                         final long len = contentLength;
-                        UI.post(() -> detail.setText("ডাউনলোড হচ্ছে... " + (len > 0 ? (done * 100 / len) + "%" : done / 1024 + " KB")));
+                        UI.post(() -> detail.setText("Downloading... " + (len > 0 ? (done * 100 / len) + "%" : done / 1024 + " KB")));
                     }
                     out.getFD().sync();
                 }
@@ -292,8 +291,8 @@ public final class AppUpdate {
                     progress.dismiss();
                     Toast.makeText(a,
                             th instanceof SecurityException
-                                    ? "আপডেট যাচাই ব্যর্থ হয়েছে। APK ইন্সটল করা যায়নি।"
-                                    : "ডাউনলোড ব্যর্থ হয়েছে। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।",
+                                    ? "Update verification failed. APK was not installed."
+                                    : "Download failed. Check the internet and try again.",
                             Toast.LENGTH_LONG).show();
                 });
             }
@@ -360,7 +359,7 @@ public final class AppUpdate {
 
     static void install(Activity a, File apk, Found expected) {
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(a, "অন্যান্য উৎস থেকে ইন্সটলের অনুমতি দিন, তারপর আপডেট করুন।", Toast.LENGTH_LONG).show();
+            Toast.makeText(a, "Allow installs from this app, then tap Update again.", Toast.LENGTH_LONG).show();
             a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
             return;
         }

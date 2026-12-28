@@ -232,11 +232,23 @@ final class OrderPanelView extends ScrollView {
         formRest.setVisibility(VISIBLE);
 
         formRest.addView(fieldLabel("Facebook page link"), lp(-1, -2, 0, 6, 0, 6));
+        LinearLayout linkRow = new LinearLayout(host);
+        linkRow.setOrientation(LinearLayout.HORIZONTAL);
+        linkRow.setGravity(Gravity.CENTER_VERTICAL);
         linksField = field("https://www.facebook.com/");
         linksField.setSingleLine(true);
         linksField.setMaxLines(1);
         linksField.addTextChangedListener(watcher(this::refresh));
-        formRest.addView(linksField, lp(-1, -2, 0, 0, 0, 12));
+        LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        linkLp.rightMargin = Ui.dp(host, 8);
+        linkRow.addView(linksField, linkLp);
+        TextView pasteBtn = Ui.tonalButton(host, "Paste");
+        pasteBtn.setMinHeight(Ui.dp(host, 40));
+        pasteBtn.setMinWidth(Ui.dp(host, 70));
+        pasteBtn.setPadding(Ui.dp(host, 10), 0, Ui.dp(host, 10), 0);
+        pasteBtn.setOnClickListener(v -> pasteFromClipboard());
+        linkRow.addView(pasteBtn, new LinearLayout.LayoutParams(-2, -2));
+        formRest.addView(linkRow, lp(-1, -2, 0, 0, 0, 12));
 
         formRest.addView(fieldLabel("Quantity"), lp(-1, -2, 0, 0, 0, 6));
         qtyField = new EditText(host);
@@ -256,11 +268,17 @@ final class OrderPanelView extends ScrollView {
         formRest.addView(pagesSummary, lp(-1, -2, 0, 0, 0, 14));
 
         placeBtn = Ui.primaryButton(host, "Start order", R.color.primary);
-        placeBtn.setMinHeight(Ui.dp(host, DesktopActivity.isOpen() ? 48.0f : 52.0f));
+        placeBtn.setMinHeight(Ui.dp(host, DesktopActivity.isOpen() ? 40.0f : 44.0f));
+        placeBtn.setMinWidth(Ui.dp(host, 130));
         placeBtn.setTextColor(Ui.color(host, R.color.on_primary));
-        placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 16.0f)), 16.0f));
+        placeBtn.setBackground(Ui.ripple(host, Ui.shape(Ui.color(host, R.color.primary), Ui.dp(host, 12.0f)), 12.0f));
+        placeBtn.setPadding(Ui.dp(host, 16), 0, Ui.dp(host, 16), 0);
         placeBtn.setOnClickListener(v -> startOwnWork());
-        formRest.addView(placeBtn, lp(-1, -2, 0, 0, 0, 0));
+        LinearLayout startRow = new LinearLayout(host);
+        startRow.setOrientation(LinearLayout.HORIZONTAL);
+        startRow.setGravity(Gravity.END);
+        startRow.addView(placeBtn, new LinearLayout.LayoutParams(-2, -2));
+        formRest.addView(startRow, lp(-1, -2, 0, 10, 0, 0));
 
         // Admin panel: jump to the desktop workspace where orders are started and managed.
         if (!DesktopActivity.isOpen()) {
@@ -386,6 +404,29 @@ final class OrderPanelView extends ScrollView {
             }
         }
         pagesSummary.setText(pages.size() + " pages \u00b7 " + signed + " signed in");
+    }
+
+    private void pasteFromClipboard() {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) host.getSystemService(host.CLIPBOARD_SERVICE);
+        if (cm == null || cm.getPrimaryClip() == null || cm.getPrimaryClip().getItemCount() == 0) {
+            Toast.makeText(host, "Clipboard is empty.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        CharSequence text = cm.getPrimaryClip().getItemAt(0).getText();
+        if (text == null) {
+            Toast.makeText(host, "Nothing to paste.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String s = text.toString().trim();
+        if (s.isEmpty()) {
+            Toast.makeText(host, "Clipboard is empty.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!s.startsWith("http://") && !s.startsWith("https://")) {
+            Toast.makeText(host, "Paste a valid http/https link.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        linksField.setText(s);
     }
 
     /** The pages a run can open now: signed in and not already used up by this link. */

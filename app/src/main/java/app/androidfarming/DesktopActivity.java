@@ -1262,10 +1262,8 @@ public class DesktopActivity extends BaseActivity {
     private View buildUi() {
         final LinearLayout canvas = new LinearLayout(this);
         canvas.setOrientation(LinearLayout.VERTICAL);
-        // A calm, solid workspace keeps app content and floating windows visually dominant.
         canvas.setBackgroundColor(Ui.color(this, R.color.bg));
 
-        // Always build a landscape desktop workspace, even when the app was launched on a phone.
         this.canvasView = canvas;
         android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
         float density = metrics.density > 0f ? metrics.density : 1f;
@@ -1289,15 +1287,6 @@ public class DesktopActivity extends BaseActivity {
         this.runBox = buildRunDock();
         this.desk.addView(this.runBox, new FrameLayout.LayoutParams(-1, Ui.dp(this, 44), Gravity.BOTTOM));
         this.runBox.setVisibility(View.GONE);
-
-        // Start button at the bottom.
-        this.startBtn = Ui.primaryButton(this, "Start", R.color.primary);
-        this.startBtn.setTextColor(Ui.color(this, R.color.on_primary));
-        this.startBtn.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 16)), 16));
-        this.startBtn.setMinWidth(Ui.dp(this, 220));
-        this.startBtn.setMinHeight(Ui.dp(this, 48));
-        this.startBtn.setOnClickListener(v -> startCurrentOrder());
-        canvas.addView(this.startBtn, new LinearLayout.LayoutParams(-2, Ui.dp(this, 56), Gravity.CENTER_HORIZONTAL));
 
         FrameLayout stage = new FrameLayout(this) {
             @Override
@@ -1404,23 +1393,39 @@ public class DesktopActivity extends BaseActivity {
     private TextView statQueued;
     private TextView statFollowing;
 
-    /** Left-side order entry panel: link field, quantity field, pending orders list. */
+    /** Left-side order entry panel: service, link + Paste, quantity, pending orders, Start. */
     private View buildOrderEntryPanel() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 12);
+        int pad = Ui.dp(this, 14);
         panel.setPadding(pad, pad, pad, pad);
-        panel.setBackgroundColor(Ui.color(this, R.color.surface));
+        panel.setBackground(Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f)));
+        GradientDrawable stroke = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f));
+        stroke.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
+        panel.setBackground(stroke);
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView title = CardUi.label(this, "New Order", 18.0f, R.color.text, true);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1.0f));
-        panel.addView(head, lp(-1, -2, 0, 0, 0, 10));
+        panel.addView(head, lp(-1, -2, 0, 0, 0, 12));
 
+        // Service selector (fixed: Bangladeshi Followers).
+        panel.addView(CardUi.label(this, "Service", 13.0f, R.color.muted, false),
+                lp(-1, -2, 0, 0, 0, 6));
+        TextView serviceChip = Ui.text(this, "Bangladeshi Followers", 14.0f, R.color.primary_text, true);
+        serviceChip.setGravity(android.view.Gravity.CENTER);
+        serviceChip.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        serviceChip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 10)));
+        panel.addView(serviceChip, lp(-1, -2, 0, 0, 0, 12));
+
+        // Link field with Paste button.
         panel.addView(CardUi.label(this, "Facebook page link", 13.0f, R.color.muted, false),
                 lp(-1, -2, 0, 0, 0, 6));
+        LinearLayout linkRow = new LinearLayout(this);
+        linkRow.setOrientation(LinearLayout.HORIZONTAL);
+        linkRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         linkField = new EditText(this);
         linkField.setHint("https://www.facebook.com/yourpage");
         linkField.setSingleLine(true);
@@ -1430,8 +1435,18 @@ public class DesktopActivity extends BaseActivity {
         int p = Ui.dp(this, 12);
         linkField.setPadding(p, p, p, p);
         linkField.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
-        panel.addView(linkField, lp(-1, -2, 0, 0, 0, 12));
+        LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
+        linkLp.rightMargin = Ui.dp(this, 8);
+        linkRow.addView(linkField, linkLp);
+        TextView pasteBtn = Ui.tonalButton(this, "Paste");
+        pasteBtn.setMinHeight(Ui.dp(this, 40));
+        pasteBtn.setMinWidth(Ui.dp(this, 70));
+        pasteBtn.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+        pasteBtn.setOnClickListener(v -> pasteFromClipboard());
+        linkRow.addView(pasteBtn, new LinearLayout.LayoutParams(-2, -2));
+        panel.addView(linkRow, lp(-1, -2, 0, 0, 0, 12));
 
+        // Quantity field.
         panel.addView(CardUi.label(this, "Quantity (windows to open)", 13.0f, R.color.muted, false),
                 lp(-1, -2, 0, 0, 0, 6));
         qtyField = new EditText(this);
@@ -1444,6 +1459,7 @@ public class DesktopActivity extends BaseActivity {
         qtyField.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
         panel.addView(qtyField, lp(-1, -2, 0, 0, 0, 12));
 
+        // Pending orders section.
         panel.addView(CardUi.label(this, "Pending Orders", 13.0f, R.color.muted, false),
                 lp(-1, -2, 0, 0, 0, 14));
         orderList = new LinearLayout(this);
@@ -1453,20 +1469,60 @@ public class DesktopActivity extends BaseActivity {
         scroll.addView(orderList);
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
 
+        // Start button: professional size, right-aligned.
+        LinearLayout startRow = new LinearLayout(this);
+        startRow.setOrientation(LinearLayout.HORIZONTAL);
+        startRow.setGravity(android.view.Gravity.END);
+        this.startBtn = Ui.primaryButton(this, "Start", R.color.primary);
+        this.startBtn.setTextColor(Ui.color(this, R.color.on_primary));
+        this.startBtn.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.primary), Ui.dp(this, 12)), 12));
+        this.startBtn.setMinWidth(Ui.dp(this, 130));
+        this.startBtn.setMinHeight(Ui.dp(this, 40));
+        this.startBtn.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
+        this.startBtn.setOnClickListener(v -> startCurrentOrder());
+        startRow.addView(this.startBtn, new LinearLayout.LayoutParams(-2, -2));
+        panel.addView(startRow, lp(-1, -2, 0, 10, 0, 0));
+
         refreshOrders();
         return panel;
+    }
+
+    private void pasteFromClipboard() {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm == null || cm.getPrimaryClip() == null || cm.getPrimaryClip().getItemCount() == 0) {
+            Toast.makeText(this, "Clipboard is empty.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        CharSequence text = cm.getPrimaryClip().getItemAt(0).getText();
+        if (text == null) {
+            Toast.makeText(this, "Nothing to paste.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String s = text.toString().trim();
+        if (s.isEmpty()) {
+            Toast.makeText(this, "Clipboard is empty.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!s.startsWith("http://") && !s.startsWith("https://")) {
+            Toast.makeText(this, "Paste a valid http/https link.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        linkField.setText(s);
     }
 
     /** Right-side order history panel. */
     private View buildOrderHistoryPanel() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 12);
+        int pad = Ui.dp(this, 14);
         panel.setPadding(pad, pad, pad, pad);
-        panel.setBackgroundColor(Ui.color(this, R.color.surface));
+        panel.setBackground(Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f)));
+        GradientDrawable stroke = Ui.shape(Ui.color(this, R.color.surface), Ui.dp(this, 16.0f));
+        stroke.setStroke(Ui.dp(this, 1.0f), Ui.color(this, R.color.outline));
+        panel.setBackground(stroke);
 
         TextView title = CardUi.label(this, "Order History", 18.0f, R.color.text, true);
-        panel.addView(title, lp(-1, -2, 0, 0, 0, 10));
+        panel.addView(title, lp(-1, -2, 0, 0, 0, 12));
 
         historyList = new LinearLayout(this);
         historyList.setOrientation(LinearLayout.VERTICAL);
@@ -1532,7 +1588,7 @@ public class DesktopActivity extends BaseActivity {
         TextView link = CardUi.label(this, o.link, 12.0f, R.color.muted, false);
         link.setSingleLine(true);
         link.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        card.addView(link, lp(-1, -2, 0, 0, 0, 12));
+        card.addView(link, lp(-1, -2, 0, 0, 0, 8));
 
         TextView meta = CardUi.label(this,
                 "Qty: " + o.quantity + "  ·  " + statusText(o.status) + "  ·  " + o.createdAtLabel(),
@@ -1544,21 +1600,27 @@ public class DesktopActivity extends BaseActivity {
         actions.setGravity(android.view.Gravity.END);
         if (PendingOrderStore.STATUS_PENDING.equals(o.status)) {
             TextView start = Ui.tonalButton(this, "Start");
+            start.setMinHeight(Ui.dp(this, 34));
+            start.setMinWidth(Ui.dp(this, 70));
+            start.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
             start.setOnClickListener(v -> startPendingOrder(o));
-            actions.addView(start, lp(-2, -2, 0, 0, 8, 0));
+            actions.addView(start, new LinearLayout.LayoutParams(-2, -2));
         } else {
             TextView chip = CardUi.label(this, statusText(o.status), 11.0f, R.color.primary_text, true);
             chip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 8)));
             chip.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
-            actions.addView(chip, lp(-2, -2, 0, 0, 8, 0));
+            actions.addView(chip, new LinearLayout.LayoutParams(-2, -2));
         }
         TextView remove = Ui.tonalButton(this, "Remove");
+        remove.setMinHeight(Ui.dp(this, 34));
+        remove.setMinWidth(Ui.dp(this, 70));
+        remove.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
         remove.setOnClickListener(v -> {
             PendingOrderStore.remove(this, o.id);
             refreshOrders();
         });
         actions.addView(remove, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(actions, lp(-1, -2, 0, 0, 0, 12));
+        card.addView(actions, lp(-1, -2, 0, 0, 0, 0));
         return card;
     }
 
@@ -1577,7 +1639,7 @@ public class DesktopActivity extends BaseActivity {
         TextView link = CardUi.label(this, e.linkId, 12.0f, R.color.muted, false);
         link.setSingleLine(true);
         link.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        card.addView(link, lp(-1, -2, 0, 0, 0, 12));
+        card.addView(link, lp(-1, -2, 0, 0, 0, 8));
 
         String opened = e.finished() ? String.valueOf(e.opened) : "—";
         String failed = e.finished() ? String.valueOf(e.failed) : "—";
@@ -1644,9 +1706,18 @@ public class DesktopActivity extends BaseActivity {
         }
         String orderId = PendingOrderStore.add(this, "Bangladeshi Followers", link, quantity);
         PendingOrderStore.PendingOrder o = PendingOrderStore.find(this, orderId);
+        // Only commit the order as started once the run is actually queued. If startRun returns
+        // false (no desktop, or no eligible accounts), the pending order is removed so it is not
+        // left stuck in "started" state.
+        boolean started = startRun(o.id, chosen, link, quantity);
+        if (!started) {
+            PendingOrderStore.remove(this, orderId);
+            Toast.makeText(this, "Could not start the run. Try again.", Toast.LENGTH_SHORT).show();
+            refreshOrders();
+            return;
+        }
         PendingOrderStore.markStarted(this, o.id, quantity, idsOf(chosen));
         OrderHistory.create(this, o.id, o.service, link, "", quantity);
-        startRun(o.id, chosen, link, quantity);
         refreshOrders();
         refreshHistory();
     }
@@ -1672,9 +1743,18 @@ public class DesktopActivity extends BaseActivity {
             Toast.makeText(this, "No eligible pages for this order.", Toast.LENGTH_SHORT).show();
             return;
         }
+        // Only commit the order as started once the run is actually queued. If startRun returns
+        // false (no desktop, or no eligible accounts), the pending order is removed so it is not
+        // left stuck in "started" state.
+        boolean started = startRun(o.id, chosen, o.link, o.atOnce);
+        if (!started) {
+            PendingOrderStore.remove(this, o.id);
+            Toast.makeText(this, "Could not start the run. Try again.", Toast.LENGTH_SHORT).show();
+            refreshOrders();
+            return;
+        }
         PendingOrderStore.markStarted(this, o.id, o.atOnce, idsOf(chosen));
         OrderHistory.create(this, o.id, o.service, o.link, "", o.quantity);
-        startRun(o.id, chosen, o.link, o.atOnce);
         refreshOrders();
         refreshHistory();
     }
