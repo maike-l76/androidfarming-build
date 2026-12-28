@@ -63,8 +63,8 @@ public class SplashActivity extends BaseActivity {
         linearLayout.setGravity(1);
         ImageView imageView = new ImageView(this);
         imageView.setImageResource(R.drawable.ic_launcher_af);
-        linearLayout.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 150.0f), Ui.dp(this, 150.0f)));
-        TextView text = Ui.text(this, getString(R.string.app_name), 30.0f, R.color.text, true);
+        linearLayout.addView(imageView, new LinearLayout.LayoutParams(Ui.dp(this, 104.0f), Ui.dp(this, 104.0f)));
+        TextView text = Ui.text(this, getString(R.string.app_name), Ui.TEXT_SCREEN, R.color.text, true);
         text.setLetterSpacing(0.02f);
         linearLayout.addView(text, new LinearLayout.LayoutParams(-2, -2));
         TextView text2 = Ui.text(this, getString(R.string.tagline), 14.0f, R.color.muted, false);
@@ -75,8 +75,8 @@ public class SplashActivity extends BaseActivity {
         ProgressBar progressBar = new ProgressBar(this);
         progressBar.setIndeterminate(true);
         progressBar.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.primary)));
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(Ui.dp(this, 28.0f), Ui.dp(this, 28.0f));
-        layoutParams2.topMargin = Ui.dp(this, 28.0f);
+        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(Ui.dp(this, 24.0f), Ui.dp(this, 24.0f));
+        layoutParams2.topMargin = Ui.dp(this, 18.0f);
         linearLayout.addView(progressBar, layoutParams2);
         frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-2, -2, 17));
         setContentView(frameLayout);
