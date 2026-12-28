@@ -1,5 +1,13 @@
 # Android Farming: changelog
 
+## 1.10.425
+
+- Keep incomplete saved account records visible in Accounts instead of filtering them out of the account list.
+- Remove the automatic deletion of non-draft empty account records from the Accounts screen refresh path; unsaved drafts continue to use the existing draft cleanup.
+- Make Account Check totals mutually exclusive and complete: Active, Need attention (including ERROR and unknown statuses), Checking, and Not checked now account for every saved login exactly once.
+- Begin the complete application audit in docs/COMPLETE_OVERHAUL_AUDIT.md. Queue, session, backup, Auto Clicker and device-level regression work remain in progress.
+
+
 ## 1.10.424
 
 - Rebuild the navigation drawer with deliberate vertical separation, consistent row heights, balanced padding and clearer section spacing so menu cards no longer touch.
