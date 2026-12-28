@@ -252,7 +252,7 @@ public class MainActivity extends BaseActivity {
         this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
         header.addView(this.headerUpdateChip, new LinearLayout.LayoutParams(-2, -2));
 
-        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 58)));
+        screen.addView(header, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
         screen.addView(Ui.divider(this));
 
         // The existing tab state (accounts/pages) is kept; the old tab strip was never shown.
@@ -264,7 +264,7 @@ public class MainActivity extends BaseActivity {
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(Ui.contentInset(this), Ui.dp(this, 12), Ui.contentInset(this), Ui.dp(this, 120));
+        content.setPadding(Ui.contentInset(this), Ui.dp(this, 8), Ui.contentInset(this), Ui.dp(this, 84));
         scroll.addView(content, new FrameLayout.LayoutParams(-1, -2));
 
         this.searchBox = new EditText(this);
@@ -283,8 +283,8 @@ public class MainActivity extends BaseActivity {
                 MainActivity.this.refresh();
             }
         });
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44));
-        searchLp.bottomMargin = Ui.dp(this, 12);
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 42));
+        searchLp.bottomMargin = Ui.dp(this, 8);
         content.addView(this.searchBox, searchLp);
 
         this.list = new LinearLayout(this);
@@ -292,7 +292,7 @@ public class MainActivity extends BaseActivity {
         content.addView(this.list, new LinearLayout.LayoutParams(-1, -2));
         this.emptyView = buildEmpty();
         LinearLayout.LayoutParams emptyLp = new LinearLayout.LayoutParams(-1, -2);
-        emptyLp.topMargin = Ui.dp(this, 44);
+        emptyLp.topMargin = Ui.dp(this, 24);
         content.addView(this.emptyView, emptyLp);
         this.listScroll = scroll;
 
@@ -654,8 +654,8 @@ public class MainActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClickable(true);
-        row.setMinimumHeight(Ui.dp(this, 68.0f));
-        row.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f));
+        row.setMinimumHeight(Ui.dp(this, 60.0f));
+        row.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f));
         row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         row.setElevation(Ui.dp(this, 2.0f));
         Ui.roundOutline(row, 16.0f);
@@ -708,7 +708,7 @@ public class MainActivity extends BaseActivity {
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         linearLayout.setClickable(true);
-        linearLayout.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 8.0f), Ui.dp(this, 4.0f), Ui.dp(this, 2.0f));
+        linearLayout.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 6.0f), Ui.dp(this, 4.0f), Ui.dp(this, 2.0f));
         linearLayout.addView(CardUi.label(this, displayName(account, list), 14.0f, R.color.muted, true), new LinearLayout.LayoutParams(0, -2, 1.0f));
         linearLayout.addView(CardUi.label(this, i + (i == 1 ? " page" : " pages"), 13.0f, R.color.muted, false), new LinearLayout.LayoutParams(-2, -2));
         linearLayout.setOnClickListener(new View.OnClickListener() { // from class: app.androidfarming.MainActivity.10
@@ -904,7 +904,7 @@ public class MainActivity extends BaseActivity {
         }
         if (byId == null && searchHits(ordered) == null) {
             LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
-            summaryParams.bottomMargin = Ui.dp(this, 12.0f);
+            summaryParams.bottomMargin = Ui.dp(this, 8.0f);
             View summary = buildSummary(all);
             this.wideViews.add(summary);
             this.list.addView(summary, summaryParams);
@@ -1163,8 +1163,8 @@ public class MainActivity extends BaseActivity {
         card.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         card.setElevation(Ui.dp(this, 2.0f));
         Ui.roundOutline(card, 16.0f);
-        int pad = Ui.dp(this, 18.0f);
-        card.setPadding(pad, Ui.dp(this, 16.0f), pad, Ui.dp(this, 16.0f));
+        int pad = Ui.dp(this, 14.0f);
+        card.setPadding(pad, Ui.dp(this, 10.0f), pad, Ui.dp(this, 10.0f));
         card.addView(statCell(String.valueOf(accounts), getString(R.string.main_stat_accounts), R.color.text),
                 new LinearLayout.LayoutParams(0, -2, 1.0f));
         card.addView(divider(this, true), new LinearLayout.LayoutParams(Math.max(1, Ui.dp(this, 1.0f)), -1));
@@ -1320,7 +1320,7 @@ public class MainActivity extends BaseActivity {
                 padRow(row, columns);
                 row = null;
                 LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-                layoutParams.bottomMargin = Ui.dp(this, 14.0f);
+                layoutParams.bottomMargin = Ui.dp(this, 8.0f);
                 this.list.addView(view, layoutParams);
             } else {
                 if (row == null || row.getChildCount() >= columns) {
@@ -1897,8 +1897,8 @@ public class MainActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         int pad = Ui.dp(this, 16.0f);
-        row.setMinimumHeight(Ui.dp(this, 64.0f));
-        row.setPadding(pad, Ui.dp(this, 12.0f), pad, Ui.dp(this, 12.0f));
+        row.setMinimumHeight(Ui.dp(this, 56.0f));
+        row.setPadding(pad, Ui.dp(this, 8.0f), pad, Ui.dp(this, 8.0f));
         row.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         row.setElevation(Ui.dp(this, 2.0f));
         Ui.roundOutline(row, 16.0f);
@@ -1911,7 +1911,7 @@ public class MainActivity extends BaseActivity {
         });
         AvatarView avatar = new AvatarView(this);
         avatar.bind(account.id, account.name, null);
-        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
+        row.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 40.0f), Ui.dp(this, 40.0f)));
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
         TextView titleView = CardUi.label(this, title, 15.0f, R.color.text, true);
@@ -1923,10 +1923,10 @@ public class MainActivity extends BaseActivity {
         subtitleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(subtitleView);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        textParams.leftMargin = Ui.dp(this, 14.0f);
+        textParams.leftMargin = Ui.dp(this, 10.0f);
         row.addView(text, textParams);
         TextView pillView = CardUi.label(this, pill, Ui.TEXT_CAPTION, pillText, true);
-        pillView.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 5.0f), Ui.dp(this, 10.0f), Ui.dp(this, 5.0f));
+        pillView.setPadding(Ui.dp(this, 9.0f), Ui.dp(this, 4.0f), Ui.dp(this, 9.0f), Ui.dp(this, 4.0f));
         pillView.setBackground(Ui.shape(Ui.color(this, pillBg), Ui.dp(this, Ui.RADIUS_PILL)));
         if (onPill != null) {
             pillView.setOnClickListener(onPill);
@@ -1944,8 +1944,8 @@ public class MainActivity extends BaseActivity {
         final boolean narrow = Ui.widthDp(this) < 420f;
         final LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 16.0f);
-        card.setPadding(pad, Ui.dp(this, 14.0f), pad, Ui.dp(this, 14.0f));
+        int pad = Ui.dp(this, 12.0f);
+        card.setPadding(pad, Ui.dp(this, 9.0f), pad, Ui.dp(this, 9.0f));
         card.setBackground(Ui.ripple(this, Ui.card(this, Ui.RADIUS_CARD), Ui.RADIUS_CARD));
         card.setElevation(Ui.dp(this, 2.0f));
         Ui.roundOutline(card, 16.0f);
@@ -1966,7 +1966,7 @@ public class MainActivity extends BaseActivity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         AvatarView avatar = new AvatarView(this);
         avatar.bind(account.id, account.name, null);
-        top.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 48.0f), Ui.dp(this, 48.0f)));
+        top.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 42.0f), Ui.dp(this, 42.0f)));
 
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
@@ -1988,7 +1988,7 @@ public class MainActivity extends BaseActivity {
         TextView sub = CardUi.label(this, pages + (pages == 1 ? " page" : " pages"), 13.0f, R.color.text, true);
         sub.setSingleLine(true);
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        subParams.leftMargin = Ui.dp(this, 8.0f);
+        subParams.leftMargin = Ui.dp(this, 6.0f);
         line.addView(sub, subParams);
         text.addView(line);
         // Last page added: also on the front, in small text under the status line.
@@ -1999,10 +1999,10 @@ public class MainActivity extends BaseActivity {
         lastAdded.setSingleLine(true);
         lastAdded.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams lastParams = new LinearLayout.LayoutParams(-1, -2);
-        lastParams.topMargin = Ui.dp(this, 4.0f);
+        lastParams.topMargin = Ui.dp(this, 2.0f);
         text.addView(lastAdded, lastParams);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        textParams.leftMargin = Ui.dp(this, 14.0f);
+        textParams.leftMargin = Ui.dp(this, 10.0f);
         top.addView(text, textParams);
 
         TextView openButton = Ui.textButton(this, "Open", R.color.primary_text);
@@ -2021,7 +2021,7 @@ public class MainActivity extends BaseActivity {
         // Details: every detail of the account, plus its actions. Hidden until Details is tapped.
         final LinearLayout details = new LinearLayout(this);
         details.setOrientation(LinearLayout.VERTICAL);
-        details.setPadding(0, Ui.dp(this, 12.0f), 0, 0);
+        details.setPadding(0, Ui.dp(this, 8.0f), 0, 0);
         details.setVisibility(View.GONE);
         long checked = AccountCheck.time(this, account.id);
         details.addView(detailRow("Main ID", account.userId == null || account.userId.length() == 0 ? "—" : account.userId));
@@ -2055,7 +2055,7 @@ public class MainActivity extends BaseActivity {
         actionParams.leftMargin = Ui.dp(this, 8.0f);
         actions.addView(allActions, actionParams);
         LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(-1, -2);
-        detailsParams.topMargin = Ui.dp(this, 12.0f);
+        detailsParams.topMargin = Ui.dp(this, 8.0f);
         details.addView(actions, detailsParams);
 
         detailsButton.setOnClickListener(new View.OnClickListener() {
@@ -2071,7 +2071,7 @@ public class MainActivity extends BaseActivity {
             LinearLayout actionsRow = new LinearLayout(this);
             actionsRow.setOrientation(LinearLayout.HORIZONTAL);
             actionsRow.setGravity(Gravity.CENTER_VERTICAL);
-            actionsRow.setPadding(0, Ui.dp(this, 12.0f), 0, 0);
+            actionsRow.setPadding(0, Ui.dp(this, 6.0f), 0, 0);
             actionsRow.addView(openButton, new LinearLayout.LayoutParams(0, -2, 1.0f));
             LinearLayout.LayoutParams detailsLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
             detailsLp.leftMargin = Ui.dp(this, 8.0f);
@@ -2106,14 +2106,14 @@ public class MainActivity extends BaseActivity {
         View divider = new View(this);
         divider.setBackgroundColor(Ui.color(this, R.color.outline));
         LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(this, 1.0f)));
-        dividerParams.topMargin = Ui.dp(this, 10.0f);
+        dividerParams.topMargin = Ui.dp(this, 7.0f);
         card.addView(divider, dividerParams);
         TextView footer = Ui.text(this, text, Ui.TEXT_CAPTION, color, false);
         footer.setLineSpacing(0.0f, 1.25f);
         footer.setMaxLines(2);
         footer.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
-        footerParams.topMargin = Ui.dp(this, 6.0f);
+        footerParams.topMargin = Ui.dp(this, 4.0f);
         card.addView(footer, footerParams);
     }
 
@@ -2121,7 +2121,7 @@ public class MainActivity extends BaseActivity {
     private View detailRow(String label, String value) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, Ui.dp(this, 3.0f), 0, Ui.dp(this, 3.0f));
+        row.setPadding(0, Ui.dp(this, 2.0f), 0, Ui.dp(this, 2.0f));
         TextView labelView = CardUi.label(this, label, 12.0f, R.color.muted, false);
         row.addView(labelView, new LinearLayout.LayoutParams(Ui.dp(this, Ui.widthDp(this) < 420f ? 96.0f : 120.0f), -2));
         TextView valueView = CardUi.label(this, value, 13.0f, R.color.text, false);
@@ -2270,7 +2270,7 @@ public class MainActivity extends BaseActivity {
     private View emptyNote(String text) {
         TextView note = CardUi.label(this, text, 13.0f, R.color.muted, false);
         note.setGravity(Gravity.CENTER);
-        note.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 24.0f), Ui.dp(this, 8.0f), Ui.dp(this, 24.0f));
+        note.setPadding(Ui.dp(this, 8.0f), Ui.dp(this, 16.0f), Ui.dp(this, 8.0f), Ui.dp(this, 16.0f));
         this.wideViews.add(note);
         return note;
     }

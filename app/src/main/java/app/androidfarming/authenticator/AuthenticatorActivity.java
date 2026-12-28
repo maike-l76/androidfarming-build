@@ -163,7 +163,7 @@ public class AuthenticatorActivity extends BaseActivity {
         this.body = new LinearLayout(this);
         this.body.setOrientation(LinearLayout.VERTICAL);
         int side = Ui.sidePad(this, 16.0f);
-        this.body.setPadding(side, Ui.dp(this, 8.0f), side, Ui.dp(this, 28.0f));
+        this.body.setPadding(side, Ui.dp(this, 6.0f), side, Ui.dp(this, 20.0f));
         scroll.addView(this.body, new FrameLayout.LayoutParams(-1, -2));
         column.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1.0f));
         frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
@@ -598,7 +598,7 @@ public class AuthenticatorActivity extends BaseActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(this, 18.0f));
-        int pad = Ui.dp(this, padDp);
+        int pad = Ui.dp(this, Math.max(10.0f, padDp - 4.0f));
         card.setPadding(pad, pad, pad, pad);
         return card;
     }

@@ -613,7 +613,7 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.card(this, Ui.RADIUS_L));
-        int pad = Ui.dp(this, 18.0f);
+        int pad = Ui.dp(this, 14.0f);
         card.setPadding(pad, pad, pad, pad);
 
         LinearLayout header = new LinearLayout(this);
@@ -630,7 +630,7 @@ public class DesktopActivity extends BaseActivity {
         LinearLayout tiles = new LinearLayout(this);
         tiles.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams tilesLp = new LinearLayout.LayoutParams(-1, -2);
-        tilesLp.topMargin = Ui.dp(this, 14.0f);
+        tilesLp.topMargin = Ui.dp(this, 8.0f);
         tiles.addView(statTile(String.valueOf(done), "Done", 0xFF16A34A), tileParams(0));
         tiles.addView(statTile(String.valueOf(pendingCount), "Pending", 0xFFD97706), tileParams(6));
         tiles.addView(statTile(String.valueOf(failed), "Failed", 0xFFDC2626), tileParams(6));
@@ -645,7 +645,7 @@ public class DesktopActivity extends BaseActivity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 10.0f), Ui.dp(this, 12.0f), Ui.dp(this, 10.0f));
+            row.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 8.0f), Ui.dp(this, 10.0f), Ui.dp(this, 8.0f));
             row.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12.0f)));
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
@@ -696,13 +696,13 @@ public class DesktopActivity extends BaseActivity {
             });
             row.addView(badge, new LinearLayout.LayoutParams(-2, -2));
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
-            rowLp.topMargin = Ui.dp(this, 8.0f);
+            rowLp.topMargin = Ui.dp(this, 6.0f);
             list.addView(row, rowLp);
         }
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(list);
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1.0f);
-        scrollLp.topMargin = Ui.dp(this, 14.0f);
+        scrollLp.topMargin = Ui.dp(this, 8.0f);
         card.addView(scroll, scrollLp);
 
         LinearLayout actions = new LinearLayout(this);
@@ -713,10 +713,10 @@ public class DesktopActivity extends BaseActivity {
         TextView close = Ui.primaryButton(this, "New order", R.color.primary);
         close.setOnClickListener(v -> closeReport());
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        closeLp.leftMargin = Ui.dp(this, 10.0f);
+        closeLp.leftMargin = Ui.dp(this, 8.0f);
         actions.addView(close, closeLp);
         LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(-1, -2);
-        actionsLp.topMargin = Ui.dp(this, 14.0f);
+        actionsLp.topMargin = Ui.dp(this, 8.0f);
         card.addView(actions, actionsLp);
 
         // Full height with the list taking the rest, so the buttons are always on screen in landscape.
@@ -1679,24 +1679,24 @@ public class DesktopActivity extends BaseActivity {
         TextView reloadBtn = Ui.tonalButton(this, "Reload");
         reloadBtn.setOnClickListener(v -> { reloadWindow(win); dismiss.run(); });
         LinearLayout.LayoutParams reloadLp = new LinearLayout.LayoutParams(-1, -2);
-        reloadLp.topMargin = Ui.dp(this, 10.0f);
+        reloadLp.topMargin = Ui.dp(this, 8.0f);
         box.addView(reloadBtn, reloadLp);
         if (account != null) {
             TextView renameBtn = Ui.tonalButton(this, "Rename");
             renameBtn.setOnClickListener(v -> { Dialogs.rename(this, account, false, null); dismiss.run(); });
             LinearLayout.LayoutParams renameLp = new LinearLayout.LayoutParams(-1, -2);
-            renameLp.topMargin = Ui.dp(this, 8.0f);
+            renameLp.topMargin = Ui.dp(this, 6.0f);
             box.addView(renameBtn, renameLp);
             TextView credBtn = Ui.tonalButton(this, "Credentials");
             credBtn.setOnClickListener(v -> { askCredentials(account); dismiss.run(); });
             LinearLayout.LayoutParams credLp = new LinearLayout.LayoutParams(-1, -2);
-            credLp.topMargin = Ui.dp(this, 8.0f);
+            credLp.topMargin = Ui.dp(this, 6.0f);
             box.addView(credBtn, credLp);
         }
         TextView closeBtn = Ui.primaryButton(this, "Close", R.color.danger);
         closeBtn.setOnClickListener(v -> { removeWindow(win); dismiss.run(); });
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(-1, -2);
-        closeLp.topMargin = Ui.dp(this, 10.0f);
+        closeLp.topMargin = Ui.dp(this, 8.0f);
         box.addView(closeBtn, closeLp);
         holder[0] = Ui.modal(this, box);
     }
