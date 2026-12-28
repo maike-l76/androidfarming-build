@@ -10,6 +10,7 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /**
  * The normal portrait landing screen. The order form stays here until Start is pressed;
@@ -44,10 +45,19 @@ public final class OrderPageActivity extends BaseActivity {
                 if (isFinishing()) {
                     return;
                 }
-                if (versionChip != null && found != null) {
-                    versionChip.setText("Update available");
+                if (versionChip != null) {
+                    if (found != null) {
+                        versionChip.setText("Update available");
+                        versionChip.setContentDescription("Update available. Tap to install version " + found.version);
+                        versionChip.setOnClickListener(v -> AppUpdate.offer(OrderPageActivity.this, found));
+                    } else if (AppUpdate.lastError != null) {
+                        versionChip.setText("Retry update");
+                        versionChip.setOnClickListener(v -> checkForUpdateFromChip());
+                    } else {
+                        versionChip.setText("v" + AppUpdate.installed(OrderPageActivity.this));
+                        versionChip.setOnClickListener(v -> checkForUpdateFromChip());
+                    }
                 }
-                AppUpdate.offerOnce(OrderPageActivity.this, found);
             }
         });
 
@@ -95,6 +105,10 @@ public final class OrderPageActivity extends BaseActivity {
         versionChip.setSingleLine(true);
         versionChip.setPadding(Ui.dp(this, 7.0f), Ui.dp(this, 3.0f), Ui.dp(this, 7.0f), Ui.dp(this, 3.0f));
         versionChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, Ui.RADIUS_PILL)));
+        versionChip.setClickable(true);
+        versionChip.setFocusable(true);
+        versionChip.setContentDescription("Check for app updates");
+        versionChip.setOnClickListener(v -> checkForUpdateFromChip());
         header.addView(versionChip, new LinearLayout.LayoutParams(-2, -2));
 
         ImageButton profileButton = Ui.iconButton(this, R.drawable.ic_profile, R.string.app_profile, R.color.text);
@@ -122,6 +136,39 @@ public final class OrderPageActivity extends BaseActivity {
         footer.addView(start, startParams);
         root.addView(footer, new LinearLayout.LayoutParams(-1, -2));
         return root;
+    }
+
+    private void checkForUpdateFromChip() {
+        if (versionChip == null || isFinishing()) {
+            return;
+        }
+        versionChip.setText("Checking...");
+        versionChip.setEnabled(false);
+        AppUpdate.check(this, true, new AppUpdate.Callback() {
+            @Override
+            public void done(AppUpdate.Found found) {
+                if (isFinishing() || versionChip == null) {
+                    return;
+                }
+                versionChip.setEnabled(true);
+                if (found != null) {
+                    versionChip.setText("Update available");
+                    versionChip.setContentDescription("Update available. Tap to install version " + found.version);
+                    versionChip.setOnClickListener(v -> AppUpdate.offer(OrderPageActivity.this, found));
+                    AppUpdate.offer(OrderPageActivity.this, found);
+                } else if (AppUpdate.lastError != null) {
+                    versionChip.setText("Retry update");
+                    versionChip.setOnClickListener(v -> checkForUpdateFromChip());
+                    Toast.makeText(OrderPageActivity.this, "Could not check for updates. Tap Retry update to try again.",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    versionChip.setText("v" + AppUpdate.installed(OrderPageActivity.this));
+                    versionChip.setOnClickListener(v -> checkForUpdateFromChip());
+                    Toast.makeText(OrderPageActivity.this, "You have the latest version.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     @Override
