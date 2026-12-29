@@ -2,20 +2,20 @@
 
 ## Application entry
 
-- The launcher opens **Order Page** in normal portrait orientation.
+- The launcher opens **Order Page** in the saved application-wide Normal or Landscape mode.
 - Order Page is the first screen in the saved application-wide Normal or Landscape mode. It contains the link field, source-page count, windows-at-once count and Start action.
-- The same Order Page form stacks vertically in portrait and uses a balanced two-column layout if it is hosted in a Landscape environment.
-- The Order Page header provides direct access to Accounts and Order History.
-- Accounts, Pages, Safe Area, Disabled, Servers, Account Check, Authenticator, Settings and Backup / Restore remain normal administration screens.
+- The same Order Page form adapts to the selected mode: compact in Normal mode and full-canvas in Landscape mode.
+- The navigation drawer provides Accounts, Pages, Order History, Account Check and Settings. The profile action is in the header.
+- Accounts, Pages, Safe Area, Disabled, Servers, Account Check, Authenticator, Settings and Backup / Restore use the same selected app-wide orientation and navigation shell.
 
 ## Start and Landscape behavior
 
 - Pressing **Start** uses the existing `OrderPanelView` run validation and selection.
 - The existing `DesktopActivity.launchRun(...)` hand-off opens the separate Landscape run workspace.
 - The Landscape workspace contains the running page/account windows, run dock and existing Stop / Restore controls.
-- Landscape is used only while the run workspace is open. Order Page and administration screens remain portrait.
-- Back/exit from the run workspace returns to the Order Page screen that started the run.
-- Do not expose a separate Computer section in the normal navigation. The Landscape workspace is an internal runtime surface, not a separate user-facing destination.
+- The run workspace is always Landscape. The rest of the app follows the user's saved Normal/Landscape mode.
+- Back/exit from the run workspace returns to the Order Page screen that started the run, in its previously selected app mode.
+- Do not expose a separate Computer section in the main navigation. The Landscape workspace is an internal runtime surface, not a separate user-facing destination.
 
 ## Card and logo rules
 
@@ -46,3 +46,10 @@ The Landscape run workspace continues to call the existing queue/window engine. 
 - Order History, Stop/Restore, Auto Clicker and saved sessions still work.
 - Phone portrait, landscape run workspace, light/dark theme and system font scaling.
 - Run debug build, Android lint and signed release build in CI. Real-device verification remains necessary for orientation and floating-window lifecycle.
+
+
+## Current navigation and update ownership (1.10.432 candidate)
+
+- Splash applies the persisted display mode once; ordinary top-level screens inherit the current task orientation.
+- Manual update checks are available only in Application Profile. Order Page performs a throttled automatic check every six hours.
+- The obsolete ModeSwitch adapter is removed; explicit app mode changes use BaseActivity.changeDisplayMode().
