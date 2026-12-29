@@ -20,7 +20,7 @@
 - **Saved sign-in.** Numbers and passwords are stored encrypted on the device and included in the encrypted backup. The sign-in form is filled in and you press Log in yourself.
 - **Two-factor codes.** Built-in authenticator, stored per account.
 - **Encrypted backup.** Backups go to your own Google Drive, protected by your passphrase.
-- **Updates in the app.** Settings → Check for updates installs the newest version.
+- **Updates in the app.** Application Profile → Check for updates installs the newest version.
 - **Summary export.** Settings → Export summary creates a plain file with counts and dates. It contains no passwords, numbers or cookies.
 
 ## Building

@@ -147,3 +147,33 @@ The screen tree, BaseActivity.setContentView() wrapper, Normal PhoneFrame, Lands
 ### Static regression gate
 
 scripts/verify-orientation-navigation.py now checks that root hosts own the selected mode, child Activities inherit with behind, the shared mode-change coordinator is used, Desktop stays sensorLandscape, and all portrait/Landscape animation XML is present and valid. The script runs in the signed Release, Phase 1 and Phase 4 workflows. Static/CI validation is not a substitute for real Pixel 8a testing.
+
+
+## Phase 0 / repository cleanup and duplicate-system audit (1.10.432 candidate)
+
+Audit base: main after PR #89 / 1.10.431. This was a source/tree-level review; no real-device session or window testing was available.
+
+### Confirmed repository hygiene defects — corrected in this branch
+
+- The main branch tracked 2,591 files under app/build/ and 15 files under .gradle/ (2,606 generated/intermediate files total). These are machine-generated outputs, not source. All were removed from version control.
+- The repository had no root .gitignore. Added ignores for Gradle caches, all module build directories, local.properties, IDE metadata, generated APK/AAB files, temporary files and signing keystores.
+- The machine-specific local.properties (SDK path pointing to a build runner's temporary directory) was removed.
+- An unused ModeSwitch adapter and its unused DesktopActivity.restartInMode() forwarding method duplicated the current BaseActivity mode-change coordinator. Both were removed; the active mode-setting path remains BaseActivity.changeDisplayMode().
+- MainActivity contained the old drawer update-label/check implementation even after the drawer entry was removed. Its dead fields, callbacks and forced network check were removed. Order Page is the single throttled automatic update entry point; Application Profile retains the manual forced check.
+- The release workflow previously attempted to retrieve a signing keystore from Git history when the Actions secret was missing. This fallback was removed. Release signing now fails closed unless the external keystore secret is supplied.
+
+### Duplicate-looking components reviewed and intentionally retained
+
+- BrowserActivity1..16 and PopupService1..20 are concrete manifest slots with independent Android process/task bindings. They are not duplicate implementations; collapsing them would change window/session isolation. CI now verifies every shim and manifest entry exists.
+- BrowserActivity, PopupService and AccountWebActivity are distinct hosts: full-screen account navigation, WindowManager overlay windows, and embedded DesktopActivity cards respectively. AccountWebActivity reuses PopupService script builders, so the automation decision logic is not copied wholesale.
+- FloatPanelService is the control panel, not another WebView host.
+- RunStore, OpenedStore, OrderHistory, LinkHistory and LinkStore have separate state domains. Merging them without a migration/consistency design risks lost queue claims or falsely completed results.
+- SessionManager, ProfileWebs, SecureStore and AccountStore also have distinct responsibilities: cookie lifecycle, WebView profile selection, encrypted secret storage and account/page records.
+
+### Regression protection
+
+Added scripts/verify-project-cleanup.py to the Build APK, Phase 1, Phase 3 and Phase 4 workflows. It checks updater ownership, removal of ModeSwitch, required process-slot components, generated-file tracking and the secret-only signing policy.
+
+### Scope boundary
+
+This cleanup does not claim full architectural consolidation of the distinct browser hosts or persistence stores. Those are separate execution/data domains and need dedicated migration plans and device regression coverage before refactoring. It also does not claim Pixel 8a / Android 17 runtime acceptance.

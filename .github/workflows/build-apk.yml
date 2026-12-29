@@ -21,6 +21,8 @@ jobs:
 
       - name: Verify orientation-stable navigation and animation resources
         run: python3 scripts/verify-orientation-navigation.py
+      - name: Verify project cleanup and single updater ownership
+        run: python3 scripts/verify-project-cleanup.py
 
       - name: Verify account-only and page-only Repair lists
         run: python3 scripts/verify-repair-separation.py
@@ -46,15 +48,11 @@ jobs:
           RELEASE_KEY_ALIAS_VALUE: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
           if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "::notice::RELEASE_KEYSTORE_BASE64 is missing; restoring the existing release key temporarily from Git history."
-            if ! git show c41b6fb^:app/release.keystore > "$RUNNER_TEMP/release.keystore"; then
-              echo "::error::Existing release keystore could not be recovered from Git history."
-              echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
-              exit 1
-            fi
-          else
-            printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "::error::RELEASE_KEYSTORE_BASE64 is required. Release signing keys must come from GitHub Actions secrets, never Git history."
+            exit 1
           fi
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          test -s "$RUNNER_TEMP/release.keystore" || (echo "::error::Decoded release keystore is empty" && exit 1)
           test -n "$RELEASE_STORE_PASSWORD" || (echo "RELEASE_STORE_PASSWORD secret is missing" && exit 1)
           if [ -z "$RELEASE_KEY_PASSWORD" ]; then
             echo "::notice::RELEASE_KEY_PASSWORD is missing; using the store password as the key password."

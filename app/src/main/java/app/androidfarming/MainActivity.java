@@ -2,7 +2,6 @@ package app.androidfarming;
 
 import app.androidfarming.backup.Backup;
 import app.androidfarming.authenticator.AuthenticatorActivity;
-import app.androidfarming.update.AppUpdate;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -65,12 +64,10 @@ public class MainActivity extends BaseActivity {
     private final java.util.Set<View> wideViews = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<View, Boolean>());
     private AccountStore store;
     private TextView subtitleView;
-    private TextView headerUpdateChip;
     private FrameLayout drawerOverlay;
     private LinearLayout drawerPanel;
     private View drawerScrim;
     private int drawerWidth;
-    private TextView updateLabel;
     private TextView titleView;
     private ImageButton usersIcon;
     private List<Account> headerAll = new ArrayList();
@@ -120,18 +117,9 @@ public class MainActivity extends BaseActivity {
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
-        followPhoneRotation(this);
         super.onCreate(bundle);
         AuthenticatorActivity.migrateAccountKeys(this);
         this.store = AccountStore.get(this);
-        // Asked on every launch (one request), so the offer shows as soon as the app opens.
-        AppUpdate.check(this, true, new AppUpdate.Callback() {
-            @Override
-            public void done(AppUpdate.Found found) {
-                refreshHeaderUpdate(found);
-                AppUpdate.offerOnce(MainActivity.this, found);
-            }
-        });
         // Unsaved new pages from an earlier run are dropped: only a saved page is kept.
         this.store.discardDrafts();
         // Sessions lost since the last run come back from their last working login, automatically.
@@ -548,67 +536,10 @@ public class MainActivity extends BaseActivity {
         parent.addView(item, itemParams);
     }
 
-    /** Show the installed version, and flag a newer version if one is available. */
-    private void refreshHeaderUpdate(AppUpdate.Found found) {
-        if (this.headerUpdateChip == null) {
-            return;
-        }
-        if (found != null) {
-            this.headerUpdateChip.setText("Update to v" + found.version + " available");
-            this.headerUpdateChip.setTextColor(Ui.color(this, R.color.primary_text));
-            this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.primary_soft), Ui.dp(this, 10)));
-        } else {
-            this.headerUpdateChip.setText("Version " + AppUpdate.installed(this));
-            this.headerUpdateChip.setTextColor(Ui.color(this, R.color.muted));
-            this.headerUpdateChip.setBackground(Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 10)));
-        }
-    }
-
-    /** Check for an update and act on it: offer the download, or say which version is installed. */
-    private void checkUpdateFromDrawer() {
-        AppUpdate.check(this, true, new AppUpdate.Callback() {
-            @Override
-            public void done(AppUpdate.Found found) {
-                if (found != null) {
-                    AppUpdate.offer(MainActivity.this, found);
-                } else if (AppUpdate.lastError != null) {
-                    Toast.makeText(MainActivity.this,
-                            "Could not check for updates (" + AppUpdate.lastError + ").", Toast.LENGTH_LONG).show();
-                } else {
-                    Toast.makeText(MainActivity.this,
-                            "You have the latest version (" + AppUpdate.installed(MainActivity.this) + ").",
-                            Toast.LENGTH_SHORT).show();
-                }
-                refreshUpdateLabel();
-            }
-        });
-    }
-
-    /** Show the newer version in the drawer, or the installed version when up to date. */
-    private void refreshUpdateLabel() {
-        if (this.updateLabel == null) {
-            return;
-        }
-        AppUpdate.check(this, false, new AppUpdate.Callback() {
-            @Override
-            public void done(AppUpdate.Found found) {
-                if (updateLabel == null) {
-                    return;
-                }
-                if (found != null) {
-                    updateLabel.setText("Update to v" + found.version + " available");
-                } else {
-                    updateLabel.setText("Version " + AppUpdate.installed(MainActivity.this) + " (latest)");
-                }
-            }
-        });
-    }
-
     private void toggleDrawer() {
         if (this.drawerOverlay == null) return;
         if (this.drawerOverlay.getVisibility() == View.VISIBLE) closeDrawer();
         else {
-            refreshUpdateLabel();
             this.drawerOverlay.setVisibility(View.VISIBLE);
             this.drawerPanel.setTranslationX(-this.drawerWidth);
             this.drawerPanel.animate().cancel();

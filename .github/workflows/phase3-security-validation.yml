@@ -18,6 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify project cleanup and single updater ownership
+        run: python3 scripts/verify-project-cleanup.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

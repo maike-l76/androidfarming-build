@@ -175,11 +175,6 @@ public class DesktopActivity extends BaseActivity {
         return current != null && (current.activeLinkId != null || current.runWindowCount() > 0);
     }
 
-    /** Opens the mode chosen in Settings with the switching animation, without leaving the app. */
-    static void restartInMode(final android.app.Activity from) {
-        ModeSwitch.apply(from);
-    }
-
     /** True while the desktop is open, so screens can lay themselves out for a large window. */
     static boolean isOpen() {
         return current != null && !current.isFinishing();

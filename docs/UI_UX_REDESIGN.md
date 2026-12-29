@@ -1,3 +1,5 @@
+> Historical Phase 4 design brief. The current implementation baseline is documented in docs/MONOCHROME_DESIGN_SYSTEM.md and docs/ARCHITECTURE.md. Earlier proposals below are retained for project history; do not treat them as current screen specifications.
+
 # Phase 4 — UI/UX redesign
 
 ## Design direction
@@ -16,7 +18,7 @@
 - Run debug compilation and Android lint in GitHub Actions.
 - Manually verify New Order on a narrow phone, landscape mode, dark and light themes, and a desktop/monitor-sized display.
 - Verify the watermark stays behind windows and reports.
-- Test Auto Clicker, one-account and multi-account runs, Stop all, Close all, and window restore/minimise on a non-production setup.
+- Test Auto Clicker, one-account and multi-account runs, Stop and individual window controls, and window restore/minimise on a non-production setup.
 
 
 ## Phase 4 follow-up — UI polish (1.10.361)
@@ -36,5 +38,5 @@
 ## Lightweight follow-up (1.10.381)
 - Removed the page profile/cover image library and automatic image-upload bridge, including its Settings destination and WebView hooks. The standard manual file picker remains for user-initiated uploads.
 - Kept the Create Page shortcut but reduced its screen to a page name, account selection, and Continue action; images are added manually on Facebook.
-- Keep screens flat and light: white surfaces, soft warm-yellow accent, thin borders, no card/dialog elevation, compact spacing, and no decorative entrance animation.
+- Keep screens flat and light: white surfaces, soft monochrome black/white/gray palette, thin borders, no card/dialog elevation, compact spacing, and no decorative entrance animation.
 - Preserve dark-mode resources, existing navigation, account data, order execution, floating windows, and Auto Clicker behavior.
