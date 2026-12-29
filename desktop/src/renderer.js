@@ -90,6 +90,15 @@ $('#backup-import').addEventListener('click', async () => {
   try { const pass = $('#backup-password').value; const ok = await window.farming.importBackup(pass); if (ok) { await refresh(); toast('Backup imported.'); } }
   catch (error) { toast('Backup import failed. Check the password and file.'); }
 });
+
+$('#drive-save-client').addEventListener('click', async () => { try { renderDriveStatus(await window.farming.configureDrive($('#drive-client-id').value)); toast('Google OAuth Client ID saved.'); } catch (e) { toast(e.message); } });
+$('#drive-connect').addEventListener('click', async () => { try { toast('Opening Google sign-in in Chrome…'); renderDriveStatus(await window.farming.connectDrive()); toast('Google Drive connected.'); } catch (e) { toast(e.message); } });
+$('#drive-disconnect').addEventListener('click', async () => { try { renderDriveStatus(await window.farming.disconnectDrive()); toast('Google Drive disconnected.'); } catch (e) { toast(e.message); } });
+$('#drive-upload').addEventListener('click', async () => { try { await window.farming.uploadDriveBackup($('#backup-password').value); toast('Encrypted backup uploaded to Google Drive.'); } catch (e) { toast(e.message); } });
+$('#drive-restore').addEventListener('click', async () => { try { await window.farming.restoreDriveBackup($('#backup-password').value); await refresh(); toast('Google Drive backup restored.'); } catch (e) { toast('Restore failed: ' + e.message); } });
+function renderDriveStatus(info) { $('#drive-status').textContent = info.connected ? 'Connected to Google Drive' : (info.configured ? 'Ready to connect' : 'Not configured'); $('#drive-connect').disabled = !info.configured || info.connected; $('#drive-disconnect').disabled = !info.connected; $('#drive-upload').disabled = !info.connected; $('#drive-restore').disabled = !info.connected; }
+window.farming.driveStatus().then(renderDriveStatus).catch(e => toast(e.message));
+
 window.farming.onState(renderState);
 window.farming.onError(toast);
 window.farming.systemInfo().then(info => {
