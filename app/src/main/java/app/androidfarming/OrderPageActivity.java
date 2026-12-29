@@ -26,7 +26,6 @@ public final class OrderPageActivity extends BaseActivity {
 
     @Override
     public void onCreate(Bundle state) {
-        followPhoneRotation(this);
         super.onCreate(state);
 
         // Keep the same account/session recovery that previously ran on the first home screen.
