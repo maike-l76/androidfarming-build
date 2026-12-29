@@ -1,3 +1,10 @@
+# 1.10.432 (versionCode 470)
+- Remove 2,606 tracked Gradle/Android generated build files, delete machine-specific local.properties and add a root .gitignore.
+- Remove dead duplicate updater code from MainActivity; keep one six-hour throttled automatic check on Order Page and manual checks in Application Profile.
+- Remove the unused ModeSwitch adapter; BaseActivity remains the single explicit display-mode coordinator.
+- Require production signing material from GitHub Actions secrets; never recover the release keystore from repository history.
+- Add project-cleanup regression checks to Build APK and Phase 1/3/4 validation workflows.
+
 # 1.10.431 (versionCode 469)
 - Make SplashActivity the single orientation owner; Order Page and Accounts/Pages navigation inherit the established task orientation to prevent a portrait flash before Landscape content appears.
 - Remove the Check for updates row from the navigation drawer; manual update checks remain in App Profile.
