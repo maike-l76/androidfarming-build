@@ -302,7 +302,7 @@ final class OrderPanelView extends ScrollView {
         linkNote.setTextColor(Ui.color(host, !raw.isEmpty() && !valid ? R.color.danger : R.color.muted));
         if (!chosenByUser) {
             sourcePages = available;
-            windows = Math.min(6, available);
+            windows = Math.min(Math.min(6, available), simultaneousLimit());
         } else {
             sourcePages = Math.min(sourcePages, available);
             windows = Math.min(windows, sourcePages);
