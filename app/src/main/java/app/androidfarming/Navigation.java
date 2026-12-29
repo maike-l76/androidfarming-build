@@ -108,6 +108,7 @@ public final class Navigation {
         rail.addView(Ui.divider(host), new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(host, 1))));
         addRailItem(host, rail, R.drawable.ic_refresh, "Normal", false, () -> {
             Prefs.setLandscape(host, false);
+            BaseActivity.applyDisplayMode(host, false);
             host.recreate();
         });
         scroll.addView(rail, new android.widget.ScrollView.LayoutParams(-1, -2));
