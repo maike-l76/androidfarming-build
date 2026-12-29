@@ -82,7 +82,8 @@ function createBrowserWindow({ url, accountId = null, title = 'Android Farming B
   const id = crypto.randomUUID();
   win.__afAccountId = accountId;
   browserWindows.set(id, win);
-  win.on('closed', () => { browserWindows.delete(id); arrangeBrowserWindows(); publishState(); fillQueue(); });\n  win.on('restore', () => setImmediate(arrangeBrowserWindows));
+  win.on('closed', () => { browserWindows.delete(id); arrangeBrowserWindows(); publishState(); fillQueue(); });
+  win.on('restore', () => setImmediate(arrangeBrowserWindows));
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     try { const parsed = new URL(target); if (['http:', 'https:'].includes(parsed.protocol)) setImmediate(() => createBrowserWindow({ url: parsed.href, accountId, title: 'Android Farming Browser' })); } catch {}
     return { action: 'deny' };
@@ -126,7 +127,8 @@ function startRun(input) {
   if (run.active) throw new Error('A run is already active. Stop it before starting another.');
   if (!Array.isArray(input?.urls) || !input.urls.length) throw new Error('Add at least one valid link.');
   const urls = input.urls.map(value => ({ url: safeUrl(value) }));
-  const capacity = safeWindowCapacity();\n  const requested = input.concurrency === 'auto' ? capacity : Number(input.concurrency);\n  const concurrency = Math.max(1, Math.min(capacity, Number.isFinite(requested) ? Math.floor(requested) : 1));
+  const capacity = safeWindowCapacity();
+  const requested = input.concurrency === 'auto' ? capacity : Number(input.concurrency);\n  const concurrency = Math.max(1, Math.min(capacity, Number.isFinite(requested) ? Math.floor(requested) : 1));
   const delayMs = Math.max(250, Math.min(30000, Number(input.delayMs) || 1000));
   run = { active: true, queue: urls, concurrency, delayMs, opening: false };
   fillQueue();
@@ -199,7 +201,8 @@ function registerIpc() {
   ipcMain.handle('drive:upload', async (_e, passphrase) => { const encrypted = backupEncrypt(vault, passphrase); return googleDrive.upload(encrypted); });
   ipcMain.handle('drive:restore', async (_e, passphrase) => { vault = backupDecrypt(await googleDrive.downloadLatest(), passphrase); saveVault(); return { restored: true }; });
   ipcMain.handle('system:info', () => ({ platform: process.platform, arch: process.arch, totalMemoryGb: Math.round(os.totalmem() / 1073741824), version: app.getVersion() }));
-  ipcMain.handle('windows:state', () => ({ openWindows: [...browserWindows.values()].filter(w => !w.isDestroyed()).length, running: run.active, queued: run.queue.length, capacity: safeWindowCapacity() }));\n  ipcMain.handle('windows:arrange', () => { arrangeBrowserWindows(); return { arranged: true }; });
+  ipcMain.handle('windows:state', () => ({ openWindows: [...browserWindows.values()].filter(w => !w.isDestroyed()).length, running: run.active, queued: run.queue.length, capacity: safeWindowCapacity() }));
+  ipcMain.handle('windows:arrange', () => { arrangeBrowserWindows(); return { arranged: true }; });
 }
 function createMainWindow() {
   mainWindow = new BrowserWindow({
