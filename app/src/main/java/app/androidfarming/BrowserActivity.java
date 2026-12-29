@@ -466,6 +466,9 @@ public abstract class BrowserActivity extends BaseActivity {
                 BrowserActivity.this.showMenu();
             }
         });
+        // The three-dot browser menu is not useful in the dedicated Landscape workspace.
+        // Keep it in Normal mode so the existing browser actions remain available there.
+        this.moreBtn.setVisibility(Prefs.landscape(this) ? View.GONE : View.VISIBLE);
         linearLayout2.addView(this.moreBtn);
         linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, Ui.dp(this, 55.0f)));
         linearLayout.addView(Ui.divider(this));
