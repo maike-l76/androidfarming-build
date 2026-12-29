@@ -325,16 +325,18 @@ final class OrderPanelView extends ScrollView {
         int windowValue = intOf(windowCount, -1);
         boolean pageValid = pageValue >= 1 && pageValue <= available;
         boolean windowValid = windowValue >= 1 && windowValue <= pageValue;
+        int deviceLimit = simultaneousLimit();
+        boolean withinDeviceLimit = windowValue >= 1 && windowValue <= deviceLimit;
         boolean validLink = singleLink(linksField.getText().toString());
-        boolean ready = validLink && pageValid && windowValid;
+        boolean ready = validLink && pageValid && windowValid && withinDeviceLimit;
         if (pageValid) sourcePages = pageValue;
         if (windowValid) windows = windowValue;
         windowNote.setText(!pageValid
                 ? "Enter 1 to " + available + " source pages."
                 : !windowValid
                 ? "Enter 1 to " + pageValue + " windows."
-                : windowValue > simultaneousLimit()
-                ? "Your selected " + windowValue + " windows will open together; high counts may use more memory."
+                : !withinDeviceLimit
+                ? "This device can run up to " + deviceLimit + " windows at once right now. Lower the window count."
                 : windowValue + (windowValue == 1 ? " window will open at once." : " windows will open at once."));
         placeBtn.setEnabled(ready);
         placeBtn.setAlpha(ready ? 1.0f : 0.5f);
@@ -342,16 +344,9 @@ final class OrderPanelView extends ScrollView {
         if (ready) chosenByUser = true;
     }
 
-    /** How many windows may be live at once without running the phone out of memory. */
+    /** Uses the same live-memory and screen-size limit as the floating-window scheduler. */
     private int simultaneousLimit() {
-        ActivityManager am = (ActivityManager) host.getSystemService(Context.ACTIVITY_SERVICE);
-        if (am == null || am.isLowRamDevice()) {
-            return 2;
-        }
-        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
-        am.getMemoryInfo(info);
-        int byRam = (int) (info.totalMem / (1024L * 1024L * 1024L));
-        return Math.max(2, Math.min(6, byRam));
+        return Popups.capacity(host);
     }
 
     private void pasteFromClipboard() {
@@ -431,10 +426,14 @@ final class OrderPanelView extends ScrollView {
             Toast.makeText(host, "Check the source-page and window counts.", Toast.LENGTH_SHORT).show();
             return;
         }
-        // Keep the exact user-selected concurrency. Show a warning rather than silently reducing it.
-        if (windowCountValue > simultaneousLimit()) {
-            Toast.makeText(host, "Opening " + windowCountValue + " windows as selected. Heavy pages may slow the device.",
+        // Recheck at launch because available RAM can change while the form is open.
+        int deviceLimit = simultaneousLimit();
+        if (windowCountValue > deviceLimit) {
+            Toast.makeText(host, "This device can run up to " + deviceLimit
+                    + " windows at once right now. Reduce the window count and try again.",
                     Toast.LENGTH_LONG).show();
+            updateCountUi();
+            return;
         }
         runOwn(url, safe, new ArrayList<>(pool.subList(0, pageCount)), windowCountValue,
                 SERVICE_NAME, null, null);
