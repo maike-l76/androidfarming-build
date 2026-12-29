@@ -13,6 +13,7 @@ assert "screenLimit = 8;" in popups, "Large displays should have a larger screen
 assert "Math.min(screenLimit, Math.min(byRam, byAvailable))" in popups, "Runtime capacity must stay memory-aware."
 assert "screenLimit = Math.min(screenLimit, 2);" in popups, "Low-RAM devices must retain the safe cap."
 assert "return Popups.capacity(host);" in order, "Order Page and scheduler must share one concurrency policy."
+assert "windows = Math.min(Math.min(6, available), simultaneousLimit());" in order, "The default window count must be within the current device limit."
 assert "boolean ready = validLink && pageValid && windowValid && withinDeviceLimit;" in order, "Counts beyond device capacity must not be advertised as runnable."
 assert "windowCountValue > deviceLimit" in order, "Start must re-check available capacity."
 assert "gradle assembleRelease --stacktrace" in workflow, "The workflow must compile the Release variant even without signing secrets."
