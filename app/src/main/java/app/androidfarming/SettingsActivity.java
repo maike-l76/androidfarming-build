@@ -65,8 +65,7 @@ public class SettingsActivity extends BaseActivity {
                     dialog.dismiss();
                     boolean landscape = which == 1;
                     if (Prefs.landscape(this) != landscape) {
-                        Prefs.setLandscape(this, landscape);
-                        recreate();
+                        BaseActivity.changeDisplayMode(this, landscape);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)

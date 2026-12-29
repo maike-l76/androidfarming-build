@@ -525,8 +525,7 @@ public class MainActivity extends BaseActivity {
         if (Prefs.landscape(this) == landscape) {
             return;
         }
-        Prefs.setLandscape(this, landscape);
-        recreate();
+        BaseActivity.changeDisplayMode(this, landscape);
     }
 
     /** Used by the shared Landscape rail to highlight the current administration tab. */

@@ -18,13 +18,49 @@ public abstract class BaseActivity extends Activity {
      * The running-window workspace always owns its separate Landscape orientation.
      */
     public static void followPhoneRotation(Activity activity) {
-        if (activity.getParent() == null && !(activity instanceof DesktopActivity)) {
-            int orientation = Prefs.landscape(activity)
-                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
-            if (activity.getRequestedOrientation() != orientation) {
-                activity.setRequestedOrientation(orientation);
-            }
+        if (activity == null || activity.getParent() != null || activity instanceof DesktopActivity) {
+            return;
+        }
+        // Ordinary app screens use manifest orientation="behind". They must inherit the
+        // already-correct orientation from the previous app screen, not request portrait /
+        // landscape again during every Activity creation (which causes a visible rotation flash).
+        if (activity.getRequestedOrientation()
+                == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_BEHIND) {
+            return;
+        }
+        applyDisplayMode(activity, Prefs.landscape(activity));
+    }
+
+    /** Apply a real mode change only when the user changes the saved app-wide display mode. */
+    public static void applyDisplayMode(Activity activity, boolean landscape) {
+        if (activity == null || activity.getParent() != null || activity instanceof DesktopActivity) {
+            return;
+        }
+        int orientation = landscape
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        if (activity.getRequestedOrientation() != orientation) {
+            activity.setRequestedOrientation(orientation);
+        }
+    }
+
+    /**
+     * Persist and apply a user-requested display-mode change exactly once.
+     * MainActivity and SettingsActivity consume orientation config changes themselves,
+     * so they need an explicit rebuild. Other screens let Android perform its normal
+     * single configuration recreation; calling recreate() as well would rebuild twice.
+     */
+    public static void changeDisplayMode(Activity activity, boolean landscape) {
+        if (activity == null || activity.getParent() != null || activity instanceof DesktopActivity) {
+            return;
+        }
+        if (Prefs.landscape(activity) == landscape) {
+            return;
+        }
+        Prefs.setLandscape(activity, landscape);
+        applyDisplayMode(activity, landscape);
+        if (activity instanceof MainActivity || activity instanceof SettingsActivity) {
+            activity.recreate();
         }
     }
 
@@ -162,6 +198,7 @@ public abstract class BaseActivity extends Activity {
         // (installer, chooser, permission settings) keep their native Android animation.
         if (getParent() == null && intent != null && intent.getComponent() != null
                 && getPackageName().equals(intent.getComponent().getPackageName())) {
+            // Android selects the matching res/anim-land version automatically in Landscape.
             overridePendingTransition(R.anim.nav_enter, R.anim.nav_exit);
         }
     }
@@ -171,6 +208,7 @@ public abstract class BaseActivity extends Activity {
     public void finish() {
         super.finish();
         if (getParent() == null) {
+            // Android selects the matching res/anim-land version automatically in Landscape.
             overridePendingTransition(R.anim.nav_pop_enter, R.anim.nav_pop_exit);
         }
     }

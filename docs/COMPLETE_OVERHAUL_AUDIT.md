@@ -126,24 +126,24 @@ Fix:
 No BrowserActivity or PopupService shim was deleted. Their separate Android processes are required by the existing per-window architecture and manifest entries. R8 minification and resource shrinking remain enabled in Release. No other source file was deleted because this audit did not establish any additional class/file as definitely unreferenced without risking services, navigation entry points, data migration, or Auto Clicker integration.
 
 
-## Orientation and screen-transition audit (1.10.429 candidate)
+## Orientation and screen-transition audit (1.10.430)
 
-### A13 — New top-level screens began in the manifest's default orientation
+### A13 — Child screens re-requested the saved orientation even when declared "behind"
 
-The ordinary app Activities were declared with `screenOrientation="unspecified"`. In Landscape app mode, a new screen could initially inherit the device/system default orientation, then `BaseActivity.followPhoneRotation()` requested sensor landscape during Activity creation. This allowed an intermediate portrait layout/rotation before the Landscape layout was applied, especially while opening Profile, Settings, History, Accounts or Pages.
+PR #87 introduced manifest orientation inheritance and orientation-qualified res/anim-land resources, but BaseActivity.followPhoneRotation() still overwrote the manifest's SCREEN_ORIENTATION_BEHIND value with sensor landscape or portrait from every Activity's onCreate()/onResume(). This repeated orientation request could still trigger a display re-evaluation during an otherwise same-mode screen navigation. It also meant the orientation inheritance declaration was not fully honoured by the lifecycle code.
 
 Fix:
-- Ordinary top-level screens now declare `screenOrientation="behind"`, so the next screen initially inherits the orientation of the screen underneath it.
-- `BaseActivity.onCreate()` continues to apply the saved app-wide orientation before the framework Activity content is created.
-- The launcher SplashActivity remains unspecified but already inherits the saved mode through BaseActivity before rendering its content.
-- Dedicated `DesktopActivity` remains explicitly `sensorLandscape`; its run-workspace orientation is intentionally independent.
-- Internal app navigation uses the shared transition; external Android system activities retain native system transitions.
-- Added orientation-qualified animation resources for both Normal portrait and Landscape. Landscape uses a shorter, smaller horizontal movement and subtle fade to avoid the feeling of a full orientation change during ordinary screen navigation.
+- Order Page and MainActivity are the app's two durable orientation owners. They use screenOrientation="unspecified" and apply the saved Normal/Landscape mode before their first content frame.
+- Child screens (Settings, History, Account Check, Application Profile, Authenticator and Onboarding) use screenOrientation="behind".
+- BaseActivity.followPhoneRotation() now returns without changing orientation for a SCREEN_ORIENTATION_BEHIND Activity. A child screen inherits the mode already established by the root host.
+- The new shared changeDisplayMode() stores the preference, sets the explicit orientation only on a user-requested mode switch, and rebuilds only MainActivity/SettingsActivity because those Activities declare orientation in configChanges. Other screens are recreated by Android's normal configuration lifecycle once.
+- Normal transitions use res/anim; Landscape transitions use Android's matching res/anim-land variants under the same resource IDs. This avoids duplicate animation code and prevents portrait-style X-axis motion from being used in landscape.
+- DesktopActivity remains explicitly sensorLandscape for the running-window workspace. Its window scheduler and LocalActivityManager lifecycle are unchanged.
 
 ### Screen design consistency check
 
-All top-level destinations still use `BaseActivity.setContentView()` and the shared normal `PhoneFrame` or Landscape rail composition. The transition update does not change screen structure, account/page rendering, data stores, WebView session state, Auto Clicker, or floating-window services.
+The screen tree, BaseActivity.setContentView() wrapper, Normal PhoneFrame, Landscape side rail, screen-specific card layouts, account/page data, WebView sessions and Auto Clicker are not changed by this orientation fix. Only the orientation lifecycle decision and transition resources are affected.
 
 ### Static regression gate
 
-`scripts/verify-orientation-navigation.py` checks the orientation inheritance declarations, dedicated Desktop orientation, shared BaseActivity animation routing, and XML validity of all portrait/Landscape transition resources. It is included in the signed Release, Phase 1 and Phase 4 CI workflows. CI checks are source/build validation, not a substitute for a real Android rotation/transition test.
+scripts/verify-orientation-navigation.py now checks that root hosts own the selected mode, child Activities inherit with behind, the shared mode-change coordinator is used, Desktop stays sensorLandscape, and all portrait/Landscape animation XML is present and valid. The script runs in the signed Release, Phase 1 and Phase 4 workflows. Static/CI validation is not a substitute for real Pixel 8a testing.

@@ -19,8 +19,8 @@ This guide maps the app's code by sector so a new developer can find the right f
 | `App.java` | Application class: process-wide setup. |
 | `SplashActivity.java` | Applies the saved display mode before the Order Page first frame, then opens the landing screen. |
 | `OnboardingActivity.java` | First-run setup; returns to Order Page. |
-| `OrderPageActivity.java` | First screen in the saved Normal or Landscape app mode: responsive order form; Start hands work to the dedicated Landscape run workspace. |
-| `MainActivity.java` | Shared navigation host for Accounts and Pages, with the app drawer and Normal / Landscape mode picker. |
+| `OrderPageActivity.java` | Root orientation owner and first screen in the saved Normal or Landscape app mode: responsive order form; Start hands work to the dedicated Landscape run workspace. |
+| `MainActivity.java` | Second orientation owner and shared navigation host for Accounts and Pages, with the app drawer and Normal / Landscape mode picker. |
 | `Navigation.java` | Shared drawer entry, orientation-inheriting destination routing, mode-specific transitions and Landscape side rail. |
 | `AppProfileActivity.java` | Application version, package, install, device and Android details. |
 | `DesktopActivity.java` | Internal Landscape run workspace: run dock and account/page floating windows. |
@@ -150,3 +150,11 @@ Rule: a session is saved only if it belongs to the same user and is not weaker t
 - Per-screen UI redesign is not finished.
 - Session watchdog (2.5 s) on the no-account restore path may race. Needs device logs.
 - Android WebView may not return HttpOnly cookies such as `xs`. Unverified on device.
+
+## Orientation ownership
+
+- Splash applies the saved mode before launching Order Page.
+- OrderPageActivity and MainActivity are the durable root hosts that apply the saved mode in their early lifecycle.
+- Child Activities declare screenOrientation="behind"; BaseActivity does not override that manifest instruction during create/resume.
+- A user mode change is applied through BaseActivity.changeDisplayMode() once. Android handles configuration recreation for children; MainActivity and SettingsActivity rebuild explicitly because they opt into orientation config changes.
+- Normal transition XML is in res/anim; Landscape equivalents are selected automatically from res/anim-land under the same resource IDs.
