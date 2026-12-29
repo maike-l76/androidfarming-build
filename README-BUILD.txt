@@ -1,9 +1,14 @@
-Build the APK with GitHub Actions
+Build the Android Farming APK with GitHub Actions
 
-1. Push to the main branch. The "Build APK" workflow starts.
-2. When it finishes, the APK is published to the dist branch as AndroidFarming-<version>.apk.
-3. Version: versionCode and versionName in app/build.gradle. Bump both for each release.
+1. Merge or push a change to the main branch. The "Build APK" workflow runs.
+2. On a successful push build, the signed APK and two-line version.txt manifest (version + SHA-256) are published to the dist branch.
+3. Bump both versionCode and versionName in app/build.gradle for each release.
+4. The release signing keystore and passwords must be configured as GitHub Actions secrets:
+   - RELEASE_KEYSTORE_BASE64
+   - RELEASE_STORE_PASSWORD
+   - RELEASE_KEY_ALIAS (optional; defaults to androidfarming_release)
+   - RELEASE_KEY_PASSWORD (optional; defaults to the store password)
 
-Android Studio: open this folder and choose Build > Build APK(s).
+Never commit local SDK paths, build output, APKs, keystores or signing passwords. The workflow deliberately fails if the external release keystore secret is missing; it never retrieves signing material from Git history.
 
-The repository contains a debug signing key (app/debug.keystore). Keep the repository private.
+To build locally, open the repository in Android Studio and choose Build > Build APK(s). Local signing configuration is separate from the production signing secrets.
