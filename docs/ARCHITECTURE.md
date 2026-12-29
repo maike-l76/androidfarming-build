@@ -151,10 +151,18 @@ Rule: a session is saved only if it belongs to the same user and is not weaker t
 - Session watchdog (2.5 s) on the no-account restore path may race. Needs device logs.
 - Android WebView may not return HttpOnly cookies such as `xs`. Unverified on device.
 
-## Orientation ownership
+## Orientation and navigation ownership
 
-- Splash applies the saved mode before launching Order Page.
-- OrderPageActivity and MainActivity are the durable root hosts that apply the saved mode in their early lifecycle.
-- Child Activities declare screenOrientation="behind"; BaseActivity does not override that manifest instruction during create/resume.
-- A user mode change is applied through BaseActivity.changeDisplayMode() once. Android handles configuration recreation for children; MainActivity and SettingsActivity rebuild explicitly because they opt into orientation config changes.
-- Normal transition XML is in res/anim; Landscape equivalents are selected automatically from res/anim-land under the same resource IDs.
+- SplashActivity is the single application-start orientation owner. BaseActivity applies the persisted mode before Splash draws its content.
+- OrderPage, MainActivity, Settings, History, Profile, Account Check and Authenticator inherit the established task orientation using screenOrientation=behind where applicable. They must not issue a fresh portrait/landscape request during ordinary navigation.
+- Explicit user mode changes go through BaseActivity.changeDisplayMode(); DesktopActivity remains independently fixed to sensor Landscape while a run workspace is active.
+- Normal and Landscape transitions share resource names; Android resolves res/anim or res/anim-land based on the active configuration.
+- Automatic update discovery is owned by Order Page and throttled to six hours. A user can force a check only from Application Profile.
+
+## Distinct browser hosts (not interchangeable duplicates)
+
+- BrowserActivity is the full-screen per-account browser used for ordinary account/page navigation; BrowserActivity1..16 are process slots.
+- PopupService is a WindowManager overlay browser used by the separate floating-window workflow; PopupService1..20 are service process slots.
+- AccountWebActivity is hosted inside a persistent DesktopActivity window card. It reuses the script builders in PopupService but uses Activity/LocalActivityManager lifecycle rather than WindowManager overlays.
+- FloatPanelService is a floating control panel, not another browser engine.
+- OrderHistory, RunStore, OpenedStore, LinkHistory and LinkStore represent different durable facts (user-visible orders, live queue claims, completed page IDs, opening events and saved target URLs). They must not be collapsed without a data migration and consistency design.
