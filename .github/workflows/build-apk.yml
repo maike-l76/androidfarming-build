@@ -18,6 +18,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify orientation inheritance and mode-specific transitions
+        run: python3 scripts/verify-orientation-transitions.py
+
       - name: Verify orientation-stable navigation and animation resources
         run: python3 scripts/verify-orientation-navigation.py
 
