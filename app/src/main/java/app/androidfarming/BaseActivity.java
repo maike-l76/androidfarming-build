@@ -44,6 +44,26 @@ public abstract class BaseActivity extends Activity {
         }
     }
 
+    /**
+     * Persist and apply a user-requested display-mode change exactly once.
+     * MainActivity and SettingsActivity consume orientation config changes themselves,
+     * so they need an explicit rebuild. Other screens let Android perform its normal
+     * single configuration recreation; calling recreate() as well would rebuild twice.
+     */
+    public static void changeDisplayMode(Activity activity, boolean landscape) {
+        if (activity == null || activity.getParent() != null || activity instanceof DesktopActivity) {
+            return;
+        }
+        if (Prefs.landscape(activity) == landscape) {
+            return;
+        }
+        Prefs.setLandscape(activity, landscape);
+        applyDisplayMode(activity, landscape);
+        if (activity instanceof MainActivity || activity instanceof SettingsActivity) {
+            activity.recreate();
+        }
+    }
+
     protected boolean holdLoading() {
         return false;
     }
