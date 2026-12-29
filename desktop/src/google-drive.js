@@ -37,11 +37,12 @@ function connect() {
       const u = new URL(req.url, 'http://127.0.0.1');
       if (u.pathname !== '/oauth2callback') { res.writeHead(404).end(); return; }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<h2>Google Drive authorization received.</h2><p>Return to Android Farming.</p>');
+      const callbackPort = callback.address().port;
       callback.close(); server = null;
       const code = u.searchParams.get('code');
       if (!code || u.searchParams.has('error')) { reject(new Error('Google authorization was cancelled or denied.')); return; }
       try {
-        const redirect = 'http://127.0.0.1:' + callback.address().port + '/oauth2callback';
+        const redirect = 'http://127.0.0.1:' + callbackPort + '/oauth2callback';
         const body = new URLSearchParams({ client_id: clientId, code, code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: redirect });
         const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body });
         const data = await response.json();
