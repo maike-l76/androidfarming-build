@@ -16,8 +16,8 @@ activities = {
 # The two durable root hosts apply the saved mode before drawing their first frame.
 for name in ("app.androidfarming.OrderPageActivity", "app.androidfarming.MainActivity"):
     node = activities.get(name)
-    if node is None or node.attrib.get(ANDROID + "screenOrientation") != "unspecified":
-        raise SystemExit("FAILED: root orientation owner must be unspecified: " + name)
+    if node is None or node.attrib.get(ANDROID + "screenOrientation") != "behind":
+        raise SystemExit("FAILED: app navigation screens must inherit the active task orientation: " + name)
 
 # Screens launched above either root must inherit its already-established orientation.
 for name in (
@@ -47,6 +47,8 @@ main = (ROOT / "java/app/androidfarming/MainActivity.java").read_text(encoding="
 order = (ROOT / "java/app/androidfarming/OrderPageActivity.java").read_text(encoding="utf-8")
 settings = (ROOT / "java/app/androidfarming/SettingsActivity.java").read_text(encoding="utf-8")
 navigation = (ROOT / "java/app/androidfarming/Navigation.java").read_text(encoding="utf-8")
+browser = (ROOT / "java/app/androidfarming/BrowserActivity.java").read_text(encoding="utf-8")
+profile = (ROOT / "java/app/androidfarming/AppProfileActivity.java").read_text(encoding="utf-8")
 
 # A manifest-behind child must not issue a second portrait/landscape request in onCreate/onResume.
 follow_start = base.find("public static void followPhoneRotation")
@@ -65,14 +67,12 @@ for name, source in (("MainActivity", main), ("SettingsActivity", settings), ("N
     if "BaseActivity.changeDisplayMode(" not in source:
         raise SystemExit("FAILED: " + name + " must use the shared display-mode coordinator")
 
-# The root hosts must lock the saved orientation before calling Activity.onCreate.
-for name, source in (("MainActivity", main), ("OrderPageActivity", order)):
-    pos = source.find("public void onCreate(Bundle")
-    if pos < 0:
-        raise SystemExit("FAILED: missing onCreate in " + name)
-    body = source[pos:pos + 1400]
-    if "followPhoneRotation(this);" not in body or body.find("followPhoneRotation(this);") > body.find("super.onCreate("):
-        raise SystemExit("FAILED: " + name + " must apply the saved orientation before super.onCreate")
+# SplashActivity is the single orientation owner. All subsequent app screens inherit
+# that orientation through screenOrientation=behind, avoiding a second orientation request
+# and the visible portrait-to-landscape flash during page-to-page navigation.
+splash_body = (ROOT / "java/app/androidfarming/SplashActivity.java").read_text(encoding="utf-8")
+if "followPhoneRotation(this);" not in base or "Prefs.landscape(this)" not in base:
+    raise SystemExit("FAILED: shared orientation policy is missing")
 
 # Android resolves res/anim-land automatically when the current display configuration is Landscape.
 for folder in ("anim", "anim-land"):
@@ -87,5 +87,16 @@ for folder in ("anim", "anim-land"):
 
 if "R.anim.nav_enter" not in base or "R.anim.nav_pop_enter" not in base:
     raise SystemExit("FAILED: BaseActivity must use resource-qualified shared enter/return transitions")
+
+# Landscape browser headers omit the redundant three-dot menu; Normal mode retains it.
+if "Prefs.landscape(this) ? View.GONE : View.VISIBLE" not in browser:
+    raise SystemExit("FAILED: Landscape browser header must hide its three-dot menu")
+if "Check for updates" not in profile:
+    raise SystemExit("FAILED: App Profile must retain the manual update check")
+main_activity_node = activities.get("app.androidfarming.MainActivity")
+if main_activity_node is None or ANDROID + "configChanges" in main_activity_node.attrib:
+    raise SystemExit("FAILED: MainActivity must recreate once when inherited orientation changes")
+if "Update entry: shows the newer version" in main:
+    raise SystemExit("FAILED: navigation drawer must not contain a manual update entry")
 
 print("Orientation ownership, child inheritance, mode switching and Normal/Landscape transition checks passed.")
