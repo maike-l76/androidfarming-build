@@ -59,7 +59,10 @@ public abstract class BaseActivity extends Activity {
         }
         Prefs.setLandscape(activity, landscape);
         applyDisplayMode(activity, landscape);
-        if (activity instanceof MainActivity || activity instanceof SettingsActivity) {
+        // Settings consumes orientation configuration changes itself, so rebuild it explicitly.
+        // MainActivity and OrderPageActivity allow Android to perform one normal recreation after
+        // the orientation changes; an extra recreate here caused a second visual transition.
+        if (activity instanceof SettingsActivity) {
             activity.recreate();
         }
     }
