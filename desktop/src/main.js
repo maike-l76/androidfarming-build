@@ -8,11 +8,13 @@ const APP_ID = 'app.androidfarming.desktop';
 const MAX_WINDOWS = 8;
 let mainWindow;
 let vault = { accounts: [], pages: [] };
+let vaultWritable = true;
 let run = { active: false, queue: [], concurrency: 1, delayMs: 1000, opening: false };
 const browserWindows = new Map();
 
 function dataFile() { return path.join(app.getPath('userData'), 'vault.enc'); }
 function saveVault() {
+  if (!vaultWritable) throw new Error('Saved data could not be opened safely. Writes are disabled to protect the existing vault.');
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable. Your data was not saved.');
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
   fs.writeFileSync(dataFile(), safeStorage.encryptString(JSON.stringify(vault)), { mode: 0o600 });
@@ -22,6 +24,7 @@ function loadVault() {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable. The saved vault was not opened.');
   const parsed = JSON.parse(safeStorage.decryptString(fs.readFileSync(dataFile())));
   vault = { accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [], pages: Array.isArray(parsed.pages) ? parsed.pages : [] };
+  vaultWritable = true;
 }
 function safeUrl(value) {
   let url;
@@ -50,6 +53,7 @@ function createBrowserWindow({ url, accountId = null, title = 'Android Farming B
     webPreferences: { session: browserSession, contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
   });
   const id = crypto.randomUUID();
+  win.__afAccountId = accountId;
   browserWindows.set(id, win);
   win.on('closed', () => { browserWindows.delete(id); publishState(); fillQueue(); });
   win.webContents.setWindowOpenHandler(({ url: target }) => {
@@ -134,6 +138,7 @@ function registerIpc() {
     accountById(id);
     const choice = await dialog.showMessageBox(mainWindow, { type: 'warning', buttons: ['Cancel', 'Delete account and local browser session'], defaultId: 0, cancelId: 0, message: 'Delete this account?', detail: 'Saved pages and this account’s local browser cookies will also be deleted.' });
     if (choice.response !== 1) return false;
+    for (const win of browserWindows.values()) { if (!win.isDestroyed() && win.__afAccountId === id) win.close(); }
     vault.accounts = vault.accounts.filter(x => x.id !== id);
     vault.pages = vault.pages.filter(x => x.accountId !== id);
     saveVault(); await session.fromPartition(partitionFor(id)).clearStorageData(); return true;
@@ -173,7 +178,7 @@ function createMainWindow() {
 }
 app.whenReady().then(() => {
   app.setAppUserModelId(APP_ID);
-  try { loadVault(); } catch (error) { dialog.showErrorBox('Android Farming secure storage', error.message); }
+  try { loadVault(); } catch (error) { vaultWritable = false; dialog.showErrorBox('Android Farming secure storage', error.message + '\\n\\nThe existing data will not be overwritten.'); }
   registerIpc(); createMainWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createMainWindow(); });
 });
