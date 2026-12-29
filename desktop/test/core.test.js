@@ -12,7 +12,7 @@ function normalizeRun(urls, concurrency, delayMs) {
   if (!Array.isArray(urls) || !urls.length) throw new Error('empty');
   return {
     urls: urls.map(normalizeUrl),
-    concurrency: Math.max(1, Math.min(8, Number(concurrency) || 1)),
+    concurrency: Math.max(1, Math.min(64, Number(concurrency) || 1)),
     delayMs: Math.max(250, Math.min(30000, Number(delayMs) || 1000))
   };
 }
@@ -23,10 +23,10 @@ test('accepts only HTTP and HTTPS URLs', () => {
 });
 test('clamps concurrency and delay to supported ranges', () => {
   const result = normalizeRun(['https://example.com'], 99, 5);
-  assert.equal(result.concurrency, 8);
+  assert.equal(result.concurrency, 64);
   assert.equal(result.delayMs, 250);
 });
-test('rejects an empty run', () => { assert.throws(() => normalizeRun([], 2, 1000)); });
+test('supports a large user-selected window count up to the safety ceiling', () => {\n  const result = normalizeRun(['https://example.com'], 48, 1000);\n  assert.equal(result.concurrency, 48);\n});\ntest('rejects an empty run', () => { assert.throws(() => normalizeRun([], 2, 1000)); });
 test('uses independent persistent account partitions', () => {
   const partition = id => 'persist:af-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
   assert.notEqual(partition(crypto.randomUUID()), partition(crypto.randomUUID()));
