@@ -39,7 +39,33 @@ function accountById(id) {
   return item;
 }
 function partitionFor(id) { return 'persist:af-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48); }
-function safeWindowCapacity() {\n  // Chromium windows are memory-heavy. Capacity is bounded by both RAM and usable\n  // display area so every active window can retain a readable tile.\n  const ramGb = os.totalmem() / (1024 ** 3);\n  const display = screen.getPrimaryDisplay().workArea;\n  const screenSlots = Math.max(1, Math.floor(display.width / 260) * Math.floor(display.height / 180));\n  const memorySlots = Math.max(1, Math.floor(ramGb / 0.5));\n  return Math.max(1, Math.min(MAX_WINDOWS, memorySlots, screenSlots));\n}\nfunction arrangeBrowserWindows() {\n  const windows = [...browserWindows.values()].filter(w => !w.isDestroyed() && !w.isMinimized());\n  if (!windows.length) return;\n  const display = screen.getDisplayMatching(mainWindow && !mainWindow.isDestroyed() ? mainWindow.getBounds() : windows[0].getBounds());\n  const area = display.workArea;\n  const n = windows.length;\n  const aspect = area.width / Math.max(1, area.height);\n  const cols = Math.max(1, Math.ceil(Math.sqrt(n * aspect)));\n  const rows = Math.max(1, Math.ceil(n / cols));\n  const tileW = Math.max(260, Math.floor(area.width / cols));\n  const tileH = Math.max(180, Math.floor(area.height / rows));\n  windows.forEach((win, index) => {\n    const col = index % cols, row = Math.floor(index / cols);\n    const x = area.x + col * tileW, y = area.y + row * tileH;\n    try { win.setBounds({ x, y, width: Math.min(tileW, area.width - col * tileW), height: Math.min(tileH, area.height - row * tileH) }); } catch {}\n  });\n}\nfunction publishState() {
+function safeWindowCapacity() {
+  // Chromium windows are memory-heavy. Capacity is bounded by both RAM and usable
+  // display area so every active window can retain a readable tile.
+  const ramGb = os.totalmem() / (1024 ** 3);
+  const display = screen.getPrimaryDisplay().workArea;
+  const screenSlots = Math.max(1, Math.floor(display.width / 260) * Math.floor(display.height / 180));
+  const memorySlots = Math.max(1, Math.floor(ramGb / 0.5));
+  return Math.max(1, Math.min(MAX_WINDOWS, memorySlots, screenSlots));
+}
+function arrangeBrowserWindows() {
+  const windows = [...browserWindows.values()].filter(w => !w.isDestroyed() && !w.isMinimized());
+  if (!windows.length) return;
+  const display = screen.getDisplayMatching(mainWindow && !mainWindow.isDestroyed() ? mainWindow.getBounds() : windows[0].getBounds());
+  const area = display.workArea;
+  const n = windows.length;
+  const aspect = area.width / Math.max(1, area.height);
+  const cols = Math.max(1, Math.ceil(Math.sqrt(n * aspect)));
+  const rows = Math.max(1, Math.ceil(n / cols));
+  const tileW = Math.max(260, Math.floor(area.width / cols));
+  const tileH = Math.max(180, Math.floor(area.height / rows));
+  windows.forEach((win, index) => {
+    const col = index % cols, row = Math.floor(index / cols);
+    const x = area.x + col * tileW, y = area.y + row * tileH;
+    try { win.setBounds({ x, y, width: Math.min(tileW, area.width - col * tileW), height: Math.min(tileH, area.height - row * tileH) }); } catch {}
+  });
+}
+function publishState() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.send('state:changed', {
     openWindows: [...browserWindows.values()].filter(w => !w.isDestroyed()).length,
