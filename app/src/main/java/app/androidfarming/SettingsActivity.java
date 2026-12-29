@@ -66,6 +66,7 @@ public class SettingsActivity extends BaseActivity {
                     boolean landscape = which == 1;
                     if (Prefs.landscape(this) != landscape) {
                         Prefs.setLandscape(this, landscape);
+                        BaseActivity.applyDisplayMode(this, landscape);
                         recreate();
                     }
                 })
