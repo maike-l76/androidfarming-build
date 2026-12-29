@@ -1,0 +1,21 @@
+# Gradle and Android build output
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Machine-local Android Studio / SDK configuration
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing material and generated packages
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Temporary/editor files
+*.tmp
+*.swp
+*.orig
