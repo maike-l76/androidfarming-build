@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const googleDrive = require('./google-drive');
 
 const APP_ID = 'app.androidfarming.desktop';
 const MAX_WINDOWS = 8;
@@ -165,6 +166,12 @@ function registerIpc() {
     if (result.canceled || !result.filePaths?.[0]) return false;
     vault = backupDecrypt(fs.readFileSync(result.filePaths[0], 'utf8'), passphrase); saveVault(); return true;
   });
+  ipcMain.handle('drive:status', () => googleDrive.status());
+  ipcMain.handle('drive:configure', (_e, id) => googleDrive.configure(id));
+  ipcMain.handle('drive:connect', () => googleDrive.connect());
+  ipcMain.handle('drive:disconnect', () => googleDrive.disconnect());
+  ipcMain.handle('drive:upload', async (_e, passphrase) => { const encrypted = backupEncrypt(vault, passphrase); return googleDrive.upload(encrypted); });
+  ipcMain.handle('drive:restore', async (_e, passphrase) => { vault = backupDecrypt(await googleDrive.downloadLatest(), passphrase); saveVault(); return { restored: true }; });
   ipcMain.handle('system:info', () => ({ platform: process.platform, arch: process.arch, totalMemoryGb: Math.round(os.totalmem() / 1073741824), version: app.getVersion() }));
   ipcMain.handle('windows:state', () => ({ openWindows: [...browserWindows.values()].filter(w => !w.isDestroyed()).length, running: run.active, queued: run.queue.length }));
 }
@@ -178,6 +185,7 @@ function createMainWindow() {
 }
 app.whenReady().then(() => {
   app.setAppUserModelId(APP_ID);
+  googleDrive.load();
   try { loadVault(); } catch (error) { vaultWritable = false; dialog.showErrorBox('Android Farming secure storage', error.message + '\\n\\nThe existing data will not be overwritten.'); }
   registerIpc(); createMainWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createMainWindow(); });
