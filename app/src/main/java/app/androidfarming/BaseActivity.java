@@ -18,13 +18,29 @@ public abstract class BaseActivity extends Activity {
      * The running-window workspace always owns its separate Landscape orientation.
      */
     public static void followPhoneRotation(Activity activity) {
-        if (activity.getParent() == null && !(activity instanceof DesktopActivity)) {
-            int orientation = Prefs.landscape(activity)
-                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
-            if (activity.getRequestedOrientation() != orientation) {
-                activity.setRequestedOrientation(orientation);
-            }
+        if (activity == null || activity.getParent() != null || activity instanceof DesktopActivity) {
+            return;
+        }
+        // Ordinary app screens use manifest orientation="behind". They must inherit the
+        // already-correct orientation from the previous app screen, not request portrait /
+        // landscape again during every Activity creation (which causes a visible rotation flash).
+        if (activity.getRequestedOrientation()
+                == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_BEHIND) {
+            return;
+        }
+        applyDisplayMode(activity, Prefs.landscape(activity));
+    }
+
+    /** Apply a real mode change only when the user changes the saved app-wide display mode. */
+    public static void applyDisplayMode(Activity activity, boolean landscape) {
+        if (activity == null || activity.getParent() != null || activity instanceof DesktopActivity) {
+            return;
+        }
+        int orientation = landscape
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        if (activity.getRequestedOrientation() != orientation) {
+            activity.setRequestedOrientation(orientation);
         }
     }
 
