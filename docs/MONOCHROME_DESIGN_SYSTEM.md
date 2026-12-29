@@ -1,6 +1,6 @@
 # Android Farming — Monochrome Design System
 
-Version: 1.10.422
+Version: 1.10.432 candidate
 
 ## Design intent
 
@@ -45,7 +45,7 @@ The common tokens and helpers are applied to:
 - Account Check and repair/remove actions.
 - Authenticator summary, per-account sections, code cards and editor dialogs.
 - Onboarding, splash and loading surfaces.
-- Computer / New Order form, page checklist, window-count and speed controls, running dock, floating windows and run report.
+- Order Page form, page checklist, window-count and speed controls, running dock, floating windows and run report.
 - Order History, details, restart/resume, confirmations and exported report styling.
 - Floating window management panel, phone frame, no-internet overlay and common dialogs.
 
@@ -55,7 +55,7 @@ Facebook and other third-party web page content remains the website's own conten
 
 - Phone portrait uses the available width with a consistent content inset.
 - Phone landscape keeps the phone frame compact and centered.
-- Computer / landscape uses the full workspace and adapts columns to available width.
+- Landscape run workspace uses the full canvas and adapts columns to available width.
 - Cards and forms may reflow to a vertical stack on narrow screens; avoid fixed widths that create horizontal clipping.
 - Scrolling content must remain reachable and primary actions must not be hidden behind fixed footers or the keyboard.
 - Use the same visual language in light and dark themes.
