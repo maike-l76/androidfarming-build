@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, session, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, session, safeStorage, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const googleDrive = require('./google-drive');
 
 const APP_ID = 'app.androidfarming.desktop';
-const MAX_WINDOWS = 8;
+const MAX_WINDOWS = 64; // hard safety ceiling; actual selectable capacity is derived from installed RAM
 let mainWindow;
 let vault = { accounts: [], pages: [] };
 let vaultWritable = true;
@@ -39,6 +39,32 @@ function accountById(id) {
   return item;
 }
 function partitionFor(id) { return 'persist:af-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48); }
+function safeWindowCapacity() {
+  // Chromium windows are memory-heavy. Capacity is bounded by both RAM and usable
+  // display area so every active window can retain a readable tile.
+  const ramGb = os.totalmem() / (1024 ** 3);
+  const display = screen.getPrimaryDisplay().workArea;
+  const screenSlots = Math.max(1, Math.floor(display.width / 260) * Math.floor(display.height / 180));
+  const memorySlots = Math.max(1, Math.floor(ramGb / 0.5));
+  return Math.max(1, Math.min(MAX_WINDOWS, memorySlots, screenSlots));
+}
+function arrangeBrowserWindows() {
+  const windows = [...browserWindows.values()].filter(w => !w.isDestroyed() && !w.isMinimized());
+  if (!windows.length) return;
+  const display = screen.getDisplayMatching(mainWindow && !mainWindow.isDestroyed() ? mainWindow.getBounds() : windows[0].getBounds());
+  const area = display.workArea;
+  const n = windows.length;
+  const aspect = area.width / Math.max(1, area.height);
+  const cols = Math.max(1, Math.ceil(Math.sqrt(n * aspect)));
+  const rows = Math.max(1, Math.ceil(n / cols));
+  const tileW = Math.max(260, Math.floor(area.width / cols));
+  const tileH = Math.max(180, Math.floor(area.height / rows));
+  windows.forEach((win, index) => {
+    const col = index % cols, row = Math.floor(index / cols);
+    const x = area.x + col * tileW, y = area.y + row * tileH;
+    try { win.setBounds({ x, y, width: Math.min(tileW, area.width - col * tileW), height: Math.min(tileH, area.height - row * tileH) }); } catch {}
+  });
+}
 function publishState() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.send('state:changed', {
@@ -49,14 +75,14 @@ function publishState() {
 function createBrowserWindow({ url, accountId = null, title = 'Android Farming Browser' }) {
   const browserSession = accountId ? session.fromPartition(partitionFor(accountId)) : session.defaultSession;
   const win = new BrowserWindow({
-    width: 980, height: 720, minWidth: 420, minHeight: 360, show: true,
+    width: 980, height: 720, minWidth: 260, minHeight: 180, show: true,
     title, backgroundColor: '#111111', autoHideMenuBar: true,
     webPreferences: { session: browserSession, contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
   });
   const id = crypto.randomUUID();
   win.__afAccountId = accountId;
   browserWindows.set(id, win);
-  win.on('closed', () => { browserWindows.delete(id); publishState(); fillQueue(); });
+  win.on('closed', () => { browserWindows.delete(id); arrangeBrowserWindows(); publishState(); fillQueue(); });\n  win.on('restore', () => setImmediate(arrangeBrowserWindows));
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     try { const parsed = new URL(target); if (['http:', 'https:'].includes(parsed.protocol)) setImmediate(() => createBrowserWindow({ url: parsed.href, accountId, title: 'Android Farming Browser' })); } catch {}
     return { action: 'deny' };
@@ -100,11 +126,11 @@ function startRun(input) {
   if (run.active) throw new Error('A run is already active. Stop it before starting another.');
   if (!Array.isArray(input?.urls) || !input.urls.length) throw new Error('Add at least one valid link.');
   const urls = input.urls.map(value => ({ url: safeUrl(value) }));
-  const concurrency = Math.max(1, Math.min(MAX_WINDOWS, Number(input.concurrency) || 1));
+  const capacity = safeWindowCapacity();\n  const requested = input.concurrency === 'auto' ? capacity : Number(input.concurrency);\n  const concurrency = Math.max(1, Math.min(capacity, Number.isFinite(requested) ? Math.floor(requested) : 1));
   const delayMs = Math.max(250, Math.min(30000, Number(input.delayMs) || 1000));
   run = { active: true, queue: urls, concurrency, delayMs, opening: false };
   fillQueue();
-  return { queued: urls.length, concurrency };
+  return { queued: urls.length, concurrency, capacity };
 }
 function stopRun() { run.active = false; run.queue = []; run.opening = false; publishState(); return { stopped: true, openWindows: browserWindows.size }; }
 function backupEncrypt(data, passphrase) {
@@ -173,7 +199,7 @@ function registerIpc() {
   ipcMain.handle('drive:upload', async (_e, passphrase) => { const encrypted = backupEncrypt(vault, passphrase); return googleDrive.upload(encrypted); });
   ipcMain.handle('drive:restore', async (_e, passphrase) => { vault = backupDecrypt(await googleDrive.downloadLatest(), passphrase); saveVault(); return { restored: true }; });
   ipcMain.handle('system:info', () => ({ platform: process.platform, arch: process.arch, totalMemoryGb: Math.round(os.totalmem() / 1073741824), version: app.getVersion() }));
-  ipcMain.handle('windows:state', () => ({ openWindows: [...browserWindows.values()].filter(w => !w.isDestroyed()).length, running: run.active, queued: run.queue.length }));
+  ipcMain.handle('windows:state', () => ({ openWindows: [...browserWindows.values()].filter(w => !w.isDestroyed()).length, running: run.active, queued: run.queue.length, capacity: safeWindowCapacity() }));\n  ipcMain.handle('windows:arrange', () => { arrangeBrowserWindows(); return { arranged: true }; });
 }
 function createMainWindow() {
   mainWindow = new BrowserWindow({

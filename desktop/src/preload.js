@@ -20,7 +20,7 @@ contextBridge.exposeInMainWorld('farming', {
   uploadDriveBackup: pass => ipcRenderer.invoke('drive:upload', pass),
   restoreDriveBackup: pass => ipcRenderer.invoke('drive:restore', pass),
   systemInfo: () => ipcRenderer.invoke('system:info'),
-  windowState: () => ipcRenderer.invoke('windows:state'),
+  windowState: () => ipcRenderer.invoke('windows:state'),\n  arrangeWindows: () => ipcRenderer.invoke('windows:arrange'),
   onState: callback => ipcRenderer.on('state:changed', (_event, value) => callback(value)),
   onError: callback => ipcRenderer.on('app:error', (_event, value) => callback(value))
 });
