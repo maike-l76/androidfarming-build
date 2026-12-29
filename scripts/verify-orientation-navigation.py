@@ -93,6 +93,9 @@ if "Prefs.landscape(this) ? View.GONE : View.VISIBLE" not in browser:
     raise SystemExit("FAILED: Landscape browser header must hide its three-dot menu")
 if "Check for updates" not in profile:
     raise SystemExit("FAILED: App Profile must retain the manual update check")
+main_activity_node = activities.get("app.androidfarming.MainActivity")
+if main_activity_node is None or ANDROID + "configChanges" in main_activity_node.attrib:
+    raise SystemExit("FAILED: MainActivity must recreate once when inherited orientation changes")
 if "Update entry: shows the newer version" in main:
     raise SystemExit("FAILED: navigation drawer must not contain a manual update entry")
 
