@@ -38,7 +38,7 @@ public final class OrderPageActivity extends BaseActivity {
         DriveSync.startPeriodic(this);
         Perms.autoAskNotifications(this);
 
-        AppUpdate.check(this, true, new AppUpdate.Callback() {
+        AppUpdate.check(this, false, new AppUpdate.Callback() {
             @Override
             public void done(AppUpdate.Found found) {
                 if (isFinishing()) {
