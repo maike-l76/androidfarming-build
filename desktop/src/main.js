@@ -194,7 +194,7 @@ function registerIpc() {
   });
   ipcMain.handle('drive:status', () => googleDrive.status());
   ipcMain.handle('drive:configure', (_e, id) => googleDrive.configure(id));
-  ipcMain.handle('drive:connect', () => googleDrive.connect());
+  ipcMain.handle('drive:connect', async () => { const result = await googleDrive.connect(); if (mainWindow && !mainWindow.isDestroyed()) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus(); } return result; });
   ipcMain.handle('drive:disconnect', () => googleDrive.disconnect());
   ipcMain.handle('drive:upload', async (_e, passphrase) => { const encrypted = backupEncrypt(vault, passphrase); return googleDrive.upload(encrypted); });
   ipcMain.handle('drive:restore', async (_e, passphrase) => { vault = backupDecrypt(await googleDrive.downloadLatest(), passphrase); saveVault(); return { restored: true }; });

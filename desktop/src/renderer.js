@@ -95,12 +95,31 @@ $('#backup-import').addEventListener('click', async () => {
   catch (error) { toast('Backup import failed. Check the password and file.'); }
 });
 
-$('#drive-save-client').addEventListener('click', async () => { try { renderDriveStatus(await window.farming.configureDrive($('#drive-client-id').value)); toast('Google OAuth Client ID saved.'); } catch (e) { toast(e.message); } });
-$('#drive-connect').addEventListener('click', async () => { try { toast('Opening Google sign-in in Chrome…'); renderDriveStatus(await window.farming.connectDrive()); toast('Google Drive connected.'); } catch (e) { toast(e.message); } });
+$('#drive-connect').addEventListener('click', async () => {
+  try {
+    let info = await window.farming.driveStatus();
+    if (!info.configured) {
+      const clientId = prompt('প্রথমবারের জন্য Google Cloud Console থেকে তৈরি করা OAuth Desktop App Client ID দিন:');
+      if (clientId === null) return;
+      info = await window.farming.configureDrive(clientId);
+    }
+    if (!info.connected) {
+      toast('Chrome-এ Google sign-in খুলছে…');
+      renderDriveStatus(await window.farming.connectDrive());
+      toast('Google Drive সংযোগ যাচাই হয়েছে।');
+    }
+    const pass = prompt('আপনার ব্যাকআপ পাসওয়ার্ড দিন (কমপক্ষে ৮ অক্ষর)। এই পাসওয়ার্ড দিয়ে ডেটা এনক্রিপ্ট হবে:');
+    if (pass === null) return;
+    if (pass.length < 8) throw new Error('ব্যাকআপ পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
+    await window.farming.uploadDriveBackup(pass);
+    toast('Google Drive connected. Encrypted backup uploaded successfully.');
+    renderDriveStatus(await window.farming.driveStatus());
+  } catch (e) { toast(e.message || 'Google Drive connection failed.'); }
+});
 $('#drive-disconnect').addEventListener('click', async () => { try { renderDriveStatus(await window.farming.disconnectDrive()); toast('Google Drive disconnected.'); } catch (e) { toast(e.message); } });
 $('#drive-upload').addEventListener('click', async () => { try { await window.farming.uploadDriveBackup($('#backup-password').value); toast('Encrypted backup uploaded to Google Drive.'); } catch (e) { toast(e.message); } });
 $('#drive-restore').addEventListener('click', async () => { try { await window.farming.restoreDriveBackup($('#backup-password').value); await refresh(); toast('Google Drive backup restored.'); } catch (e) { toast('Restore failed: ' + e.message); } });
-function renderDriveStatus(info) { $('#drive-status').textContent = info.connected ? 'Connected to Google Drive' : (info.configured ? 'Ready to connect' : 'Not configured'); $('#drive-connect').disabled = !info.configured || info.connected; $('#drive-disconnect').disabled = !info.connected; $('#drive-upload').disabled = !info.connected; $('#drive-restore').disabled = !info.connected; }
+function renderDriveStatus(info) { $('#drive-status').textContent = info.connected ? 'Connected to Google Drive' : (info.configured ? 'Ready to connect' : 'Not connected — ready for direct setup'); $('#drive-connect').disabled = !!info.connected; $('#drive-disconnect').disabled = !info.connected; $('#drive-upload').disabled = !info.connected; $('#drive-restore').disabled = !info.connected; }
 window.farming.driveStatus().then(renderDriveStatus).catch(e => toast(e.message));
 
 window.farming.onState(renderState);
