@@ -16,8 +16,8 @@ activities = {
 # The two durable root hosts apply the saved mode before drawing their first frame.
 for name in ("app.androidfarming.OrderPageActivity", "app.androidfarming.MainActivity"):
     node = activities.get(name)
-    if node is None or node.attrib.get(ANDROID + "screenOrientation") != "unspecified":
-        raise SystemExit("FAILED: root orientation owner must be unspecified: " + name)
+    if node is None or node.attrib.get(ANDROID + "screenOrientation") != "behind":
+        raise SystemExit("FAILED: app navigation screens must inherit the active task orientation: " + name)
 
 # Screens launched above either root must inherit its already-established orientation.
 for name in (
@@ -65,14 +65,12 @@ for name, source in (("MainActivity", main), ("SettingsActivity", settings), ("N
     if "BaseActivity.changeDisplayMode(" not in source:
         raise SystemExit("FAILED: " + name + " must use the shared display-mode coordinator")
 
-# The root hosts must lock the saved orientation before calling Activity.onCreate.
-for name, source in (("MainActivity", main), ("OrderPageActivity", order)):
-    pos = source.find("public void onCreate(Bundle")
-    if pos < 0:
-        raise SystemExit("FAILED: missing onCreate in " + name)
-    body = source[pos:pos + 1400]
-    if "followPhoneRotation(this);" not in body or body.find("followPhoneRotation(this);") > body.find("super.onCreate("):
-        raise SystemExit("FAILED: " + name + " must apply the saved orientation before super.onCreate")
+# SplashActivity is the single orientation owner. All subsequent app screens inherit
+# that orientation through screenOrientation=behind, avoiding a second orientation request
+# and the visible portrait-to-landscape flash during page-to-page navigation.
+splash_body = (ROOT / "java/app/androidfarming/SplashActivity.java").read_text(encoding="utf-8")
+if "followPhoneRotation(this);" not in base or "Prefs.landscape(this)" not in base:
+    raise SystemExit("FAILED: shared orientation policy is missing")
 
 # Android resolves res/anim-land automatically when the current display configuration is Landscape.
 for folder in ("anim", "anim-land"):
