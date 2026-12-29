@@ -1,5 +1,15 @@
 # Android Farming: changelog
 
+## 1.10.430
+
+- Fix the remaining Landscape navigation rotation flash: BaseActivity no longer re-applies portrait/landscape orientation to child Activities declared with screenOrientation="behind".
+- Keep Order Page and MainActivity as the two durable mode-orientation owners; all other normal top-level screens inherit the orientation already established below them.
+- Centralize explicit Normal/Landscape changes in BaseActivity.changeDisplayMode(); Settings/Main mode pickers and the Landscape rail use the same path. Only hosts that consume orientation configuration changes are manually rebuilt, avoiding duplicate recreation.
+- Use Android's res/anim-land qualifier with the shared navigation animation IDs; Landscape automatically gets its subtle, shorter transition, while Normal uses the existing portrait transition. No duplicate animation resources are kept.
+- Strengthen the existing orientation regression script to cover root orientation ownership, child inheritance, explicit mode switching, and all Normal/Landscape animation XML.
+- Preserve DesktopActivity's dedicated sensorLandscape workspace and all floating-window, Auto Clicker, account, page, session, backup and order logic.
+
+
 ## 1.10.429
 
 - Fix portrait-to-landscape flash during navigation: top-level app screens inherit the current screen orientation using manifest `screenOrientation="behind"` before their first frame.
