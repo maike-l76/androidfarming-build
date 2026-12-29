@@ -526,6 +526,7 @@ public class MainActivity extends BaseActivity {
             return;
         }
         Prefs.setLandscape(this, landscape);
+        BaseActivity.applyDisplayMode(this, landscape);
         recreate();
     }
 
