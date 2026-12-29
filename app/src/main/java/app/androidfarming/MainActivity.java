@@ -441,35 +441,7 @@ public class MainActivity extends BaseActivity {
         addDrawerItem(menu, R.drawable.ic_settings, getString(R.string.desk_settings), () ->
                 openDrawerActivity(new Intent(this, SettingsActivity.class)));
 
-        // Update entry: shows the newer version when available, otherwise the installed version.
-        LinearLayout updateRow = new LinearLayout(this);
-        updateRow.setOrientation(LinearLayout.HORIZONTAL);
-        updateRow.setGravity(Gravity.CENTER_VERTICAL);
-        updateRow.setMinimumHeight(Ui.dp(this, 50));
-        updateRow.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
-        updateRow.setBackground(Ui.ripple(this, Ui.shape(Ui.color(this, R.color.chip), Ui.dp(this, 12)), 12));
-        FrameLayout updateIconTile = new FrameLayout(this);
-        updateIconTile.setBackground(Ui.shape(Ui.color(this, R.color.primary_light), Ui.dp(this, 12)));
-        ImageView updateGlyph = new ImageView(this);
-        updateGlyph.setImageResource(R.drawable.ic_refresh);
-        updateGlyph.setColorFilter(Ui.color(this, R.color.primary_text));
-        updateGlyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        updateIconTile.addView(updateGlyph, new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
-        updateRow.addView(updateIconTile, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
-        this.updateLabel = Ui.text(this, "Checking for updates...", Ui.TEXT_BODY, R.color.text, true);
-        LinearLayout.LayoutParams updateLabelLp = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        updateLabelLp.leftMargin = Ui.dp(this, 10);
-        updateRow.addView(this.updateLabel, updateLabelLp);
-        ImageView updateChevron = new ImageView(this);
-        updateChevron.setImageResource(R.drawable.ic_chevron_right);
-        updateChevron.setColorFilter(Ui.color(this, R.color.muted));
-        updateChevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        updateRow.addView(updateChevron, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
-        updateRow.setOnClickListener(v -> checkUpdateFromDrawer());
-        LinearLayout.LayoutParams updateRowParams = new LinearLayout.LayoutParams(-1, -2);
-        updateRowParams.topMargin = Ui.dp(this, 4);
-        updateRowParams.bottomMargin = Ui.dp(this, 4);
-        menu.addView(updateRow, updateRowParams);
+        // Update checks are available only from App Profile.
 
         this.drawerPanel.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         TextView footer = Ui.text(this, "© Android Farming", Ui.TEXT_CAPTION, R.color.muted, false);
