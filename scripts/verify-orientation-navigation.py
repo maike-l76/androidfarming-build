@@ -73,6 +73,11 @@ for name, source in (("MainActivity", main), ("SettingsActivity", settings), ("N
 splash_body = (ROOT / "java/app/androidfarming/SplashActivity.java").read_text(encoding="utf-8")
 if "followPhoneRotation(this);" not in base or "Prefs.landscape(this)" not in base:
     raise SystemExit("FAILED: shared orientation policy is missing")
+base_create = base[base.find("public void onCreate(Bundle"):base.find("protected void onStart()")]
+if base_create.find("followPhoneRotation(this);") < 0 or base_create.find("followPhoneRotation(this);") > base_create.find("super.onCreate(bundle)"):
+    raise SystemExit("FAILED: BaseActivity must apply the persisted orientation before first content")
+if "followPhoneRotation(this);" in main or "followPhoneRotation(this);" in order:
+    raise SystemExit("FAILED: root content screens must inherit orientation without duplicate orientation calls")
 
 # Android resolves res/anim-land automatically when the current display configuration is Landscape.
 for folder in ("anim", "anim-land"):
