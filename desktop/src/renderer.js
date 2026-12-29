@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-let state = { accounts: [], pages: [], openWindows: 0, queued: 0, running: false };
+let state = { accounts: [], pages: [], openWindows: 0, queued: 0, running: false, capacity: 1 };
 let toastTimer;
 function toast(message) {
   const el = $('#toast'); el.textContent = message; el.classList.add('show');
@@ -30,7 +30,7 @@ function renderPages() {
   }).join('');
 }
 function renderState(info) {
-  state.openWindows = info.openWindows || 0; state.queued = info.queued || 0; state.running = !!info.running;
+  state.openWindows = info.openWindows || 0; state.queued = info.queued || 0; state.running = !!info.running; state.capacity = info.capacity || state.capacity || 1;\n  const capacityLabel = $('#capacity-label'); if (capacityLabel) capacityLabel.textContent = 'Safe PC limit: ' + state.capacity;\n  const countInput = $('#run-count'); if (countInput) countInput.max = String(state.capacity);
   $('#open-count').textContent = state.openWindows; $('#queue-count').textContent = state.queued;
   $('#windows-open-alt').textContent = state.openWindows; $('#windows-queued-alt').textContent = state.queued;
   $('#run-status').textContent = state.running ? 'Running · queue active' : 'Idle';
@@ -77,7 +77,7 @@ $('#run-start').addEventListener('click', async () => {
   try { const result = await window.farming.startRun({ urls, concurrency: Number($('#run-count').value), delayMs: Number($('#run-delay').value) }); toast('Run started. ' + result.queued + ' links added to queue.'); renderState(await window.farming.windowState()); }
   catch (error) { toast(error.message); }
 });
-$('#run-stop').addEventListener('click', async () => { await window.farming.stopRun(); renderState(await window.farming.windowState()); toast('Queue stopped. Existing windows remain open.'); });
+$('#run-stop').addEventListener('click', async () => { await window.farming.stopRun(); renderState(await window.farming.windowState()); toast('Queue stopped. Existing windows remain open.'); });\n$('#run-auto').addEventListener('change', () => { $('#run-count').disabled = $('#run-auto').checked; });\n$('#arrange-windows').addEventListener('click', async () => { await window.farming.arrangeWindows(); toast('Windows arranged to fit the display.'); });
 $('#quick-open').addEventListener('click', async () => {
   try { await window.farming.openUrl($('#quick-url').value); $('#quick-url').value = ''; }
   catch (error) { toast(error.message); }
