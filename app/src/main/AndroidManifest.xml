@@ -92,7 +92,6 @@
             android:name="app.androidfarming.MainActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
             android:screenOrientation="behind"/>
         <activity
             android:name="app.androidfarming.BrowserActivity1"
