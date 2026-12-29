@@ -1,3 +1,8 @@
+# 1.10.431 (versionCode 469)
+- Make SplashActivity the single orientation owner; Order Page and Accounts/Pages navigation inherit the established task orientation to prevent a portrait flash before Landscape content appears.
+- Remove the Check for updates row from the navigation drawer; manual update checks remain in App Profile.
+- Add regression checks for inherited orientation across root navigation screens.
+
 # Android Farming: changelog
 
 ## 1.10.430
