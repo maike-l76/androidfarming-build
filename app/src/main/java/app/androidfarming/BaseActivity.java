@@ -198,11 +198,8 @@ public abstract class BaseActivity extends Activity {
         // (installer, chooser, permission settings) keep their native Android animation.
         if (getParent() == null && intent != null && intent.getComponent() != null
                 && getPackageName().equals(intent.getComponent().getPackageName())) {
-            if (Prefs.landscape(this)) {
-                overridePendingTransition(R.anim.landscape_nav_enter, R.anim.landscape_nav_exit);
-            } else {
-                overridePendingTransition(R.anim.nav_enter, R.anim.nav_exit);
-            }
+            // Android selects the matching res/anim-land version automatically in Landscape.
+            overridePendingTransition(R.anim.nav_enter, R.anim.nav_exit);
         }
     }
 
@@ -211,11 +208,8 @@ public abstract class BaseActivity extends Activity {
     public void finish() {
         super.finish();
         if (getParent() == null) {
-            if (Prefs.landscape(this)) {
-                overridePendingTransition(R.anim.landscape_nav_pop_enter, R.anim.landscape_nav_pop_exit);
-            } else {
-                overridePendingTransition(R.anim.nav_pop_enter, R.anim.nav_pop_exit);
-            }
+            // Android selects the matching res/anim-land version automatically in Landscape.
+            overridePendingTransition(R.anim.nav_pop_enter, R.anim.nav_pop_exit);
         }
     }
 
