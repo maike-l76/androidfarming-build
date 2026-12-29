@@ -1,13 +1,13 @@
 # Android Farming: architecture guide
 
-This guide maps the app's code by sector so a new developer can find the right file quickly. It describes the current code, not a plan. Source lives in `app/src/main/java/app/androidfarming/` (package `app.androidfarming`, about 113 files, about 28,000 lines). The package split has started: the updater is in `app.androidfarming.update`. Other sectors are still in the main package and will move one at a time.
+This guide maps the app's code by sector so a new developer can find the right file quickly. It describes the current code, not a plan. Source lives in `app/src/main/java/app/androidfarming/` (package app.androidfarming, with supporting authenticator, backup, notifications and update packages). The package split has started: the updater is in `app.androidfarming.update`. Other sectors are still in the main package and will move one at a time.
 
 ## Ground rules
 
-- **UI is built in code.** Screens are Java views, not XML layouts. Shared visual pieces live in `Ui`, `CardUi`, `GroupUi`, `Motion`, `Haptics`, `LoadingView` and `PhoneFrame`.
-- **All network traffic is inside the Android WebView.** The app does not call Facebook's API. Each account has its own WebView cookie jar (see *Sessions*).
-- **Persistent data** lives in `SharedPreferences` through small `*Store` classes. Secrets (passwords, TOTP seeds, cookies) go through `SecureStore`.
-- **Shim classes are intentional.** `PopupService1..20`, `BrowserActivity1..16` and the matching `AndroidManifest.xml` entries exist so that each floating window or browser window gets its own Android component slot. They look like duplicates but must not be merged.
+- **UI is built in code.** Screens are Java views, not XML layouts. Shared visual pieces live in `Ui`, `CardUi`, `GroupUi`, `Haptics`, `LoadingView`, `PhoneFrame` and `Navigation`.
+- **Facebook/site interaction runs inside Android WebView.** The app does not call Facebook's API. Update metadata, Google Drive backup and other app infrastructure use separate native HTTPS clients.
+- **Persistent data** uses encrypted account files, SharedPreferences metadata and dedicated stores. Passwords, TOTP seeds and session snapshots are protected by `SecureStore`/Android Keystore.
+- **Slot shims are intentional.** `PopupService1..20` and `BrowserActivity1..16` plus their Manifest entries bind window slots to distinct Android components/processes. Keep these small adapters: collapsing them into one component would change process/task isolation. Generated `.gradle/` and `app/build/` outputs are not source and are excluded by `.gitignore`.
 - **Build and release:** GitHub Actions builds a signed APK on each push to `main` and publishes `AndroidFarming-<version>.apk` to the `dist` branch. The in-app updater reads that branch (see *Updater*). Version numbers are in `app/build.gradle`.
 
 ## Sectors
@@ -17,14 +17,13 @@ This guide maps the app's code by sector so a new developer can find the right f
 | File | Role |
 |---|---|
 | `App.java` | Application class: process-wide setup. |
-| `SplashActivity.java` | Applies the saved display mode before the Order Page first frame, then opens the landing screen. |
+| `SplashActivity.java` | Single application-start orientation owner: applies the saved display mode before launching Order Page. |
 | `OnboardingActivity.java` | First-run setup; returns to Order Page. |
-| `OrderPageActivity.java` | Root orientation owner and first screen in the saved Normal or Landscape app mode: responsive order form; Start hands work to the dedicated Landscape run workspace. |
-| `MainActivity.java` | Second orientation owner and shared navigation host for Accounts and Pages, with the app drawer and Normal / Landscape mode picker. |
+| `OrderPageActivity.java` | Landing screen after Splash; inherits the established orientation and hosts the responsive order form. Start hands work to the dedicated Landscape run workspace. |
+| `MainActivity.java` | Shared navigation host for Accounts and Pages; inherits the established orientation and owns the app drawer/mode picker. |
 | `Navigation.java` | Shared drawer entry, orientation-inheriting destination routing, mode-specific transitions and Landscape side rail. |
 | `AppProfileActivity.java` | Application version, package, install, device and Android details. |
 | `DesktopActivity.java` | Internal Landscape run workspace: run dock and account/page floating windows. |
-| `ModeSwitch.java` | Legacy orientation helper for the Landscape run workspace. |
 | `BaseActivity.java` | Parent of most activities: locale refresh, system bars, `NetGuard` attach. |
 | `NetGuard.java` | Full-screen "No internet connection" overlay; blocks taps while offline. |
 | `LocaleHelper.java` | Language switching. |
@@ -40,7 +39,7 @@ This guide maps the app's code by sector so a new developer can find the right f
 | `AccountCheckService.java` | Performs one account check in the background. |
 | `AccountCheckReceiver.java` | Alarm receiver that starts the check. |
 | `AccountTransfer.java` | Export and import of selected accounts. |
-| `AccountWebActivity.java` | Opens one account in its own WebView window. |
+| `AccountWebActivity.java` | Embedded WebView Activity for one persistent DesktopActivity window slot. |
 | `GroupUi.java` | Group headers and grouped rows in lists. |
 | `Servers.java` | Server and safe-area rules: `isServer`, `isSafe`, `isDisabled`, filters, `PAGE_LIMIT` (15). |
 | `WorkPlaceStore.java` | Work-place (group of accounts) storage. |
@@ -59,14 +58,14 @@ This guide maps the app's code by sector so a new developer can find the right f
 
 | File | Role |
 |---|---|
-| `OrderPanelView.java` | The New order form (Computer section) and the order history (Restart, Remove followers). |
-| `HistoryActivity.java` | Order history screen, opened from the logo menu. |
+| `OrderPanelView.java` | Shared Order Page form, source selection and run/history controls. |
+| `HistoryActivity.java` | Order history screen, opened from the navigation drawer. |
 | `RunStore.java` | Run state: start, finish, `forgetFollow`. |
 | `BatchGate.java` | Limits how many windows run at once. |
 | `FollowSpeed.java` | Timing of follow steps. |
 | `OrderHistory.java`, `HistoryExport.java` | Order history and its PDF/Excel report. |
 | `Popups.java` | Opens and closes floating follow windows; `floatingOwners`, `closeAll`. |
-| `PopupService.java` | The floating follow window. Holds the injected scripts `ACTION_SCRIPT` (follow) and `UNFOLLOW_SCRIPT`, which talk to Java through the `AFField` bridge. |
+| `PopupService.java` | WindowManager overlay browser for the account-list floating workflow. It owns shared follow/unfollow script builders also used by embedded run windows. |
 | `PopupService1..20.java` | Slot shims. Required; see *Ground rules*. |
 | `FloatPanelService.java`, `FloatState.java`, `WindowToggle.java` | Floating control panel and window state. |
 | `ProgressLine.java` | Run progress bar. |
@@ -122,7 +121,7 @@ Rule: a session is saved only if it belongs to the same user and is not weaker t
 
 | File | Role |
 |---|---|
-| `SettingsActivity.java` | Settings: Drive, backup, updates (About → Check for updates), account check, language. |
+| `SettingsActivity.java` | Settings: Drive backup/restore, account check, display mode, cache and diagnostics. Update check is in Application Profile. |
 | `Prefs.java` | Typed access to simple preferences. |
 | `Dialogs.java`, `Prompt.java` | Shared dialogs and choice prompts. |
 | `Haptics.java` | Vibration feedback. |
@@ -135,7 +134,6 @@ Rule: a session is saved only if it belongs to the same user and is not weaker t
 | `CardUi.java` | Account and page cards. |
 | `AvatarView.java` | Round avatar with initial. |
 | `LoadingView.java` | "Connecting to server" loader (text only). |
-| `Motion.java` | Shared animations. |
 | `ReadableWidthFrame.java` | Keeps content at a readable width on tablets. |
 
 ## Where to start
