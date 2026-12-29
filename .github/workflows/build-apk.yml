@@ -27,6 +27,9 @@ jobs:
       - name: Verify account-only and page-only Repair lists
         run: python3 scripts/verify-repair-separation.py
 
+      - name: Verify window concurrency and release-build fallback
+        run: python3 scripts/verify-window-capacity.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -41,42 +44,81 @@ jobs:
         run: echo "name=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> "$GITHUB_OUTPUT"
 
       - name: Prepare external release keystore
+        id: signing
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           RELEASE_KEY_ALIAS_VALUE: ${{ secrets.RELEASE_KEY_ALIAS }}
+        shell: bash
         run: |
-          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 is required. Release signing keys must come from GitHub Actions secrets, never Git history."
-            exit 1
+          release_ready=false
+          mode=unsigned
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ]; then
+            echo "::warning::Release signing secrets are incomplete. Building an unsigned Release APK for compile validation only."
+          else
+            KEYSTORE="$RUNNER_TEMP/release.keystore"
+            INFO="$RUNNER_TEMP/release-keystore-info.txt"
+            if printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE" && test -s "$KEYSTORE" \
+              && keytool -list -v -keystore "$KEYSTORE" -storepass "$RELEASE_STORE_PASSWORD" > "$INFO" 2>&1; then
+              RELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS_VALUE"
+              if [ -z "$RELEASE_KEY_ALIAS" ]; then
+                RELEASE_KEY_ALIAS=$(awk '/Alias name:/{name=$0; sub(/^.*Alias name: /,"",name)} /Entry type: PrivateKeyEntry/{print name; exit}' "$INFO")
+              fi
+              if [ -n "$RELEASE_KEY_ALIAS" ] \
+                && keytool -list -v -keystore "$KEYSTORE" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" > "$RUNNER_TEMP/release-key-entry.txt" 2>&1 \
+                && grep -q "PrivateKeyEntry" "$RUNNER_TEMP/release-key-entry.txt"; then
+                RELEASE_STORE_TYPE=$(sed -n 's/^Keystore type: //p' "$INFO" | head -n 1 | tr -d '\r')
+                RELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-$RELEASE_STORE_PASSWORD}"
+                echo "RELEASE_STORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
+                echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD" >> "$GITHUB_ENV"
+                echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
+                echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+                echo "RELEASE_STORE_TYPE=$RELEASE_STORE_TYPE" >> "$GITHUB_ENV"
+                echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
+                release_ready=true
+                mode=signed
+              else
+                echo "::warning::The configured release keystore has no usable private-key alias. Building unsigned for compile validation only."
+              fi
+            else
+              echo "::warning::The configured release keystore could not be decoded or opened. Building unsigned for compile validation only."
+            fi
           fi
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
-          test -s "$RUNNER_TEMP/release.keystore" || (echo "::error::Decoded release keystore is empty" && exit 1)
-          test -n "$RELEASE_STORE_PASSWORD" || (echo "RELEASE_STORE_PASSWORD secret is missing" && exit 1)
-          if [ -z "$RELEASE_KEY_PASSWORD" ]; then
-            echo "::notice::RELEASE_KEY_PASSWORD is missing; using the store password as the key password."
-            RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
+          echo "release_ready=$release_ready" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$release_ready" != "true" ]; then
+            echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
           fi
-          echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
-          RELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS_VALUE:-androidfarming_release}"
-          echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
-          keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass "$RELEASE_STORE_PASSWORD" >/dev/null
-          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-          echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
 
-      - name: Build signed, minified release APK
-        env:
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      - name: Build Release APK
         run: gradle assembleRelease --stacktrace
+
+      - name: Verify APK output
+        id: apk
+        env:
+          RELEASE_READY: ${{ steps.signing.outputs.release_ready }}
+        run: |
+          if [ "$RELEASE_READY" = "true" ]; then
+            APK="app/build/outputs/apk/release/app-release.apk"
+            test -s "$APK"
+            echo "A signed Release APK was produced."
+          else
+            APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+            test -s "$APK"
+            echo "::warning::This APK is unsigned and cannot update an installed signed copy. It is only a compile/QA artifact."
+          fi
+          sha256sum "$APK"
+          echo "apk_path=$APK" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AndroidFarming-${{ steps.ver.outputs.name }}-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: AndroidFarming-${{ steps.ver.outputs.name }}-${{ steps.signing.outputs.mode }}-apk
+          path: ${{ steps.apk.outputs.apk_path }}
+          if-no-files-found: error
 
       - name: Publish APK to dist branch
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && env.SIGNED_RELEASE == 'true'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.signing.outputs.release_ready == 'true'
         run: |
           mkdir -p /tmp/out
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/AndroidFarming-${{ steps.ver.outputs.name }}.apk

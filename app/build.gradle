@@ -10,8 +10,8 @@ android {
         applicationId 'app.androidfarming'
         minSdk 28
         targetSdk 34
-        versionCode 470
-        versionName '1.10.432'
+        versionCode 471
+        versionName '1.10.433'
     }
 
     // Fixed signing keys (same SHA-1 on every build), so new builds install over the old app
@@ -26,7 +26,10 @@ android {
                 storePassword System.getenv('RELEASE_STORE_PASSWORD')
                 keyAlias System.getenv('RELEASE_KEY_ALIAS')
                 keyPassword System.getenv('RELEASE_KEY_PASSWORD')
-                storeType 'pkcs12'
+                def releaseStoreType = System.getenv('RELEASE_STORE_TYPE')
+                if (releaseStoreType) {
+                    storeType releaseStoreType
+                }
             }
         }
     }

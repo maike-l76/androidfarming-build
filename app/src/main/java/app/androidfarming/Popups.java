@@ -101,24 +101,29 @@ final class Popups {
     private static final long WINDOW_MB = 170L;
 
     /**
-     * A WebView window needs both memory and enough physical screen area to remain usable.
-     * Phones are deliberately limited to two visible windows; larger displays may use up to four.
-     * Remaining pages stay queued and take a slot when a visible window closes.
+     * A WebView window needs both memory and enough screen area to remain usable.
+     * Phones may use up to six visible windows and larger displays up to eight.
+     * Live available memory is checked before opening each window; low-RAM devices
+     * stay capped at two, and pages beyond the current limit remain queued.
      */
     static int capacity(Context context) {
-        int screenLimit = 2;
+        int screenLimit = 6;
         try {
             android.content.res.Configuration config = context.getResources().getConfiguration();
             if (config.smallestScreenWidthDp >= 600) {
-                screenLimit = 4;
+                screenLimit = 8;
             }
 
             ActivityManager am = (ActivityManager) context.getSystemService("activity");
+            if (am == null) {
+                return 2;
+            }
             ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
             am.getMemoryInfo(info);
             long totalMb = info.totalMem / (1024L * 1024L);
             long availableMb = info.availMem / (1024L * 1024L);
             int byRam = (int) Math.max(1L, totalMb / WINDOW_MB);
+            // Reserve about 512 MB of currently available RAM per additional WebView.
             int byAvailable = (int) Math.max(1L, availableMb / 512L);
             if (am.isLowRamDevice()) {
                 screenLimit = Math.min(screenLimit, 2);

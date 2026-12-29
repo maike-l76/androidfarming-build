@@ -64,8 +64,16 @@ for path in (ROOT / "app/src/main").rglob("*.java"):
     if "ModeSwitch" in path.read_text(encoding="utf-8", errors="replace"):
         fail("removed ModeSwitch referenced by " + str(path))
 
-# The release key is a required secret; never recover private signing material from Git history.
-if "git show c41b6fb" in workflow or "RELEASE_KEYSTORE_BASE64 is required" not in workflow:
-    fail("release workflow must require the signing key from GitHub Actions secrets")
+# Release signing always uses external secrets; an unsigned build is QA-only and must never reach dist.
+if "git show c41b6fb" in workflow:
+    fail("release workflow must never recover signing material from Git history")
+if "RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}" not in workflow:
+    fail("release workflow must read the keystore from GitHub Actions secrets")
+if "RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}" not in workflow:
+    fail("release workflow must read the store password from GitHub Actions secrets")
+if "app-release-unsigned.apk" not in workflow or "mode=unsigned" not in workflow:
+    fail("missing-signing-key builds must be labelled unsigned for QA")
+if "steps.signing.outputs.release_ready == 'true'" not in workflow:
+    fail("only a verified signed build may be published to dist")
 
 print("Project cleanup, updater ownership, required process slots and signing-key policy passed.")
