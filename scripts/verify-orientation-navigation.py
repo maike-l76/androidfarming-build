@@ -47,6 +47,8 @@ main = (ROOT / "java/app/androidfarming/MainActivity.java").read_text(encoding="
 order = (ROOT / "java/app/androidfarming/OrderPageActivity.java").read_text(encoding="utf-8")
 settings = (ROOT / "java/app/androidfarming/SettingsActivity.java").read_text(encoding="utf-8")
 navigation = (ROOT / "java/app/androidfarming/Navigation.java").read_text(encoding="utf-8")
+browser = (ROOT / "java/app/androidfarming/BrowserActivity.java").read_text(encoding="utf-8")
+profile = (ROOT / "java/app/androidfarming/AppProfileActivity.java").read_text(encoding="utf-8")
 
 # A manifest-behind child must not issue a second portrait/landscape request in onCreate/onResume.
 follow_start = base.find("public static void followPhoneRotation")
@@ -85,5 +87,13 @@ for folder in ("anim", "anim-land"):
 
 if "R.anim.nav_enter" not in base or "R.anim.nav_pop_enter" not in base:
     raise SystemExit("FAILED: BaseActivity must use resource-qualified shared enter/return transitions")
+
+# Landscape browser headers omit the redundant three-dot menu; Normal mode retains it.
+if "Prefs.landscape(this) ? View.GONE : View.VISIBLE" not in browser:
+    raise SystemExit("FAILED: Landscape browser header must hide its three-dot menu")
+if "Check for updates" not in profile:
+    raise SystemExit("FAILED: App Profile must retain the manual update check")
+if "Update entry: shows the newer version" in main:
+    raise SystemExit("FAILED: navigation drawer must not contain a manual update entry")
 
 print("Orientation ownership, child inheritance, mode switching and Normal/Landscape transition checks passed.")
