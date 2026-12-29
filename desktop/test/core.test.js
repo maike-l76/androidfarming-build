@@ -26,7 +26,11 @@ test('clamps concurrency and delay to supported ranges', () => {
   assert.equal(result.concurrency, 64);
   assert.equal(result.delayMs, 250);
 });
-test('supports a large user-selected window count up to the safety ceiling', () => {\n  const result = normalizeRun(['https://example.com'], 48, 1000);\n  assert.equal(result.concurrency, 48);\n});\ntest('rejects an empty run', () => { assert.throws(() => normalizeRun([], 2, 1000)); });
+test('supports a large user-selected window count up to the safety ceiling', () => {
+  const result = normalizeRun(['https://example.com'], 48, 1000);
+  assert.equal(result.concurrency, 48);
+});
+test('rejects an empty run', () => { assert.throws(() => normalizeRun([], 2, 1000)); });
 test('uses independent persistent account partitions', () => {
   const partition = id => 'persist:af-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
   assert.notEqual(partition(crypto.randomUUID()), partition(crypto.randomUUID()));
