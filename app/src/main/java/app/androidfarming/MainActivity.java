@@ -117,7 +117,6 @@ public class MainActivity extends BaseActivity {
 
     @Override // app.androidfarming.BaseActivity, android.app.Activity
     public void onCreate(Bundle bundle) {
-        followPhoneRotation(this);
         super.onCreate(bundle);
         AuthenticatorActivity.migrateAccountKeys(this);
         this.store = AccountStore.get(this);
