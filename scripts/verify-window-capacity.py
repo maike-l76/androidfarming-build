@@ -18,6 +18,6 @@ assert "boolean ready = validLink && pageValid && windowValid && withinDeviceLim
 assert "windowCountValue > deviceLimit" in order, "Start must re-check available capacity."
 assert "gradle assembleRelease --stacktrace" in workflow, "The workflow must compile the Release variant even without signing secrets."
 assert "release_ready" in workflow and "app-release-unsigned.apk" in workflow, "Unsigned CI builds must still provide a diagnostic artifact."
-assert "versionCode 472" in gradle and "versionName '1.10.434'" in gradle, "Version must be incremented for the functional fix."
+assert "versionCode 473" in gradle and "versionName '1.10.435'" in gradle, "Version must be incremented for the functional fix."
 
 print("Window concurrency policy, Order Page validation and unsigned CI build checks passed.")
