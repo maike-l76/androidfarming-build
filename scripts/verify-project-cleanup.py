@@ -18,6 +18,8 @@ order = (JAVA / "OrderPageActivity.java").read_text(encoding="utf-8")
 profile = (JAVA / "AppProfileActivity.java").read_text(encoding="utf-8")
 desktop = (JAVA / "DesktopActivity.java").read_text(encoding="utf-8")
 workflow = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+updater = (JAVA / "update/AppUpdate.java").read_text(encoding="utf-8")
+gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
 ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
 
 # Automatic update discovery belongs to the landing screen; manual update belongs to Profile.
@@ -64,6 +66,12 @@ for path in (ROOT / "app/src/main").rglob("*.java"):
     if "ModeSwitch" in path.read_text(encoding="utf-8", errors="replace"):
         fail("removed ModeSwitch referenced by " + str(path))
 
+# The published update feed must be refreshed even when GitHub's raw-content CDN cached an older manifest.
+if "version.txt?check=" not in updater or "con.setUseCaches(false)" not in updater:
+    fail("manual update checks must bypass cached version.txt responses")
+if 'versionCode 472' not in gradle or "versionName '1.10.434'" not in gradle:
+    fail("release must advance beyond the currently installed 1.10.431 / versionCode 469")
+
 # Release signing always uses external secrets; an unsigned build is QA-only and must never reach dist.
 if "git show c41b6fb" in workflow:
     fail("release workflow must never recover signing material from Git history")
@@ -75,5 +83,9 @@ if "app-release-unsigned.apk" not in workflow or "mode=unsigned" not in workflow
     fail("missing-signing-key builds must be labelled unsigned for QA")
 if "steps.signing.outputs.release_ready == 'true'" not in workflow:
     fail("only a verified signed build may be published to dist")
+if "1fec2b8683c4e64fe48c5ee4bc901b1e2c0e1d3b" not in workflow:
+    fail("release workflow must enforce the original app signing certificate")
+if "Require the original release signer before production distribution" not in workflow:
+    fail("main-branch update builds must stop when the original signer is unavailable")
 
 print("Project cleanup, updater ownership, required process slots and signing-key policy passed.")

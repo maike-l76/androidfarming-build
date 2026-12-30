@@ -32,6 +32,9 @@ No passwords are written here. They live only in GitHub Actions secrets and must
 
 ## 3. Verifying the APK signature (do this every time)
 
+The current in-app update feed compares against the version in `dist/version.txt`. Manual checks request a cache-busted manifest URL and explicitly disable HTTP caching. A release is offered only after the version manifest and APK digest are published together.
+
+
 Read the v2 signing block and check the certificate SHA-1 (the script is in `docs/verify_apk_sig.py`).
 Expected value: `1F:EC:2B:86:…:0E:1D:3B`. If it differs, do not send the APK.
 
@@ -42,6 +45,7 @@ Expected value: `1F:EC:2B:86:…:0E:1D:3B`. If it differs, do not send the APK.
 - Configure `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD`, and `RELEASE_KEY_ALIAS` as GitHub Actions secrets.
 - The workflow decodes the keystore outside the repository and sets `RELEASE_STORE_FILE` only for that build.
 - Before rotating the signing key, create a signed upgrade key lineage so existing installs can update.
+- Main-branch distribution builds now stop unless the configured key contains the original release certificate SHA-1 above. Do not substitute the debug key.
 
 ## 5. Known pitfalls (avoid repeating these)
 

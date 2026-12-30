@@ -122,10 +122,17 @@ public final class AppUpdate {
         HttpURLConnection con = null;
         try {
             String base = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
-            con = (HttpURLConnection) new URL(base + "version.txt").openConnection();
+            // GitHub's raw-content CDN may briefly cache a force-pushed dist manifest.
+            // A unique query plus explicit no-cache headers makes every manual check see
+            // the currently published version instead of an older cached version.txt.
+            con = (HttpURLConnection) new URL(base + "version.txt?check=" + System.currentTimeMillis()).openConnection();
+            con.setUseCaches(false);
             con.setConnectTimeout(10000);
             con.setReadTimeout(10000);
             con.setInstanceFollowRedirects(false);
+            con.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0");
+            con.setRequestProperty("Pragma", "no-cache");
+            con.setRequestProperty("Accept", "text/plain");
             if (con.getResponseCode() != 200) return null;
             String[] lines = read(con.getInputStream()).trim().split("\\r?\\n");
             if (lines.length < 2) return null;
