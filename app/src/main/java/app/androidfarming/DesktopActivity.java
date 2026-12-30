@@ -37,8 +37,8 @@ public class DesktopActivity extends BaseActivity {
     private static final float CARD_W_RATIO = 9f;
     private static final float CARD_H_RATIO = 16f;
     /** Window buttons: the icon chip and the slot it sits in (dp). Small and even, so they stay tidy on any window size. */
-    private static final int WIN_BUTTON_DP = 40;
-    private static final int WIN_SLOT_DP = 30;
+    private static final int WIN_BUTTON_DP = 30;
+    private static final int WIN_SLOT_DP = 25;
 
     @Override
     protected int readableMaxDp() {
@@ -578,6 +578,12 @@ public class DesktopActivity extends BaseActivity {
         hideReport();
         this.reportPending = false;
         runRows.clear();
+        // The run workspace owns Landscape orientation. Once its report is dismissed,
+        // leave the workspace so the underlying app screen immediately regains its saved mode.
+        if (this.activeLinkId == null && runWindowCount() == 0) {
+            finish();
+            return;
+        }
         refreshTaskbar();
         this.orderForm.activate();
     }
@@ -1764,10 +1770,10 @@ public class DesktopActivity extends BaseActivity {
         float density = getResources().getDisplayMetrics().density;
         float widthDp = windowWidth / density;
         float heightDp = windowHeight / density;
-        float scale = Math.max(0.42f, Math.min(1.18f,
-                Math.min(widthDp / 155.0f, heightDp / 190.0f)));
-        float textSize = Math.max(6.2f, Math.min(12.0f, 10.0f * scale));
-        int height = Ui.dp(this, Math.max(12.0f, Math.min(22.0f, 18.0f * scale)));
+        float scale = Math.max(0.36f, Math.min(1.0f,
+                Math.min(widthDp / 175.0f, heightDp / 205.0f)));
+        float textSize = Math.max(5.8f, Math.min(9.0f, 8.2f * scale));
+        int height = Ui.dp(this, Math.max(11.0f, Math.min(19.0f, 16.0f * scale)));
         int horizontal = Ui.dp(this, Math.max(2.0f, 4.0f * scale));
         int inset = Ui.dp(this, Math.max(2.0f, 4.0f * scale));
         int maxWidth = Math.max(Ui.dp(this, 32.0f), windowWidth - inset * 2);
@@ -1789,12 +1795,12 @@ public class DesktopActivity extends BaseActivity {
         float density = getResources().getDisplayMetrics().density;
         float widthDp = windowWidth / density;
         float heightDp = windowHeight / density;
-        float scale = Math.max(0.42f, Math.min(1.18f,
-                Math.min(widthDp / 155.0f, heightDp / 190.0f)));
-        int available = Math.max(Ui.dp(this, 12.0f), windowWidth - Ui.dp(this, 6.0f));
-        int preferred = Ui.dp(this, 34.0f * scale);
-        int fitWidth = Math.max(Ui.dp(this, 12.0f), available / (slots + 1));
-        int unit = Math.max(Ui.dp(this, 12.0f), Math.min(preferred, fitWidth));
+        float scale = Math.max(0.36f, Math.min(1.0f,
+                Math.min(widthDp / 175.0f, heightDp / 205.0f)));
+        int available = Math.max(Ui.dp(this, 10.0f), windowWidth - Ui.dp(this, 6.0f));
+        int preferred = Ui.dp(this, 27.0f * scale);
+        int fitWidth = Math.max(Ui.dp(this, 10.0f), available / (slots + 1));
+        int unit = Math.max(Ui.dp(this, 10.0f), Math.min(preferred, fitWidth));
         int gap = Math.max(Ui.dp(this, 1.0f), Math.min(Ui.dp(this, 2.5f), unit / 12));
         int pad = Math.max(Ui.dp(this, 2.0f), unit / 4);
         int radius = Math.max(Ui.dp(this, 4.0f), unit / 3);
@@ -1825,7 +1831,7 @@ public class DesktopActivity extends BaseActivity {
             pill.setMargins(0, 0, gap * 2, gap * 2);
             bar.setLayoutParams(pill);
         }
-        bar.setBackground(Ui.shape(android.graphics.Color.argb(205, 10, 14, 22),
+        bar.setBackground(Ui.shape(android.graphics.Color.argb(226, 25, 31, 40),
                 Math.max(Ui.dp(this, 5.0f), unit / 2)));
         bar.setPadding(0, 0, 0, 0);
     }
@@ -1838,9 +1844,9 @@ public class DesktopActivity extends BaseActivity {
         button.setTag(Boolean.valueOf(danger));
         button.setImageTintList(ColorStateList.valueOf(Ui.color(this, danger ? R.color.on_primary : R.color.text)));
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int pad = Ui.dp(this, 9.0f);
+        int pad = Ui.dp(this, 6.0f);
         button.setPadding(pad, pad, pad, pad);
-        button.setBackground(Ui.shape(Ui.color(this, danger ? R.color.danger : R.color.chip), Ui.dp(this, 10.0f)));
+        button.setBackground(Ui.shape(Ui.color(this, danger ? R.color.danger : R.color.chip), Ui.dp(this, 8.0f)));
         button.setClickable(true);
         button.setOnClickListener(listener);
         pressFeedback(button);
