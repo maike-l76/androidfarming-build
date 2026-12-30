@@ -104,4 +104,17 @@ if main_activity_node is None or ANDROID + "configChanges" in main_activity_node
 if "Update entry: shows the newer version" in main:
     raise SystemExit("FAILED: navigation drawer must not contain a manual update entry")
 
+# The landscape run workspace must return to the underlying app mode when its report is dismissed.
+desktop_source = (ROOT / "java/app/androidfarming/DesktopActivity.java").read_text(encoding="utf-8")
+close_report_start = desktop_source.find("private void closeReport()")
+close_report_end = desktop_source.find("private void renderReport()", close_report_start)
+if close_report_start < 0 or close_report_end < 0:
+    raise SystemExit("FAILED: DesktopActivity.closeReport is missing")
+if "finish();" not in desktop_source[close_report_start:close_report_end]:
+    raise SystemExit("FAILED: closing the completed run report must exit the Landscape workspace")
+if "private static final int WIN_BUTTON_DP = 30;" not in desktop_source:
+    raise SystemExit("FAILED: compact floating-window controls are missing")
+if "private static final int WIN_SLOT_DP = 25;" not in desktop_source:
+    raise SystemExit("FAILED: compact floating-window control slots are missing")
+
 print("Orientation ownership, child inheritance, mode switching and Normal/Landscape transition checks passed.")
