@@ -1,3 +1,8 @@
+# 1.10.434 (versionCode 472)
+- Advance beyond the installed 1.10.431 / versionCode 469 so the next published APK is offered as an update.
+- Force the in-app update check to bypass cached GitHub raw-content manifest responses, so Application Profile reads the latest published version.txt.
+- Require the original release signing certificate before any main-branch APK can be distributed; incompatible or missing signing material cannot update dist.
+
 # 1.10.432 (versionCode 470)
 - Remove 2,606 tracked Gradle/Android generated build files, delete machine-specific local.properties and add a root .gitignore.
 - Remove dead duplicate updater code from MainActivity; keep one six-hour throttled automatic check on Order Page and manual checks in Application Profile.
