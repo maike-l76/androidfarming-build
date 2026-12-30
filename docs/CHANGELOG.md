@@ -1,3 +1,6 @@
+# 1.10.435 (versionCode 473)
+- Publish the next signed update after the release signing secrets are configured; no functional change from 1.10.434.
+
 # 1.10.434 (versionCode 472)
 - Advance beyond the installed 1.10.431 / versionCode 469 so the next published APK is offered as an update.
 - Force the in-app update check to bypass cached GitHub raw-content manifest responses, so Application Profile reads the latest published version.txt.
