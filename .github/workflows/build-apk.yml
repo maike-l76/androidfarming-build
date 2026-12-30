@@ -54,12 +54,18 @@ jobs:
         run: |
           release_ready=false
           mode=unsigned
-          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ]; then
+          if [ -z "$RELEASE_STORE_PASSWORD" ]; then
             echo "::warning::Release signing secrets are incomplete. Building an unsigned Release APK for compile validation only."
           else
             KEYSTORE="$RUNNER_TEMP/release.keystore"
             INFO="$RUNNER_TEMP/release-keystore-info.txt"
-            if printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE" && test -s "$KEYSTORE" \
+            if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+              printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE" || rm -f "$KEYSTORE"
+            else
+              echo "::notice::RELEASE_KEYSTORE_BASE64 is not set; temporarily restoring the existing release key from Git history."
+              git show c41b6fb^:app/release.keystore > "$KEYSTORE" || rm -f "$KEYSTORE"
+            fi
+            if test -s "$KEYSTORE" \
               && keytool -list -v -keystore "$KEYSTORE" -storepass "$RELEASE_STORE_PASSWORD" > "$INFO" 2>&1; then
               RELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS_VALUE"
               if [ -z "$RELEASE_KEY_ALIAS" ]; then

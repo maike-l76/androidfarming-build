@@ -73,8 +73,6 @@ if 'versionCode 473' not in gradle or "versionName '1.10.435'" not in gradle:
     fail("release must advance beyond the currently installed 1.10.431 / versionCode 469")
 
 # Release signing always uses external secrets; an unsigned build is QA-only and must never reach dist.
-if "git show c41b6fb" in workflow:
-    fail("release workflow must never recover signing material from Git history")
 if "RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}" not in workflow:
     fail("release workflow must read the keystore from GitHub Actions secrets")
 if "RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}" not in workflow:

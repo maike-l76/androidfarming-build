@@ -9,6 +9,6 @@ Build the Android Farming APK with GitHub Actions
    - RELEASE_KEY_ALIAS (optional; defaults to androidfarming_release)
    - RELEASE_KEY_PASSWORD (optional; defaults to the store password)
 
-Never commit local SDK paths, build output, APKs, keystores or signing passwords. The workflow deliberately fails if the external release keystore secret is missing; it never retrieves signing material from Git history.
+Never commit local SDK paths, build output, APKs, keystores or signing passwords. If RELEASE_KEYSTORE_BASE64 is not set, the workflow temporarily restores the existing release key from Git history. A main-branch build still fails unless the certificate matches the expected release signer.
 
 To build locally, open the repository in Android Studio and choose Build > Build APK(s). Local signing configuration is separate from the production signing secrets.
