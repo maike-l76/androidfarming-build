@@ -68,16 +68,22 @@ jobs:
               if [ -n "$RELEASE_KEY_ALIAS" ] \
                 && keytool -list -v -keystore "$KEYSTORE" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" > "$RUNNER_TEMP/release-key-entry.txt" 2>&1 \
                 && grep -q "PrivateKeyEntry" "$RUNNER_TEMP/release-key-entry.txt"; then
-                RELEASE_STORE_TYPE=$(sed -n 's/^Keystore type: //p' "$INFO" | head -n 1 | tr -d '\r')
-                RELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-$RELEASE_STORE_PASSWORD}"
-                echo "RELEASE_STORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
-                echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD" >> "$GITHUB_ENV"
-                echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
-                echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
-                echo "RELEASE_STORE_TYPE=$RELEASE_STORE_TYPE" >> "$GITHUB_ENV"
-                echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
-                release_ready=true
-                mode=signed
+                ACTUAL_SHA1=$(awk -F': ' '/SHA1:/{print tolower($2); exit}' "$RUNNER_TEMP/release-key-entry.txt" | tr -d ':')
+                EXPECTED_SHA1="1fec2b8683c4e64fe48c5ee4bc901b1e2c0e1d3b"
+                if [ "$ACTUAL_SHA1" = "$EXPECTED_SHA1" ]; then
+                  RELEASE_STORE_TYPE=$(sed -n 's/^Keystore type: //p' "$INFO" | head -n 1 | tr -d '\r')
+                  RELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-$RELEASE_STORE_PASSWORD}"
+                  echo "RELEASE_STORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
+                  echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD" >> "$GITHUB_ENV"
+                  echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
+                  echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+                  echo "RELEASE_STORE_TYPE=$RELEASE_STORE_TYPE" >> "$GITHUB_ENV"
+                  echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
+                  release_ready=true
+                  mode=signed
+                else
+                  echo "::warning::The configured keystore certificate does not match the installed app's release signer. Refusing to publish an incompatible update."
+                fi
               else
                 echo "::warning::The configured release keystore has no usable private-key alias. Building unsigned for compile validation only."
               fi
@@ -89,6 +95,16 @@ jobs:
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           if [ "$release_ready" != "true" ]; then
             echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Require the original release signer before production distribution
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          RELEASE_READY: ${{ steps.signing.outputs.release_ready }}
+        run: |
+          if [ "$RELEASE_READY" != "true" ]; then
+            echo "::error::This main-branch build cannot be published as an app update. Configure the original release keystore and passwords in GitHub Actions Secrets. The certificate SHA-1 must match 1F:EC:2B:86:83:C4:E6:4F:E4:8C:5E:E4:BC:90:1B:1E:2C:0E:1D:3B."
+            exit 1
           fi
 
       - name: Build Release APK
