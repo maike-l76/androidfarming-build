@@ -30,7 +30,7 @@ assert "settings.setCacheMode(WebSettings.LOAD_DEFAULT);" in account_web
 assert "cookieManager.setAcceptThirdPartyCookies(this.web, true);" in account_web
 assert "this.web.setWebChromeClient(new WebChromeClient()" in account_web
 assert "request.isForMainFrame()" in account_web
-assert "AccountWebActivity.this.networkRetries >= 3" in account_web
+assert "if (this.networkRetries >= 3)" in account_web
 assert "readyPollDelayMs = Math.min(1500L" in account_web
 assert "DesktopActivity.updateRunWindowLoadState" in account_web
 assert "static void updateRunWindowLoadState" in desktop
