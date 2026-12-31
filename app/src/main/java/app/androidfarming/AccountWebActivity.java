@@ -8,7 +8,11 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -41,6 +45,9 @@ public class AccountWebActivity extends Activity {
     private boolean finished;
     /** How many times this window reloaded the page to try the Follow again. */
     private int retries;
+    /** Bounded retries for a main-frame network failure during the initial page load. */
+    private int networkRetries;
+    private String initialUrl;
     private WebView web;
     private FrameLayout container;
     private LoadingView loader;
@@ -132,6 +139,7 @@ public class AccountWebActivity extends Activity {
         // to the available window bounds below; mobile mode remains unchanged in other sections.
         this.desktopPage = true;
         final String url = Links.forMode(rawUrl, this.desktopPage);
+        this.initialUrl = url;
         this.winId = getIntent().getStringExtra("winId");
         this.runGeneration = getIntent().getIntExtra("runGeneration", 0);
         this.run = this.winId != null;
@@ -141,6 +149,12 @@ public class AccountWebActivity extends Activity {
         WebSettings settings = this.web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        // Every run window must fetch the real page and its resources; do not inherit a data-saver block.
+        settings.setLoadsImagesAutomatically(true);
+        settings.setBlockNetworkImage(false);
+        settings.setBlockNetworkLoads(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);
@@ -157,6 +171,9 @@ public class AccountWebActivity extends Activity {
                     + (m.find() ? m.group(1) : "124.0.0.0") + " Safari/537.36");
         }
         // A phone-sized workspace keeps Android's mobile user agent and mobile viewport.
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(this.web, true);
         if (this.run) {
             this.web.addJavascriptInterface(new Bridge(), "AFField");
         }
@@ -189,8 +206,38 @@ public class AccountWebActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String pageUrl) {
+                AccountWebActivity.this.networkRetries = 0;
                 waitUntilReady();
                 fitPage();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request != null && request.isForMainFrame() && !AccountWebActivity.this.gone
+                        && AccountWebActivity.this.networkRetries < 3) {
+                    final String retryUrl = request.getUrl() == null
+                            ? AccountWebActivity.this.initialUrl : request.getUrl().toString();
+                    if (retryUrl != null && BrowserActivity.isNetworkError(error.getErrorCode())) {
+                        final int attempt = ++AccountWebActivity.this.networkRetries;
+                        AccountWebActivity.this.handler.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!AccountWebActivity.this.gone && AccountWebActivity.this.web != null) {
+                                    AccountWebActivity.this.web.loadUrl(retryUrl);
+                                }
+                            }
+                        }, 1000L * attempt);
+                    }
+                }
+            }
+        });
+        this.web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                // Keep the page visible while its resources load; progress is available for diagnostics.
+                if (newProgress >= 100) {
+                    AccountWebActivity.this.fitPage();
+                }
             }
         });
         this.container = new FrameLayout(this);
