@@ -325,8 +325,9 @@ final class OrderPanelView extends ScrollView {
         int windowValue = intOf(windowCount, -1);
         boolean pageValid = pageValue >= 1 && pageValue <= available;
         boolean windowValid = windowValue >= 1 && windowValue <= pageValue;
-        int deviceLimit = simultaneousLimit();
-        boolean withinDeviceLimit = windowValue >= 1 && windowValue <= deviceLimit;
+        int maxSupportedWindows = simultaneousLimit();
+        int recommendedWindows = Popups.capacity(host);
+        boolean withinDeviceLimit = windowValue >= 1 && windowValue <= maxSupportedWindows;
         boolean validLink = singleLink(linksField.getText().toString());
         boolean ready = validLink && pageValid && windowValid && withinDeviceLimit;
         if (pageValid) sourcePages = pageValue;
@@ -336,7 +337,10 @@ final class OrderPanelView extends ScrollView {
                 : !windowValid
                 ? "Enter 1 to " + pageValue + " windows."
                 : !withinDeviceLimit
-                ? "This device can run up to " + deviceLimit + " windows at once right now. Lower the window count."
+                ? "Enter 1 to " + maxSupportedWindows + " windows."
+                : windowValue > recommendedWindows
+                ? windowValue + " windows will open as requested. Estimated comfortable limit: "
+                        + recommendedWindows + "; heavy pages may slow the phone."
                 : windowValue + (windowValue == 1 ? " window will open at once." : " windows will open at once."));
         placeBtn.setEnabled(ready);
         placeBtn.setAlpha(ready ? 1.0f : 0.5f);
@@ -344,9 +348,9 @@ final class OrderPanelView extends ScrollView {
         if (ready) chosenByUser = true;
     }
 
-    /** Uses the same live-memory and screen-size limit as the floating-window scheduler. */
+    /** Hard application limit: the selected number is honoured; RAM capacity is shown as a warning only. */
     private int simultaneousLimit() {
-        return Popups.capacity(host);
+        return DesktopActivity.MAX_RUN_WINDOWS;
     }
 
     private void pasteFromClipboard() {
@@ -375,9 +379,14 @@ final class OrderPanelView extends ScrollView {
     /** The pages a run can open now: signed in and not already used up by this link. */
     private List<Account> runPool(String existingLinkId) {
         List<Account> source = existingLinkId == null ? ownAccounts() : OpenedStore.pending(host, existingLinkId);
+        List<Account> all = AccountStore.get(host).all();
         List<Account> out = new ArrayList<>();
         for (Account a : source) {
-            if (a.signedIn() && !out.contains(a)) {
+            // Count only pages that DesktopActivity can actually start; Repair/disabled pages must
+            // not inflate the displayed available count or leave empty window frames.
+            if (a.plat() == Platform.FACEBOOK && a.signedIn() && !a.flagged
+                    && !AccountStore.lockedOut(all, a) && !MainActivity.pageUnderDisabled(all, a)
+                    && !out.contains(a)) {
                 out.add(a);
             }
         }
@@ -426,11 +435,10 @@ final class OrderPanelView extends ScrollView {
             Toast.makeText(host, "Check the source-page and window counts.", Toast.LENGTH_SHORT).show();
             return;
         }
-        // Recheck at launch because available RAM can change while the form is open.
-        int deviceLimit = simultaneousLimit();
-        if (windowCountValue > deviceLimit) {
-            Toast.makeText(host, "This device can run up to " + deviceLimit
-                    + " windows at once right now. Reduce the window count and try again.",
+        // Recheck the real app/slot limit at launch. Live RAM is a warning, not a silent lower cap.
+        int maxSupported = Math.min(simultaneousLimit(), pageCount);
+        if (windowCountValue > maxSupported) {
+            Toast.makeText(host, "Choose 1 to " + maxSupported + " windows for the selected pages.",
                     Toast.LENGTH_LONG).show();
             updateCountUi();
             return;
