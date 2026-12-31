@@ -8,7 +8,11 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -41,6 +45,11 @@ public class AccountWebActivity extends Activity {
     private boolean finished;
     /** How many times this window reloaded the page to try the Follow again. */
     private int retries;
+    /** Bounded retries for transient main-frame network failures. */
+    private int networkRetries;
+    /** Avoid running a full DOM scan every 350 ms in every window while Facebook hydrates. */
+    private long readyPollDelayMs = 500L;
+    private int lastReportedProgress = -1;
     private WebView web;
     private FrameLayout container;
     private LoadingView loader;
@@ -98,7 +107,10 @@ public class AccountWebActivity extends Activity {
                             // Only now does the window look at the page: find Follow, press it, then close.
                             AccountWebActivity.this.injectRunScripts();
                         } else {
-                            AccountWebActivity.this.handler.postDelayed(AccountWebActivity.this.pollAgain, 350L);
+                            long delay = AccountWebActivity.this.readyPollDelayMs;
+                            AccountWebActivity.this.readyPollDelayMs = Math.min(1500L,
+                                    AccountWebActivity.this.readyPollDelayMs + 250L);
+                            AccountWebActivity.this.handler.postDelayed(AccountWebActivity.this.pollAgain, delay);
                         }
                     }
                 });
@@ -127,10 +139,9 @@ public class AccountWebActivity extends Activity {
             finish();
             return;
         }
-        // This activity belongs to the Computer section: always request the desktop website,
-        // even when the app is running on a phone-sized screen. The desktop page is then fitted
-        // to the available window bounds below; mobile mode remains unchanged in other sections.
-        this.desktopPage = true;
+        // Run windows are compact phone-sized cards, even though their workspace is landscape.
+        // Load Facebook's responsive mobile page instead of downloading/scaling the heavy desktop layout.
+        this.desktopPage = false;
         final String url = Links.forMode(rawUrl, this.desktopPage);
         this.winId = getIntent().getStringExtra("winId");
         this.runGeneration = getIntent().getIntExtra("runGeneration", 0);
@@ -138,25 +149,30 @@ public class AccountWebActivity extends Activity {
         this.unfollow = getIntent().getBooleanExtra("unfollow", false);
 
         this.web = new WebView(this);
+        this.web.setBackgroundColor(Ui.color(this, R.color.bg));
         WebSettings settings = this.web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        // Every run frame must load the page's actual network resources and images.
+        settings.setLoadsImagesAutomatically(true);
+        settings.setBlockNetworkImage(false);
+        settings.setBlockNetworkLoads(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         Compat.safeBrowsing(settings);
-        settings.setUseWideViewPort(this.desktopPage);
-        settings.setLoadWithOverviewMode(this.desktopPage);
-        if (this.desktopPage) {
-            // On a wide workspace, render the desktop site at its natural desktop width.
-            String ua = settings.getUserAgentString();
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([0-9.]+)").matcher(ua);
-            settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
-                    + (m.find() ? m.group(1) : "124.0.0.0") + " Safari/537.36");
-        }
-        // A phone-sized workspace keeps Android's mobile user agent and mobile viewport.
+        settings.setUseWideViewPort(false);
+        settings.setLoadWithOverviewMode(false);
+        // Use a normal mobile Chrome identity instead of the desktop UA or Android WebView marker.
+        String mobileUa = settings.getUserAgentString().replace("; wv", "").replace(" Version/4.0", "");
+        settings.setUserAgentString(mobileUa);
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(this.web, true);
         if (this.run) {
             this.web.addJavascriptInterface(new Bridge(), "AFField");
         }
@@ -179,6 +195,10 @@ public class AccountWebActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap icon) {
                 AccountWebActivity.this.loadStartedAt = System.currentTimeMillis();
+                AccountWebActivity.this.networkRetries = 0;
+                AccountWebActivity.this.readyPollDelayMs = 500L;
+                AccountWebActivity.this.lastReportedProgress = -1;
+                AccountWebActivity.this.reportLoadState("Loading 0%");
                 final String usedId = AccountWebActivity.this.accountId;
                 if (usedId != null) {
                     BgWork.run(() -> AccountStore.get(AccountWebActivity.this.getApplicationContext()).touch(usedId));
@@ -189,15 +209,41 @@ public class AccountWebActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String pageUrl) {
+                AccountWebActivity.this.networkRetries = 0;
+                AccountWebActivity.this.reportLoadState("Loaded");
                 waitUntilReady();
                 fitPage();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request == null || !request.isForMainFrame() || AccountWebActivity.this.gone) {
+                    return;
+                }
+                if (BrowserActivity.isNetworkError(error.getErrorCode())) {
+                    AccountWebActivity.this.retryMainFrame(request.getUrl() == null
+                            ? AccountWebActivity.this.initialUrl : request.getUrl().toString());
+                } else {
+                    AccountWebActivity.this.reportLoadState("Load error");
+                }
+            }
+        });
+        this.web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                if (newProgress >= 100) {
+                    AccountWebActivity.this.reportLoadState("Loaded");
+                    AccountWebActivity.this.fitPage();
+                } else if (newProgress / 10 != AccountWebActivity.this.lastReportedProgress / 10) {
+                    AccountWebActivity.this.lastReportedProgress = newProgress;
+                    AccountWebActivity.this.reportLoadState("Loading " + newProgress + "%");
+                }
             }
         });
         this.container = new FrameLayout(this);
         this.container.setBackgroundColor(Ui.color(this, R.color.bg));
         this.web.setBackgroundColor(Ui.color(this, R.color.bg));
-        this.container.addView(this.web, new FrameLayout.LayoutParams(
-                this.desktopPage ? -2 : -1, this.desktopPage ? -2 : -1));
+        this.container.addView(this.web, new FrameLayout.LayoutParams(-1, -1));
         // Keep the page visible during navigation; readiness polling still gates the automated action.
         this.loader = null;
         this.loadStartedAt = System.currentTimeMillis();
@@ -232,9 +278,41 @@ public class AccountWebActivity extends Activity {
         }
     }
 
+    /** Sends lightweight per-window load feedback to the run workspace without blocking WebView I/O. */
+    private void reportLoadState(final String state) {
+        if (!this.run || this.winId == null || this.accountId == null) {
+            return;
+        }
+        DesktopActivity.updateRunWindowLoadState(this.winId, this.accountId, this.runGeneration, state);
+    }
+
+    /** Retries only the main document after transient connectivity failures; subresources remain browser-managed. */
+    private void retryMainFrame(final String url) {
+        if (url == null || this.gone || this.finished) {
+            return;
+        }
+        if (this.networkRetries >= 3) {
+            reportLoadState("Load error");
+            failed("error");
+            return;
+        }
+        final int attempt = ++this.networkRetries;
+        final long slotOffset = this.winId == null ? 0L : (Math.abs(this.winId.hashCode()) % 5) * 110L;
+        reportLoadState("Retry " + attempt + "/3");
+        this.handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!AccountWebActivity.this.gone && !AccountWebActivity.this.finished
+                        && AccountWebActivity.this.web != null) {
+                    AccountWebActivity.this.web.loadUrl(url);
+                }
+            }
+        }, 650L * attempt + slotOffset);
+    }
+
     /**
-     * Shows the desktop page at a fixed layout width and scales the whole view down to the window. Taps go
-     * to the view, so they land exactly where the page shows them, whatever the window size.
+     * Mobile-first run windows use the viewport supplied by their frame. Desktop scaling stays available
+     * for any future wide-window mode, but is not used for the compact phone run workspace.
      */
     private void fitPage() {
         if (this.gone || this.web == null || this.container == null || this.container.getWidth() <= 0) {
