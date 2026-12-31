@@ -2,6 +2,7 @@
 - Honour the user-entered Windows at once count up to the app's 20-slot limit; device RAM capacity is an explicit warning, not a hidden 2/4/6-window blocker.
 - Count only signed-in, non-Repair, enabled Facebook pages as available, so selected windows are not reserved for pages that cannot open.
 - Keep the initial run windows loading concurrently without waiting for one page to finish; reduce the 1x/2x/3x startup stagger to 220/100/50 ms.
+- Restore explicit network/image loading and third-party cookie acceptance for embedded run WebViews; retry transient main-frame network failures up to three times per window.
 - Preserve per-account WebView profiles, account/page data, run queue, Auto Clicker and existing window lifecycle.
 
 # 1.10.434 (versionCode 472)
