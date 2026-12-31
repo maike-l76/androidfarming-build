@@ -1,5 +1,8 @@
-# 1.10.435 (versionCode 473)
-- Publish the next signed update after the release signing secrets are configured; no functional change from 1.10.434.
+# 1.10.436 (versionCode 474)
+- Honour the user-entered Windows at once count up to the app's 20-slot limit; device RAM capacity is an explicit warning, not a hidden 2/4/6-window blocker.
+- Count only signed-in, non-Repair, enabled Facebook pages as available, so selected windows are not reserved for pages that cannot open.
+- Keep the initial run windows loading concurrently without waiting for one page to finish; reduce the 1x/2x/3x startup stagger to 220/100/50 ms.
+- Preserve per-account WebView profiles, account/page data, run queue, Auto Clicker and existing window lifecycle.
 
 # 1.10.434 (versionCode 472)
 - Advance beyond the installed 1.10.431 / versionCode 469 so the next published APK is offered as an update.
