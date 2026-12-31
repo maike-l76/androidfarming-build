@@ -8,6 +8,7 @@ JAVA = ROOT / "app/src/main/java/app/androidfarming"
 popups = (JAVA / "Popups.java").read_text(encoding="utf-8")
 order = (JAVA / "OrderPanelView.java").read_text(encoding="utf-8")
 desktop = (JAVA / "DesktopActivity.java").read_text(encoding="utf-8")
+account_web = (JAVA / "AccountWebActivity.java").read_text(encoding="utf-8")
 workflow = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
 gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
 
@@ -17,6 +18,28 @@ assert "static final int SLOTS = 20;" in popups
 assert "Math.min(screenLimit, Math.min(byRam, byAvailable))" in popups
 assert "static final int MAX_RUN_WINDOWS = Popups.SLOTS;" in desktop
 assert "return DesktopActivity.MAX_RUN_WINDOWS;" in order
+
+# Compact run frames must use the responsive mobile page and load all required resources.
+assert "this.desktopPage = false;" in account_web
+assert "Links.forMode(rawUrl, this.desktopPage)" in account_web
+assert "settings.setUseWideViewPort(false);" in account_web
+assert "settings.setLoadsImagesAutomatically(true);" in account_web
+assert "settings.setBlockNetworkImage(false);" in account_web
+assert "settings.setBlockNetworkLoads(false);" in account_web
+assert "settings.setCacheMode(WebSettings.LOAD_DEFAULT);" in account_web
+assert "cookieManager.setAcceptThirdPartyCookies(this.web, true);" in account_web
+assert "this.web.setWebChromeClient(new WebChromeClient()" in account_web
+assert "request.isForMainFrame()" in account_web
+assert "if (this.networkRetries >= 3)" in account_web
+assert "readyPollDelayMs = Math.min(1500L" in account_web
+assert "if (this.polling || this.gone || this.finished)" in account_web
+assert "private boolean mainFrameError;" in account_web
+assert "if (!AccountWebActivity.this.mainFrameError)" in account_web
+assert "AccountWebActivity.this.mainFrameError = true;" in account_web
+assert "AccountWebActivity.this.finished" in account_web
+assert "DesktopActivity.updateRunWindowLoadState" in account_web
+assert "static void updateRunWindowLoadState" in desktop
+assert "win.runLoadState = state;" in desktop
 
 # The entered count is allowed up to the explicit app limit; device RAM is warning-only.
 assert "int maxSupportedWindows = simultaneousLimit();" in order
@@ -41,6 +64,6 @@ assert "case 3: return 50L;" in desktop
 
 assert "gradle assembleRelease --stacktrace" in workflow
 assert "release_ready" in workflow and "app-release-unsigned.apk" in workflow
-assert "versionCode 474" in gradle and "versionName '1.10.436'" in gradle
+assert "versionCode 475" in gradle and "versionName '1.10.437'" in gradle
 
 print("Exact user-selected window count, eligible-page filtering and faster concurrent startup checks passed.")

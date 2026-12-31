@@ -76,6 +76,8 @@ public class DesktopActivity extends BaseActivity {
         TextView statusView;
         /** Why a run window ended without a Follow (null when it finished or is still running). */
         String runFailed;
+        /** Live page-loading state shown in the agent strip (Loading %, Loaded, Retry, or Load error). */
+        String runLoadState;
         boolean minimized;
         int x;
         int y;
@@ -1077,6 +1079,7 @@ public class DesktopActivity extends BaseActivity {
         slot.run = true;
         slot.runDone = false;
         slot.runFailed = null;
+        slot.runLoadState = "Starting";
         slot.slotWaiting = false;
         slot.slotOpening = false;
         slot.slotHasRun = true;
@@ -1108,6 +1111,7 @@ public class DesktopActivity extends BaseActivity {
             slot.linkId = null;
             slot.title = "Agent " + slot.agentNo;
         }
+        slot.runLoadState = null;
         slot.slotOpening = false;
         slot.slotWaiting = true;
         addWaitingPlaceholder(slot);
@@ -1585,11 +1589,11 @@ public class DesktopActivity extends BaseActivity {
         String status = win.run ? runStatus(win) : "";
         String reason = win.runFailed != null ? "  ·  " + reasonText(win.runFailed) : "";
         int statusColor;
-        if ("Failed".equals(status)) {
+        if ("Failed".equals(status) || "Load error".equals(status)) {
             statusColor = 0xFFFCA5A5;
-        } else if ("Done".equals(status)) {
+        } else if ("Done".equals(status) || "Loaded".equals(status)) {
             statusColor = 0xFF86EFAC;
-        } else if ("Stopping".equals(status)) {
+        } else if ("Stopping".equals(status) || status.startsWith("Retry")) {
             statusColor = 0xFFFDBA74;
         } else {
             statusColor = 0xFF93C5FD;
@@ -1615,7 +1619,10 @@ public class DesktopActivity extends BaseActivity {
         if (win.runDone) {
             return "Done";
         }
-        return this.stopping ? "Stopping" : "Running";
+        if (this.stopping) {
+            return "Stopping";
+        }
+        return win.runLoadState != null ? win.runLoadState : "Running";
     }
 
     /**
@@ -1881,6 +1888,28 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
+
+    /** Updates the live WebView loading state for one exact agent generation. */
+    static void updateRunWindowLoadState(final String winId, final String accountId,
+                                         final int runGeneration, final String state) {
+        final DesktopActivity desk = current;
+        if (desk == null || state == null) {
+            return;
+        }
+        desk.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                for (DeskWindow win : desk.windows) {
+                    if (win.id.equals(winId) && accountId.equals(win.accountId)
+                            && win.runGeneration == runGeneration && win.run && !win.runDone) {
+                        win.runLoadState = state;
+                        desk.paintStatusStrip(win, win.agentNo);
+                        return;
+                    }
+                }
+            }
+        });
+    }
 
     /** A run window whose page has no Follow button: the page is flagged and the window closes. */
     static void flagRunWindow(final String winId, final String accountId, final String reason, final int runGeneration) {
