@@ -1,4 +1,9 @@
-# 1.10.436 (versionCode 474)
+# 1.10.437 (versionCode 475)
+- Load compact Run Window pages in Facebook's responsive mobile mode instead of forcing the heavier desktop website into tiny phone cards.
+- Explicitly enable page, image and network loading; retain the account-specific cookie profile and use the normal WebView cache.
+- Retry transient main-document network errors up to three times with a per-window stagger, while letting subresources load normally.
+- Show each Agent's real WebView loading progress, Loaded state and retry/error state in the window header.
+- Reduce repeated DOM readiness polling with an adaptive interval to lower CPU work when many windows are loading together.
 - Honour the user-entered Windows at once count up to the app's 20-slot limit; device RAM capacity is an explicit warning, not a hidden 2/4/6-window blocker.
 - Count only signed-in, non-Repair, enabled Facebook pages as available, so selected windows are not reserved for pages that cannot open.
 - Keep the initial run windows loading concurrently without waiting for one page to finish; reduce the 1x/2x/3x startup stagger to 220/100/50 ms.
