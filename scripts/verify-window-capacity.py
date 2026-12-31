@@ -1,23 +1,46 @@
 #!/usr/bin/env python3
-"""Regression guard for the user-selected floating-window concurrency limit."""
+"""Regression guard for exact, user-selected run-window concurrency."""
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-popups = (ROOT / "app/src/main/java/app/androidfarming/Popups.java").read_text(encoding="utf-8")
-order = (ROOT / "app/src/main/java/app/androidfarming/OrderPanelView.java").read_text(encoding="utf-8")
+JAVA = ROOT / "app/src/main/java/app/androidfarming"
+popups = (JAVA / "Popups.java").read_text(encoding="utf-8")
+order = (JAVA / "OrderPanelView.java").read_text(encoding="utf-8")
+desktop = (JAVA / "DesktopActivity.java").read_text(encoding="utf-8")
 workflow = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
 gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
 
-assert "int screenLimit = 6;" in popups, "Phones must not be hard-capped at two windows."
-assert "screenLimit = 8;" in popups, "Large displays should have a larger screen limit."
-assert "Math.min(screenLimit, Math.min(byRam, byAvailable))" in popups, "Runtime capacity must stay memory-aware."
-assert "screenLimit = Math.min(screenLimit, 2);" in popups, "Low-RAM devices must retain the safe cap."
-assert "return Popups.capacity(host);" in order, "Order Page and scheduler must share one concurrency policy."
-assert "windows = Math.min(Math.min(6, available), simultaneousLimit());" in order, "The default window count must be within the current device limit."
-assert "boolean ready = validLink && pageValid && windowValid && withinDeviceLimit;" in order, "Counts beyond device capacity must not be advertised as runnable."
-assert "windowCountValue > deviceLimit" in order, "Start must re-check available capacity."
-assert "gradle assembleRelease --stacktrace" in workflow, "The workflow must compile the Release variant even without signing secrets."
-assert "release_ready" in workflow and "app-release-unsigned.apk" in workflow, "Unsigned CI builds must still provide a diagnostic artifact."
-assert "versionCode 473" in gradle and "versionName '1.10.435'" in gradle, "Version must be incremented for the functional fix."
+# Keep the legacy floating-service safety policy, but do not use it as a hard limit
+# for the newer embedded DesktopActivity run windows.
+assert "static final int SLOTS = 20;" in popups
+assert "Math.min(screenLimit, Math.min(byRam, byAvailable))" in popups
+assert "static final int MAX_RUN_WINDOWS = Popups.SLOTS;" in desktop
+assert "return DesktopActivity.MAX_RUN_WINDOWS;" in order
 
-print("Window concurrency policy, Order Page validation and unsigned CI build checks passed.")
+# The entered count is allowed up to the explicit app limit; device RAM is warning-only.
+assert "int maxSupportedWindows = simultaneousLimit();" in order
+assert "boolean withinDeviceLimit = windowValue >= 1 && windowValue <= maxSupportedWindows;" in order
+assert "windowValue > recommendedWindows" in order
+assert "windowCountValue > maxSupported" in order
+assert "windowCountValue > deviceLimit" not in order
+assert "windowValue <= deviceLimit" not in order
+
+# Available page counts must match the pages the run scheduler can actually use.
+assert "a.signedIn() && !a.flagged" in order
+assert "!AccountStore.lockedOut(all, a)" in order
+assert "!MainActivity.pageUnderDisabled(all, a)" in order
+
+# The workspace reserves the requested number of frames and starts all free slots concurrently.
+assert "this.runAtOnce = Math.max(1, atOnce);" in desktop
+assert "createRunSlots(this.runAtOnce);" in desktop
+assert "int free = this.runAtOnce - runWindowCount() - this.opening;" in desktop
+assert "while (free > 0 && !this.runQueue.isEmpty())" in desktop
+assert "case 1: return 220L;" in desktop
+assert "case 3: return 50L;" in desktop
+
+assert "gradle assembleRelease --stacktrace" in workflow
+assert "release_ready" in workflow and "app-release-unsigned.apk" in workflow
+assert "versionCode 474" in gradle and "versionName '1.10.436'" in gradle
+
+print("Exact user-selected window count, eligible-page filtering and faster concurrent startup checks passed.")
