@@ -152,7 +152,6 @@ public class AccountWebActivity extends Activity {
 
         this.web = new WebView(this);
         this.web.setBackgroundColor(Ui.color(this, R.color.bg));
-        this.web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         WebSettings settings = this.web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
