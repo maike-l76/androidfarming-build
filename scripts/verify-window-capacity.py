@@ -59,6 +59,6 @@ assert "case 3: return 50L;" in desktop
 
 assert "gradle assembleRelease --stacktrace" in workflow
 assert "release_ready" in workflow and "app-release-unsigned.apk" in workflow
-assert "versionCode 474" in gradle and "versionName '1.10.436'" in gradle
+assert "versionCode 475" in gradle and "versionName '1.10.437'" in gradle
 
 print("Exact user-selected window count, eligible-page filtering and faster concurrent startup checks passed.")
