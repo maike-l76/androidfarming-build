@@ -32,6 +32,8 @@ assert "this.web.setWebChromeClient(new WebChromeClient()" in account_web
 assert "request.isForMainFrame()" in account_web
 assert "if (this.networkRetries >= 3)" in account_web
 assert "readyPollDelayMs = Math.min(1500L" in account_web
+assert "if (this.polling || this.gone || this.finished)" in account_web
+assert "AccountWebActivity.this.finished" in account_web
 assert "DesktopActivity.updateRunWindowLoadState" in account_web
 assert "static void updateRunWindowLoadState" in desktop
 assert "win.runLoadState = state;" in desktop
