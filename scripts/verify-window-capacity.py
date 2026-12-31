@@ -33,6 +33,9 @@ assert "request.isForMainFrame()" in account_web
 assert "if (this.networkRetries >= 3)" in account_web
 assert "readyPollDelayMs = Math.min(1500L" in account_web
 assert "if (this.polling || this.gone || this.finished)" in account_web
+assert "private boolean mainFrameError;" in account_web
+assert "if (!AccountWebActivity.this.mainFrameError)" in account_web
+assert "AccountWebActivity.this.mainFrameError = true;" in account_web
 assert "AccountWebActivity.this.finished" in account_web
 assert "DesktopActivity.updateRunWindowLoadState" in account_web
 assert "static void updateRunWindowLoadState" in desktop
