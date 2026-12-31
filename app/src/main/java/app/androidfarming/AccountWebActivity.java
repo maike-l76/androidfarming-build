@@ -82,14 +82,15 @@ public class AccountWebActivity extends Activity {
 
     /** Keeps the "Connecting to server" cover on until the page has its Follow button (or 25 seconds passed). */
     private void waitUntilReady() {
-        if (this.polling || this.gone) {
+        if (this.polling || this.gone || this.finished) {
             return;
         }
         this.polling = true;
         this.handler.post(new Runnable() {
             @Override
             public void run() {
-                if (AccountWebActivity.this.gone || AccountWebActivity.this.web == null) {
+                if (AccountWebActivity.this.gone || AccountWebActivity.this.finished
+                        || AccountWebActivity.this.web == null) {
                     AccountWebActivity.this.polling = false;
                     return;
                 }
@@ -211,7 +212,6 @@ public class AccountWebActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String pageUrl) {
-                AccountWebActivity.this.networkRetries = 0;
                 AccountWebActivity.this.reportLoadState("Loaded");
                 waitUntilReady();
                 fitPage();
