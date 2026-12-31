@@ -266,6 +266,8 @@ public class AccountWebActivity extends Activity {
         } catch (RuntimeException e) {
             // The WebView cannot use profiles on this phone: say so instead of mixing accounts.
             showMessage("This phone's WebView does not support separate profiles.");
+            reportLoadState("Load error");
+            failed("error");
             return;
         }
         this.sessionAccount = accountId;
@@ -300,7 +302,7 @@ public class AccountWebActivity extends Activity {
             return;
         }
         final int attempt = ++this.networkRetries;
-        final long slotOffset = this.winId == null ? 0L : (Math.abs(this.winId.hashCode()) % 5) * 110L;
+        final long slotOffset = this.winId == null ? 0L : Math.floorMod(this.winId.hashCode(), 5) * 110L;
         reportLoadState("Retry " + attempt + "/3");
         this.handler.postDelayed(new Runnable() {
             @Override
