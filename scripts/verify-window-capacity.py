@@ -19,10 +19,14 @@ assert "Math.min(screenLimit, Math.min(byRam, byAvailable))" in popups
 assert "static final int MAX_RUN_WINDOWS = Popups.SLOTS;" in desktop
 assert "return DesktopActivity.MAX_RUN_WINDOWS;" in order
 
-# Compact run frames must use the responsive mobile page and load all required resources.
-assert "this.desktopPage = false;" in account_web
+# Run frames must use Facebook's desktop DOM and desktop Chrome identity so the
+# existing Auto Clicker can locate and verify the desktop Follow control.
+assert "this.desktopPage = true;" in account_web
 assert "Links.forMode(rawUrl, this.desktopPage)" in account_web
-assert "settings.setUseWideViewPort(false);" in account_web
+assert "settings.setUseWideViewPort(true);" in account_web
+assert "settings.setLoadWithOverviewMode(true);" in account_web
+assert "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36" in account_web
+assert "Chrome/\" + chromeVersion + \" Safari/537.36\"" in account_web
 assert "settings.setLoadsImagesAutomatically(true);" in account_web
 assert "settings.setBlockNetworkImage(false);" in account_web
 assert "settings.setBlockNetworkLoads(false);" in account_web
@@ -64,6 +68,6 @@ assert "case 3: return 50L;" in desktop
 
 assert "gradle assembleRelease --stacktrace" in workflow
 assert "release_ready" in workflow and "app-release-unsigned.apk" in workflow
-assert "versionCode 475" in gradle and "versionName '1.10.437'" in gradle
+assert "versionCode 476" in gradle and "versionName '1.10.438'" in gradle
 
 print("Exact user-selected window count, eligible-page filtering and faster concurrent startup checks passed.")

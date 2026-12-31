@@ -143,9 +143,9 @@ public class AccountWebActivity extends Activity {
             finish();
             return;
         }
-        // Run windows are compact phone-sized cards, even though their workspace is landscape.
-        // Load Facebook's responsive mobile page instead of downloading/scaling the heavy desktop layout.
-        this.desktopPage = false;
+        // Run windows must use Facebook's desktop DOM: the existing Auto Clicker locates
+        // the desktop Follow button and confirms the resulting Following state.
+        this.desktopPage = true;
         final String url = Links.forMode(rawUrl, this.desktopPage);
         this.initialUrl = url;
         this.winId = getIntent().getStringExtra("winId");
@@ -171,11 +171,22 @@ public class AccountWebActivity extends Activity {
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         Compat.safeBrowsing(settings);
-        settings.setUseWideViewPort(false);
-        settings.setLoadWithOverviewMode(false);
-        // Use a normal mobile Chrome identity instead of the desktop UA or Android WebView marker.
-        String mobileUa = settings.getUserAgentString().replace("; wv", "").replace(" Version/4.0", "");
-        settings.setUserAgentString(mobileUa);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        // Match BrowserActivity's desktop Chrome identity so Facebook serves the desktop
+        // layout and the Auto Clicker sees the same Follow controls as a normal desktop window.
+        String browserUa = settings.getUserAgentString().replace("; wv", "").replace(" Version/4.0", "");
+        String chromeVersion = "124.0.0.0";
+        int chromeAt = browserUa.indexOf("Chrome/");
+        if (chromeAt >= 0) {
+            int versionStart = chromeAt + "Chrome/".length();
+            int versionEnd = browserUa.indexOf(' ', versionStart);
+            if (versionEnd > versionStart) {
+                chromeVersion = browserUa.substring(versionStart, versionEnd);
+            }
+        }
+        settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                + "(KHTML, like Gecko) Chrome/" + chromeVersion + " Safari/537.36");
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(this.web, true);
