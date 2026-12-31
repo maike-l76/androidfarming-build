@@ -33,6 +33,9 @@ import java.util.Locale;
  * remain in the regular app. This workspace hosts New Order and its account/page run windows.
  */
 public class DesktopActivity extends BaseActivity {
+    /** Maximum number of simultaneously selected run frames supported by the app's slot model. */
+    static final int MAX_RUN_WINDOWS = Popups.SLOTS;
+
     /** Phone proportions for one window card: width : height. */
     private static final float CARD_W_RATIO = 9f;
     private static final float CARD_H_RATIO = 16f;
@@ -151,9 +154,9 @@ public class DesktopActivity extends BaseActivity {
     /** Pause between new WebView starts; the fastest option still leaves renderers time to initialise. */
     private static long openStaggerMs(android.content.Context context) {
         switch (Prefs.openSpeed(context)) {
-            case 1: return 350L;
-            case 3: return 90L;
-            default: return 180L;
+            case 1: return 220L;
+            case 3: return 50L;
+            default: return 100L;
         }
     }
     /** A run window that has not finished by then is marked timed out, and its slot is given to the next account. */
