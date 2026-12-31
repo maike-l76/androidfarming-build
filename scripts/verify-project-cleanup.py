@@ -69,8 +69,8 @@ for path in (ROOT / "app/src/main").rglob("*.java"):
 # The published update feed must be refreshed even when GitHub's raw-content CDN cached an older manifest.
 if "version.txt?check=" not in updater or "con.setUseCaches(false)" not in updater:
     fail("manual update checks must bypass cached version.txt responses")
-if 'versionCode 475' not in gradle or "versionName '1.10.437'" not in gradle:
-    fail("release must advance beyond the currently installed 1.10.431 / versionCode 469")
+if 'versionCode 476' not in gradle or "versionName '1.10.438'" not in gradle:
+    fail("release must advance to 1.10.438 / versionCode 476 for the desktop Auto Clicker fix")
 
 # Release signing always uses external secrets; an unsigned build is QA-only and must never reach dist.
 if "RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}" not in workflow:
