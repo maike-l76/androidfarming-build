@@ -37,6 +37,7 @@ public class AccountWebActivity extends Activity {
     private String winId;
     private int runGeneration;
     private String accountId;
+    private String initialUrl;
     private boolean run;
     /** Use the desktop site only when the activity has enough width to render it at readable size. */
     private boolean desktopPage;
@@ -143,6 +144,7 @@ public class AccountWebActivity extends Activity {
         // Load Facebook's responsive mobile page instead of downloading/scaling the heavy desktop layout.
         this.desktopPage = false;
         final String url = Links.forMode(rawUrl, this.desktopPage);
+        this.initialUrl = url;
         this.winId = getIntent().getStringExtra("winId");
         this.runGeneration = getIntent().getIntExtra("runGeneration", 0);
         this.run = this.winId != null;
@@ -150,6 +152,7 @@ public class AccountWebActivity extends Activity {
 
         this.web = new WebView(this);
         this.web.setBackgroundColor(Ui.color(this, R.color.bg));
+        this.web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         WebSettings settings = this.web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -159,6 +162,7 @@ public class AccountWebActivity extends Activity {
         settings.setBlockNetworkImage(false);
         settings.setBlockNetworkLoads(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setSupportMultipleWindows(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);
@@ -195,7 +199,6 @@ public class AccountWebActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap icon) {
                 AccountWebActivity.this.loadStartedAt = System.currentTimeMillis();
-                AccountWebActivity.this.networkRetries = 0;
                 AccountWebActivity.this.readyPollDelayMs = 500L;
                 AccountWebActivity.this.lastReportedProgress = -1;
                 AccountWebActivity.this.reportLoadState("Loading 0%");
@@ -225,6 +228,7 @@ public class AccountWebActivity extends Activity {
                             ? AccountWebActivity.this.initialUrl : request.getUrl().toString());
                 } else {
                     AccountWebActivity.this.reportLoadState("Load error");
+                    AccountWebActivity.this.failed("error");
                 }
             }
         });
