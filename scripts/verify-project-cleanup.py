@@ -69,7 +69,7 @@ for path in (ROOT / "app/src/main").rglob("*.java"):
 # The published update feed must be refreshed even when GitHub's raw-content CDN cached an older manifest.
 if "version.txt?check=" not in updater or "con.setUseCaches(false)" not in updater:
     fail("manual update checks must bypass cached version.txt responses")
-if 'versionCode 473' not in gradle or "versionName '1.10.435'" not in gradle:
+if 'versionCode 474' not in gradle or "versionName '1.10.436'" not in gradle:
     fail("release must advance beyond the currently installed 1.10.431 / versionCode 469")
 
 # Release signing always uses external secrets; an unsigned build is QA-only and must never reach dist.
