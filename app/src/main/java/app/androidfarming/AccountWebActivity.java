@@ -48,6 +48,8 @@ public class AccountWebActivity extends Activity {
     private int retries;
     /** Bounded retries for transient main-frame network failures. */
     private int networkRetries;
+    /** Prevent an error-page onPageFinished callback from clearing the retry count. */
+    private boolean mainFrameError;
     /** Avoid running a full DOM scan every 350 ms in every window while Facebook hydrates. */
     private long readyPollDelayMs = 500L;
     private int lastReportedProgress = -1;
@@ -200,6 +202,7 @@ public class AccountWebActivity extends Activity {
             public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap icon) {
                 AccountWebActivity.this.loadStartedAt = System.currentTimeMillis();
                 AccountWebActivity.this.readyPollDelayMs = 500L;
+                AccountWebActivity.this.mainFrameError = false;
                 AccountWebActivity.this.lastReportedProgress = -1;
                 AccountWebActivity.this.reportLoadState("Loading 0%");
                 final String usedId = AccountWebActivity.this.accountId;
@@ -212,6 +215,9 @@ public class AccountWebActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String pageUrl) {
+                if (!AccountWebActivity.this.mainFrameError) {
+                    AccountWebActivity.this.networkRetries = 0;
+                }
                 AccountWebActivity.this.reportLoadState("Loaded");
                 waitUntilReady();
                 fitPage();
@@ -222,6 +228,7 @@ public class AccountWebActivity extends Activity {
                 if (request == null || !request.isForMainFrame() || AccountWebActivity.this.gone) {
                     return;
                 }
+                AccountWebActivity.this.mainFrameError = true;
                 if (BrowserActivity.isNetworkError(error.getErrorCode())) {
                     AccountWebActivity.this.retryMainFrame(request.getUrl() == null
                             ? AccountWebActivity.this.initialUrl : request.getUrl().toString());
