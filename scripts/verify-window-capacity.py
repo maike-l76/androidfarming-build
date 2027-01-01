@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression guard for exact, user-selected run-window concurrency."""
 
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,6 +69,10 @@ assert "case 3: return 50L;" in desktop
 
 assert "gradle assembleRelease --stacktrace" in workflow
 assert "release_ready" in workflow and "app-release-unsigned.apk" in workflow
-assert "versionCode 476" in gradle and "versionName '1.10.438'" in gradle
+# Release numbers only move forward: this change needs at least 1.10.438 / versionCode 476.
+_code = re.search(r"versionCode\s+(\d+)", gradle)
+_name = re.search(r"versionName\s+'(\d+)\.(\d+)\.(\d+)'", gradle)
+assert _code and int(_code.group(1)) >= 476, "versionCode must be at least 476"
+assert _name and tuple(map(int, _name.groups())) >= (1, 10, 438), "versionName must be at least 1.10.438"
 
 print("Exact user-selected window count, eligible-page filtering and faster concurrent startup checks passed.")

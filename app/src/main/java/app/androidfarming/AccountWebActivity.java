@@ -531,6 +531,11 @@ public class AccountWebActivity extends Activity {
             AccountWebActivity.this.handler.post(new Runnable() {
                 @Override
                 public void run() {
+                    // Only a Facebook page may receive a synthetic tap. Any other page this WebView
+                    // navigates to must not be able to click for the user.
+                    if (!AccountWebActivity.this.onFacebookPage()) {
+                        return;
+                    }
                     // The scale is read on the UI thread, where the WebView may be used.
                     float scale = AccountWebActivity.this.web.getScale();
                     sendTap((float) (x * scale), (float) (y * scale));
@@ -556,6 +561,19 @@ public class AccountWebActivity extends Activity {
         @JavascriptInterface
         public boolean gate() {
             return true;
+        }
+    }
+
+    /** True only while the window shows an https page on facebook.com (or a subdomain). Call on the UI thread. */
+    private boolean onFacebookPage() {
+        try {
+            String url = this.web == null ? null : this.web.getUrl();
+            android.net.Uri uri = url == null ? null : android.net.Uri.parse(url);
+            String host = uri == null ? null : uri.getHost();
+            return uri != null && "https".equalsIgnoreCase(uri.getScheme()) && host != null
+                    && (host.equalsIgnoreCase("facebook.com") || host.toLowerCase(java.util.Locale.US).endsWith(".facebook.com"));
+        } catch (Throwable t) {
+            return false;
         }
     }
 

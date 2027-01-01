@@ -1,3 +1,6 @@
+# 1.10.439 (versionCode 477)
+- Security: the Run Window Follow bridge (AFField.tap) now sends a tap only while the window shows an https facebook.com page. Before, any page that window navigated to could send taps to it.
+
 # 1.10.437 (versionCode 475)
 - Load compact Run Window pages in Facebook's responsive mobile mode instead of forcing the heavier desktop website into tiny phone cards.
 - Explicitly enable page, image and network loading; retain the account-specific cookie profile and use the normal WebView cache.
